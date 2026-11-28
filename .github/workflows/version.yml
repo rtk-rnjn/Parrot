@@ -11,14 +11,14 @@ jobs:
   bump:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
       - name: Determine and apply version bump
-        run: python .github/scripts/bump_version.py
+        run: python bump_version.py
       - name: Commit version change
         run: |
           if git diff --quiet -- version.json; then

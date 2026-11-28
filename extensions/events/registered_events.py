@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 import discord
 from discord.ext import commands
 
-from core.utils.formats import format_duration, human_timedelta, truncate
+from core.utils import clip, format_duration, human_timedelta
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -90,10 +90,6 @@ def flag_names(flags: Iterable[tuple[str, bool]]) -> list[str]:
     return [name.replace("_", " ").title() for name, enabled in flags if enabled]
 
 
-def clip(text: str, size: int = 1024) -> str:
-    return truncate(text, size)
-
-
 def stamp(moment: datetime | None) -> str | None:
     if moment is None:
         return None
@@ -111,7 +107,7 @@ def mention(target: Any) -> str:
 def add(embed: discord.Embed, name: str, value: Any, *, inline: bool = False) -> None:
     if value in (None, "", []) or len(embed.fields) >= 25:  # noqa: PLR2004
         return
-    embed.add_field(name=name, value=clip(str(value)), inline=inline)
+    embed.add_field(name=name, value=clip(str(value), 1024), inline=inline)
 
 
 def fit(embed: discord.Embed) -> discord.Embed:

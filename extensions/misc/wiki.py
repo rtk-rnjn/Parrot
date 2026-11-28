@@ -14,7 +14,7 @@ import discord
 import wikipediaapi
 from discord.ext import commands
 
-from core.utils import BaseLayoutView
+from core.utils import BaseLayoutView, clip
 
 if TYPE_CHECKING:
     from core import Bot
@@ -26,11 +26,6 @@ TAG_RE = re.compile(r"<[^>]+>")
 LANG_RE = re.compile(r"(?:^|\s)(?:--lang|-l)[\s=]+([a-z]{2,3}(?:-[a-z]+)*)(?=\s|$)", re.I)
 
 NETWORK_ERRORS = (aiohttp.ClientError, asyncio.TimeoutError)
-
-
-def clip(text: str, limit: int) -> str:
-    text = text.strip()
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "..."
 
 
 def split_lang(text: str) -> tuple[str, str]:

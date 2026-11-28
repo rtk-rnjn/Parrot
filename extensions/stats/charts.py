@@ -130,7 +130,7 @@ def render_time_series(
     try:
         ax = fig.add_axes((0.11, 0.17, 0.85, 0.60))
         _style_axes(ax, theme)
-        xs = [d.replace(tzinfo=None) for d, _ in series]  # naive-UTC for matplotlib date handling
+        xs: list = [d.replace(tzinfo=None) for d, _ in series]  # naive-UTC for matplotlib date handling
         ys = [float(v) for _, v in series]
         ax.plot(xs, ys, color=theme.accent, linewidth=2.6, marker="o" if len(xs) <= MIN_XS_COUNT else None, markersize=4.5)
         ax.fill_between(xs, ys, color=theme.accent, alpha=0.18)

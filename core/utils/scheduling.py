@@ -45,10 +45,19 @@ DUE_PRESETS: dict[str, str] = {
 }
 
 
-def clip(text: str, limit: int) -> str:
+
+def clip(text: str, limit: int, prefix: str = "", suffix: str = "\N{HORIZONTAL ELLIPSIS}") -> str:
     """Collapse whitespace and truncate ``text`` to ``limit`` characters."""
+    text = str(text)
     text = " ".join(text.split())
-    return text if len(text) <= limit else text[: limit - 1] + "\N{HORIZONTAL ELLIPSIS}"
+    rendered = prefix + text
+    if len(rendered) <= limit:
+        return rendered
+
+    available = limit - len(prefix) - len(suffix)
+    if available <= 0:
+        return (prefix + suffix)[:limit]
+    return prefix + text[:available] + suffix
 
 
 def as_utc(value: datetime.datetime) -> datetime.datetime:

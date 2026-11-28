@@ -22,8 +22,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from core.utils.date import HumanDate
-from core.utils.views import BaseLayoutView
+from core.utils import BaseLayoutView, HumanDate, clip
 
 HTTP_INTERNAL_SERVER_ERROR_STATUS = 500
 MIN_VALUE_COUNT = 512
@@ -137,11 +136,6 @@ class Field:
     default: str = ""
     required: bool = True
     max_length: int = 100
-
-
-def clip(text: object, limit: int) -> str:
-    value = "" if text is None else str(text)
-    return value if len(value) <= limit else value[: limit - 1].rstrip() + "\N{HORIZONTAL ELLIPSIS}"
 
 
 def clean(text: object) -> str:

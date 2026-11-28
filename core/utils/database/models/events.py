@@ -14,6 +14,7 @@ class Events(TypedDict):
     on_member_leave: EventsConfig
     on_member_ban: EventsConfig
     on_member_unban: EventsConfig
+    on_member_update: EventsConfig
 
     # Messages
     on_message_delete: EventsConfig

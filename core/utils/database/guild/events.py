@@ -13,6 +13,7 @@ EVENT_NAME = Literal[
     "on_member_leave",
     "on_member_ban",
     "on_member_unban",
+    "on_member_update",
     "on_message_delete",
     "on_message_edit",
     "on_channel_delete",

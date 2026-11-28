@@ -274,6 +274,24 @@ ROLE_SPEC: tuple[tuple[str, str, Formatter], ...] = (
     ("Shown in onboarding", "flags", lambda f: fmt(bool(f and f.in_prompt))),
 )
 
+MEMBER_SPEC: tuple[tuple[str, str, Formatter], ...] = (
+    ("Username", "name", fmt),
+    ("Global name", "global_name", fmt),
+    ("Nickname", "nick", fmt),
+    ("Guild avatar", "guild_avatar", fmt),
+    ("Display avatar", "display_avatar", fmt),
+    ("Guild banner", "guild_banner", fmt),
+    ("Profile banner", "banner", fmt),
+    ("Accent colour", "accent_color", fmt),
+    ("Timed out until", "timed_out_until", lambda value: stamp(value) or "*None*"),
+    ("Boosting since", "premium_since", lambda value: stamp(value) or "*None*"),
+    ("Pending screening", "pending", fmt),
+    ("Member flags", "flags", lambda value: ", ".join(flag_names(value)) or "*None*"),
+    ("Account badges", "public_flags", lambda value: ", ".join(flag_names(value)) or "*None*"),
+    ("Server muted", "mute", fmt),
+    ("Server deafened", "deaf", fmt),
+)
+
 
 class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
     """This category is of no use for you, ignore it."""
@@ -474,6 +492,38 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         self._user_fields(embed, user)
         self._add_audit(embed, entry)
         await self._send(guild.id, "on_member_unban", webhook, embed)
+
+    @commands.Cog.listener()
+    async def on_member_update(self, before: discord.Member, after: discord.Member) -> None:
+        if is_bot_or_webhook(after):
+            return
+
+        changes = diff(before, after, MEMBER_SPEC)
+        before_roles = {role.id: role for role in before.roles if not role.is_default()}
+        after_roles = {role.id: role for role in after.roles if not role.is_default()}
+        added_roles = sorted(after_roles.keys() - before_roles.keys(), key=lambda role_id: after_roles[role_id].position, reverse=True)
+        removed_roles = sorted(before_roles.keys() - after_roles.keys(), key=lambda role_id: before_roles[role_id].position, reverse=True)
+        if not changes and not added_roles and not removed_roles:
+            return
+
+        webhook = await self._webhook(after.guild.id, "on_member_update")
+        if webhook is None:
+            return
+
+        entry = await self._audit(
+            after.guild,
+            discord.AuditLogAction.member_update,
+            discord.AuditLogAction.member_role_update,
+            target_id=after.id,
+        )
+        embed = base("Member Updated", ORANGE, description=f"{after.mention}'s information changed.", author=after)
+        add_changes(embed, changes)
+        if added_roles:
+            add(embed, "Roles added", " ".join(after_roles[role_id].mention for role_id in added_roles))
+        if removed_roles:
+            add(embed, "Roles removed", " ".join(before_roles[role_id].mention for role_id in removed_roles))
+        self._add_audit(embed, entry, label="Updated by")
+        await self._send(after.guild.id, "on_member_update", webhook, embed)
 
     @staticmethod
     def _message_fields(embed: discord.Embed, message: discord.Message) -> None:

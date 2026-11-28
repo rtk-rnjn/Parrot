@@ -45,7 +45,6 @@ DUE_PRESETS: dict[str, str] = {
 }
 
 
-
 def clip(text: str, limit: int, prefix: str = "", suffix: str = "\N{HORIZONTAL ELLIPSIS}") -> str:
     """Collapse whitespace and truncate ``text`` to ``limit`` characters."""
     text = str(text)

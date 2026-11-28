@@ -26,6 +26,7 @@ EVENT_INFO: dict[str, tuple[str, str, str]] = {
     "on_member_leave": ("Members", "Member left", "A member leaves or is kicked. Bans trigger this as well."),
     "on_member_ban": ("Members", "Member banned", "A member is banned from the server."),
     "on_member_unban": ("Members", "Member unbanned", "A ban is lifted."),
+    "on_member_update": ("Members", "Member updated", "A member's information is updated."),
     "on_message_delete": ("Messages", "Message deleted", "A message is deleted. Bot messages are not tracked."),
     "on_message_edit": ("Messages", "Message edited", "The content of a message changes. Bot messages are not tracked."),
     "on_channel_create": ("Channels", "Channel created", "A channel is created."),

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from dotenv import load_dotenv
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.mongo_client import AsyncMongoClient
-from redis.asyncio import BlockingConnectionPool, Redis
+from redis.asyncio import Redis
 from redis.asyncio.client import PubSub
 
 from .cache_keys import RedisKeys
@@ -26,7 +26,7 @@ __all__ = ("EVENT_NAMES", "SETTING_SECTIONS", "DatabaseManager", "GuildSettingSe
 load_dotenv(verbose=True)
 
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://admin:password@localhost:27017/")
-REDIS_PASSWORD = os.environ.get("REDIS_PASSWORD", None)
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD")
 
 CACHE_TTL_SECONDS = 3600
 
@@ -68,22 +68,17 @@ class DatabaseManager(
     def __init__(self, bot: Bot, /) -> None:
         self.bot = bot
 
-        kwargs: dict = {"password": REDIS_PASSWORD} if REDIS_PASSWORD else {}
-
-        pool = BlockingConnectionPool()
-
         self.redis_client = Redis(
             host="localhost",
             port=6379,
             db=0,
+            password=REDIS_PASSWORD,
             decode_responses=True,
             protocol=3,
             max_connections=200,
             socket_connect_timeout=1.0,
             socket_timeout=1.0,
             health_check_interval=30,
-            connection_pool=pool,
-            **kwargs
         )
         self.__pub_sub_client: PubSub = self.redis_client.pubsub()
 

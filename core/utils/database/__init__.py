@@ -70,7 +70,9 @@ class DatabaseManager(
 
         kwargs: dict = {"password": REDIS_PASSWORD} if REDIS_PASSWORD else {}
 
-        pool = BlockingConnectionPool(
+        pool = BlockingConnectionPool()
+
+        self.redis_client = Redis(
             host="localhost",
             port=6379,
             db=0,
@@ -80,10 +82,9 @@ class DatabaseManager(
             socket_connect_timeout=1.0,
             socket_timeout=1.0,
             health_check_interval=30,
+            connection_pool=pool,
             **kwargs
         )
-
-        self.redis_client = Redis.from_pool(pool)
         self.__pub_sub_client: PubSub = self.redis_client.pubsub()
 
         # tz_aware=True returns timezone-aware datetimes.

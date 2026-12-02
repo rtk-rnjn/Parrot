@@ -7,6 +7,7 @@ lazy import numpy as np
 lazy from PIL import Image, ImageDraw
 
 from .image_effects import glitch, hue_shift, pixelate, spin, swirl
+from .image_effects_basic import _sample_bilinear
 from .image_utils import EncodedImage, Frame, encode_animation, from_array, load_frames, make_rng, resize_rgba, to_array
 from .image_validators import MAX_OUTPUT_FRAMES, clamp_int, validate_choice
 
@@ -85,25 +86,6 @@ def _wiggle(img: Image.Image, t: float, **_: object) -> Image.Image:
     xs, ys = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
     sx = xs + (w * 0.04) * np.sin(2.0 * math.pi * (ys / max(h * 0.5, 1.0) + t))
     return from_array(_sample_bilinear(arr, sx, ys))
-
-
-def _sample_bilinear(arr: np.ndarray, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
-    h, w = arr.shape[:2]
-    x = np.clip(xs, 0.0, w - 1.001)
-    y = np.clip(ys, 0.0, h - 1.001)
-    x0 = np.floor(x).astype(np.int32)
-    y0 = np.floor(y).astype(np.int32)
-    x1 = np.minimum(x0 + 1, w - 1)
-    y1 = np.minimum(y0 + 1, h - 1)
-    wx = (x - x0)[..., None].astype(np.float32)
-    wy = (y - y0)[..., None].astype(np.float32)
-    c00 = arr[y0, x0].astype(np.float32)
-    c10 = arr[y0, x1].astype(np.float32)
-    c01 = arr[y1, x0].astype(np.float32)
-    c11 = arr[y1, x1].astype(np.float32)
-    top = c00 * (1.0 - wx) + c10 * wx
-    bot = c01 * (1.0 - wx) + c11 * wx
-    return np.clip(np.rint(top * (1.0 - wy) + bot * wy), 0, 255).astype(np.uint8)
 
 
 def _zoom(img: Image.Image, t: float, **_: object) -> Image.Image:

@@ -5,6 +5,7 @@ from typing import Final
 lazy import numpy as np
 lazy from PIL import Image
 
+from .image_kernels import sample_bilinear
 from .image_utils import from_array, join_rgb_alpha, make_rng, resize_rgba, to_array, to_rgba
 from .image_validators import Color, ImageValidationError, clamp_float, clamp_int, parse_hex_color, validate_choice
 
@@ -21,23 +22,8 @@ def _luminance(rgb: np.ndarray) -> np.ndarray:
 
 
 def _sample_bilinear(arr: np.ndarray, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
-    """Fast vectorized bilinear coordinate remapping for ``(H, W, C)`` uint8 arrays."""
-    h, w = arr.shape[:2]
-    x = np.clip(xs, 0.0, w - 1.001)
-    y = np.clip(ys, 0.0, h - 1.001)
-    x0 = np.floor(x).astype(np.int32)
-    y0 = np.floor(y).astype(np.int32)
-    x1 = np.minimum(x0 + 1, w - 1)
-    y1 = np.minimum(y0 + 1, h - 1)
-    wx = (x - x0)[..., None].astype(np.float32)
-    wy = (y - y0)[..., None].astype(np.float32)
-    c00 = arr[y0, x0].astype(np.float32)
-    c10 = arr[y0, x1].astype(np.float32)
-    c01 = arr[y1, x0].astype(np.float32)
-    c11 = arr[y1, x1].astype(np.float32)
-    top = c00 * (1.0 - wx) + c10 * wx
-    bot = c01 * (1.0 - wx) + c11 * wx
-    return np.clip(np.rint(top * (1.0 - wy) + bot * wy), 0, 255).astype(np.uint8)
+    """Bilinear-remap an image array using the available image kernel."""
+    return sample_bilinear(arr, xs, ys)
 
 
 def pixelate(img: Image.Image, pixel_size: int = 8) -> Image.Image:

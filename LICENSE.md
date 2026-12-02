@@ -1,7 +1,7 @@
 # Community Bot Custom License (CBCL) — Version 1.0
 
 Copyright (c) 2026 Ritik Ranjan  
-Email: rtk_rnjn@proton.me  
+Email: <rtk_rnjn@proton.me>  
 Discord: @rtk_rnjn
 
 All rights reserved except as expressly permitted by this license.

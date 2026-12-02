@@ -1,6 +1,68 @@
 [project]
-name = "parrot"
+name = "Parrot - Discord Bot"
+version = "0.0.0"  # placeholder; the real version lives in version.json (see version_manager.py)
+description = "Discord bot for server I love."
+readme = "README.md"
 requires-python = ">=3.15"
+dependencies = [
+    "akinator",
+    "arrow",
+    "cachetools",
+    "chess",
+    "colorama",
+    "discord.py[speed,voice]",
+    "docstring_parser",
+    "english-words",
+    "humanfriendly",
+    "humanize",
+    "itsdangerous",
+    "jinja2",
+    "jishaku[procinfo]",
+    "lxml",
+    "markdownify",
+    "matplotlib",
+    "numpy",
+    "numba",
+    "opencv-python-headless",
+    "orjson",
+    "pandas",
+    "parsedatetime",
+    "pillow",
+    "pomice",
+    "pygit2",
+    "pymongo",
+    "python-dotenv",
+    "python-frontmatter",
+    "rapidfuzz",
+    "redis[hiredis]",
+    "sympy",
+    "uvloop; sys_platform != 'win32'",
+    "watchfiles",
+    "wikipedia-api",
+]
+
+[project.optional-dependencies]
+# Linear-time regex engine for user-supplied automod patterns (ReDoS protection).
+# The code falls back to the stdlib `re` when this is missing. Build it from source
+# (needs abseil + re2 headers) until a wheel exists for your Python version.
+re2 = ["google-re2"]
+
+[dependency-groups]
+dev = [
+    "autopep8",
+    "bandit[sarif]",
+    "black",
+    "flake8",
+    "flake8-bandit",
+    "isort",
+    "pylint",
+    "pyright",
+    "ruff",
+    "yapf",
+]
+
+[tool.uv]
+default-groups = ["dev"]
 
 [tool.ruff]
 line-length = 150

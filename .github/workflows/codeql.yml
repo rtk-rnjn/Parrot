@@ -13,7 +13,7 @@ permissions:
   packages: read
 
 env:
-  PYTHON_VERSION: "3.15"
+  PYTHON_VERSION: "3.14"
 
 jobs:
   analyze:
@@ -30,14 +30,6 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: requirements.txt
-
-      - name: Install system build dependencies for google-re2
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libre2-dev libabsl-dev pybind11-dev
-          if command -v bazel >/dev/null 2>&1; then
-            sudo rm -f "$(command -v bazel)"
-          fi
 
       - name: Install dependencies
         run: |

@@ -24,8 +24,4 @@ Configure environment variables in `.env` as required by the bot and database mo
 .venv/bin/python main.py
 ```
 
-Supporting services can be started with:
-
-```bash
-docker compose up -d
-```
+> NOTE: MongoDB and Redis must be running locally or accessible remotely for the bot to function properly.

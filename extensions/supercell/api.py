@@ -80,7 +80,7 @@ class Game:
 
     @property
     def token(self) -> str | None:
-        return os.environ.get(self.env_var) or None
+        return os.getenv(self.env_var) or None
 
 
 CLASH_ROYALE = Game(

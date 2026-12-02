@@ -81,7 +81,7 @@ Target = tuple[str, str, str]
 
 def _get_github_raw_headers() -> dict[str, str]:
     headers = {"Accept": "application/vnd.github.v3.raw"}
-    token = os.environ.get("GITHUB_PERSONAL_ACCESS_TOKEN")
+    token = os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
     if token:
         headers["Authorization"] = f"token {token}"
     return headers
@@ -96,7 +96,7 @@ def _strip_html(raw: str | None) -> str:
 
 def _get_nvd_headers() -> dict[str, str]:
     headers = {"Accept": "application/json"}
-    api_key = os.environ.get("NVD_API_KEY")
+    api_key = os.getenv("NVD_API_KEY")
     if api_key:
         headers["apiKey"] = api_key
     return headers

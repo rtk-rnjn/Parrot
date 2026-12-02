@@ -562,7 +562,7 @@ class WeatherClient:
 
     @property
     def key(self) -> str | None:
-        return os.environ.get("OPEN_WEATHER_API_KEY") or None
+        return os.getenv("OPEN_WEATHER_API_KEY") or None
 
     @property
     def onecall_available(self) -> bool:

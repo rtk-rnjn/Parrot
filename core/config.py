@@ -9,16 +9,18 @@ load_dotenv(verbose=True)
 DISCORD_BOT_TOKEN = os.environ["DISCORD_BOT_TOKEN"]
 
 LIMITED_MEMORY = is_limited_memory()
-SPOTIFY_CLIENT_ID = os.environ.get("SPOTIFY_CLIENT_ID")
-SPOTIFY_CLIENT_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET")
+SPOTIFY_CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID")
+SPOTIFY_CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET")
 SHARD_ID = int(os.getenv("SHARD_ID") or 0)
 
-RESTRICTED_MODE = os.environ.get("RESTRICTED_MODE", "False").lower() in (
+PASTEBIN_API_KEY = os.getenv("PASTEBIN_API_KEY")
+
+RESTRICTED_MODE = os.getenv("RESTRICTED_MODE", "False").lower() in (
     "true",
     "1",
     "yes",
 )
-LAVALINK_PASSWORD = os.environ.get("LAVALINK_SERVER_PASSWORD", "youshallnotpass")
+LAVALINK_PASSWORD = os.getenv("LAVALINK_SERVER_PASSWORD", "youshallnotpass")
 OWNER_ID = os.getenv("OWNER_ID")
 
 os.environ["JISHAKU_HIDE"] = "True"

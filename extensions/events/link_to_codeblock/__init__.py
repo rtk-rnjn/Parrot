@@ -70,7 +70,7 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
-        token = os.environ.get("GITHUB_PERSONAL_ACCESS_TOKEN")
+        token = os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
         if token:
             self.api_request_headers["Authorization"] = f"Bearer {token}"
 

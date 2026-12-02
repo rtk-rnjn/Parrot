@@ -25,7 +25,7 @@ __all__ = ("EVENT_NAMES", "SETTING_SECTIONS", "DatabaseManager", "GuildSettingSe
 
 load_dotenv(verbose=True)
 
-MONGO_URI = os.environ.get("MONGO_URI", "mongodb://admin:password@localhost:27017/")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://admin:password@localhost:27017/")
 REDIS_PASSWORD = os.getenv("REDIS_PASSWORD")
 
 CACHE_TTL_SECONDS = 3600

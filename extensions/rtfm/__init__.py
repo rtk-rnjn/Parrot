@@ -96,7 +96,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         self.wtf_section_links: dict[str, str] = {}
 
         self.cheat_repository = CheatSheet(self.bot)
-        self.github_access_token = os.environ.get("GITHUB_PERSONAL_ACCESS_TOKEN")
+        self.github_access_token = os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
 
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 

@@ -673,7 +673,7 @@ class GitHub(commands.Cog):
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
         # Optional. Raises the API limit from 60 to 5000 requests per hour.
-        self.token = os.environ.get("GITHUB_TOKEN")
+        self.token = os.getenv("GITHUB_TOKEN")
 
     async def request(
         self,

@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, cast, override
 
 import cachetools
 import discord
@@ -32,13 +32,14 @@ from .config import (
     LIMITED_MEMORY,
     LOADABLE_COGS,
     OWNER_ID,
+    PASTEBIN_API_KEY,
     RESTRICTED_MODE,
     SHARD_ID,
     SPOTIFY_CLIENT_ID,
     SPOTIFY_CLIENT_SECRET,
 )
 from .help import Help as BotHelp
-from .utils import AsyncTimerDispatcher, ConfirmationLayout, DatabaseManager, DisambiguatorView
+from .utils import AsyncTimerDispatcher, ConfirmationLayout, DatabaseManager, DisambiguatorView, PastebinClient
 
 if TYPE_CHECKING:
     from extensions.reminder import Reminder
@@ -66,7 +67,7 @@ class SpamSeverity(Enum):
 
 
 class Bot(commands.Bot):
-    DEFAULT_PREFIX = os.environ.get("DEFAULT_PREFIX", "?")
+    DEFAULT_PREFIX = os.getenv("DEFAULT_PREFIX", "?")
 
     if TYPE_CHECKING:
         user: discord.ClientUser
@@ -129,6 +130,8 @@ class Bot(commands.Bot):
         self.__mongodb_watcher = None
         self._database_listener_tasks: list[asyncio.Task[None]] = []
         self.http_stats: HTTPStats | None = None
+
+        self._pastebin_client: PastebinClient | None = None
 
         self.VERSION: str = ""
 
@@ -419,6 +422,14 @@ class Bot(commands.Bot):
             raise RuntimeError(message)
 
         return self._http_session
+
+    @property
+    def pastebin_client(self) -> PastebinClient:
+        """Return the PastebinClient instance used by the bot."""
+        if self._pastebin_client is None and PASTEBIN_API_KEY is not None:
+            self._pastebin_client = PastebinClient(dev_key=PASTEBIN_API_KEY)
+
+        return cast(PastebinClient, self._pastebin_client)
 
     def set_http_session(self, session: aiohttp.ClientSession) -> None:
         """Set the aiohttp ClientSession used by the bot."""

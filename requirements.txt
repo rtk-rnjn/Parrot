@@ -27,6 +27,7 @@ pygit2
 pymongo
 python-dotenv
 python-frontmatter
+qrcode[pil]
 rapidfuzz
 redis[hiredis]
 sympy

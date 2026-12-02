@@ -10,6 +10,7 @@ lazy import numpy as np
 lazy from PIL import Image, ImageDraw, ImageFilter
 
 from .image_utils import (
+    AntialiasedCanvas,
     EncodedImage,
     apply_mask,
     center_crop_square,
@@ -361,8 +362,8 @@ def geometric(
     palette = _resolve_palette(colors, rng, 5)
     unit = min(w, h)
 
-    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(layer)
+    layer_canvas = AntialiasedCanvas((w, h), "RGBA", (0, 0, 0, 0))
+    draw = layer_canvas
     for _ in range(count):
         cx, cy = float(rng.uniform(0, w)), float(rng.uniform(0, h))
         r = float(rng.uniform(0.03, 0.22)) * unit
@@ -386,22 +387,24 @@ def geometric(
                 width=max(2, int(r * 0.2)),
             )
 
+    layer = layer_canvas.image
     background = tuple(int(c * 0.18) for c in palette[0])
-    canvas = Image.new("RGBA", (w, h), (*background, 255))
+    canvas = Image.new("RGBA", layer.size, (*background, 255))
     if sym == "none":
         canvas.alpha_composite(layer)
     elif sym == "mirror":
         canvas.alpha_composite(layer)
         pixels = np.asarray(canvas.convert("RGB"))
-        rows = np.minimum(np.arange(h), h - 1 - np.arange(h))
-        cols = np.minimum(np.arange(w), w - 1 - np.arange(w))
-        return Image.fromarray(np.ascontiguousarray(pixels[rows][:, cols]))
+        rows = np.minimum(np.arange(layer.height), layer.height - 1 - np.arange(layer.height))
+        cols = np.minimum(np.arange(layer.width), layer.width - 1 - np.arange(layer.width))
+        mirrored = Image.fromarray(np.ascontiguousarray(pixels[rows][:, cols]))
+        return mirrored.resize((w, h), Image.Resampling.LANCZOS)
     else:
         flipped = layer.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         for k in range(n_folds):
             for source in (layer, flipped):
                 canvas.alpha_composite(source.rotate(360.0 / n_folds * k, resample=Image.Resampling.BICUBIC))
-    return canvas.convert("RGB")
+    return canvas.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
 
 
 def pattern(
@@ -469,8 +472,8 @@ def flowfield(
     palette = _resolve_palette(colors, rng, 5)
     angles = _fbm_noise(rng, h, w, scale=sc, octaves=3) * (4.0 * math.pi)
     bg = tuple(int(c * 0.12) for c in palette[0])
-    canvas = Image.new("RGB", (w, h), bg)
-    draw = ImageDraw.Draw(canvas)
+    canvas = AntialiasedCanvas((w, h), "RGB", bg)
+    draw = canvas
     px = rng.uniform(0, w - 1, n_part).astype(np.float32)
     py = rng.uniform(0, h - 1, n_part).astype(np.float32)
     step_len = max(2.0, min(w, h) * 0.009)
@@ -488,7 +491,7 @@ def flowfield(
             pts.append((x, y))
         if len(pts) > 1:
             draw.line(pts, fill=col, width=2)
-    return canvas
+    return canvas.finish()
 
 
 def cellular(
@@ -550,8 +553,8 @@ def spirograph(
     k_petals = clamp_int(petals, 2, 24, "petals")
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 4)
-    canvas = Image.new("RGB", (w, h), (12, 14, 22))
-    draw = ImageDraw.Draw(canvas)
+    canvas = AntialiasedCanvas((w, h), "RGB", (12, 14, 22))
+    draw = canvas
     cx, cy = w / 2.0, h / 2.0
     radius = min(w, h) * 0.42
     t = np.linspace(0.0, 2.0 * math.pi * k_petals, 4500)
@@ -572,7 +575,7 @@ def spirograph(
             ys = cy + (R - r) * np.sin(t) - d * np.sin((R - r) / max(r, 1e-4) * t)
         pts = list(zip(xs.tolist(), ys.tolist(), strict=False))
         draw.line(pts, fill=col, width=2)
-    return canvas
+    return canvas.finish()
 
 
 def truchet(
@@ -588,8 +591,8 @@ def truchet(
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 3)
     bg = tuple(int(c * 0.22) for c in palette[0])
-    canvas = Image.new("RGB", (w, h), bg)
-    draw = ImageDraw.Draw(canvas)
+    canvas = AntialiasedCanvas((w, h), "RGB", bg)
+    draw = canvas
     stroke = max(3, cs // 6)
     for y in range(0, h + cs, cs):
         for x in range(0, w + cs, cs):
@@ -600,7 +603,7 @@ def truchet(
             else:
                 draw.arc((x + cs // 2, y - cs // 2, x + 3 * cs // 2, y + cs // 2), 90, 180, fill=col, width=stroke)
                 draw.arc((x - cs // 2, y + cs // 2, x + cs // 2, y + 3 * cs // 2), 270, 360, fill=col, width=stroke)
-    return canvas
+    return canvas.finish()
 
 
 def maze(
@@ -669,8 +672,8 @@ def circlepack(
     target = clamp_int(count, 20, 500, "count")
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 5)
-    canvas = Image.new("RGB", (w, h), (16, 18, 25))
-    draw = ImageDraw.Draw(canvas)
+    canvas = AntialiasedCanvas((w, h), "RGB", (16, 18, 25))
+    draw = canvas
     circles: list[tuple[float, float, float]] = []
     max_r = min(w, h) * 0.16
     min_r = 5.0
@@ -689,7 +692,7 @@ def circlepack(
             circles.append((x, y, r))
             col = palette[len(circles) % len(palette)]
             draw.ellipse((x - r, y - r, x + r, y + r), fill=col, outline=(255, 255, 255), width=max(1, int(r * 0.06)))
-    return canvas
+    return canvas.finish()
 
 
 def hexgrid(
@@ -704,8 +707,8 @@ def hexgrid(
     r = clamp_int(cell_size, 12, 120, "cell_size")
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 5)
-    canvas = Image.new("RGB", (w, h), (15, 17, 24))
-    draw = ImageDraw.Draw(canvas)
+    canvas = AntialiasedCanvas((w, h), "RGB", (15, 17, 24))
+    draw = canvas
     dx = 1.5 * r
     dy = math.sqrt(3.0) * r
     cols = int(w / dx) + 3
@@ -719,7 +722,7 @@ def hexgrid(
             shade = float(rng.uniform(0.7, 1.15))
             fill = tuple(min(255, int(v * shade)) for v in c)
             draw.polygon(pts, fill=fill, outline=(22, 24, 34))
-    return canvas
+    return canvas.finish()
 
 
 def lsystem(
@@ -736,8 +739,8 @@ def lsystem(
     d_max = clamp_int(depth, 3, 9, "depth")
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 4)
-    canvas = Image.new("RGB", (w, h), (14, 16, 24))
-    draw = ImageDraw.Draw(canvas)
+    canvas = AntialiasedCanvas((w, h), "RGB", (14, 16, 24))
+    draw = canvas
     if kind == "sierpinski":
         d_max = min(d_max, 7)
 
@@ -770,7 +773,7 @@ def lsystem(
             _branch(nx, ny, length * decay, angle - spread, lvl - 1)
 
         _branch(w / 2.0, h * 0.92, min(w, h) * 0.24, math.pi / 2.0, min(d_max, 9))
-    return canvas
+    return canvas.finish()
 
 
 def starfield(
@@ -788,7 +791,8 @@ def starfield(
     nebula = _fbm_noise(rng, h, w, scale=96, octaves=4)
     bg_stops = [(6, 8, 18), tuple(int(c * 0.45) for c in palette[0]), tuple(int(c * 0.65) for c in palette[-1])]
     canvas = _to_rgb_image(_lerp_palette(nebula**1.6, bg_stops)).convert("RGBA")
-    draw = ImageDraw.Draw(canvas)
+    stars = AntialiasedCanvas((w, h), "RGBA", (0, 0, 0, 0))
+    draw = stars
     for _ in range(n_stars):
         x, y = float(rng.uniform(0, w)), float(rng.uniform(0, h))
         r = float(rng.exponential(1.2))
@@ -798,6 +802,7 @@ def starfield(
             spike = r * 3.5
             draw.line((x - spike, y, x + spike, y), fill=(*col, 180), width=1)
             draw.line((x, y - spike, x, y + spike), fill=(*col, 180), width=1)
+    canvas.alpha_composite(stars.finish())
     return canvas.convert("RGB")
 
 

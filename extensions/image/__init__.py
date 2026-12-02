@@ -5,7 +5,7 @@ import io
 import logging
 import random
 import secrets
-from typing import TYPE_CHECKING, Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal, cast
 
 import discord
 from discord.ext import commands
@@ -178,7 +178,7 @@ class ImageCogBase:
         return data, kind == "image/gif"
 
     @staticmethod
-    def _check_upload_size(ctx: commands.Context, enc: EncodedImage) -> None:
+    def _check_upload_size(ctx: commands.Context[Bot], enc: EncodedImage) -> None:
         limit = ctx.guild.filesize_limit if ctx.guild else DEFAULT_UPLOAD_LIMIT
         if len(enc.data) > limit:
             msg = f"The result ({len(enc.data) / 1024 / 1024:.1f} MB) exceeds this server's upload limit."
@@ -186,7 +186,7 @@ class ImageCogBase:
 
     async def _send_image(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         enc: EncodedImage,
         title: str,
         fields: dict[str, object],
@@ -208,7 +208,7 @@ class ImageCogBase:
 
     async def _run_effect(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | discord.User | None,
         effect: str,
         title: str,
@@ -238,7 +238,7 @@ class ImageCogBase:
 
     async def _run_generator(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         name: str,
         title: str,
         params: dict[str, object],
@@ -265,7 +265,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def pixelate(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         pixel_size: commands.Range[int, 2, 128] = commands.parameter(description="Block size in pixels (2-128)", default=8),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
@@ -278,7 +278,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def glitch(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
         intensity: commands.Range[float, 0.0, 1.0] = commands.parameter(description="0.0 (subtle) to 1.0 (heavy)", default=0.5),  # noqa: B008
         seed: int | None = commands.parameter(description="Reuse a seed to reproduce a result", default=None),
@@ -291,7 +291,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def invert(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
     ) -> None:
@@ -302,7 +302,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def grayscale(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
     ) -> None:
@@ -313,11 +313,14 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def posterize(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
         levels: commands.Range[int, 2, 32] = commands.parameter(description="Levels per colour channel (2-32)", default=4),  # noqa: B008
     ) -> None:
-        """Reduce the number of colour levels."""
+        """Reduces the number of colour intensity levels in an image, creating a simplified, flat-colour appearance similar to printed posters and pop art.
+
+        The effect works by mapping each RGB colour channel to a limited number of intensity levels. This reduces subtle colour variations and replaces smooth gradients with distinct blocks of colour.
+        """
         n = _num("levels", levels)
         await self._run_effect(ctx, member, "posterize", "Posterize", {"levels": n}, {"Levels": n})
 
@@ -325,7 +328,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def duotone(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
         shadow_color: str = commands.parameter(description="Dark colour, e.g. #140a3c", default="#140a3c"),
         highlight_color: str = commands.parameter(description="Light colour, e.g. #ffc850", default="#ffc850"),
@@ -346,7 +349,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def mirror(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
         mode: Literal["left", "right", "top", "bottom", "quad"] = commands.parameter(description="Which half to mirror", default="left"),
     ) -> None:
@@ -357,7 +360,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def spin(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
         angle: commands.Range[float, -360.0, 360.0] = commands.parameter(description="Counter-clockwise degrees (-360 to 360)", default=90.0),  # noqa: B008
     ) -> None:
@@ -369,7 +372,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def edge(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
@@ -382,7 +385,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def ascii_command(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
@@ -416,7 +419,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def gradient(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["linear", "radial", "multicolor"] = commands.parameter(
             description="Gradient type",
             default="linear",
@@ -471,7 +474,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def noise(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["gray", "color", "value", "fractal"] = commands.parameter(
             description="Noise type",
             default="fractal",
@@ -527,7 +530,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def plasma(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         complexity: commands.Range[int, 1, 12] = commands.parameter(  # noqa: B008
             description="Number of wave terms (1-12)",
             default=5,
@@ -578,7 +581,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def fractal(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["mandelbrot", "julia"] = commands.parameter(
             description="Fractal type",
             default="mandelbrot",
@@ -638,7 +641,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def voronoi(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         points: commands.Range[int, 2, 300] = commands.parameter(  # noqa: B008
             description="Number of cells (2-300)",
             default=40,
@@ -692,7 +695,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def geometric(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         shapes: commands.Range[int, 1, 200] = commands.parameter(description="Number of shapes (1-200)", default=28),  # noqa: B008
         symmetry: Literal["radial", "mirror", "none"] = commands.parameter(description="Symmetry mode", default="radial"),
         folds: commands.Range[int, 2, 16] = commands.parameter(description="Rotations for radial symmetry (2-16)", default=6),  # noqa: B008
@@ -721,7 +724,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def pattern(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["checkerboard", "waves", "concentric", "tiles"] = commands.parameter(description="Pattern type", default="checkerboard"),
         cell_size: commands.Range[int, 4, 256] = commands.parameter(description="Cell / wavelength / ring width in pixels (4-256)", default=64),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional palette", default=None),
@@ -746,7 +749,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def avatarframe(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         style: Literal["neon", "plasma", "geometric", "rainbow", "gold"] = commands.parameter(description="Frame style", default="neon"),
         member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
         seed: int | None = commands.parameter(description="Reuse a seed to reproduce plasma / geometric backgrounds", default=None),
@@ -763,7 +766,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def pfpcollage(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         layout: Literal["grid", "row", "column", "circle"] = commands.parameter(description="Collage layout", default="grid"),
         members: Annotated[list[discord.Member], commands.Greedy[discord.Member]] = commands.parameter(  # noqa: B008
             description="Mentions or IDs (up to 16). Empty = you plus random members", default=[]
@@ -965,7 +968,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def chromatic_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         shift_x: commands.Range[int, -48, 48] = commands.parameter(description="Horizontal RGB split in pixels (-48 to 48)", default=8),  # noqa: B008
         shift_y: commands.Range[int, -48, 48] = commands.parameter(description="Vertical RGB split in pixels (-48 to 48)", default=3),  # noqa: B008
         *,
@@ -985,7 +988,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def halftone_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         dot_size: commands.Range[int, 4, 24] = commands.parameter(description="Cell size in pixels (4-24)", default=8),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -997,7 +1000,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def dither_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         mode: Literal["bayer", "floyd"] = commands.parameter(description="Bayer ordered matrix or Floyd-Steinberg", default="bayer"),
         levels: commands.Range[int, 2, 8] = commands.parameter(description="Levels per channel (2-8)", default=3),  # noqa: B008
         *,
@@ -1010,7 +1013,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def gameboy_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         palette_kind: Literal["dmg", "pocket", "light"] = commands.parameter(description="Game Boy model palette", default="dmg"),
         pixel_size: commands.Range[int, 1, 12] = commands.parameter(description="Pixel block size (1-12)", default=3),  # noqa: B008
         *,
@@ -1030,7 +1033,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def cartoon_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         levels: commands.Range[int, 3, 12] = commands.parameter(description="Colour bands (3-12)", default=6),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1042,7 +1045,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def sketch_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         shade: commands.Range[float, 0.1, 1.0] = commands.parameter(description="Pencil stroke softness (0.1-1.0)", default=0.5),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1054,7 +1057,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def oilpaint_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         radius: commands.Range[int, 1, 7] = commands.parameter(description="Brush size (1-7)", default=3),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1066,7 +1069,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def emboss_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         strength: commands.Range[float, 0.5, 4.0] = commands.parameter(description="Relief depth (0.5-4.0)", default=1.5),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1078,7 +1081,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def sepia_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         intensity: commands.Range[float, 0.1, 1.0] = commands.parameter(description="Sepia warmth (0.1-1.0)", default=1.0),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1090,7 +1093,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def solarize_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         threshold: commands.Range[int, 0, 255] = commands.parameter(description="Inversion cutoff (0-255)", default=128),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1102,7 +1105,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def thermal_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
@@ -1113,7 +1116,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def neon_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         glow: commands.Range[float, 0.5, 5.0] = commands.parameter(description="Edge glow multiplier (0.5-5.0)", default=2.0),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1125,7 +1128,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def hueshift_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         degrees: commands.Range[float, -360.0, 360.0] = commands.parameter(description="Hue rotation in degrees (-360 to 360)", default=90.0),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1137,7 +1140,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def bcs_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         brightness: commands.Range[float, 0.1, 3.0] = commands.parameter(description="Brightness multiplier (0.1-3.0)", default=1.0),  # noqa: B008
         contrast: commands.Range[float, 0.1, 3.0] = commands.parameter(description="Contrast multiplier (0.1-3.0)", default=1.2),  # noqa: B008
         saturation: commands.Range[float, 0.0, 3.0] = commands.parameter(description="Saturation multiplier (0.0-3.0)", default=1.3),  # noqa: B008
@@ -1158,7 +1161,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def channelswap_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         order: Literal["gbr", "brg", "bgr", "rbg", "grb"] = commands.parameter(description="New RGB channel order", default="gbr"),
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1170,7 +1173,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def threshold_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         cutoff: commands.Range[int, 1, 254] = commands.parameter(description="Luminance cutoff (1-254)", default=128),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1182,7 +1185,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def colorize_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         color: str = commands.parameter(description="Hex colour or name, e.g. #00c8ff", default="#00c8ff"),
         strength: commands.Range[float, 0.05, 1.0] = commands.parameter(description="Tint strength (0.05-1.0)", default=0.7),  # noqa: B008
         *,
@@ -1203,7 +1206,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def pixelsort_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         direction: Literal["horizontal", "vertical"] = commands.parameter(description="Sort axis", default="horizontal"),
         low: commands.Range[int, 0, 220] = commands.parameter(description="Lower luminance threshold (0-220)", default=55),  # noqa: B008
         high: commands.Range[int, 40, 255] = commands.parameter(description="Upper luminance threshold (40-255)", default=210),  # noqa: B008
@@ -1224,7 +1227,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def datamosh_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         blocks: commands.Range[int, 4, 80] = commands.parameter(description="Number of displaced macroblocks (4-80)", default=24),  # noqa: B008
         shift: commands.Range[int, 4, 96] = commands.parameter(description="Max shift distance (4-96)", default=28),  # noqa: B008
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1240,7 +1243,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def jpegcrush_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         quality: commands.Range[int, 1, 35] = commands.parameter(description="JPEG quality (1-35)", default=6),  # noqa: B008
         passes: commands.Range[int, 1, 6] = commands.parameter(description="Compression passes (1-6)", default=3),  # noqa: B008
         *,
@@ -1253,7 +1256,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def deepfry_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         intensity: commands.Range[float, 0.1, 1.0] = commands.parameter(description="Deep-fry intensity (0.1-1.0)", default=0.7),  # noqa: B008
         seed: int | None = commands.parameter(description="Optional seed", default=None),
         *,
@@ -1266,7 +1269,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def kaleidoscope_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         folds: commands.Range[int, 2, 16] = commands.parameter(description="Symmetry folds (2-16)", default=6),  # noqa: B008
         angle: commands.Range[float, -360.0, 360.0] = commands.parameter(description="Wedge rotation angle", default=0.0),  # noqa: B008
         *,
@@ -1281,7 +1284,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def tile_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         tiles: commands.Range[int, 2, 8] = commands.parameter(description="Grid repetitions per side (2-8)", default=3),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1293,7 +1296,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def lowpoly_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         points: commands.Range[int, 20, 400] = commands.parameter(description="Mesh complexity (20-400)", default=120),  # noqa: B008
         seed: int | None = commands.parameter(description="Optional seed", default=None),
         *,
@@ -1306,7 +1309,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def stainedglass_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         cells: commands.Range[int, 16, 250] = commands.parameter(description="Number of Voronoi glass cells (16-250)", default=80),  # noqa: B008
         border: commands.Range[int, 0, 4] = commands.parameter(description="Lead border thickness (0-4)", default=1),  # noqa: B008
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1322,7 +1325,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def circlecrop_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
@@ -1333,7 +1336,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def rounded_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         radius_ratio: commands.Range[float, 0.02, 0.5] = commands.parameter(description="Corner radius ratio (0.02-0.5)", default=0.22),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1345,7 +1348,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def sticker_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         outline: commands.Range[int, 2, 24] = commands.parameter(description="Outline thickness in pixels (2-24)", default=8),  # noqa: B008
         color: str = commands.parameter(description="Outline colour, e.g. #ffffff", default="#ffffff"),
         *,
@@ -1366,7 +1369,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def bgremove_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         tolerance: commands.Range[int, 8, 140] = commands.parameter(description="Corner colour match tolerance (8-140)", default=42),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1378,7 +1381,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def colorascii_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         columns: commands.Range[int, 8, 56] = commands.parameter(description="Width in characters (8-56)", default=38),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1393,7 +1396,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def braille_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         columns: commands.Range[int, 8, 80] = commands.parameter(description="Width in characters (8-80)", default=44),  # noqa: B008
         invert: bool = commands.parameter(description="Invert dot threshold", default=False),
         *,
@@ -1409,7 +1412,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def emojimosaic_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         columns: commands.Range[int, 6, 30] = commands.parameter(description="Grid width in emojis (6-30)", default=18),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
@@ -1422,7 +1425,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
     async def _run_anim(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None,
         kind: str,
         title: str,
@@ -1441,55 +1444,55 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
     @commands.command(name="spingif")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def spingif_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def spingif_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Continuously rotate an avatar in a smooth looping GIF."""
         await self._run_anim(ctx, member, "spin", "Spinning GIF")
 
     @commands.command(name="pixelpulse")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def pixelpulse_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def pixelpulse_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Pixelate in and out in a looping GIF."""
         await self._run_anim(ctx, member, "pixelate", "Pixelate In/Out")
 
     @commands.command(name="rainbowgif", aliases=["party"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def rainbowgif_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def rainbowgif_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Cycle an avatar through a full 360° rainbow hue rotation."""
         await self._run_anim(ctx, member, "rainbow", "Rainbow Hue GIF")
 
     @commands.command(name="shake", aliases=["triggered"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def shake_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def shake_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Vibrate / shake an avatar rapidly."""
         await self._run_anim(ctx, member, "shake", "Shake GIF")
 
     @commands.command(name="bounce")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def bounce_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def bounce_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Bounce an avatar with squash-and-stretch physics."""
         await self._run_anim(ctx, member, "bounce", "Bounce GIF")
 
     @commands.command(name="pulse", aliases=["heartbeat"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def pulse_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def pulse_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Animate a rhythmic heartbeat pulse."""
         await self._run_anim(ctx, member, "pulse", "Heartbeat Pulse")
 
     @commands.command(name="petpet", aliases=["pat"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def petpet_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def petpet_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Pet-pet style patting animation."""
         await self._run_anim(ctx, member, "petpet", "Pet-Pet")
 
     @commands.command(name="wiggle")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def wiggle_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def wiggle_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Wiggle an image like a sine wave."""
         await self._run_anim(ctx, member, "wiggle", "Wiggle GIF")
 
     @commands.command(name="zoomgif")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def zoomgif_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def zoomgif_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Dramatically zoom into the centre of an avatar."""
         await self._run_anim(ctx, member, "zoom", "Zoom-In GIF")
 
@@ -1497,7 +1500,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def sweep_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         effect: Literal["glitch", "swirl", "pixelate", "hue"] = commands.parameter(description="Effect to ramp", default="glitch"),
         *,
         member: discord.Member | None = None,
@@ -1509,7 +1512,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def flowfield_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         particles: commands.Range[int, 50, 2000] = commands.parameter(description="Streamline count (50-2000)", default=700),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1522,7 +1525,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def cellular_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["rule30", "rule110", "rule90", "life"] = commands.parameter(description="Automaton rule", default="rule30"),
         cell_size: commands.Range[int, 2, 32] = commands.parameter(description="Cell size in pixels (2-32)", default=6),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
@@ -1536,7 +1539,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def spirograph_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["spirograph", "lissajous"] = commands.parameter(description="Curve family", default="spirograph"),
         petals: commands.Range[int, 2, 24] = commands.parameter(description="Harmoniclobes / petals (2-24)", default=7),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
@@ -1550,7 +1553,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def truchet_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         cell_size: commands.Range[int, 16, 160] = commands.parameter(description="Tile size in pixels (16-160)", default=48),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1563,7 +1566,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def maze_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         cell_size: commands.Range[int, 12, 64] = commands.parameter(description="Corridor width (12-64)", default=24),  # noqa: B008
         solve: bool = commands.parameter(description="Highlight solution path", default=True),
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
@@ -1577,7 +1580,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def circlepack_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         count: commands.Range[int, 20, 500] = commands.parameter(description="Circle count (20-500)", default=180),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1590,7 +1593,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def hexgrid_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         cell_size: commands.Range[int, 12, 120] = commands.parameter(description="Hexagon radius (12-120)", default=36),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1603,7 +1606,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def lsystem_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["tree", "sierpinski"] = commands.parameter(description="Fractal structure", default="tree"),
         depth: commands.Range[int, 3, 9] = commands.parameter(description="Recursion depth (3-9)", default=7),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
@@ -1617,7 +1620,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def starfield_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         stars: commands.Range[int, 50, 1200] = commands.parameter(description="Number of stars (50-1200)", default=350),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional nebula palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1630,7 +1633,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def sunburst_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         rays: commands.Range[int, 4, 96] = commands.parameter(description="Number of rays (4-96)", default=24),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1643,7 +1646,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def moire_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         wavelength: commands.Range[float, 4.0, 64.0] = commands.parameter(description="Ring spacing (4-64)", default=14.0),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1656,7 +1659,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def topographic_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         levels: commands.Range[int, 4, 36] = commands.parameter(description="Elevation contour bands (4-36)", default=14),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1669,7 +1672,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def reaction_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         steps: commands.Range[int, 40, 300] = commands.parameter(description="Simulation steps (40-300)", default=160),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1682,7 +1685,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def mesh_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         anchors: commands.Range[int, 3, 12] = commands.parameter(description="Colour anchor points (3-12)", default=6),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
@@ -1695,7 +1698,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def avatarwallpaper_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         style: Literal["mesh", "plasma", "topographic", "flowfield", "waves"] = commands.parameter(
             description="Wallpaper generator style", default="mesh"
         ),
@@ -1714,7 +1717,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def ship_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member_a: discord.Member,
         member_b: discord.Member = commands.parameter(default=lambda ctx: ctx.author),  # noqa: B008
     ) -> None:
@@ -1735,9 +1738,9 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def compare_cmd(
         self,
-        ctx: commands.Context,
-        member_a: discord.Member,
-        member_b: discord.Member | None = None,
+        ctx: commands.Context[Bot],
+        member_a: discord.Member = commands.parameter(description="First member to compare"),  # noqa: B008
+        member_b: discord.Member = commands.parameter(description="Second member to compare", default=lambda ctx: ctx.author),  # noqa: B008
     ) -> None:
         """Place two avatars side-by-side in a VS matchup card."""
         await ctx.typing()
@@ -1754,7 +1757,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def profilecard_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         member: discord.Member | None = None,
     ) -> None:
@@ -1783,8 +1786,8 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def card_cmd(
         self,
-        ctx: commands.Context,
-        member: discord.Member | None = commands.parameter(description="Target member", default=None),  # noqa: B008
+        ctx: commands.Context[Bot],
+        member: discord.Member = commands.parameter(description="Target member", default=lambda ctx: ctx.author),  # noqa: B008
         *,
         subtitle: str = commands.parameter(description="Custom caption or reward text", default="DEAD OR ALIVE • $1,000,000,000"),
     ) -> None:
@@ -1797,16 +1800,15 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
             style = "trading"
         else:
             style = "wanted"
-        target = member or ctx.author
-        data, _ = await self._load_source(target, animated=False, ctx=ctx)
-        enc = await asyncio.to_thread(render_card_template, data, style, target.display_name, subtitle)
-        await self._send_image(ctx, enc, f"Card: {style.title()}", {"Style": style, "Subject": target.display_name}, stem=style)
+        data, _ = await self._load_source(member, animated=False, ctx=ctx)
+        enc = await asyncio.to_thread(render_card_template, data, style, member.display_name, subtitle)
+        await self._send_image(ctx, enc, f"Card: {style.title()}", {"Style": style, "Subject": member.display_name}, stem=style)
 
     @commands.command(name="photomosaic", aliases=["servermosaic"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def photomosaic_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         target_kind: Literal["avatar", "server"] = commands.parameter(description="Rebuild your avatar or the server icon", default="avatar"),
         role: discord.Role | None = commands.parameter(description="Optional role to filter member tiles", default=None),  # noqa: B008
     ) -> None:
@@ -1827,7 +1829,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def avatarswap_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         other: discord.Member = commands.parameter(description="Other member to swap avatars with"),  # noqa: B008
     ) -> None:
         """Swap two users' avatars into each other's styled frames and nameplates."""
@@ -1843,7 +1845,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def pride_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         flag: Literal["rainbow", "trans", "bi", "pan", "nonbinary", "lesbian", "ace"] = commands.parameter(
             description="Pride flag palette", default="rainbow"
         ),
@@ -1862,7 +1864,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def meme_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         caption: str = commands.parameter(description="Use 'Top Text | Bottom Text'"),
     ) -> None:
@@ -1879,7 +1881,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def speechbubble_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         text: str = commands.parameter(description="Optional text inside the speech bubble", default=""),
     ) -> None:
@@ -1893,7 +1895,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def quotecard_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         member: discord.Member | None = commands.parameter(description="Quoted member", default=None),  # noqa: B008
         *,
         quote: str = commands.parameter(description="Quote text"),
@@ -1909,19 +1911,19 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def colorinfo_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         color: str = commands.parameter(description="Hex colour or CSS name, e.g. #5865f2"),
     ) -> None:
         """Inspect a colour with RGB, HSL, complement, and analogous swatches."""
         await ctx.typing()
         enc, info = await asyncio.to_thread(render_colorinfo, color)
-        await self._send_image(ctx, enc, f"Colour Info: {info['Hex']}", info, stem="colorinfo")
+        await self._send_image(ctx, enc, f"Colour Info: {info['Hex']}", cast(dict, info), stem="colorinfo")
 
     @commands.command(name="palette")
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def palette_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         count: commands.Range[int, 2, 10] = commands.parameter(description="Number of swatches (2-10)", default=6),  # noqa: B008
         *,
         member: discord.Member | None = None,
@@ -1936,7 +1938,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def imageinfo_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         member: discord.Member | None = None,
     ) -> None:
@@ -1955,7 +1957,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
         await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="banner")
-    async def banner_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def banner_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Fetch a user's full-resolution profile banner."""
         target = member or ctx.author
         fetched = await self.bot.fetch_user(target.id)
@@ -1977,7 +1979,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
         await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="enlargeemoji", aliases=["jumbo"])
-    async def enlargeemoji_cmd(self, ctx: commands.Context, emoji: discord.PartialEmoji) -> None:
+    async def enlargeemoji_cmd(self, ctx: commands.Context[Bot], emoji: discord.PartialEmoji) -> None:
         """Enlarge a custom Discord emoji to full resolution."""
         embed = discord.Embed(title=f"Emoji: {emoji.name}", colour=discord.Colour.blurple())
         embed.set_image(url=emoji.url)
@@ -1985,7 +1987,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
     @commands.command(name="emojify")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def emojify_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def emojify_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Resize an image or avatar down to a crisp 128\N{MULTIPLICATION SIGN}128 Discord-emoji ready asset."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
@@ -1996,7 +1998,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def resize_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         width: commands.Range[int, 16, 2048] = 256,
         height: commands.Range[int, 16, 2048] = 256,
         *,
@@ -2012,7 +2014,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def crop_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         aspect: Literal["1:1", "16:9", "4:3", "9:16", "3:4"] = "1:1",
         anchor: Literal["center", "top", "bottom", "left", "right"] = "center",
         *,
@@ -2028,7 +2030,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def convert_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         fmt: Literal["png", "webp", "jpeg", "gif"] = "png",
         *,
         member: discord.Member | None = None,
@@ -2043,7 +2045,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def compress_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         quality: commands.Range[int, 1, 95] = 50,
         *,
         member: discord.Member | None = None,
@@ -2056,7 +2058,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
     @commands.command(name="reversegif")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def reversegif_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def reversegif_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Reverse the playback order of an animated GIF."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
@@ -2067,7 +2069,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def speedgif_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         factor: commands.Range[float, 0.25, 4.0] = 2.0,
         *,
         member: discord.Member | None = None,
@@ -2080,7 +2082,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
     @commands.command(name="frames")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def frames_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def frames_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Extract frames from an animation onto a numbered contact sheet."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
@@ -2091,7 +2093,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def colorblind_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["protanopia", "deuteranopia", "tritanopia"] = "deuteranopia",
         *,
         member: discord.Member | None = None,
@@ -2104,15 +2106,15 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
     @commands.command(name="contrast")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def contrast_cmd(self, ctx: commands.Context, color_a: str, color_b: str) -> None:
+    async def contrast_cmd(self, ctx: commands.Context[Bot], color_a: str, color_b: str) -> None:
         """Check WCAG contrast ratio between two colours."""
         await ctx.typing()
         enc, info = await asyncio.to_thread(render_contrast_checker, color_a, color_b)
-        await self._send_image(ctx, enc, "WCAG Contrast Checker", info, stem="contrast")
+        await self._send_image(ctx, enc, "WCAG Contrast Checker", cast(dict, info), stem="contrast")
 
     @commands.command(name="qrcode")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def qrcode_cmd(self, ctx: commands.Context, *, text: str) -> None:
+    async def qrcode_cmd(self, ctx: commands.Context[Bot], *, text: str) -> None:
         """Generate a 2D QR matrix code for the given text."""
         await ctx.typing()
         enc = await asyncio.to_thread(render_qrcode, text)
@@ -2120,7 +2122,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
     @commands.command(name="barcode")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def barcode_cmd(self, ctx: commands.Context, *, text: str) -> None:
+    async def barcode_cmd(self, ctx: commands.Context[Bot], *, text: str) -> None:
         """Generate a 1D linear barcode for the given text."""
         await ctx.typing()
         enc = await asyncio.to_thread(render_barcode, text)
@@ -2130,7 +2132,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def stack_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         direction: Literal["hstack", "vstack"] = "hstack",
         member_a: discord.Member | None = None,
         member_b: discord.Member | None = None,
@@ -2150,7 +2152,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def fx_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         *,
         pipeline: str = commands.parameter(description="Pipe-separated chain, e.g. pixelate 8 | duotone | spin 45"),
     ) -> None:
@@ -2164,7 +2166,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def surprise_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         kind: Literal["effect", "generator", "any"] = "any",
         *,
         member: discord.Member | None = None,
@@ -2181,7 +2183,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
     @commands.command(name="contactsheet")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def contactsheet_cmd(self, ctx: commands.Context, *, member: discord.Member | None = None) -> None:
+    async def contactsheet_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
         """Render a labeled contact sheet showing your avatar run through 24 effects."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
@@ -2192,7 +2194,7 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def beforeafter_cmd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         effect: str = commands.parameter(description="Effect name, e.g. cartoon, glitch, neon", default="cartoon"),
         mode: Literal["side", "slider"] = commands.parameter(description="Side-by-side PNG or animated slider GIF", default="side"),
         *,

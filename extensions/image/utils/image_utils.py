@@ -5,6 +5,7 @@ import math
 import pathlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import cast, overload
 
 lazy import numpy as np
 lazy from PIL import Image, ImageChops, ImageDraw, ImageFont
@@ -28,6 +29,13 @@ MAX_FROM_ARRAY_SHAPE_2_LIMIT = 3
 MIN_EXTRACT_DOMINANT_PALETTE_ARR_3_LIMIT = 32
 
 _LANCZOS = Image.Resampling.LANCZOS
+
+type _Coordinate = int | float
+type _Point = tuple[_Coordinate, _Coordinate]
+type _PointSequence = Sequence[_Point]
+type _FlatCoordinates = Sequence[_Coordinate]
+type _DrawCoordinates = _PointSequence | _FlatCoordinates
+type _ColorValue = int | str | tuple[int, int, int] | tuple[int, int, int, int]
 
 
 def make_rng(seed: int | None) -> np.random.Generator:
@@ -123,6 +131,107 @@ def resize_rgba(img: Image.Image, size: tuple[int, int], resample: Image.Resampl
     if resample == Image.Resampling.NEAREST:
         return rgba.resize((width, height), resample)
     return rgba.convert("RGBa").resize((width, height), resample).convert("RGBA")
+
+
+class AntialiasedCanvas:
+    """Draw vector primitives at higher resolution and downsample for smooth edges."""
+
+    def __init__(self, size: tuple[int, int], mode: str, background: _ColorValue, scale: int = 2) -> None:
+        self.size = (int(size[0]), int(size[1]))
+        self.scale = max(2, int(scale))
+        self.image = Image.new(mode, (self.size[0] * self.scale, self.size[1] * self.scale), background)
+        self._draw = ImageDraw.Draw(self.image)
+
+    @overload
+    def _coords(self, coords: _PointSequence) -> list[_Point]: ...
+
+    @overload
+    def _coords(self, coords: _FlatCoordinates) -> tuple[_Coordinate, ...]: ...
+
+    def _coords(self, coords: _DrawCoordinates) -> list[_Point] | tuple[_Coordinate, ...]:
+        if coords and isinstance(coords[0], (tuple, list)):
+            points = cast(_PointSequence, coords)
+            return [(x * self.scale, y * self.scale) for x, y in points]
+        flat_coords = cast(_FlatCoordinates, coords)
+        return tuple(value * self.scale for value in flat_coords)
+
+    def line(self, coords: _DrawCoordinates, fill: _ColorValue, width: int = 1) -> None:
+        self._draw.line(self._coords(coords), fill=fill, width=max(1, round(width * self.scale)))
+
+    def ellipse(
+        self,
+        coords: tuple[_Coordinate, _Coordinate, _Coordinate, _Coordinate],
+        fill: _ColorValue | None = None,
+        outline: _ColorValue | None = None,
+        width: int = 1,
+    ) -> None:
+        self._draw.ellipse(
+            self._coords(coords),
+            fill=fill,
+            outline=outline,
+            width=max(1, round(width * self.scale)),
+        )
+
+    def rectangle(
+        self,
+        coords: tuple[_Coordinate, _Coordinate, _Coordinate, _Coordinate],
+        fill: _ColorValue | None = None,
+        outline: _ColorValue | None = None,
+        width: int = 1,
+    ) -> None:
+        self._draw.rectangle(
+            self._coords(coords),
+            fill=fill,
+            outline=outline,
+            width=max(1, round(width * self.scale)),
+        )
+
+    def polygon(
+        self,
+        coords: _PointSequence,
+        fill: _ColorValue | None = None,
+        outline: _ColorValue | None = None,
+    ) -> None:
+        self._draw.polygon(self._coords(coords), fill=fill, outline=outline)
+
+    def arc(
+        self,
+        coords: tuple[_Coordinate, _Coordinate, _Coordinate, _Coordinate],
+        start: float,
+        end: float,
+        fill: _ColorValue,
+        width: int = 1,
+    ) -> None:
+        self._draw.arc(
+            self._coords(coords),
+            start,
+            end,
+            fill=fill,
+            width=max(1, round(width * self.scale)),
+        )
+
+    def regular_polygon(
+        self,
+        bounding_circle: tuple[_Coordinate, _Coordinate, _Coordinate],
+        n_sides: int,
+        rotation: float = 0.0,
+        fill: _ColorValue | None = None,
+        outline: _ColorValue | None = None,
+        width: int = 1,
+    ) -> None:
+        self._draw.regular_polygon(
+            self._coords(bounding_circle),
+            n_sides,
+            rotation=rotation,
+            fill=fill,
+            outline=outline,
+            width=max(1, round(width * self.scale)),
+        )
+
+    def finish(self) -> Image.Image:
+        if self.image.mode == "RGBA":
+            return resize_rgba(self.image, self.size)
+        return self.image.resize(self.size, Image.Resampling.LANCZOS)
 
 
 def fit_within(img: Image.Image, max_dim: int = MAX_WORKING_DIMENSION) -> Image.Image:

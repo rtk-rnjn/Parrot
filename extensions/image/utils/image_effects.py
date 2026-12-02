@@ -22,6 +22,7 @@ from .image_effects_distortions import tilt_shift as distortion_tilt_shift
 from .image_effects_distortions import vhs as distortion_vhs
 from .image_effects_distortions import zoom_blur as distortion_zoom_blur
 from .image_utils import (
+    AntialiasedCanvas,
     EncodedImage,
     Frame,
     apply_mask,
@@ -291,8 +292,8 @@ def halftone(img: Image.Image, dot_size: int = 8) -> Image.Image:
     cell = clamp_int(dot_size, 4, 24, "dot_size")
     arr = to_array(img)
     h, w = arr.shape[:2]
-    canvas = Image.new("RGBA", (w, h), (245, 242, 235, 255))
-    draw = ImageDraw.Draw(canvas)
+    canvas = AntialiasedCanvas((w, h), "RGBA", (245, 242, 235, 255))
+    draw = canvas
     for y in range(0, h, cell):
         for x in range(0, w, cell):
             block = arr[y : y + cell, x : x + cell]
@@ -304,8 +305,9 @@ def halftone(img: Image.Image, dot_size: int = 8) -> Image.Image:
             if radius >= MIN_HALFTONE_RADIUS_THRESHOLD:
                 cx, cy = x + cell / 2.0, y + cell / 2.0
                 draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill=(*avg_rgb, 255))
-    canvas.putalpha(from_array(arr).getchannel("A"))
-    return canvas
+    result = canvas.finish()
+    result.putalpha(from_array(arr).getchannel("A"))
+    return result
 
 
 _BAYER_4X4 = (
@@ -681,8 +683,8 @@ def low_poly(img: Image.Image, points: int = 120, seed: int | None = None) -> Im
             jx = float(rng.uniform(-0.35, 0.35) * cell_w) if 0 < c < grid_n - 1 else 0.0
             jy = float(rng.uniform(-0.35, 0.35) * cell_h) if 0 < r < grid_n - 1 else 0.0
             verts[r, c] = (np.clip(gx[c] + jx, 0, w - 1), np.clip(gy[r] + jy, 0, h - 1))
-    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(canvas)
+    canvas = AntialiasedCanvas((w, h), "RGBA", (0, 0, 0, 0))
+    draw = canvas
     for r in range(grid_n - 1):
         for c in range(grid_n - 1):
             p00, p10 = tuple(verts[r, c]), tuple(verts[r, c + 1])
@@ -693,7 +695,7 @@ def low_poly(img: Image.Image, points: int = 120, seed: int | None = None) -> Im
                 cy = int(np.clip(sum(p[1] for p in tri) / 3.0, 0, h - 1))
                 color = tuple(int(v) for v in arr[cy, cx])
                 draw.polygon(tri, fill=color)
-    return canvas
+    return canvas.finish()
 
 
 def stained_glass(img: Image.Image, cells: int = 80, border: int = 1, seed: int | None = None) -> Image.Image:

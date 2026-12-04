@@ -169,7 +169,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         self,
         ctx: commands.Context[Bot],
         *,
-        flags: CodeExecutionFlags,
+        flags: CodeExecutionFlags
     ) -> discord.Message:
         """Run code in various languages."""
         codeblock = flags.codeblock

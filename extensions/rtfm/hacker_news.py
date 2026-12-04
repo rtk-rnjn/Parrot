@@ -587,13 +587,8 @@ class HackerNews(commands.Cog):
         self.client: HackerNewsClient
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
-        self._session = self.bot.http_session
-
     async def cog_load(self) -> None:
-        self.client = HackerNewsClient(self._session)
-
-    async def cog_unload(self) -> None:
-        await self._session.close()
+        self.client = HackerNewsClient(self.bot.http_session)
 
     @contextlib.asynccontextmanager
     async def _guard(self, ctx: commands.Context[Bot]) -> AsyncGenerator[None]:

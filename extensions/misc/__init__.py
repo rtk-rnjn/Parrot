@@ -2237,7 +2237,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         url, extractor = endpoints[choice]
         async with ctx.typing():
             try:
-                resp = await self.bot.http_session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                resp = await self.bot.http_session.get(url, timeout=aiohttp.ClientTimeout(total=10))
                 if resp.status != HTTP_OK_STATUS:
                     await ctx.reply("Could not fetch an animal image right now.")
                     return

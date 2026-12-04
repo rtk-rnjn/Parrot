@@ -195,4 +195,31 @@ CARDS_EMOJIS_MAP: Final[dict[str, discord.PartialEmoji]] = {
     "QS": discord.PartialEmoji(name="QS", id=1137283492619767818),
 }
 CARD_BACK_EMOJI: Final[discord.PartialEmoji] = discord.PartialEmoji(name="CARD_BACK", id=1143090855910051851)
+
+CHESS_EMOJIS = {
+    "white_pawn_on_white"   : discord.PartialEmoji(name="white_pawn_on_white", id=1578113282407923782),
+    "white_rook_on_white"   : discord.PartialEmoji(name="white_rook_on_white", id=1578113287080640583),
+    "white_bishop_on_white" : discord.PartialEmoji(name="white_bishop_on_white", id=1578113291765686413),
+    "white_queen_on_white"  : discord.PartialEmoji(name="white_queen_on_white", id=1578113296383475822),
+    "white_king_on_white"   : discord.PartialEmoji(name="white_king_on_white", id=1578113300929974393),
+    "white_knight_on_white" : discord.PartialEmoji(name="white_knight_on_white", id=1578113305925648396),
+    "white_pawn_on_black"   : discord.PartialEmoji(name="white_pawn_on_black", id=1578113311118065715),
+    "white_rook_on_black"   : discord.PartialEmoji(name="white_rook_on_black", id=1578113315685671002),
+    "white_bishop_on_black" : discord.PartialEmoji(name="white_bishop_on_black", id=1578113320211320852),
+    "white_queen_on_black"  : discord.PartialEmoji(name="white_queen_on_black", id=1578113324875387114),
+    "white_king_on_black"   : discord.PartialEmoji(name="white_king_on_black", id=1578113329505767506),
+    "white_knight_on_black" : discord.PartialEmoji(name="white_knight_on_black", id=1578113334236938350),
+    "black_pawn_on_white"   : discord.PartialEmoji(name="black_pawn_on_white", id=1578113339060392096),
+    "black_rook_on_white"   : discord.PartialEmoji(name="black_rook_on_white", id=1578113343959470186),
+    "black_bishop_on_white" : discord.PartialEmoji(name="black_bishop_on_white", id=1578113348686585946),
+    "black_queen_on_white"  : discord.PartialEmoji(name="black_queen_on_white", id=1578113353350521066),
+    "black_king_on_white"   : discord.PartialEmoji(name="black_king_on_white", id=1578113359251775642),
+    "black_knight_on_white" : discord.PartialEmoji(name="black_knight_on_white", id=1578113364947898369),
+    "black_pawn_on_black"   : discord.PartialEmoji(name="black_pawn_on_black", id=1578113369771086046),
+    "black_rook_on_black"   : discord.PartialEmoji(name="black_rook_on_black", id=1578113374234087577),
+    "black_bishop_on_black" : discord.PartialEmoji(name="black_bishop_on_black", id=1578113379145351278),
+    "black_queen_on_black"  : discord.PartialEmoji(name="black_queen_on_black", id=1578113384082055189),
+    "black_king_on_black"   : discord.PartialEmoji(name="black_king_on_black", id=1578113388758700194),
+    "black_knight_on_black" : discord.PartialEmoji(name="black_knight_on_black", id=1578113393192075364),
+}
 # fmt: off

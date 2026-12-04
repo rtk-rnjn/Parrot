@@ -16,6 +16,7 @@ import discord
 import pygit2
 from discord.ext import commands
 from dotenv import load_dotenv
+from yarl import URL
 
 from .utils import BaseLayoutView, NoticeLayout, human_join, truncate
 
@@ -28,10 +29,7 @@ load_dotenv(verbose=True)
 
 __all__ = ("Help",)
 
-BOT_OWNER_ID = os.environ["OWNER_ID"]
-
-REPO_SLUG = os.environ["GITHUB_REPO"].removeprefix("https://github.com/").strip("/")
-REPO_URL = f"https://github.com/{REPO_SLUG}"
+BOT_OWNER_ID = int(os.getenv("OWNER_ID") or 0)
 
 COMMANDS_PER_PAGE = 8
 SELECT_LIMIT = 25
@@ -88,6 +86,15 @@ BUCKET_NAMES = {
     commands.BucketType.category: "per category",
     commands.BucketType.role: "per role",
 }
+
+
+repo = pygit2.Repository(".git")
+_remote_url = repo.remotes["origin"]
+
+remote_url = URL(_remote_url.url) if _remote_url.url else URL("https://github.com/rtk-rnjn/Parrot")
+
+REPO_SLUG = remote_url.path.lstrip("/").removesuffix(".git")
+REPO_URL = str(remote_url.with_scheme("https").with_user(None).with_password(None).with_host("github.com").with_path(f"/{REPO_SLUG}"))
 
 
 @dataclass(slots=True)

@@ -573,6 +573,14 @@ class Bot(commands.Bot):
         # In production, prefer configuring a hostname that is reachable from
         # every MongoDB client rather than using `localhost`.
 
+        hello = await self.database.mongo_client.admin.command("hello")
+        if "setName" not in hello:
+            _log.warning(
+                "MongoDB is not running as a replica set or sharded cluster; change streams will not work. "
+                "Guild change events will not be dispatched."
+            )
+            return
+
         try:
             self.__mongodb_watcher = await collection.watch()
             async for change in self.__mongodb_watcher:
@@ -598,7 +606,7 @@ class Bot(commands.Bot):
         # and `A` enables all supported event classes.
 
         try:
-            await pub_sub_client.psubscribe("*")
+            await pub_sub_client.psubscribe("__keyevent@0__:*")
 
             async for message in pub_sub_client.listen():
                 if message is None or message["type"] != "pmessage":
@@ -617,8 +625,9 @@ class Bot(commands.Bot):
         except RedisError as error:
             if self.is_closed():
                 _log.debug("Redis listener closed during shutdown: %s", error)
-            else:
-                _log.warning("Redis listener stopped; key events will not be dispatched: %s", error)
+                raise
+
+            _log.warning("Redis listener stopped; key events will not be dispatched: %s", error)
 
     def _start_database_listeners(self) -> None:
         self._database_listener_tasks = [

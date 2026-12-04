@@ -22,6 +22,8 @@ from discord.ext import commands
 from dotenv import load_dotenv
 from rapidfuzz import process
 
+from core.help import BOT_OWNER_ID as OWNER_ID
+from core.help import REPO_SLUG, REPO_URL
 from core.utils import DeleteMessageButtonView
 
 from .announcement import Announcements
@@ -33,10 +35,7 @@ load_dotenv(verbose=True)
 
 _log = logging.getLogger(__name__)
 
-OWNER_ID = int(os.environ["OWNER_ID"])
 OWNER_UPI_ID = os.getenv("UPI_ID")
-REPO_SLUG = os.environ["GITHUB_REPO"].removeprefix("https://github.com/").strip("/")
-REPO_URL = f"https://github.com/{REPO_SLUG}"
 
 COMMIT_COUNT = 3
 COMMIT_SUMMARY_LIMIT = 50

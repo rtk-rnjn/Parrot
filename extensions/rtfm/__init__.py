@@ -93,7 +93,10 @@ class CodeExecutionFlags(commands.FlagConverter, prefix="--", delimiter=" ", cas
         aliases=["command_line_option", "options", "option"],
     )
     args: str | None = commands.flag(description="Arguments to pass to the program.", aliases=["arg", "arguments", "argument"])
-    show_stats: bool = commands.flag(description="Whether to show execution stats (time, memory, exit code).", default=True, aliases=["stats", "stat", "show_stat"])
+    show_stats: bool = commands.flag(
+        description="Whether to show execution stats (time, memory, exit code).", default=True, aliases=["stats", "stat", "show_stat"]
+    )
+
 
 class Developer(*DEPENDENCIES, commands.Cog):
     """To test code and check docs."""
@@ -169,7 +172,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         self,
         ctx: commands.Context[Bot],
         *,
-        flags: CodeExecutionFlags = commands.parameter(description="Flags for code execution.")  # noqa: B008
+        flags: CodeExecutionFlags = commands.parameter(description="Flags for code execution."),  # noqa: B008
     ) -> discord.Message:
         """Run code in various languages."""
         codeblock = flags.codeblock
@@ -202,7 +205,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
                 compiler_flags=compiler_flags,
                 command_line_options=command_line_options,
                 args=args,
-                show_stats=flags.show_stats
+                show_stats=flags.show_stats,
             )
 
             return await ctx.reply(output)

@@ -376,15 +376,15 @@ class PubChemClient:
         await self._throttle()
         timeout = aiohttp.ClientTimeout(total=20)
         # encoded=True: we percent-encode ourselves, don't let yarl re-quote it.
-        async with self.bot.http_session.get(URL(url, encoded=True), timeout=timeout) as resp:
-            if resp.status in (400, 404):
-                raise PubChemNotFound(url)
-            if resp.status in (429, 503):
-                raise PubChemBusy(url)
-            if resp.status >= HTTP_BAD_REQUEST_STATUS:
-                msg = f"HTTP {resp.status} for {url}"
-                raise PubChemError(msg)
-            return await resp.json(content_type=None)
+        resp = await self.bot.http_session.get(URL(url, encoded=True), timeout=timeout)
+        if resp.status in (400, 404):
+            raise PubChemNotFound(url)
+        if resp.status in (429, 503):
+            raise PubChemBusy(url)
+        if resp.status >= HTTP_BAD_REQUEST_STATUS:
+            msg = f"HTTP {resp.status} for {url}"
+            raise PubChemError(msg)
+        return await resp.json(content_type=None)
 
     async def lookup(self, namespace: Namespace, value: str) -> Compound:
         value = value.strip()

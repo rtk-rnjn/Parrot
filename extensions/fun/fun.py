@@ -988,24 +988,24 @@ class Fun(commands.Cog, ColorHandler):
         url = f"https://api.urbandictionary.com/v0/define?term={term}"
         pages: list[discord.Embed] = []
 
-        async with self.bot.http_session.get(url) as response:
-            if response.status != HTTP_OK:
-                return await ctx.reply("Failed to fetch definition from Urban Dictionary.")
+        response = await self.bot.http_session.get(url)
+        if response.status != HTTP_OK:
+            return await ctx.reply("Failed to fetch definition from Urban Dictionary.")
 
-            data = await response.json(loads=discord.utils._from_json)
-            if not data["list"]:
-                return await ctx.reply(f"No definition found for: `{term}`")
+        data = await response.json(loads=discord.utils._from_json)
+        if not data["list"]:
+            return await ctx.reply(f"No definition found for: `{term}`")
 
-            results = data["list"]
-            for result in results:
-                definition = result["definition"]
-                example = result["example"]
+        results = data["list"]
+        for result in results:
+            definition = result["definition"]
+            example = result["example"]
 
-                embed = discord.Embed(
-                    title=f"Definition of {term}",
-                    description=f"{definition}\n\n**Example:**\n{example}",
-                )
-                pages.append(embed)
+            embed = discord.Embed(
+                title=f"Definition of {term}",
+                description=f"{definition}\n\n**Example:**\n{example}",
+            )
+            pages.append(embed)
 
         view = PaginationView(author=ctx.author, items=pages)
         return await view.start(ctx)
@@ -1084,21 +1084,21 @@ class Fun(commands.Cog, ColorHandler):
             return
 
         message = await ctx.reply("Fetching quiz questions...")
-        async with self.bot.http_session.get(url) as response:
-            if response.status != HTTP_OK:
-                await message.edit(content="Failed to fetch quiz questions.")
-                return
+        response = await self.bot.http_session.get(url)
+        if response.status != HTTP_OK:
+            await message.edit(content="Failed to fetch quiz questions.")
+            return
 
-            data = await response.json(loads=discord.utils._from_json)
-            response_code = data.get("response_code")
-            if response_code != 0:
-                await message.edit(content="No questions found for the selected configuration.")
-                return
+        data = await response.json(loads=discord.utils._from_json)
+        response_code = data.get("response_code")
+        if response_code != 0:
+            await message.edit(content="No questions found for the selected configuration.")
+            return
 
-            questions = data.get("results", [])
-            if not questions:
-                await message.edit(content="No questions found for the selected configuration.")
-                return
+        questions = data.get("results", [])
+        if not questions:
+            await message.edit(content="No questions found for the selected configuration.")
+            return
 
         await message.edit(content=f"Starting the quiz game... [Fetched {len(questions)} questions]")
         await self.start_quiz_game(ctx, questions)

@@ -413,8 +413,8 @@ class CheatSheet:
             return cached[1]
 
         try:
-            async with self.bot.http_session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                status, raw = resp.status, await resp.text(errors="replace")
+            resp = await self.bot.http_session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10))
+            status, raw = resp.status, await resp.text(errors="replace")
         except TimeoutError:
             return Result(0, "cheat.sh took too long to respond.")
         except aiohttp.ClientError as exc:

@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import aiohttp
 import discord
 from bs4 import BeautifulSoup, Comment, Tag
 from bs4.element import NavigableString
@@ -61,13 +62,34 @@ def language_error(language: str) -> str:
     return message
 
 
-async def execute_run(language: str, code_string: str) -> str:
-    language = resolve_language(language)
+async def execute_run(
+    session: aiohttp.ClientSession,
+    *,
+    language: str,
+    code: str,
+    inputs: str = "",
+    compiler_flags: list[str] | None = None,
+    command_line_options: list[str] | None = None,
+    args: list[str] | None = None,
+) -> str:
+    try:
+        language = resolve_language(language)
+    except KeyError:
+        return language_error(language)
 
     if language not in languages:
         return language_error(language)
 
-    result = await Tio(language, code_string).send()
+    tio = Tio(
+        aiohttp_session=session,
+        language=language,
+        code=code,
+        inputs=inputs.strip(),
+        compiler_flags=compiler_flags,
+        command_line_options=command_line_options,
+        args=args,
+    )
+    result = await tio.send()
 
     if result is None:
         return "```\n```"

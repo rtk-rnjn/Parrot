@@ -585,14 +585,14 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
             msg = "Refusing to fetch a non-W3Schools URL."
             raise W3Error(msg)
         try:
-            async with self.bot.http_session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                if resp.status == HTTP_NOT_FOUND:
-                    msg = "That page doesn't exist (404)."
-                    raise W3Error(msg)
-                if resp.status != HTTP_OK:
-                    msg = f"W3Schools returned HTTP {resp.status}."
-                    raise W3Error(msg)
-                return await resp.text(errors="replace")
+            resp = await self.bot.http_session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10))
+            if resp.status == HTTP_NOT_FOUND:
+                msg = "That page doesn't exist (404)."
+                raise W3Error(msg)
+            if resp.status != HTTP_OK:
+                msg = f"W3Schools returned HTTP {resp.status}."
+                raise W3Error(msg)
+            return await resp.text(errors="replace")
         except TimeoutError:
             msg = "W3Schools took too long to respond."
             raise W3Error(msg) from None

@@ -267,8 +267,8 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
             params = {}
 
         async with asyncio.timeout(10):
-            async with self.bot.http_session.get(url, params=params) as response:
-                return await response.json(loads=discord.utils._from_json)
+            response = await self.bot.http_session.get(url, params=params)
+            return await response.json(loads=discord.utils._from_json)
 
     def _get_random_long_message(self, messages: list[str], retries: int = 10) -> str:
         """Fetch a message that's at least 3 words long, if possible to do so in retries attempts.
@@ -800,8 +800,8 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
                     await ctx.reply("Could not find any images for that snake.")
                     return
 
-                async with self.bot.http_session.get(image_url) as response:
-                    stream.write(await response.read())
+                response = await self.bot.http_session.get(image_url)
+                stream.write(await response.read())
 
             stream.seek(0)
 

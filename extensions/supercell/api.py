@@ -286,9 +286,9 @@ class ImageStore:
 
     async def _download(self, url: str) -> bytes | None:
         try:
-            async with self.bot.http_session.get(url, timeout=_TIMEOUT) as response:
-                if response.status != HTTP_OK:
-                    return None
-                return await response.read()
+            response = await self.bot.http_session.get(url, timeout=_TIMEOUT)
+            if response.status != HTTP_OK:
+                return None
+            return await response.read()
         except TimeoutError, aiohttp.ClientError:
             return None

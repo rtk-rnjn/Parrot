@@ -337,11 +337,11 @@ class PokemonDataService:
     async def _request_json(self, url: str) -> dict[str, Any] | None:
         session = self.bot.http_session
         try:
-            async with session.get(url, timeout=aiohttp.ClientTimeout(total=12)) as response:
-                if response.status == POKEMON_NOT_FOUND_STATUS:
-                    return None
-                response.raise_for_status()
-                return await response.json(loads=discord.utils._from_json)
+            response = await session.get(url, timeout=aiohttp.ClientTimeout(total=12))
+            if response.status == POKEMON_NOT_FOUND_STATUS:
+                return None
+            response.raise_for_status()
+            return await response.json(loads=discord.utils._from_json)
         except (aiohttp.ClientError, TimeoutError) as exc:
             _log.warning("Pok\N{LATIN SMALL LETTER E WITH ACUTE}API request failed for %s: %s", url, exc)
             return None
@@ -353,10 +353,10 @@ class PokemonDataService:
 
         session = self.bot.http_session
         try:
-            async with session.get(url, timeout=aiohttp.ClientTimeout(total=12)) as response:
-                if response.status != HTTP_OK_STATUS:
-                    return None
-                data = await response.read()
+            response = await session.get(url, timeout=aiohttp.ClientTimeout(total=12))
+            if response.status != HTTP_OK_STATUS:
+                return None
+            data = await response.read()
         except (aiohttp.ClientError, TimeoutError) as exc:
             _log.warning("Failed to download Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon sprite %s: %s", url, exc)
             return None

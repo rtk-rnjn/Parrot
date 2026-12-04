@@ -83,21 +83,21 @@ class ScamLinkManager:
         await self.bot.database.add_scam_link(*links)
 
     async def fetch_scam_links_from_source(self) -> list[str]:
-        async with self.bot.http_session.get(self.source_uri, headers=GITHUB_HEADERS) as response:
-            if response.status != HTTP_OK:
-                return []
+        response = await self.bot.http_session.get(self.source_uri, headers=GITHUB_HEADERS)
+        if response.status != HTTP_OK:
+            return []
 
-            list_text = await response.text()
-            return loads(list_text)
+        list_text = await response.text()
+        return loads(list_text)
 
     async def fetch_latest_commit(self) -> dict | None:
-        async with self.bot.http_session.get(self.source_commit_uri, headers=GITHUB_HEADERS) as response:
-            if response.status != HTTP_OK:
-                return None
-            data = await response.json(loads=loads)
-            if not isinstance(data, dict):
-                return None
-            return data
+        response = await self.bot.http_session.get(self.source_commit_uri, headers=GITHUB_HEADERS)
+        if response.status != HTTP_OK:
+            return None
+        data = await response.json(loads=loads)
+        if not isinstance(data, dict):
+            return None
+        return data
 
     async def process_latest_commit(self):
         commit_data = await self.fetch_latest_commit()

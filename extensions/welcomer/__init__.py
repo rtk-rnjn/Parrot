@@ -379,9 +379,9 @@ class Welcomer(commands.Cog):
 
         try:
             timeout = aiohttp.ClientTimeout(total=8)
-            async with self.bot.http_session.get(url, timeout=timeout) as resp:
-                resp.raise_for_status()
-                data = await resp.content.read(MAX_BACKGROUND_BYTES + 1)
+            resp = await self.bot.http_session.get(url, timeout=timeout)
+            resp.raise_for_status()
+            data = await resp.content.read(MAX_BACKGROUND_BYTES + 1)
         except TimeoutError, aiohttp.ClientError:
             _log.warning("Could not download welcome background %s.", url, exc_info=True)
             return None

@@ -87,11 +87,11 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
 
     async def _fetch_response(self, url: str, response_format: str, **kwargs: Any) -> Any:
         """Makes http requests using aiohttp."""
-        async with self.bot.http_session.get(url, raise_for_status=True, **kwargs) as response:
-            if response_format == "text":
-                return await response.text()
-            if response_format == "json":
-                return await response.json(loads=discord.utils._from_json)
+        response = await self.bot.http_session.get(url, raise_for_status=True, **kwargs)
+        if response_format == "text":
+            return await response.text()
+        if response_format == "json":
+            return await response.json(loads=discord.utils._from_json)
         return None
 
     def _find_ref(self, path: str, refs: tuple[dict[str, Any], ...] | list[dict[str, Any]]) -> tuple[str, str]:
@@ -303,12 +303,12 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
                 await message.edit(suppress=True)
 
     async def _get(self, path: str) -> dict[str, Any]:
-        async with self.bot.http_session.get(
+        resp = await self.bot.http_session.get(
             f"{API}{path}",
             headers=self.api_request_headers,
             raise_for_status=True,
-        ) as resp:
-            return await resp.json(loads=discord.utils._from_json)
+        )
+        return await resp.json(loads=discord.utils._from_json)
 
     async def _fetch_issue_data(self, repo: str, kind: str, number: int) -> IssueOrCommitData:
         if kind == "pull":

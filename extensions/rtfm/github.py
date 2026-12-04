@@ -688,17 +688,17 @@ class GitHub(commands.Cog):
             headers["Authorization"] = f"Bearer {self.token}"
 
         try:
-            async with self.bot.http_session.get(f"{GITHUB_API_URL}{path}", params=params, headers=headers, timeout=REQUEST_TIMEOUT) as response:
-                if response.status < HTTP_BAD_REQUEST_STATUS:
-                    return await response.json(loads=discord.utils._from_json)
+            response = await self.bot.http_session.get(f"{GITHUB_API_URL}{path}", params=params, headers=headers, timeout=REQUEST_TIMEOUT)
+            if response.status < HTTP_BAD_REQUEST_STATUS:
+                return await response.json(loads=discord.utils._from_json)
 
-                status = response.status
-                remaining = response.headers.get("X-RateLimit-Remaining")
-                reset = response.headers.get("X-RateLimit-Reset")
-                try:
-                    body = await response.json(content_type=None)
-                except aiohttp.ContentTypeError, ValueError:
-                    body = None
+            status = response.status
+            remaining = response.headers.get("X-RateLimit-Remaining")
+            reset = response.headers.get("X-RateLimit-Reset")
+            try:
+                body = await response.json(content_type=None)
+            except aiohttp.ContentTypeError, ValueError:
+                body = None
         except (TimeoutError, aiohttp.ClientError) as error:
             msg = "Could not reach GitHub right now. Try again in a moment."
             raise GitHubError(msg) from error

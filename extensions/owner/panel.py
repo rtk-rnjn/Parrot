@@ -663,9 +663,9 @@ class LavalinkTab(Tab):
         await self.panel.commit(interaction, f"{OK} Disconnected `{values[0]}`.")
 
     async def fetch_providers(self) -> list[LavalinkProvider]:
-        async with self.bot.http_session.get(LAVALINK_LIST_URL) as response:
-            response.raise_for_status()
-            data: list[dict[str, object]] = await response.json(loads=discord.utils._from_json)
+        response = await self.bot.http_session.get(LAVALINK_LIST_URL)
+        response.raise_for_status()
+        data: list[dict[str, object]] = await response.json(loads=discord.utils._from_json)
 
         providers: list[LavalinkProvider] = []
         for entry in data:

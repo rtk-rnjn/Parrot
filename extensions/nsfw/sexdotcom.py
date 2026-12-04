@@ -115,11 +115,11 @@ class _SexDotCom:
 
         url = _SITE.with_path(path)
         _log.debug("GET %s %s", url, params)
-        async with self.session.get(url, params=params, headers=_HEADERS, cookies=_COOKIES) as resp:
-            if resp.status == HTTP_TOO_MANY_REQUESTS:
-                _log.warning("Rate limited by sex.com")
-            resp.raise_for_status()
-            payload = await resp.json(content_type=None)
+        resp = await self.session.get(url, params=params, headers=_HEADERS, cookies=_COOKIES)
+        if resp.status == HTTP_TOO_MANY_REQUESTS:
+            _log.warning("Rate limited by sex.com")
+        resp.raise_for_status()
+        payload = await resp.json(content_type=None)
 
         _log.debug("Fetched %d pins from sex.com", len(payload.get("data", [])))
 

@@ -9,7 +9,7 @@ import re
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, get_args, get_origin
 
 import arrow
 import discord
@@ -30,7 +30,7 @@ load_dotenv(verbose=True)
 __all__ = ("Help",)
 
 BOT_OWNER_ID = int(os.getenv("OWNER_ID") or 0)
-
+FLAG_LIMIT = 1500
 COMMANDS_PER_PAGE = 8
 SELECT_LIMIT = 25
 COMMIT_COUNT = 3
@@ -171,6 +171,79 @@ def permission_list(perms: dict[str, bool]) -> str:
     return human_join([f"**{permission_label(flag)}**" for flag, wanted in perms.items() if wanted], final="and")
 
 
+def flag_converter_of(annotation: Any) -> type[commands.FlagConverter] | None:
+    """The FlagConverter subclass behind a parameter annotation, looking through Optional[...]."""
+    if inspect.isclass(annotation) and issubclass(annotation, commands.FlagConverter):
+        return annotation
+    for arg in get_args(annotation):
+        found = flag_converter_of(arg)
+        if found is not None:
+            return found
+    return None
+
+
+def type_label(annotation: Any) -> str:
+    """Short, human readable type name: Member, text, int or str, list[Member] -> Member ..."""
+    origin = get_origin(annotation)
+    args = [arg for arg in get_args(annotation) if arg is not type(None) and arg is not Ellipsis]
+    if origin is Literal:
+        return " | ".join(map(str, args))
+    if args:  # Optional[X], X | Y, list[X], tuple[X, X] ...
+        return " or ".join(dict.fromkeys(type_label(arg) for arg in args))
+    return getattr(annotation, "__name__", str(annotation))
+
+
+def flag_syntax(converter: type[commands.FlagConverter]) -> tuple[str, str]:
+    # These two attributes are set by FlagConverter's metaclass but are not public API,
+    # hence the getattr defaults (docs: default prefix is none, default delimiter is ':').
+    prefix = getattr(converter, "__commands_flag_prefix__", "")
+    delimiter = getattr(converter, "__commands_flag_delimiter__", ":")
+    return prefix, delimiter
+
+
+def flag_lines(converter: type[commands.FlagConverter]) -> list[str]:
+    prefix, delimiter = flag_syntax(converter)
+    flags = sorted(converter.get_flags().values(), key=lambda flag: not flag.positional)  # positional first
+
+    lines: list[str] = []
+    for flag in flags:
+        value = f"<{type_label(flag.annotation)}>"
+        usage = value if flag.positional else f"{prefix}{flag.name}{delimiter}{value}"
+
+        if flag.required:
+            status = ["required"]
+        elif flag.default is None or callable(flag.default):  # callables take ctx, so no static value to show
+            status = ["optional"]
+        else:
+            status = [f"optional, defaults to `{flag.default}`"]
+
+        if flag.positional:
+            status.append("positional, no name needed")
+        if flag.aliases:
+            status.append("aliases: " + ", ".join(f"`{prefix}{alias}`" for alias in flag.aliases))
+        if flag.max_args < 0:
+            status.append("can be repeated")
+        elif flag.max_args > 1:
+            status.append(f"up to {flag.max_args} times")
+
+        text = f"`{usage}`" + (f" - {flag.description}" if flag.description else "")
+        lines.append(f"{text} ({'; '.join(status)})")
+    return lines
+
+
+def flag_section(command: commands.Command) -> str | None:
+    for parameter in command.clean_params.values():
+        converter = flag_converter_of(parameter.annotation)
+        if converter is None:
+            continue
+        prefix, delimiter = flag_syntax(converter)
+        hint = f"-# Written as `{prefix}name{delimiter}value`, in any order"
+        if getattr(converter, "__commands_flag_case_insensitive__", False):
+            hint += ", names are not case sensitive"
+        return truncate("### Flags\n" + hint + "\n" + "\n".join(flag_lines(converter)), FLAG_LIMIT)
+    return None
+
+
 FIXED_CHECKS = {
     "is_owner": "Bot owner only",
     "guild_only": "Servers only",
@@ -267,6 +340,9 @@ def requirements(command: commands.Command) -> list[str]:
 def argument_lines(command: commands.Command) -> list[str]:
     lines: list[str] = []
     for name, parameter in command.clean_params.items():
+        if flag_converter_of(parameter.annotation) is not None:
+            continue
+
         label = f"`{parameter.displayed_name or name}`"
         if parameter.required:
             status = "required"

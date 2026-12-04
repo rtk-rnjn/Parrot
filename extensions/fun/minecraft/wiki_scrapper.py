@@ -595,31 +595,36 @@ class WikiClient:
         ttl = self._ttl if ttl is None else ttl
         if hit and hit[0] > time.monotonic():
             return hit[1]
+
         last_exc: Exception | None = None
         for attempt in range(3):
             await self._throttle()
             try:
-                async with self._sess().get(self.api_url, params=params, timeout=self._timeout) as r:
-                    if r.status in (429, 502, 503, 504):
-                        delay = float(r.headers.get("Retry-After", 1.5 ** (attempt + 1)))
-                        await asyncio.sleep(min(delay, 8))
-                        last_exc = WikiError(f"wiki returned HTTP {r.status}")
-                        continue
-                    r.raise_for_status()
-                    data = await r.json(content_type=None)
+                r = await self._sess().get(self.api_url, params=params, timeout=self._timeout)
+                if r.status in (429, 502, 503, 504):
+                    delay = float(r.headers.get("Retry-After", 1.5 ** (attempt + 1)))
+                    await asyncio.sleep(min(delay, 8))
+                    last_exc = WikiError(f"wiki returned HTTP {r.status}")
+                    continue
+
+                r.raise_for_status()
+                data = await r.json(content_type=None)
             except (TimeoutError, aiohttp.ClientError) as exc:
                 last_exc = exc
                 await asyncio.sleep(1.0 * (attempt + 1))
                 continue
+
             if isinstance(data, dict) and data.get("error", {}).get("code") == "maxlag":
                 await asyncio.sleep(2.0)
                 last_exc = WikiError("wiki is lagging, try again shortly")
                 continue
+
             if len(self._cache) > MAX_WIKI_CACHE_ENTRIES:
                 now = time.monotonic()
                 self._cache = {k: v for k, v in self._cache.items() if v[0] > now}
             self._cache[key] = (time.monotonic() + ttl, data)
             return data
+
         msg = f"Could not reach {self.base_url}: {last_exc}"
         raise WikiError(msg)
 

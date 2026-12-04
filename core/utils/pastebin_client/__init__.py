@@ -488,10 +488,10 @@ class PastebinClient:
         for attempt in range(self._max_retries + 1):
             await self._limiter.acquire()
             try:
-                async with self._get_session().request(method, url, data=data, timeout=self._timeout) as resp:
-                    status = resp.status
-                    text = await resp.text()
-                    retry_after_hdr = resp.headers.get("Retry-After")
+                resp = await self._get_session().request(method, url, data=data, timeout=self._timeout)
+                status = resp.status
+                text = await resp.text()
+                retry_after_hdr = resp.headers.get("Retry-After")
             except (TimeoutError, aiohttp.ClientError) as exc:
                 if attempt >= self._max_retries:
                     msg = f"Could not reach Pastebin: {exc!r}"

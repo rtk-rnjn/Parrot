@@ -20,30 +20,40 @@ def _to_tio_string(couple):
 
 
 class Tio:
-    def __init__(self, language: str, code: str) -> None:
-        self.backend = "https://tio.run/cgi-bin/run/api/"
+    backend = "https://tio.run/cgi-bin/run/api/"
+
+    def __init__(
+        self,
+        *,
+        aiohttp_session: aiohttp.ClientSession,
+        language: str,
+        code: str,
+        inputs: str = "",
+        compiler_flags: list[str] | None = None,
+        command_line_options: list[str] | None = None,
+        args: list[str] | None = None,
+    ) -> None:
+        self.aiohttp_session = aiohttp_session
 
         strings = {
             "lang": [language],
             ".code.tio": code,
-            ".input.tio": "",
-            "TIO_CFLAGS": [],
-            "TIO_OPTIONS": [],
-            "args": [],
+            ".input.tio": inputs,
+            "TIO_CFLAGS": compiler_flags or [],
+            "TIO_OPTIONS": command_line_options or [],
+            "args": args or [],
         }
 
-        bytes_ = b"".join(map(_to_tio_string, strings.items())) + b"R"
-
         # This returns a DEFLATE-compressed bytestring, which is what the API requires
-        self.request = zlib.compress(bytes_, 9)[2:-4]
+        self.request = zlib.compress(b"".join(map(_to_tio_string, strings.items())) + b"R", 9)[2:-4]
 
     async def send(self) -> str | None:
-        async with aiohttp.ClientSession() as client_session:
-            res = await client_session.post(self.backend, data=self.request)
-            if res.status != HTTP_OK:
-                msg = f"Failed to get response from TIO: {res.status}"
-                raise aiohttp.ClientError(msg)
+        client_session = self.aiohttp_session
+        res = await client_session.post(self.backend, data=self.request)
+        if res.status != HTTP_OK:
+            msg = f"Failed to get response from TIO: {res.status}"
+            raise aiohttp.ClientError(msg)
 
-            data = await res.read()
-            data = data.decode("utf-8")
-            return data.replace(data[:16], "")  # remove token
+        data = await res.read()
+        data = data.decode("utf-8")
+        return data.replace(data[:16], "")  # remove token

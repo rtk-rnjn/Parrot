@@ -476,31 +476,31 @@ class Reminder(commands.Cog):
             return datetime.UTC
 
     async def parse_bcp47_timezones(self) -> None:
-        async with self.bot.http_session.get(self.BCP47_TIMEZONE_DATA_URL) as resp:
-            if resp.status != HTTP_OK:
-                return
+        resp = await self.bot.http_session.get(self.BCP47_TIMEZONE_DATA_URL)
+        if resp.status != HTTP_OK:
+            return
 
-            parser = etree.XMLParser(ns_clean=True, recover=True, encoding="utf-8")
-            tree = etree.fromstring(await resp.read(), parser=parser)
+        parser = etree.XMLParser(ns_clean=True, recover=True, encoding="utf-8")
+        tree = etree.fromstring(await resp.read(), parser=parser)
 
-            entries: dict[str, CLDRDataEntry] = {
-                node.attrib["name"]: CLDRDataEntry(
-                    description=node.attrib["description"],
-                    aliases=node.get("alias", "Etc/Unknown").split(" "),
-                    deprecated=node.get("deprecated", "false") == "true",
-                    preferred=node.get("preferred"),
-                )
-                for node in tree.iter("type")
-                if not node.attrib["name"].startswith(("utcw", "utce", "unk")) and not node.attrib["description"].startswith("POSIX")
-            }
+        entries: dict[str, CLDRDataEntry] = {
+            node.attrib["name"]: CLDRDataEntry(
+                description=node.attrib["description"],
+                aliases=node.get("alias", "Etc/Unknown").split(" "),
+                deprecated=node.get("deprecated", "false") == "true",
+                preferred=node.get("preferred"),
+            )
+            for node in tree.iter("type")
+            if not node.attrib["name"].startswith(("utcw", "utce", "unk")) and not node.attrib["description"].startswith("POSIX")
+        }
 
-            for entry in entries.values():
-                if entry.preferred is not None:
-                    preferred = entries.get(entry.preferred)
-                    if preferred is not None:
-                        self._timezone_aliases[entry.description] = preferred.aliases[0]
-                else:
-                    self._timezone_aliases[entry.description] = entry.aliases[0]
+        for entry in entries.values():
+            if entry.preferred is not None:
+                preferred = entries.get(entry.preferred)
+                if preferred is not None:
+                    self._timezone_aliases[entry.description] = preferred.aliases[0]
+            else:
+                self._timezone_aliases[entry.description] = entry.aliases[0]
 
     async def schedule(self, metadata: ReminderMetadata, when: datetime.datetime) -> ScheduledReminder:
         """Persist a reminder timer, recording its intended time in the metadata."""

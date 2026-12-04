@@ -1248,7 +1248,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         translated = ""
         source = "auto"
         try:
-            async with self.bot.http_session.get(
+            response = await self.bot.http_session.get(
                 TRANSLATE_API,
                 params=[
                     ("dj", "1"),
@@ -1263,11 +1263,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 ],
                 headers=TRANSLATE_HEADERS,
                 timeout=aiohttp.ClientTimeout(total=10),
-            ) as response:
-                if response.status == HTTP_OK_STATUS:
-                    data = await response.json(content_type=None)
-                    source = str(data.get("src") or "auto")
-                    translated = "".join(sentence.get("trans", "") for sentence in data.get("sentences") or [])
+            )
+            if response.status == HTTP_OK_STATUS:
+                data = await response.json(content_type=None)
+                source = str(data.get("src") or "auto")
+                translated = "".join(sentence.get("trans", "") for sentence in data.get("sentences") or [])
         except aiohttp.ClientError, TimeoutError, ValueError, AttributeError, TypeError:
             return None
         return (source, translated) if translated.strip() else None
@@ -1389,15 +1389,15 @@ class Misc(commands.Cog, name="Miscellaneous"):
         word = word.strip()
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     "https://api.datamuse.com/words",
                     params={"rel_rhy": word, "max": 60},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Failed to fetch rhymes right now.")
-                        return
-                    data = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Failed to fetch rhymes right now.")
+                    return
+                data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to connect to the rhyme service.")
                 return
@@ -1426,20 +1426,18 @@ class Misc(commands.Cog, name="Miscellaneous"):
         word = word.strip()
         async with ctx.typing():
             try:
-                async with (
-                    self.bot.http_session.get(
-                        "https://api.datamuse.com/words",
-                        params={"rel_syn": word, "max": 35},
-                        timeout=aiohttp.ClientTimeout(total=10),
-                    ) as syn_resp,
-                    self.bot.http_session.get(
-                        "https://api.datamuse.com/words",
-                        params={"rel_ant": word, "max": 20},
-                        timeout=aiohttp.ClientTimeout(total=10),
-                    ) as ant_resp,
-                ):
-                    syns = await syn_resp.json(loads=discord.utils._from_json) if syn_resp.status == HTTP_OK_STATUS else []
-                    ants = await ant_resp.json(loads=discord.utils._from_json) if ant_resp.status == HTTP_OK_STATUS else []
+                syn_resp = await self.bot.http_session.get(
+                    "https://api.datamuse.com/words",
+                    params={"rel_syn": word, "max": 35},
+                    timeout=aiohttp.ClientTimeout(total=10),
+                )
+                ant_resp = await self.bot.http_session.get(
+                    "https://api.datamuse.com/words",
+                    params={"rel_ant": word, "max": 20},
+                    timeout=aiohttp.ClientTimeout(total=10),
+                )
+                syns = await syn_resp.json(loads=discord.utils._from_json) if syn_resp.status == HTTP_OK_STATUS else []
+                ants = await ant_resp.json(loads=discord.utils._from_json) if ant_resp.status == HTTP_OK_STATUS else []
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to connect to the thesaurus service.")
                 return
@@ -1532,15 +1530,15 @@ class Misc(commands.Cog, name="Miscellaneous"):
         text = text.strip()[:1500]
         async with ctx.typing():
             try:
-                async with self.bot.http_session.post(
+                resp = await self.bot.http_session.post(
                     "https://api.languagetool.org/v2/check",
                     data={"text": text, "language": "auto"},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Grammar check service is currently unavailable.")
-                        return
-                    data = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Grammar check service is currently unavailable.")
+                    return
+                data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to reach the grammar checking service.")
                 return
@@ -1609,12 +1607,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     f"http://ip-api.com/json/{quote(target)}",
                     params={"fields": "status,message,country,countryCode,regionName,city,zip,lat,lon,timezone,isp,org,as,query"},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    data = await resp.json(loads=discord.utils._from_json)
+                )
+                data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to query IP information service.")
                 return
@@ -1661,19 +1659,19 @@ class Misc(commands.Cog, name="Miscellaneous"):
         async with ctx.typing():
             for rtype in types_to_query:
                 try:
-                    async with self.bot.http_session.get(
+                    resp = await self.bot.http_session.get(
                         "https://cloudflare-dns.com/dns-query",
                         params={"name": domain, "type": rtype},
                         headers={"Accept": "application/dns-json"},
                         timeout=aiohttp.ClientTimeout(total=8),
-                    ) as resp:
-                        if resp.status != HTTP_OK_STATUS:
-                            continue
-                        data = await resp.json(content_type=None)
-                        answers = data.get("Answer", [])
-                        if answers:
-                            values = [f"`{ans.get('data')}` (TTL {ans.get('TTL')}s)" for ans in answers[:10]]
-                            embed.add_field(name=rtype, value="\n".join(values)[:1024], inline=False)
+                    )
+                    if resp.status != HTTP_OK_STATUS:
+                        continue
+                    data = await resp.json(content_type=None)
+                    answers = data.get("Answer", [])
+                    if answers:
+                        values = [f"`{ans.get('data')}` (TTL {ans.get('TTL')}s)" for ans in answers[:10]]
+                        embed.add_field(name=rtype, value="\n".join(values)[:1024], inline=False)
                 except aiohttp.ClientError, TimeoutError:
                     continue
 
@@ -1853,15 +1851,15 @@ class Misc(commands.Cog, name="Miscellaneous"):
         screenshot_endpoint = f"https://image.thum.io/get/width/1280/crop/800/noanimate/{url}"
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     screenshot_endpoint,
                     headers={"User-Agent": USER_AGENT},
                     timeout=aiohttp.ClientTimeout(total=20),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply(f"Failed to capture screenshot (HTTP {resp.status}).")
-                        return
-                    img_bytes = await resp.read()
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply(f"Failed to capture screenshot (HTTP {resp.status}).")
+                    return
+                img_bytes = await resp.read()
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Timed out while capturing the website screenshot.")
                 return
@@ -1912,26 +1910,26 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Fetch sunrise, sunset, solar noon, and day length for a location."""
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                geo_resp = await self.bot.http_session.get(
                     "https://nominatim.openstreetmap.org/search",
                     params={"q": location, "format": "json", "limit": 1},
                     headers={"User-Agent": USER_AGENT},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as geo_resp:
-                    geo_data = await geo_resp.json(loads=discord.utils._from_json)
-                    if not geo_data:
-                        await ctx.reply(f"Could not find coordinates for **{discord.utils.escape_markdown(location)}**.")
-                        return
-                    lat = geo_data[0]["lat"]
-                    lon = geo_data[0]["lon"]
-                    display_name = geo_data[0]["display_name"]
+                )
+                geo_data = await geo_resp.json(loads=discord.utils._from_json)
+                if not geo_data:
+                    await ctx.reply(f"Could not find coordinates for **{discord.utils.escape_markdown(location)}**.")
+                    return
+                lat = geo_data[0]["lat"]
+                lon = geo_data[0]["lon"]
+                display_name = geo_data[0]["display_name"]
 
-                async with self.bot.http_session.get(
+                sun_resp = await self.bot.http_session.get(
                     "https://api.sunrise-sunset.org/json",
                     params={"lat": lat, "lng": lon, "formatted": 0},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as sun_resp:
-                    sun_data = await sun_resp.json(loads=discord.utils._from_json)
+                )
+                sun_data = await sun_resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to retrieve solar data right now.")
                 return
@@ -1967,14 +1965,14 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Track the current real-time position and velocity of the International Space Station."""
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     "https://api.wheretheiss.at/v1/satellites/25544",
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Could not fetch ISS telemetry at the moment.")
-                        return
-                    data = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Could not fetch ISS telemetry at the moment.")
+                    return
+                data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to reach the ISS tracking service.")
                 return
@@ -2007,16 +2005,16 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """View upcoming orbital rocket launches around the world."""
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     "https://ll.thespacedevs.com/2.2.0/launch/upcoming/",
                     params={"limit": 5},
                     headers={"User-Agent": USER_AGENT},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Rocket launch schedule service is currently busy or unavailable.")
-                        return
-                    data = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Rocket launch schedule service is currently busy or unavailable.")
+                    return
+                data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to fetch upcoming rocket launches.")
                 return
@@ -2149,15 +2147,15 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     f"https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/{m:02d}/{d:02d}",
                     headers={"User-Agent": USER_AGENT},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Failed to fetch historical events for that date.")
-                        return
-                    data = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Failed to fetch historical events for that date.")
+                    return
+                data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to connect to the Wikipedia history feed.")
                 return
@@ -2192,15 +2190,15 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Fetch a random verified fun fact."""
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     "https://uselessfacts.jsph.pl/api/v2/facts/random",
                     params={"language": "en"},
                     timeout=aiohttp.ClientTimeout(total=8),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Could not fetch a fun fact right now.")
-                        return
-                    data = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Could not fetch a fun fact right now.")
+                    return
+                data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to connect to the fun facts service.")
                 return
@@ -2239,12 +2237,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
         url, extractor = endpoints[choice]
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Could not fetch an animal image right now.")
-                        return
-                    data = await resp.json(loads=discord.utils._from_json)
-                    img_url = extractor(data)
+                resp = await self.bot.http_session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Could not fetch an animal image right now.")
+                    return
+                data = await resp.json(loads=discord.utils._from_json)
+                img_url = extractor(data)
             except Exception:
                 await ctx.reply("Failed to fetch animal image.")
                 return
@@ -2266,12 +2264,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
         async with ctx.typing():
             if TMDB_API_KEY:
                 try:
-                    async with self.bot.http_session.get(
+                    resp = await self.bot.http_session.get(
                         "https://api.themoviedb.org/3/search/multi",
                         params={"api_key": TMDB_API_KEY, "query": query, "include_adult": "false"},
                         timeout=aiohttp.ClientTimeout(total=10),
-                    ) as resp:
-                        data = await resp.json(loads=discord.utils._from_json) if resp.status == HTTP_OK_STATUS else {}
+                    )
+                    data = await resp.json(loads=discord.utils._from_json) if resp.status == HTTP_OK_STATUS else {}
                 except aiohttp.ClientError, TimeoutError:
                     await ctx.reply("Failed to reach TMDB.")
                     return
@@ -2306,18 +2304,18 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
             # Keyless fallback via TVMaze API for TV/Media lookup when TMDB_API_KEY is not configured
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     "https://api.tvmaze.com/singlesearch/shows",
                     params={"q": query},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply(
-                            f"No results found for **{discord.utils.escape_markdown(query)}** "
-                            "(Set `TMDB_API_KEY` in environment for full movie & TV TMDB catalog)."
-                        )
-                        return
-                    show = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply(
+                        f"No results found for **{discord.utils.escape_markdown(query)}** "
+                        "(Set `TMDB_API_KEY` in environment for full movie & TV TMDB catalog)."
+                    )
+                    return
+                show = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to reach the media lookup service.")
                 return
@@ -2325,16 +2323,18 @@ class Misc(commands.Cog, name="Miscellaneous"):
         summary = re.sub(r"<[^>]+>", "", show.get("summary") or "No synopsis available.")
         rating = (show.get("rating") or {}).get("average") or "N/A"
         genres = ", ".join(show.get("genres") or []) or "Unknown"
-        embed = discord.Embed(
-            title=f"\N{TELEVISION} {show.get('name', query)}",
-            url=show.get("officialSite") or show.get("url"),
-            description=summary[:2000],
-            color=discord.Color.blue(),
+        embed = (
+            discord.Embed(
+                title=f"\N{TELEVISION} {show.get('name', query)}",
+                url=show.get("officialSite") or show.get("url"),
+                description=summary[:2000],
+                color=discord.Color.blue(),
+            )
+            .add_field(name="Premiered", value=show.get("premiered") or "Unknown", inline=True)
+            .add_field(name="Status", value=show.get("status") or "Unknown", inline=True)
+            .add_field(name="Rating", value=f"\N{WHITE MEDIUM STAR} `{rating}`", inline=True)
+            .add_field(name="Genres", value=genres, inline=False)
         )
-        embed.add_field(name="Premiered", value=show.get("premiered") or "Unknown", inline=True)
-        embed.add_field(name="Status", value=show.get("status") or "Unknown", inline=True)
-        embed.add_field(name="Rating", value=f"\N{WHITE MEDIUM STAR} `{rating}`", inline=True)
-        embed.add_field(name="Genres", value=genres, inline=False)
         image_url = (show.get("image") or {}).get("original") or (show.get("image") or {}).get("medium")
         if image_url:
             embed.set_thumbnail(url=image_url)
@@ -2343,15 +2343,15 @@ class Misc(commands.Cog, name="Miscellaneous"):
     async def _query_anilist(self, ctx: commands.Context[Bot], query: str, media_type: str) -> None:
         async with ctx.typing():
             try:
-                async with self.bot.http_session.post(
+                resp = await self.bot.http_session.post(
                     "https://graphql.anilist.co",
                     json={"query": ANILIST_QUERY, "variables": {"search": query.strip(), "type": media_type}},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply(f"No {media_type.lower()} found on AniList for **{discord.utils.escape_markdown(query)}**.")
-                        return
-                    payload = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply(f"No {media_type.lower()} found on AniList for **{discord.utils.escape_markdown(query)}**.")
+                    return
+                payload = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to connect to AniList.")
                 return
@@ -2423,16 +2423,16 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Search for book metadata and editions via Open Library."""
         async with ctx.typing():
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     "https://openlibrary.org/search.json",
                     params={"q": query.strip(), "limit": 5},
                     headers={"User-Agent": USER_AGENT},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Failed to query Open Library.")
-                        return
-                    data = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Failed to query Open Library.")
+                    return
+                data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to connect to Open Library.")
                 return
@@ -2478,7 +2478,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         async with ctx.typing():
             if LASTFM_API_KEY:
                 try:
-                    async with self.bot.http_session.get(
+                    resp = await self.bot.http_session.get(
                         "https://ws.audioscrobbler.com/2.0/",
                         params={
                             "method": "track.search",
@@ -2488,35 +2488,35 @@ class Misc(commands.Cog, name="Miscellaneous"):
                             "limit": 1,
                         },
                         timeout=aiohttp.ClientTimeout(total=10),
-                    ) as resp:
-                        if resp.status == HTTP_OK_STATUS:
-                            lfm_data = await resp.json(loads=discord.utils._from_json)
-                            tracks = (((lfm_data.get("results") or {}).get("trackmatches") or {}).get("track")) or []
-                            if tracks:
-                                tr = tracks[0]
-                                embed = discord.Embed(
-                                    title=f"\N{MUSICAL NOTE} {tr.get('name')} — {tr.get('artist')}",
-                                    url=tr.get("url"),
-                                    color=discord.Color.red(),
-                                )
-                                embed.add_field(name="Artist", value=tr.get("artist", "Unknown"), inline=True)
-                                embed.add_field(name="Listeners", value=f"{int(tr.get('listeners', 0)):,}", inline=True)
-                                await ctx.reply(embed=embed)
-                                return
+                    )
+                    if resp.status == HTTP_OK_STATUS:
+                        lfm_data = await resp.json(loads=discord.utils._from_json)
+                        tracks = (((lfm_data.get("results") or {}).get("trackmatches") or {}).get("track")) or []
+                        if tracks:
+                            tr = tracks[0]
+                            embed = discord.Embed(
+                                title=f"\N{MUSICAL NOTE} {tr.get('name')} — {tr.get('artist')}",
+                                url=tr.get("url"),
+                                color=discord.Color.red(),
+                            )
+                            embed.add_field(name="Artist", value=tr.get("artist", "Unknown"), inline=True)
+                            embed.add_field(name="Listeners", value=f"{int(tr.get('listeners', 0)):,}", inline=True)
+                            await ctx.reply(embed=embed)
+                            return
                 except aiohttp.ClientError, TimeoutError, ValueError:
                     pass
 
             try:
-                async with self.bot.http_session.get(
+                resp = await self.bot.http_session.get(
                     "https://musicbrainz.org/ws/2/recording",
                     params={"query": query, "fmt": "json", "limit": 5},
                     headers={"User-Agent": USER_AGENT},
                     timeout=aiohttp.ClientTimeout(total=10),
-                ) as resp:
-                    if resp.status != HTTP_OK_STATUS:
-                        await ctx.reply("Failed to query MusicBrainz.")
-                        return
-                    mb_data = await resp.json(loads=discord.utils._from_json)
+                )
+                if resp.status != HTTP_OK_STATUS:
+                    await ctx.reply("Failed to query MusicBrainz.")
+                    return
+                mb_data = await resp.json(loads=discord.utils._from_json)
             except aiohttp.ClientError, TimeoutError:
                 await ctx.reply("Failed to connect to MusicBrainz.")
                 return

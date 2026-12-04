@@ -82,9 +82,9 @@ class PinPorn:
         if page > 1:
             params["page"] = page
 
-        async with self.session.get(f"{_BASE}/api/searchVideos/", params=params, headers=_HEADERS) as resp:
-            resp.raise_for_status()
-            payload = await resp.json(content_type=None)
+        resp = await self.session.get(f"{_BASE}/api/searchVideos/", params=params, headers=_HEADERS)
+        resp.raise_for_status()
+        payload = await resp.json(content_type=None)
 
         videos = []
         for item in payload.get("data", []):

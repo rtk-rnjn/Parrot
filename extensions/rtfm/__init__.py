@@ -82,6 +82,19 @@ DEPENDENCIES: list[type[commands.Cog]] = [
 ]
 
 
+class CodeExecutionFlags(commands.FlagConverter, prefix="--", delimiter=" ", case_insensitive=True):
+    codeblock: Codeblock = commands.flag(description="The code block to run.", positional=True, aliases=["code"])
+    language: str | None = commands.flag(description="The programming language to use.", default=None, aliases=["lang", "l"])
+
+    inputs: str | None = commands.flag(description="The input to provide to the program.", aliases=["input"])
+    compiler_flags: str | None = commands.flag(description="Compiler flags to use.", aliases=["compiler_flag", "cflags", "cflag"])
+    command_line_options: str | None = commands.flag(
+        description="Command line options to use.",
+        aliases=["command_line_option", "options", "option"],
+    )
+    args: str | None = commands.flag(description="Arguments to pass to the program.", aliases=["arg", "arguments", "argument"])
+
+
 class Developer(*DEPENDENCIES, commands.Cog):
     """To test code and check docs."""
 
@@ -89,7 +102,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
 
     def __init__(self, bot: Bot) -> None:
         for Cog in DEPENDENCIES:
-            Cog.__init__(self, bot)
+            Cog.__init__(self, bot)  # pyright: ignore[reportCallIssue]
 
         self.bot = bot
         self.algos = sorted([h for h in hashlib.algorithms_available if h.islower()])
@@ -103,10 +116,10 @@ class Developer(*DEPENDENCIES, commands.Cog):
     @tasks.loop(minutes=60)
     async def fetch_readme(self) -> None:
         """Gets the content of README.md from the WTF Python Repository."""
-        async with self.bot.http_session.get(f"{WTF_PYTHON_RAW_URL}README.md") as resp:
-            if resp.status == HTTP_OK:
-                raw = await resp.text()
-                self.parse_readme(raw)
+        resp = await self.bot.http_session.get(f"{WTF_PYTHON_RAW_URL}README.md")
+        if resp.status == HTTP_OK:
+            raw = await resp.text()
+            self.parse_readme(raw)
 
     def parse_readme(self, data: str) -> None:
         # Match the start of examples, until the end of the table of contents (toc)
@@ -156,15 +169,37 @@ class Developer(*DEPENDENCIES, commands.Cog):
         self,
         ctx: commands.Context[Bot],
         *,
-        codeblock: Codeblock = commands.parameter(description="Code block to run."),  # noqa: B008
+        flags: CodeExecutionFlags,
     ) -> discord.Message:
         """Run code in various languages."""
-        language = codeblock.language
+        codeblock = flags.codeblock
+        language = flags.language
+
+        if language != codeblock.language:
+            await ctx.reply("\N{WARNING SIGN} The language specified in the code block does not match the language flag. Using the language flag.")
+
+        language = language or codeblock.language
+        if language is None:
+            raise commands.MissingRequiredArgument(commands.Parameter(name="language", kind=inspect.Parameter.POSITIONAL_ONLY))
+
+        inputs = flags.inputs or ""
+        compiler_flags = flags.compiler_flags.split(" ") if flags.compiler_flags else []
+        command_line_options = flags.command_line_options.split(" ") if flags.command_line_options else []
+        args = flags.args.split(" ") if flags.args else []
+
         if language is None:
             raise commands.MissingRequiredArgument(commands.Parameter(name="language", kind=inspect.Parameter.POSITIONAL_ONLY))
 
         async with ctx.typing():
-            output = await execute_run(language, codeblock.content)
+            output = await execute_run(
+                self.bot.http_session,
+                language=language,
+                code=codeblock.content,
+                inputs=inputs,
+                compiler_flags=compiler_flags,
+                command_line_options=command_line_options,
+                args=args,
+            )
 
             return await ctx.reply(output)
 
@@ -179,10 +214,10 @@ class Developer(*DEPENDENCIES, commands.Cog):
         url = f"https://man.cx/{urllib.parse.quote(page.strip(), safe='()')}"
 
         async with ctx.typing():
-            async with self.bot.http_session.get(url) as response:
-                if response.status != HTTP_OK:
-                    return await ctx.reply(f"An error occurred (status code: {response.status}). Retry later.")
-                html = await response.text()
+            response = await self.bot.http_session.get(url)
+            if response.status != HTTP_OK:
+                return await ctx.reply(f"An error occurred (status code: {response.status}). Retry later.")
+            html = await response.text()
 
             parsed = await asyncio.to_thread(parse_man_page, html)  # big pages are CPU-heavy
 
@@ -322,13 +357,13 @@ class Developer(*DEPENDENCIES, commands.Cog):
 
         params = {"q": query, "limit": 5, "kinds": "article"}
         try:
-            async with self.bot.http_session.get(
+            response = await self.bot.http_session.get(
                 REAL_PYTHON_ROOT_API,
                 params=params,
                 timeout=aiohttp.ClientTimeout(total=10),
-            ) as response:
-                response.raise_for_status()
-                data = await response.json(loads=discord.utils._from_json)
+            )
+            response.raise_for_status()
+            data = await response.json(loads=discord.utils._from_json)
         except aiohttp.ClientError, TimeoutError:
             return await ctx.reply(
                 embed=discord.Embed(
@@ -376,19 +411,19 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> discord.Message:
         """Sends the top 5 results of a search query from stackoverflow."""
         params = {**STACKOVERFLOW_PARAMS, "q": query}
-        async with self.bot.http_session.get(url=STACKOVERFLOW_BASE_API, params=params) as response:
-            if response.status == HTTP_OK:
-                data = await response.json(loads=discord.utils._from_json)
-            else:
-                return await ctx.reply(
-                    embed=discord.Embed(
-                        title="Error in fetching results from Stackoverflow",
-                        description=(
-                            "Sorry, there was en error while trying to fetch data from the Stackoverflow website. Please try again in some time"
-                        ),
-                        color=ctx.author.color,
-                    )
+        response = await self.bot.http_session.get(url=STACKOVERFLOW_BASE_API, params=params)
+        if response.status == HTTP_OK:
+            data = await response.json(loads=discord.utils._from_json)
+        else:
+            return await ctx.reply(
+                embed=discord.Embed(
+                    title="Error in fetching results from Stackoverflow",
+                    description=(
+                        "Sorry, there was en error while trying to fetch data from the Stackoverflow website. Please try again in some time"
+                    ),
+                    color=ctx.author.color,
                 )
+            )
 
         if not data["items"]:
             no_search_result = discord.Embed(title=f"No search results found for {query}", color=ctx.author.color)

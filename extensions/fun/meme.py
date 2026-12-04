@@ -884,11 +884,11 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             headers["Authorization"] = f"Bearer {self._require_key()}"
         url = f"{API_BASE}{endpoint}"
         try:
-            async with self.session.request(method, url, params=params, data=form, headers=headers) as r:
-                if r.status == 429:  # noqa: PLR2004
-                    msg = "Imgflip API is rate-limiting requests right now. Try again in a moment."
-                    raise MemeError(msg)
-                payload = await r.json(content_type=None)
+            r = await self.session.request(method, url, params=params, data=form, headers=headers)
+            if r.status == 429:  # noqa: PLR2004
+                msg = "Imgflip API is rate-limiting requests right now. Try again in a moment."
+                raise MemeError(msg)
+            payload = await r.json(content_type=None)
         except TimeoutError:
             msg = "Imgflip API timed out. Try again in a moment."
             raise MemeError(msg) from None

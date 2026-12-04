@@ -1227,13 +1227,13 @@ class Python(commands.Cog):
 
     async def fetch_bytes(self, url: str, *, missing: str = "Python documentation could not find that.") -> bytes:
         try:
-            async with self.bot.http_session.get(url, timeout=REQUEST_TIMEOUT) as response:
-                if response.status == HTTP_NOT_FOUND_STATUS:
-                    raise PythonError(missing)
-                if response.status >= HTTP_BAD_REQUEST_STATUS:
-                    msg = f"Upstream server returned HTTP {response.status}."
-                    raise PythonError(msg)
-                return await response.read()
+            response = await self.bot.http_session.get(url, timeout=REQUEST_TIMEOUT)
+            if response.status == HTTP_NOT_FOUND_STATUS:
+                raise PythonError(missing)
+            if response.status >= HTTP_BAD_REQUEST_STATUS:
+                msg = f"Upstream server returned HTTP {response.status}."
+                raise PythonError(msg)
+            return await response.read()
         except (TimeoutError, aiohttp.ClientError) as error:
             msg = "Could not reach Python documentation servers right now. Try again in a moment."
             raise PythonError(msg) from error
@@ -1241,13 +1241,13 @@ class Python(commands.Cog):
     async def fetch_json(self, url: str, *, missing: str = "Requested Python resource was not found.") -> Any:
         headers = {"Accept": "application/json"}
         try:
-            async with self.bot.http_session.get(url, headers=headers, timeout=REQUEST_TIMEOUT) as response:
-                if response.status == HTTP_NOT_FOUND_STATUS:
-                    raise PythonError(missing)
-                if response.status >= HTTP_BAD_REQUEST_STATUS:
-                    msg = f"Upstream server returned HTTP {response.status}."
-                    raise PythonError(msg)
-                return await response.json(content_type=None)
+            response = await self.bot.http_session.get(url, headers=headers, timeout=REQUEST_TIMEOUT)
+            if response.status == HTTP_NOT_FOUND_STATUS:
+                raise PythonError(missing)
+            if response.status >= HTTP_BAD_REQUEST_STATUS:
+                msg = f"Upstream server returned HTTP {response.status}."
+                raise PythonError(msg)
+            return await response.json(content_type=None)
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not fetch data from Python servers right now. Try again in a moment."
             raise PythonError(msg) from error
@@ -2023,8 +2023,8 @@ class Python(commands.Cog):
 
     async def url_exists(self, url: str) -> bool:
         try:
-            async with self.bot.http_session.head(url, timeout=REQUEST_TIMEOUT, allow_redirects=True) as response:
-                return response.status < HTTP_BAD_REQUEST_STATUS
+            response = await self.bot.http_session.head(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
+            return response.status < HTTP_BAD_REQUEST_STATUS
         except TimeoutError, aiohttp.ClientError:
             return False
 
@@ -2044,17 +2044,17 @@ class Python(commands.Cog):
     async def get_nvd_vulnerabilities(self, params: dict[str, Any]) -> dict[str, Any]:
         headers = {"Accept": "application/json"}
         try:
-            async with self.bot.http_session.get(NVD_URL, params=params, headers=headers, timeout=NVD_TIMEOUT) as response:
-                if response.status in {403, 429}:
-                    msg = "NVD is rate-limiting requests right now. Try again in a minute."
-                    raise PythonError(msg)
-                if response.status == HTTP_NOT_FOUND_STATUS:
-                    msg = "NVD has no data for that query, possibly because it doesn't know that exact Python version."
-                    raise PythonError(msg)
-                if response.status >= HTTP_BAD_REQUEST_STATUS:
-                    msg = f"NVD returned HTTP {response.status}."
-                    raise PythonError(msg)
-                data = await response.json(content_type=None)
+            response = await self.bot.http_session.get(NVD_URL, params=params, headers=headers, timeout=NVD_TIMEOUT)
+            if response.status in {403, 429}:
+                msg = "NVD is rate-limiting requests right now. Try again in a minute."
+                raise PythonError(msg)
+            if response.status == HTTP_NOT_FOUND_STATUS:
+                msg = "NVD has no data for that query, possibly because it doesn't know that exact Python version."
+                raise PythonError(msg)
+            if response.status >= HTTP_BAD_REQUEST_STATUS:
+                msg = f"NVD returned HTTP {response.status}."
+                raise PythonError(msg)
+            data = await response.json(content_type=None)
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not reach the National Vulnerability Database right now. Try again in a moment."
             raise PythonError(msg) from error

@@ -23,9 +23,9 @@ FONT_PATH = r"assets/Montserrat-Regular.ttf"
 
 
 async def _fetch_avatar(session: aiohttp.ClientSession, member: discord.Member | discord.User) -> Image.Image:
-    async with session.get(member.display_avatar.url) as response:
-        response.raise_for_status()
-        avatar_data = await response.read()
+    response = await session.get(member.display_avatar.url)
+    response.raise_for_status()
+    avatar_data = await response.read()
 
     return Image.open(BytesIO(avatar_data)).convert("RGBA")
 

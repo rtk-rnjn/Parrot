@@ -1110,12 +1110,12 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
                 return cached[1]
         assert self.session
         try:
-            async with self.session.request(method, url, params=params) as r:
-                status, data = r.status, None
-                if status in ok and kind == "json":
-                    data = await r.json(content_type=None)
-                elif status in ok and kind == "text":
-                    data = await r.text()
+            r = await self.session.request(method, url, params=params)
+            status, data = r.status, None
+            if status in ok and kind == "json":
+                data = await r.json(content_type=None)
+            elif status in ok and kind == "text":
+                data = await r.text()
         except TimeoutError:
             msg = "The upstream service timed out. Try again in a moment."
             raise MCError(msg) from None

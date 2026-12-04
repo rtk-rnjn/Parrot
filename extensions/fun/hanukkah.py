@@ -42,8 +42,8 @@ class Hanukkah(commands.Cog, command_attrs={"hidden": True}):
         """Gets the dates for Hanukkah festival."""
         self.hanukkah_dates = []
 
-        async with self.bot.http_session.get(HEBCAL_URL) as response:
-            json_data = await response.json(loads=discord.utils._from_json)
+        response = await self.bot.http_session.get(HEBCAL_URL)
+        json_data = await response.json(loads=discord.utils._from_json)
 
         festivals = json_data["items"]
 

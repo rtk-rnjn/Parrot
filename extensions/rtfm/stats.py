@@ -325,13 +325,13 @@ class CodingStats(commands.Cog):
     async def _lc_query(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
         headers = {"Referer": "https://leetcode.com", "User-Agent": USER_AGENT}
         try:
-            async with self.bot.http_session.post(
+            resp = await self.bot.http_session.post(
                 LC_URL, json={"query": query, "variables": variables or {}}, headers=headers, timeout=HTTP_TIMEOUT
-            ) as resp:
-                if resp.status != HTTP_OK_STATUS:
-                    msg = f"LeetCode returned HTTP {resp.status}."
-                    raise LookupFailed(msg)
-                payload = await resp.json(content_type=None)
+            )
+            if resp.status != HTTP_OK_STATUS:
+                msg = f"LeetCode returned HTTP {resp.status}."
+                raise LookupFailed(msg)
+            payload = await resp.json(content_type=None)
         except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
             msg = "I couldn't reach LeetCode right now."
             raise LookupFailed(msg) from exc
@@ -398,10 +398,8 @@ class CodingStats(commands.Cog):
             if wait > 0:
                 await asyncio.sleep(wait)
             try:
-                async with self.bot.http_session.get(
-                    f"{CF_API}/{method}", params=params, headers={"User-Agent": USER_AGENT}, timeout=HTTP_TIMEOUT
-                ) as resp:
-                    payload = await resp.json(content_type=None)  # error replies are JSON too (HTTP 400)
+                resp = await self.bot.http_session.get(f"{CF_API}/{method}", params=params, headers={"User-Agent": USER_AGENT}, timeout=HTTP_TIMEOUT)
+                payload = await resp.json(content_type=None)  # error replies are JSON too (HTTP 400)
             except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
                 msg = "I couldn't reach Codeforces right now."
                 raise LookupFailed(msg) from exc

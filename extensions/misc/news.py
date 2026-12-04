@@ -67,9 +67,9 @@ async def fetch_news(*, topic: str | None, session: aiohttp.ClientSession) -> li
         return cached[1]
 
     try:
-        async with session.get(f"{NEWS_API_URL}/{endpoint}", params=params, headers={"X-Api-Key": NEWS_API_KEY or ""}) as response:
-            data = await response.json(content_type=None)
-            status = response.status
+        response = await session.get(f"{NEWS_API_URL}/{endpoint}", params=params, headers={"X-Api-Key": NEWS_API_KEY or ""})
+        data = await response.json(content_type=None)
+        status = response.status
     except (aiohttp.ClientError, TimeoutError) as exc:
         msg = "Bot couldn't reach the news service. Please try again later."
         raise NewsError(msg) from exc

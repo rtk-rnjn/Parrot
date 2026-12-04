@@ -93,7 +93,7 @@ class CodeExecutionFlags(commands.FlagConverter, prefix="--", delimiter=" ", cas
         aliases=["command_line_option", "options", "option"],
     )
     args: str | None = commands.flag(description="Arguments to pass to the program.", aliases=["arg", "arguments", "argument"])
-
+    show_stats: bool = commands.flag(description="Whether to show execution stats (time, memory, exit code).", default=True, aliases=["stats", "stat", "show_stat"])
 
 class Developer(*DEPENDENCIES, commands.Cog):
     """To test code and check docs."""
@@ -169,16 +169,19 @@ class Developer(*DEPENDENCIES, commands.Cog):
         self,
         ctx: commands.Context[Bot],
         *,
-        flags: CodeExecutionFlags
+        flags: CodeExecutionFlags = commands.parameter(description="Flags for code execution.")  # noqa: B008
     ) -> discord.Message:
         """Run code in various languages."""
         codeblock = flags.codeblock
-        language = flags.language
 
-        if language != codeblock.language:
+        codeblock_language = codeblock.language
+        flag_language = flags.language
+
+        if flag_language and codeblock_language and flag_language != codeblock_language:
             await ctx.reply("\N{WARNING SIGN} The language specified in the code block does not match the language flag. Using the language flag.")
 
-        language = language or codeblock.language
+        language = flag_language or codeblock_language
+
         if language is None:
             raise commands.MissingRequiredArgument(commands.Parameter(name="language", kind=inspect.Parameter.POSITIONAL_ONLY))
 
@@ -199,6 +202,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
                 compiler_flags=compiler_flags,
                 command_line_options=command_line_options,
                 args=args,
+                show_stats=flags.show_stats
             )
 
             return await ctx.reply(output)

@@ -71,6 +71,7 @@ async def execute_run(
     compiler_flags: list[str] | None = None,
     command_line_options: list[str] | None = None,
     args: list[str] | None = None,
+    show_stats: bool = True,
 ) -> str:
     try:
         language = resolve_language(language)
@@ -94,13 +95,14 @@ async def execute_run(
     if result is None:
         return "```\n```"
 
-    try:
-        start = result.rindex("Real time: ")
-        end = result.rindex("%\nExit code: ")
-        result = result[:start] + result[end + 2 :]
-    except ValueError:
-        # Too much output removes these markers.
-        pass
+    if not show_stats:
+        try:
+            start = result.rindex("Real time: ")
+            end = result.rindex("%\nExit code: ")
+            result = result[:start] + result[end + 2 :]
+        except ValueError:
+            # Too much output removes these markers.
+            pass
 
     return f"```\n{escape_markdown(result.strip())}```"
 

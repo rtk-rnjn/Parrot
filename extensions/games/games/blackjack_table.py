@@ -101,6 +101,14 @@ def _felt(size: tuple[int, int]) -> Image.Image:
     return Image.composite(edge, centre, mask)
 
 
+def _tint(img: Image.Image, box: tuple[int, int, int, int], radius: int, fill: RGBA) -> None:
+    """Alpha-composite a translucent rounded overlay without overwriting RGBA pixels."""
+    x0, y0, x1, y1 = box
+    layer = Image.new("RGBA", (x1 - x0 + 1, y1 - y0 + 1), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).rounded_rectangle((0, 0, x1 - x0, y1 - y0), radius, fill=fill)
+    img.alpha_composite(layer, (x0, y0))
+
+
 def _fallback(code: str, w: int, h: int) -> Image.Image:
     sprite = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(sprite)
@@ -217,7 +225,7 @@ def render_table(dealer: HandView, hands: Sequence[HandView], images: Mapping[st
     for card in placed:
         img.alpha_composite(_sprite(card.code, images.get(card.code), card.w, card.h), (card.x, card.y))
         if card.dim:
-            draw.rounded_rectangle((card.x, card.y, card.x + card.w - 1, card.y + card.h - 1), card.w // 10, fill=(0, 0, 0, 120))
+            _tint(img, (card.x, card.y, card.x + card.w - 1, card.y + card.h - 1), card.w // 10, (0, 0, 0, 120))
 
     for pills, pill_x, pill_y, psize in pill_rows:
         face = font(psize)

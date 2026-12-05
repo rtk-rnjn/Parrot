@@ -15,7 +15,7 @@ import secrets
 import string
 import uuid
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal, TypedDict, cast
 
@@ -27,6 +27,7 @@ from discord.ext.commands import Context
 from rapidfuzz.process import extractOne as rf_extract_one
 lazy from PIL import Image, ImageColor
 
+from core.constants import LINKS_RE
 from core.utils import BaseLayoutView, PaginationView
 
 from .duck_game import (
@@ -168,7 +169,7 @@ def replace_many(
 
 def suppress_links(message: str) -> str:
     """Accepts a message that may contain links, suppresses them, and returns them."""
-    for link in set(re.findall(r"https?://[^\s]+", message, re.IGNORECASE)):
+    for link in set(LINKS_RE.findall(message, re.IGNORECASE)):
         message = message.replace(link, f"<{link}>")
     return message
 
@@ -759,26 +760,32 @@ class Fun(commands.Cog, ColorHandler):
             await m.edit(content=f"{PREFIX}{i}{SUFFIX}")
             await asyncio.sleep(1.5)
 
-    @commands.command(name="boom", hidden=True)
+    async def _play(self, ctx: Context[Bot], frames: Iterable[str], delay: float = 1.5):
+        """Reply with the first frame, then edit that message with every following frame."""
+        first, *rest = frames
+        message = await ctx.reply(first)
+        for frame in rest:
+            await asyncio.sleep(delay)
+            await message.edit(content=frame)
+
+    @staticmethod
+    def _diff(text: str, sign: str = "-") -> str:
+        """Wrap text in a Discord diff block ("-" = red, "+" = green)."""
+        return f"```diff\n{sign} {text} {sign}\n```"
+
+    @commands.command(name="funboom", hidden=True)
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_boom(self, ctx: Context[Bot]):
         """Booms a message!."""
-        m = await ctx.reply("THIS MESSAGE WILL SELFDESTRUCT IN 5")
-        await asyncio.sleep(1.5)
-        ls = (
-            "THIS MESSAGE WILL SELFDESTRUCT IN 4",
-            "THIS MESSAGE WILL SELFDESTRUCT IN 3",
-            "THIS MESSAGE WILL SELFDESTRUCT IN 2",
-            "THIS MESSAGE WILL SELFDESTRUCT IN 1",
-            "THIS MESSAGE WILL SELFDESTRUCT IN 0",
-            "\N{BOMB}",
-            "\N{COLLISION SYMBOL}",
+        await self._play(
+            ctx,
+            itertools.chain(
+                (f"THIS MESSAGE WILL SELFDESTRUCT IN {n}" for n in range(5, -1, -1)),
+                ("\N{BOMB}", "\N{COLLISION SYMBOL}"),
+            ),
         )
-        for i in ls:
-            await m.edit(content=i)
-            await asyncio.sleep(1.5)
 
-    @commands.command(name="table", hidden=True)
+    @commands.command(name="funtable", hidden=True)
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_table(self, ctx: Context[Bot]):
         """Animate a table-themed message.
@@ -786,32 +793,20 @@ class Fun(commands.Cog, ColorHandler):
         This command sends a short animated text sequence to the channel.
         """
         # Thanks `CutieRei#5211`(830248412904947753)
-        DEGREE_SIGN = "\N{DEGREE SIGN}"
-        WHITE_SQUARE = "\N{WHITE SQUARE}"
-        HAND_UP = "\N{BOX DRAWINGS LIGHT ARC UP AND LEFT}"
+        d, sq = "\N{DEGREE SIGN}", "\N{WHITE SQUARE}"
+        up = "\N{BOX DRAWINGS LIGHT ARC UP AND LEFT}"
+        top = "\N{HANGUL LETTER YU}"
+        arrows = itertools.cycle("\N{HANGUL LETTER YEO}\N{HANGUL LETTER YO}\N{HANGUL LETTER YA}\N{HANGUL LETTER YU}")
+        lifted = f"({up}{d}{sq}{d}){up}"
 
-        TOP = "\N{HANGUL LETTER YU}"
-        RIGHT = "\N{HANGUL LETTER YEO}"
-        DOWN = "\N{HANGUL LETTER YO}"
-        LEFT = "\N{HANGUL LETTER YA}"
-
-        message: discord.Message = await ctx.reply(rf"`(\{DEGREE_SIGN}-{DEGREE_SIGN})\  {TOP}`")
-        animation_frames = (
-            rf"`(\{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN})\  {TOP}`",
-            rf"`(-{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN})-  {TOP}`",
-            rf"`({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}  {RIGHT}`",
-            rf"`({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}    {DOWN}`",
-            rf"`({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}      {LEFT}`",
-            rf"`({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}        {TOP}`",
-            rf"`({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}          {RIGHT}`",
-            rf"`({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}            {DOWN}`",
-            rf"`({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}              {LEFT}`",
-            rf"`(\{DEGREE_SIGN}-{DEGREE_SIGN})\                 {TOP}`",
+        await self._play(
+            ctx,
+            itertools.chain(
+                (f"`(\\{d}-{d})\\  {top}`", f"`(\\{d}{sq}{d})\\  {top}`", f"`(-{d}{sq}{d})-  {top}`"),
+                (f"`{lifted}{' ' * pad}{arrow}`" for pad, arrow in zip(range(2, 16, 2), arrows, strict=False)),
+                (f"`(\\{d}-{d})\\{' ' * 17}{top}`",),
+            ),
         )
-
-        for animation_frame in animation_frames:
-            await message.edit(content=animation_frame)
-            await asyncio.sleep(1.5)
 
     @commands.command(name="funwarn", hidden=True)
     @commands.cooldown(1, 60, commands.BucketType.user)
@@ -820,36 +815,76 @@ class Fun(commands.Cog, ColorHandler):
 
         This command sends a short warning animation to the channel.
         """
-        msg = await ctx.reply("...")
-        IDEA_GRAPHIC_FULL_STOP = "\N{HALFWIDTH IDEOGRAPHIC FULL STOP}"
-        IDEA_GRAPHIC = "\N{CJK UNIFIED IDEOGRAPH-76CA}"
-        KATAKANA_MIDDLE_DOT = "\N{HALFWIDTH KATAKANA MIDDLE DOT}"
-        MACRON = "\N{MACRON}"
+        text = "!! WARNING !! SYSTEM OVERLOAD "  # scrolls like a marquee
 
-        FACE = f"{MACRON}\\({IDEA_GRAPHIC_FULL_STOP}{KATAKANA_MIDDLE_DOT}{IDEA_GRAPHIC}{KATAKANA_MIDDLE_DOT})/{MACRON}"
+        def window(start: int) -> str:
+            start %= len(text)
+            return (text * 2)[start : start + len(text)]
 
-        animation_frames = (
-            "```diff\n- OAD !! WARNING !! SYSTEM OVERL -\n```",
-            "```diff\n- D !! WARNING !! SYSTEM OVERLOA -\n```",
-            "```diff\n- !! WARNING !! SYSTEM OVERLOAD  -\n```",
-            "```diff\n-  WARNING !! SYSTEM OVERLOAD !! -\n```",
-            "```diff\n- ARNING !! SYSTEM OVERLOAD !! W -\n```",
-            "```diff\n- NING !! SYSTEM OVERLOAD !! WAR -\n```",
-            "```diff\n- NG !! SYSTEM OVERLOAD !! WARNI -\n```",
-            "```diff\n-  !! SYSTEM OVERLOAD !! WARNING -\n```",
-            "```diff\n- ! SYSTEM OVERLOAD !! WARNING ! -\n```",
-            "```diff\n- IMMINENT SHUT-DOWN IN 0.5 SEC! -\n```",
-            "```diff\n- WARNING !! SYSTEM OVERLOAD !!  -\n```",
-            "```diff\n- IMMINENT SHUT-DOWN IN 0.2 SEC! -\n```",
-            "```diff\n- SYSTEM OVERLOAD !! WARNING !!  -\n```",
-            "```diff\n- IMMINENT SHUT-DOWN IN 0.01 SEC! -\n```",
-            f"```diff\n- SHUT-DOWN EXIT ERROR {FACE} -\n```",
-            "```diff\n- CTRL + R FOR MANUAL OVERRIDE... -\n```",
+        def imminent(seconds: str) -> str:
+            return self._diff(f"IMMINENT SHUT-DOWN IN {seconds} SEC!")
+
+        face = (
+            "\N{MACRON}\\(\N{HALFWIDTH IDEOGRAPHIC FULL STOP}\N{HALFWIDTH KATAKANA MIDDLE DOT}"
+            "\N{CJK UNIFIED IDEOGRAPH-76CA}\N{HALFWIDTH KATAKANA MIDDLE DOT})/\N{MACRON}"
         )
 
-        for animation_frame in animation_frames:
-            await msg.edit(content=animation_frame)
-            await asyncio.sleep(1.5)
+        await self._play(
+            ctx,
+            itertools.chain(
+                (self._diff(window(start)) for start in range(26, 44, 2)),
+                (imminent("0.5"), self._diff(window(3)), imminent("0.2"), self._diff(window(14)), imminent("0.01")),
+                (self._diff(f"SHUT-DOWN EXIT ERROR {face}"), self._diff("CTRL + R FOR MANUAL OVERRIDE...")),
+            ),
+        )
+
+    @commands.command(name="funmoon", hidden=True)
+    @commands.cooldown(1, 60, commands.BucketType.user)
+    async def fun_animation_moon(self, ctx: Context[Bot]):
+        """Spin the moon through its phases."""
+        phases = "🌑🌒🌓🌔🌕🌖🌗🌘"
+        await self._play(ctx, list(phases * 2), delay=1.0)
+
+    @commands.command(name="funrocket", hidden=True)
+    @commands.cooldown(1, 60, commands.BucketType.user)
+    async def fun_animation_rocket(self, ctx: Context[Bot]):
+        """Count down and launch a rocket."""
+        dot, rocket = "\N{MIDDLE DOT}", "\N{ROCKET}"
+        await self._play(
+            ctx,
+            itertools.chain(
+                (f"T-minus {n}..." for n in (3, 2, 1)),
+                (f"{dot * i}{rocket}" for i in range(10)),
+                ("\N{FIREWORKS}",),
+            ),
+            delay=1.0,
+        )
+
+    @commands.command(name="funloading", hidden=True)
+    @commands.cooldown(1, 60, commands.BucketType.user)
+    async def fun_animation_loading(self, ctx: Context[Bot]):
+        """Show a fake loading bar."""
+        await self._play(
+            ctx,
+            itertools.chain(
+                (f"`[{'\N{FULL BLOCK}' * n}{'\N{LIGHT SHADE}' * (10 - n)}] {n * 10}%`" for n in range(11)),
+                ("Done! \N{WHITE HEAVY CHECK MARK}",),
+            ),
+            delay=1.0,
+        )
+
+    @commands.command(name="funhack", hidden=True)
+    @commands.cooldown(1, 60, commands.BucketType.user)
+    async def fun_animation_hack(self, ctx: Context[Bot]):
+        """Run a very convincing hacking sequence."""
+        steps = (
+            "Connecting to the mainframe...",
+            "Bypassing firewall...",
+            "Decrypting passwords...",
+            "Downloading memes...",
+            "ACCESS GRANTED",
+        )
+        await self._play(ctx, (self._diff(step, "+") for step in steps))
 
     @commands.group(aliases=["color"], invoke_without_command=True)
     async def colour(

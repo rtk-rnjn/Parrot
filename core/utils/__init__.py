@@ -45,6 +45,7 @@ from .formats import (
     valid_url,
     when,
 )
+from .limited_memory import is_limited_memory
 from .paginator import PaginationLayout, PaginationView
 from .pastebin_client import PastebinClient
 from .scheduling import DUE_PRESETS, WhenModal, as_utc, clip, format_due, get_user_tz, local_text, make_button, make_select, parse_future, preset_due
@@ -113,6 +114,7 @@ __all__ = (
     "in_time",
     "in_time_command",
     "in_time_listener",
+    "is_limited_memory",
     "local_text",
     "make_button",
     "make_select",

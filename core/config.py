@@ -2,7 +2,7 @@ import os
 
 from dotenv import load_dotenv
 
-from limited_memory import is_limited_memory
+from core.utils import is_limited_memory
 
 load_dotenv(verbose=True)
 

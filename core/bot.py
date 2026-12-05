@@ -26,6 +26,8 @@ from watchfiles import awatch
 lazy import aiohttp
 lazy import pomice
 
+from version_manager import version_manager
+
 from .config import (
     DISCORD_BOT_TOKEN,
     LAVALINK_PASSWORD,
@@ -39,11 +41,13 @@ from .config import (
     SPOTIFY_CLIENT_SECRET,
 )
 from .help import Help as BotHelp
+from .session import create_session
 from .utils import AsyncTimerDispatcher, ConfirmationLayout, DatabaseManager, DisambiguatorView, PastebinClient
 
 if TYPE_CHECKING:
     from extensions.reminder import Reminder
-    from main import HTTPStats
+
+    from .session import HTTPStats
 
 _ = load_dotenv(verbose=True)
 
@@ -137,6 +141,14 @@ class Bot(commands.Bot):
 
     @override
     async def setup_hook(self) -> None:
+        self._http_session, self.http_stats = create_session()
+        self.VERSION = version_manager.get_full_version()
+
+        _log.debug("Initializing database connections (Redis & MongoDB)...")
+        await self.database.invalidate_redis()
+        await self.database.ping_mongo_server()
+        await self.database.ping_redis_server()
+
         await self.database.ensure_indexes()
         await self.database.ensure_schemas()
 
@@ -430,10 +442,6 @@ class Bot(commands.Bot):
             self._pastebin_client = PastebinClient(dev_key=PASTEBIN_API_KEY)
 
         return cast(PastebinClient, self._pastebin_client)
-
-    def set_http_session(self, session: aiohttp.ClientSession) -> None:
-        """Set the aiohttp ClientSession used by the bot."""
-        self._http_session = session
 
     async def disambiguate[T](
         self,

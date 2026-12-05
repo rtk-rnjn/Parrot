@@ -722,6 +722,10 @@ class HelpView(BaseLayoutView):
         if arguments:
             sections.append("### Arguments\n" + "\n".join(arguments))
 
+        flags = flag_section(command)
+        if flags:
+            sections.append(flags)
+
         needs = requirements(command)
         sections.append("### Requirements\n" + ("\n".join(f"\N{BULLET} {line}" for line in needs) if needs else "No special permissions."))
         if command.aliases:

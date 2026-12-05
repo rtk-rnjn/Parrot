@@ -1582,22 +1582,6 @@ class Mod(commands.Cog, name="Moderation"):
         the `--require ` flag is passed to override the behaviour.
         Messages older than 14 days are never removed.
 
-        The following flags are valid.
-
-        `--user` Remove messages from the given user.
-        `--contains` Remove messages that contain a substring.
-        `--prefix` Remove messages that start with a string.
-        `--suffix` Remove messages that end with a string.
-        `--after` Search for messages that come after this message ID.
-        `--before` Search for messages that come before this message ID.
-        `--bot yes` Remove messages from bots (not webhooks!)
-        `--webhooks yes` Remove messages from webhooks
-        `--embeds yes` Remove messages that have embeds
-        `--files yes` Remove messages that have attachments
-        `--emoji yes` Remove messages that have custom emoji
-        `--reactions yes` Remove messages that have reactions
-        `--require any or all` Whether any or all flags should be met before deleting messages.
-
         In order to use this command, you must have Manage Messages permissions.
         Note that the bot needs Manage Messages as well. These commands cannot
         be used in a private message.

@@ -30,6 +30,7 @@ DEFAULT_JOIN_COLOR = 0x5865F2
 DEFAULT_LEAVE_COLOR = 0xED4245
 MAX_BACKGROUND_BYTES = 8 * 1024 * 1024
 BACKGROUND_CACHE_SIZE = 16
+BACKGROUND_CACHE_MAX_BYTES = 16 * 1024 * 1024
 
 
 def _rgb(color: int) -> tuple[int, int, int]:
@@ -220,6 +221,7 @@ class Welcomer(commands.Cog):
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
         self._background_cache: OrderedDict[str, bytes] = OrderedDict()
+        self._background_cache_bytes = 0
         _log.debug("Cog loaded: %s", type(self).__name__)
 
     @commands.Cog.listener("on_member_join")
@@ -390,9 +392,19 @@ class Welcomer(commands.Cog):
             _log.warning("Welcome background %s exceeds %d bytes; ignoring.", url, MAX_BACKGROUND_BYTES)
             return None
 
+        previous = self._background_cache.pop(url, None)
+        if previous is not None:
+            self._background_cache_bytes -= len(previous)
+
+        while self._background_cache and self._background_cache_bytes + len(data) > BACKGROUND_CACHE_MAX_BYTES:
+            _, evicted = self._background_cache.popitem(last=False)
+            self._background_cache_bytes -= len(evicted)
+
         self._background_cache[url] = data
+        self._background_cache_bytes += len(data)
         if len(self._background_cache) > BACKGROUND_CACHE_SIZE:
-            self._background_cache.popitem(last=False)
+            _, evicted = self._background_cache.popitem(last=False)
+            self._background_cache_bytes -= len(evicted)
         return data
 
     @staticmethod

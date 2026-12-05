@@ -96,7 +96,7 @@ class Bot(commands.Bot):
             member_cache_flags=discord.MemberCacheFlags.from_intents(intents),
             strip_after_prefix=True,
             shard_id=SHARD_ID,
-            max_messages=2**9 if LIMITED_MEMORY else 2**12,  # RAM issues guyz
+            max_messages=2**9 if LIMITED_MEMORY else 2**11,
             owner_ids={int(OWNER_ID)} if OWNER_ID else None,
             enable_debug_events=not LIMITED_MEMORY,
             help_command=BotHelp(),
@@ -117,7 +117,7 @@ class Bot(commands.Bot):
         self.lavalink_node_pool = pomice.NodePool()
         self.default_lavalink_node: pomice.Node | None = None
 
-        self.message_cache: cachetools.LRUCache[int, discord.Message] = cachetools.LRUCache(maxsize=2**12 if LIMITED_MEMORY else 2**16)
+        self.message_cache: cachetools.LRUCache[int, discord.Message] = cachetools.LRUCache(maxsize=2**11 if LIMITED_MEMORY else 2**13)
         self._cog_autoreload_task: asyncio.Task[None] | None = None
         self._background_tasks: set[asyncio.Task] = set()
         self._chunking: set[int] = set()

@@ -39,7 +39,7 @@ class EphemeralCodePaginator(discord.ui.View):
                 for idx, s in enumerate(self.snippets[:25])
             ]
             select: discord.ui.Select = discord.ui.Select(
-                placeholder="Switch code snippet...",
+                placeholder="Switch code snippet\N{HORIZONTAL ELLIPSIS}",
                 options=options,
                 row=2,
             )
@@ -376,7 +376,7 @@ class EphemeralIssuePaginator(discord.ui.LayoutView):
                 for idx, it in enumerate(self.items[:25])
             ]
             select: discord.ui.Select = discord.ui.Select(
-                placeholder="Switch Issue / PR / Commit...",
+                placeholder="Switch Issue / PR / Commit\N{HORIZONTAL ELLIPSIS}",
                 options=options,
             )
             select.callback = self._on_select_item
@@ -652,7 +652,7 @@ class EphemeralCVEPaginator(discord.ui.LayoutView):
                     )
                 )
             select: discord.ui.Select = discord.ui.Select(
-                placeholder=(f"Switch CVE ({self.record_index + 1}/{min(len(self.records), 25)})..."),
+                placeholder=(f"Switch CVE ({self.record_index + 1}/{min(len(self.records), 25)})\N{HORIZONTAL ELLIPSIS}"),
                 options=options,
             )
             select.callback = self._on_select_cve
@@ -895,7 +895,7 @@ class EphemeralNewsPaginator(discord.ui.LayoutView):
                 for idx, it in enumerate(self.items[:25])
             ]
             select: discord.ui.Select = discord.ui.Select(
-                placeholder="Jump to news article / KEV alert...",
+                placeholder="Jump to news article / KEV alert\N{HORIZONTAL ELLIPSIS}",
                 options=options,
             )
             select.callback = self._on_select

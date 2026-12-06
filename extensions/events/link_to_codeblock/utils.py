@@ -107,7 +107,7 @@ def _trim(text: str | None, limit: int = 350) -> str:
     text = _HTML_COMMENT_RE.sub("", text or "")
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     if len(text) > limit:
-        text = text[: limit - 3].rstrip() + "..."
+        text = text[: limit - 3].rstrip() + "\N{HORIZONTAL ELLIPSIS}"
     if text.count("```") % 2:
         text += "\n```"
     return text

@@ -287,7 +287,7 @@ class CaptionModal(discord.ui.Modal):
                 text_label = f"Box #{idx + 1} Text"
             text_input_field = discord.ui.TextInput(
                 label=clip(text_label, 45),
-                placeholder=f"Enter caption for box #{idx + 1}...",
+                placeholder=f"Enter caption for box #{idx + 1}\N{HORIZONTAL ELLIPSIS}",
                 default=default_val,
                 max_length=200,
                 required=(idx == 0 and start_index == 0),

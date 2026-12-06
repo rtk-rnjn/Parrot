@@ -40,7 +40,7 @@ DUE_PRESETS: dict[str, str] = {
     "tomorrow": "Tomorrow morning",
     "weekend": "This weekend",
     "next_week": "Next week",
-    "custom": "Pick date and time...",
+    "custom": "Pick date and time\N{HORIZONTAL ELLIPSIS}",
     "none": "No due date",
 }
 

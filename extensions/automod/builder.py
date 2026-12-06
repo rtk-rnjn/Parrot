@@ -249,7 +249,7 @@ class RuleBuilderView(BaseLayoutView):
         items = self._items(kind)
         if items:
             remove_select = discord.ui.Select[RuleBuilderView](
-                placeholder=f"Remove {noun}...",
+                placeholder=f"Remove {noun}\N{HORIZONTAL ELLIPSIS}",
                 options=[discord.SelectOption(label=f"{index + 1}. {pretty(item.type)}"[:100], value=str(index)) for index, item in enumerate(items)],
             )
             remove_select.callback = partial(self.remove_item, kind)
@@ -340,7 +340,7 @@ class RuleBuilderView(BaseLayoutView):
         )
 
         item_select = discord.ui.Select[RuleBuilderView](
-            placeholder=f"Select from {info['name']}...",
+            placeholder=f"Select from {info['name']}\N{HORIZONTAL ELLIPSIS}",
             options=[
                 discord.SelectOption(
                     label=("\N{WHITE HEAVY CHECK MARK}" if item in added else "") + pretty(item),

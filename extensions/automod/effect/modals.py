@@ -170,7 +170,7 @@ def parse_duration(
 
 def message_input(*, required: bool) -> discord.ui.TextInput:
     return discord.ui.TextInput(
-        placeholder="Message text...",
+        placeholder="Message text\N{HORIZONTAL ELLIPSIS}",
         style=discord.TextStyle.paragraph,
         required=required,
         max_length=1000,
@@ -372,7 +372,7 @@ class DeleteMessagesModal(ConfigModal):
 class RoleModal(ConfigModal):
     def __init__(self, effect: EffectType, callback: EffectCallback) -> None:
         super().__init__(effect, callback)
-        self.role = discord.ui.RoleSelect(placeholder="Select a role...", min_values=1, max_values=1)
+        self.role = discord.ui.RoleSelect(placeholder="Select a role\N{HORIZONTAL ELLIPSIS}", min_values=1, max_values=1)
         self.duration = duration_input("e.g. 30m, 12h, 7d")
         self.add_item(labeled("Role", self.role))
         self.add_item(labeled("Duration", self.duration, description="Leave empty to make it permanent."))

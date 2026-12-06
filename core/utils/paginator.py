@@ -46,10 +46,10 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
         disabled = len(self.items) <= 1
 
         self.first_button = discord.ui.Button(emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE}", style=muted, disabled=True)
-        self.previous_button = discord.ui.Button(label="...", style=clickable, disabled=True)
+        self.previous_button = discord.ui.Button(label="\N{HORIZONTAL ELLIPSIS}", style=clickable, disabled=True)
         self.current_button = discord.ui.Button(label=self.current_page_label, style=muted, disabled=True)
         self.next_button = discord.ui.Button(
-            label="..." if disabled else str(self.current_index + 2),
+            label="\N{HORIZONTAL ELLIPSIS}" if disabled else str(self.current_index + 2),
             style=clickable,
             disabled=disabled,
         )
@@ -82,11 +82,11 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
 
     @property
     def previous_page_label(self) -> str:
-        return f"{self.current_index}" if self.current_index > 0 else "..."
+        return f"{self.current_index}" if self.current_index > 0 else "\N{HORIZONTAL ELLIPSIS}"
 
     @property
     def next_page_label(self) -> str:
-        return f"{self.current_index + 2}" if self.current_index < len(self.items) - 1 else "..."
+        return f"{self.current_index + 2}" if self.current_index < len(self.items) - 1 else "\N{HORIZONTAL ELLIPSIS}"
 
     @property
     def _is_first_page(self) -> bool:

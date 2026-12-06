@@ -144,7 +144,7 @@ class Bot(commands.Bot):
         self._http_session, self.http_stats = create_session()
         self.VERSION = version_manager.get_full_version()
 
-        _log.debug("Initializing database connections (Redis & MongoDB)...")
+        _log.debug("Initializing database connections (Redis & MongoDB)\N{HORIZONTAL ELLIPSIS}")
         await self.database.invalidate_redis()
         await self.database.ping_mongo_server()
         await self.database.ping_redis_server()

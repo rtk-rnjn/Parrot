@@ -64,7 +64,7 @@ class CodeSnippet:
 
             # Truncate single extremely long lines (e.g. minified files) so a page never overflows
             if len(formatted_line) > max_chars - 100:
-                formatted_line = formatted_line[: max_chars - 103] + "..."
+                formatted_line = formatted_line[: max_chars - 103] + "\N{HORIZONTAL ELLIPSIS}"
 
             line_cost = len(formatted_line) + 1
             if chunk and (current_chars + line_cost > max_chars or len(chunk) >= max_lines):

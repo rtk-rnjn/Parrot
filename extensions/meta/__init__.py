@@ -360,7 +360,7 @@ class Meta(commands.Cog):
 
         start_time = time.perf_counter()
 
-        message = await ctx.reply("Pinging...")
+        message = await ctx.reply("Pinging\N{HORIZONTAL ELLIPSIS}")
 
         api_latency = (time.perf_counter() - start_time) * 1000
         database_latency = mongo_latency + redis_latency

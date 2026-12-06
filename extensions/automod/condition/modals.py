@@ -158,7 +158,7 @@ class ConfigModal(discord.ui.Modal):
 class RolesModal(ConfigModal):
     def __init__(self, condition: ConditionType, callback: ConditionsCallback) -> None:
         super().__init__(condition, callback)
-        self.roles = discord.ui.RoleSelect(placeholder="Select roles...", min_values=1, max_values=MAX_SELECTION)
+        self.roles = discord.ui.RoleSelect(placeholder="Select roles\N{HORIZONTAL ELLIPSIS}", min_values=1, max_values=MAX_SELECTION)
         self.add_item(labeled("Roles", self.roles, description=short_doc(condition)))
 
         self.require_all: discord.ui.Checkbox | None = None
@@ -177,7 +177,7 @@ class ChannelsModal(ConfigModal):
     def __init__(self, condition: ConditionType, callback: ConditionsCallback) -> None:
         super().__init__(condition, callback)
         self.channels = discord.ui.ChannelSelect(
-            placeholder="Select channels...",
+            placeholder="Select channels\N{HORIZONTAL ELLIPSIS}",
             channel_types=CHANNEL_TYPES,
             min_values=1,
             max_values=MAX_SELECTION,
@@ -192,7 +192,7 @@ class CategoriesModal(ConfigModal):
     def __init__(self, condition: ConditionType, callback: ConditionsCallback) -> None:
         super().__init__(condition, callback)
         self.categories = discord.ui.ChannelSelect(
-            placeholder="Select categories...",
+            placeholder="Select categories\N{HORIZONTAL ELLIPSIS}",
             channel_types=[discord.ChannelType.category],
             min_values=1,
             max_values=MAX_SELECTION,

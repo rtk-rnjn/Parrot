@@ -405,7 +405,7 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
                     mentions += f" {u.mention}"
                     break
 
-        content = f"Well done {mentions} for getting it correct!" if mentions else "Nobody got it right..."
+        content = f"Well done {mentions} for getting it correct!" if mentions else "Nobody got it right\N{HORIZONTAL ELLIPSIS}"
 
         a_embed = discord.Embed(
             title=f"The correct answer was {correct}!",

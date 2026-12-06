@@ -658,7 +658,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
         snake_name = random.choice(list(snakes.keys()))
         snake_image = snakes[snake_name]
 
-        message = await ctx.reply(embed=Embed(description="Hatching your snake :snake:..."))
+        message = await ctx.reply(embed=Embed(description="Hatching your snake :snake:\N{HORIZONTAL ELLIPSIS}"))
         await asyncio.sleep(1)
 
         for stage in stages:

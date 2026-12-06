@@ -915,7 +915,7 @@ class CC(commands.Cog, name="Custom Commands"):
         if not cleaned:
             return
         if len(cleaned) > DISCORD_MESSAGE_LIMIT:
-            cleaned = f"{cleaned[:1997]}..."
+            cleaned = f"{cleaned[:1999]}\N{HORIZONTAL ELLIPSIS}"
         await message.channel.send(cleaned, allowed_mentions=discord.AllowedMentions.none())
 
     @cc.command(name="edit")

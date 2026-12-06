@@ -659,7 +659,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
     def sanitise(self, st: str) -> str:
         if len(st) > EMBED_FIELD_LIMIT:
-            st = f"{st[:980]}..."
+            st = f"{st[: EMBED_FIELD_LIMIT - 1]}\N{HORIZONTAL ELLIPSIS}"
         return INVITE_RE.sub("[INVITE REDACTED]", st)
 
     @commands.command(name="snipe")

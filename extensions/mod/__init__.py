@@ -15,10 +15,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, TypedDict
 import discord
 from discord.ext import commands
 
-from core import FutureTime
-from core.utils import PaginationView
-
-MAX_ENTRY_TARGET_IDS_COUNT = 3
+from core.utils import FutureTime, PaginationView
 
 if TYPE_CHECKING:
     from core import Bot
@@ -26,6 +23,7 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 
+MAX_ENTRY_TARGET_IDS_COUNT = 3
 REASON_LIMIT = 512
 DISCORD_MESSAGE_LIMIT = 1900
 DISCORD_HARD_LIMIT = 2000

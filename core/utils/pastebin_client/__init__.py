@@ -316,14 +316,17 @@ class QuotaTracker:
         return max(0, self._limit - len(self._stamps))
 
 
-class _Auto:
-    def __repr__(self) -> str:
-        return "AUTO"
-
-
-AUTO: Any = _Auto()  # sentinel: pick a sensible daily limit automatically
-
 _API_ERROR_MARKERS = ("bad api request", "post limit", "ip blocked")
+
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+
+    class _Missing:
+        def __repr__(self) -> str:
+            return "<MISSING>"
+
+    MISSING: Any = _Missing()
 
 
 def _is_api_error(text: str) -> bool:
@@ -400,7 +403,7 @@ class PastebinClient:
         default_visibility: Visibility = Visibility.UNLISTED,
         default_expiry: Expiry = Expiry.ONE_WEEK,
         max_paste_bytes: int = 512 * 1024,
-        daily_paste_limit: int | _Auto | None = AUTO,
+        daily_paste_limit: int | None = MISSING,
         rate_limit_calls: int = 30,
         rate_limit_period: float = 60.0,
         min_interval: float = 1.0,
@@ -427,9 +430,9 @@ class PastebinClient:
         self._timeout = aiohttp.ClientTimeout(total=timeout)
 
         self._limiter = RateLimiter(rate_limit_calls, rate_limit_period, min_interval=min_interval)
-        if daily_paste_limit is AUTO:
+        if daily_paste_limit is MISSING:
             daily_paste_limit = 20 if (username or user_key) else 10
-        self._quota = QuotaTracker(daily_paste_limit)  # type: ignore[arg-type]
+        self._quota = QuotaTracker(daily_paste_limit)
 
         self._login_lock = asyncio.Lock()
         self._closed = False

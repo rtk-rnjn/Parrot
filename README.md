@@ -4,7 +4,7 @@ Discord bot for server I love.
 
 ## Requirements
 
-- Python 3.15+
+- Python >= 3.14 (3.15 is recommended)
 - A configured Discord bot application and token
 - MongoDB and Redis configuration for persistence and caching
 - Optional Lavalink configuration for music features

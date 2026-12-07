@@ -4,6 +4,7 @@ akinator
 arrow
 chess
 colorama
+dateparser
 discord.py[speed,voice]
 docstring_parser
 english-words

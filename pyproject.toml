@@ -3,13 +3,14 @@ name = "Parrot"
 version = "0.0.0"
 description = "Discord bot for server I love."
 readme = "README.md"
-requires-python = ">=3.15"
+requires-python = ">=3.14"
 dependencies = [
     "akinator",
     "arrow",
     "cachetools",
     "chess",
     "colorama",
+    "dateparser",
     "discord.py[speed,voice]",
     "docstring_parser",
     "english-words",
@@ -67,7 +68,7 @@ default-groups = ["dev"]
 
 [tool.ruff]
 line-length = 150
-target-version = "py315"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = [

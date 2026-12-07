@@ -134,28 +134,73 @@ class _GuildGiveawayMixin(DatabaseMixin):
             "entry_mode": entry_mode,
             "entrants": [],
             "ended": False,
-            "created_at": datetime.now(ends_at.tzinfo),
+            "created_at": datetime.now(UTC),
+            "ended_at": None,
+            "cancelled": False,
             "winner_ids": [],
         }
         return await self.giveaways_collection.insert_one(giveaway)
 
-    async def get_giveaway(self, giveaway_id: ObjectId, /) -> GiveawayEntry | None:
-        return await self.giveaways_collection.find_one({"_id": giveaway_id})
+    async def get_giveaway(self, giveaway_id: ObjectId, /, *, include_entrants: bool = True) -> GiveawayEntry | None:
+        """Fetch one giveaway. Pass ``include_entrants=False`` on hot paths (button clicks) to skip the big array."""
+        projection = None if include_entrants else {"entrants": 0}
+        return await self.giveaways_collection.find_one({"_id": giveaway_id}, projection)
 
     async def get_giveaway_by_message(self, *, guild_id: int, message_id: int) -> GiveawayEntry | None:
         return await self.giveaways_collection.find_one({"guild_id": guild_id, "message_id": message_id})
 
-    async def get_giveaways(self, *, guild_id: int | None = None, ended: bool | None = None) -> list[GiveawayEntry]:
+    async def get_giveaways(self, *, guild_id: int | None = None, ended: bool | None = None, include_entrants: bool = True) -> list[GiveawayEntry]:
         query: dict[str, object] = {}
         if guild_id is not None:
             query["guild_id"] = guild_id
         if ended is not None:
             query["ended"] = ended
-        return await self.giveaways_collection.find(query).to_list(length=None)
+        projection = None if include_entrants else {"entrants": 0}
+        return await self.giveaways_collection.find(query, projection).to_list(length=None)
+
+    async def get_running_giveaway_summaries(self, guild_id: int, /) -> list[dict[str, Any]]:
+        """Running giveaways of a guild, soonest first, with an ``entry_count`` field instead of the entrants array."""
+        pipeline = [
+            {"$match": {"guild_id": guild_id, "ended": False}},
+            {"$sort": {"ends_at": 1}},
+            {"$addFields": {"entry_count": {"$size": {"$ifNull": ["$entrants", []]}}}},
+            {"$project": {"entrants": 0, "winner_ids": 0}},
+        ]
+        cursor = await self.giveaways_collection.aggregate(pipeline)
+        return await cursor.to_list(length=None)  # pyright: ignore[reportReturnType]
+
+    async def count_running_giveaways(self, guild_id: int, /) -> int:
+        return await self.giveaways_collection.count_documents({"guild_id": guild_id, "ended": False})
 
     async def add_giveaway_entrant(self, *, giveaway_id: ObjectId, user_id: int) -> bool:
+        """Add a user. ``False`` means they were already in (or the giveaway ended)."""
         result = await self.giveaways_collection.update_one({"_id": giveaway_id, "ended": False}, {"$addToSet": {"entrants": user_id}})
         return result.modified_count > 0
+
+    async def remove_giveaway_entrant(self, *, giveaway_id: ObjectId, user_id: int) -> bool:
+        """Remove a user. ``False`` means they were not in (or the giveaway ended)."""
+        result = await self.giveaways_collection.update_one({"_id": giveaway_id, "ended": False}, {"$pull": {"entrants": user_id}})
+        return result.modified_count > 0
+
+    async def is_giveaway_entrant(self, giveaway_id: ObjectId, user_id: int, /) -> bool:
+        return await self.giveaways_collection.count_documents({"_id": giveaway_id, "entrants": user_id}, limit=1) > 0
+
+    async def count_giveaway_entrants(self, giveaway_id: ObjectId, /) -> int:
+        pipeline = [
+            {"$match": {"_id": giveaway_id}},
+            {"$project": {"_id": 0, "count": {"$size": {"$ifNull": ["$entrants", []]}}}},
+        ]
+        cursor = await self.giveaways_collection.aggregate(pipeline)
+        rows = await cursor.to_list(length=1)
+        return rows[0]["count"] if rows else 0  # pyright: ignore[reportGeneralTypeIssues]
+
+    async def get_giveaway_entrants(self, giveaway_id: ObjectId, /, *, skip: int, limit: int) -> list[int]:
+        """One page of entrants in join order, sliced by the server so the full array is never transferred."""
+        document = await self.giveaways_collection.find_one({"_id": giveaway_id}, {"entrants": {"$slice": [skip, limit]}})
+        return list(document["entrants"]) if document else []
+
+    async def set_giveaway_entrants(self, giveaway_id: ObjectId, entrants: list[int], /) -> None:
+        await self.giveaways_collection.update_one({"_id": giveaway_id}, {"$set": {"entrants": entrants}})
 
     async def end_giveaway(self, giveaway_id: ObjectId, /, *, cancelled: bool = False) -> GiveawayEntry | None:
         return await self.giveaways_collection.find_one_and_update(
@@ -164,16 +209,9 @@ class _GuildGiveawayMixin(DatabaseMixin):
             return_document=pymongo.ReturnDocument.AFTER,
         )
 
-    async def __get_int(self, key: str) -> int | None:
-        value = await self.redis_client.get(key)
-        return int(value) if value is not None else None
-
     async def set_giveaway_winners(self, giveaway_id: ObjectId, winner_ids: list[int], /) -> None:
         await self.giveaways_collection.update_one({"_id": giveaway_id}, {"$set": {"winner_ids": winner_ids}})
 
-    async def set_giveaway_entrants(self, giveaway_id: ObjectId, entrants: list[int], /) -> None:
-        await self.giveaways_collection.update_one({"_id": giveaway_id}, {"$set": {"entrants": entrants}})
-
-    async def remove_giveaway_entrant(self, *, giveaway_id: ObjectId, user_id: int) -> bool:
-        result = await self.giveaways_collection.update_one({"_id": giveaway_id, "ended": False}, {"$pull": {"entrants": user_id}})
-        return result.modified_count > 0
+    async def __get_int(self, key: str) -> int | None:
+        value = await self.redis_client.get(key)
+        return int(value) if value is not None else None

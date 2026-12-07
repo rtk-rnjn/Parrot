@@ -108,13 +108,17 @@ class IndexesMixin(DatabaseMixin):
             [
                 IndexModel([("message_id", ASCENDING)], name="giveaway_message", unique=True),
                 IndexModel(
-                    [("guild_id", ASCENDING), ("ended", ASCENDING), ("ends_at", ASCENDING)],
+                    [("guild_id", ASCENDING), ("ended", ASCENDING), ("ends_at", ASCENDING), ("created_at", ASCENDING), ("ended_at", ASCENDING), ("cancelled", ASCENDING)],
                     name="giveaway_guild_state",
                 ),
                 IndexModel(
                     [("ends_at", ASCENDING)],
                     name="giveaway_due",
                     partialFilterExpression={"ended": False},
+                ),
+                IndexModel(
+                    [("guild_id", ASCENDING), ("host_id", ASCENDING)],
+                    name="giveaway_host",
                 ),
             ]
         )

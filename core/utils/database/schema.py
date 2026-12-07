@@ -371,6 +371,8 @@ GIVEAWAY = obj(
         "entry_mode": literal_of(GiveawayEntryMode),
         "entrants": array_of(INT),
         "ended": BOOL,
+        "cancelled": BOOL,
+        "ended_at": nullable(DATE),
         "created_at": DATE,
         "winner_ids": array_of(INT),
     },

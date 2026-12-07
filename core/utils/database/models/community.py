@@ -34,6 +34,8 @@ class GiveawayEntry(TypedDict):
     entrants: list[int]
     ended: bool
     created_at: datetime
+    ended_at: datetime | None
+    cancelled: bool
     winner_ids: list[int]
 
 

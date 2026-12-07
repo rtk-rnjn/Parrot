@@ -3,13 +3,17 @@ from __future__ import annotations
 import json
 from typing import Any, Literal, cast
 
+import discord
 from pymongo.errors import DuplicateKeyError
 
 from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
 from ..models import AutomodConfig, ConditionDict, EffectDict, RuleDict, TriggerDict
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 # Stored in the rule-name set when a guild has no rules, so an empty result
 # is cached and we don't hit MongoDB on every message.

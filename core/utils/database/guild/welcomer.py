@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Literal, get_args
 
+import discord
+
 from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
 from ..models import WelcomeConfig
@@ -10,7 +12,10 @@ WelcomeStyle = Literal["text", "embed", "card"]
 WELCOME_STYLES: tuple[str, ...] = get_args(WelcomeStyle)
 DEFAULT_WELCOME_STYLE: WelcomeStyle = "card"
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class _GuildWelcomerMixin(DatabaseMixin):

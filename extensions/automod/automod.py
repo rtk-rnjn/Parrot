@@ -25,7 +25,10 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class _ViolationManager:

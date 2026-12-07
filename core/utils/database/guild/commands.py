@@ -2,13 +2,17 @@ from __future__ import annotations
 
 from typing import Any
 
+import discord
 from pymongo import UpdateOne
 
 from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
 from ..models import CommandConfig
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class _GuildCommandConfigMixin(DatabaseMixin):

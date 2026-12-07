@@ -43,7 +43,10 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-_MISSING: Any = sentinel("MISSING")
+try:
+    _MISSING: Any = sentinel("MISSING")
+except NameError:
+    _MISSING = discord.utils.MISSING
 
 HTTP_OK = 200
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)

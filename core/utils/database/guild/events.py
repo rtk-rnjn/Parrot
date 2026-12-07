@@ -3,10 +3,15 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, Literal
 
+import discord
+
 from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 EVENT_NAME = Literal[
     "on_member_join",

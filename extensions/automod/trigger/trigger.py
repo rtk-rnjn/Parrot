@@ -12,7 +12,10 @@ from .checks import HANDLERS, TriggerEnv, TriggerEvent, evaluate
 from .configs import AllCapsConfig, CountConfig, LengthConfig, ListConfig, NoConfig, RegexConfig, TimeWindowConfig, ViolationConfig
 from .mapping import _CONFIG_TYPES, TriggerConfig, TriggerType
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class TriggerParseError(ValueError):

@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import discord
 from bson import ObjectId
 
 from ..base import DatabaseMixin
@@ -12,7 +13,10 @@ from ..models import CustomCommand
 _DB_KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _DB_MAX_VALUE_LENGTH = 2000
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 def _db_hash_key(guild_id: int) -> str:

@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+import discord
 from bson import ObjectId
 
 from ..base import DatabaseMixin
@@ -10,7 +11,10 @@ from ..base import DatabaseMixin
 if TYPE_CHECKING:
     from ..models import UserViolation
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class _GuildViolationMixin(DatabaseMixin):

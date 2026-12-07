@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
+import discord
 from bson import ObjectId
 from pymongo.asynchronous.collection import AsyncCollection
 
@@ -19,7 +20,10 @@ CACHE_FIELD = "data"
 STATUS_RANK = {TodoStatus.IN_PROGRESS: 0, TodoStatus.PENDING: 1, TodoStatus.COMPLETED: 2}
 PRIORITY_RANK = {TodoPriority.HIGH: 0, TodoPriority.MEDIUM: 1, TodoPriority.LOW: 2, TodoPriority.NONE: 3}
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 def _to_datetime(value: datetime | str | None) -> datetime | None:

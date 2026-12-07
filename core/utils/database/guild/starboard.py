@@ -11,7 +11,10 @@ from ..cache_keys import RedisKeys
 if TYPE_CHECKING:
     from ..models import StarboardConfig, StarboardEntry
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class _GuildStarboardMixin(DatabaseMixin):

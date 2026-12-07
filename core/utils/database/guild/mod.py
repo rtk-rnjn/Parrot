@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+import discord
 from bson import ObjectId
 from pymongo import ReturnDocument
 
@@ -13,7 +14,12 @@ if TYPE_CHECKING:
     from ..models import ModAction
 
 MAX_MOD_ACTIONS_PER_GUILD = 1000
-MISSING: Any = sentinel("MISSING")
+
+
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class _GuildModeratorMixin(DatabaseMixin):

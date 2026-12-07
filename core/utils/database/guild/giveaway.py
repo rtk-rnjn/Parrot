@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+import discord
 import pymongo
 from bson import ObjectId
 from pymongo.results import InsertOneResult
@@ -11,7 +12,10 @@ from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
 from ..models import GiveawayConfig, GiveawayEntry
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class _GuildGiveawayMixin(DatabaseMixin):

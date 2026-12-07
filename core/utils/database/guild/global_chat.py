@@ -2,10 +2,15 @@ from __future__ import annotations
 
 from typing import Any
 
+import discord
+
 from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class _GuildGlobalChatMixin(DatabaseMixin):

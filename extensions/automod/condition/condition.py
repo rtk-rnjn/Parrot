@@ -12,7 +12,10 @@ from .checks import evaluate
 from .configs import CategoriesConfig, ChannelsConfig, DurationConfig, NoConfig, RolesConfig
 from .mapping import _CONFIG_TYPES, ConditionConfig, ConditionType
 
-MISSING: Any = sentinel("MISSING")
+try:
+    MISSING: Any = sentinel("MISSING")
+except NameError:
+    MISSING = discord.utils.MISSING
 
 
 class ConditionParseError(ValueError):

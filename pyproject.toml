@@ -1,6 +1,6 @@
 [project]
-name = "Parrot - Discord Bot"
-version = "0.0.0"  # placeholder; the real version lives in version.json (see version_manager.py)
+name = "Parrot"
+version = "0.0.0"
 description = "Discord bot for server I love."
 readme = "README.md"
 requires-python = ">=3.15"

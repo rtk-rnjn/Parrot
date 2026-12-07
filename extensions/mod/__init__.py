@@ -139,6 +139,9 @@ class Snowflake:
 
 
 class PurgeFlags(commands.FlagConverter, case_insensitive=True, prefix="--", delimiter=" "):
+    limit: commands.Range[int, 1, 2000] = commands.flag(
+        description="The number of messages to search through (1-1000)", default=100, aliases=["count"], positional=True
+    )
     user: discord.User | None = commands.flag(description="Remove messages from this user", default=None)
     contains: str | None = commands.flag(
         description="Remove messages that contains this string (case sensitive)",
@@ -154,12 +157,12 @@ class PurgeFlags(commands.FlagConverter, case_insensitive=True, prefix="--", del
     )
     after: Annotated[int | None, Snowflake] = commands.flag(description="Search for messages that come after this message ID", default=None)
     before: Annotated[int | None, Snowflake] = commands.flag(description="Search for messages that come before this message ID", default=None)
-    bot: bool = commands.flag(description="Remove messages from bots (not webhooks!)", default=False)
-    webhooks: bool = commands.flag(description="Remove messages from webhooks", default=False)
-    embeds: bool = commands.flag(description="Remove messages that have embeds", default=False)
-    files: bool = commands.flag(description="Remove messages that have attachments", default=False)
-    emoji: bool = commands.flag(description="Remove messages that have custom emoji", default=False)
-    reactions: bool = commands.flag(description="Remove messages that have reactions", default=False)
+    bot: bool = commands.flag(description="Remove messages from bots (not webhooks!)", default=False, aliases=["bots"])
+    webhooks: bool = commands.flag(description="Remove messages from webhooks", default=False, aliases=["webhook"])
+    embeds: bool = commands.flag(description="Remove messages that have embeds", default=False, aliases=["embed"])
+    files: bool = commands.flag(description="Remove messages that have attachments", default=False, aliases=["attachment", "attachments", "file"])
+    emoji: bool = commands.flag(description="Remove messages that have custom emoji", default=False, aliases=["emojis", "emotes", "emote"])
+    reactions: bool = commands.flag(description="Remove messages that have reactions", default=False, aliases=["reaction"])
     require: Literal["any", "all"] = commands.flag(
         description='Whether any or all of the flags should be met before deleting messages. Defaults to "all"',
         default="all",
@@ -1567,9 +1570,6 @@ class Mod(commands.Cog, name="Moderation"):
     async def purge(
         self,
         ctx: commands.Context[Bot],
-        limit: commands.Range[int, 1, 2000] | None = commands.parameter(  # noqa: B008
-            description="The number of messages to search through.", default=100
-        ),
         *,
         flags: PurgeFlags = commands.parameter(description="Filters that pick which messages to remove"),  # noqa: B008
     ):
@@ -1589,6 +1589,7 @@ class Mod(commands.Cog, name="Moderation"):
         The purge is also recorded in the moderation log.
         """
         await ctx.defer()
+        limit = flags.limit or 100
 
         predicates: list[Callable[[discord.Message], Any]] = self._prepare_purge_predicates(flags)
 

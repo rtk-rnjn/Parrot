@@ -9,11 +9,10 @@ Discord bot for server I love.
 - MongoDB and Redis configuration for persistence and caching
 - Optional Lavalink configuration for music features
 
-Install the pinned dependencies in a virtual environment:
+Install `uv` with the [official installer](https://astral.sh/uv/install.sh), then install the locked dependencies:
 
 ```bash
-python3.15 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+uv sync --locked --all-extras
 ```
 
 Configure environment variables in `.env` as required by the bot and database modules. Do not commit secrets.
@@ -21,7 +20,7 @@ Configure environment variables in `.env` as required by the bot and database mo
 ## Running locally
 
 ```bash
-.venv/bin/python main.py
+uv run --frozen --all-extras python main.py
 ```
 
 > NOTE: MongoDB and Redis must be running locally or accessible remotely for the bot to function properly.

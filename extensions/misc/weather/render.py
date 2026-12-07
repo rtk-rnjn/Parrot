@@ -10,9 +10,11 @@ from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-lazy import cv2
-lazy import numpy as np
-lazy from PIL import Image, ImageDraw, ImageFilter, ImageFont
+__lazy_modules__ = {"cv2", "numpy", "PIL"}
+
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 
 MAX_THEME_FOR_CODE_LIMIT = 800
 MIN_THEME_FOR_CODE_LIMIT = 800

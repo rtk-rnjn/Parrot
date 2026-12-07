@@ -25,7 +25,10 @@ from colorama import Fore
 from discord.ext import commands
 from discord.ext.commands import Context
 from rapidfuzz.process import extractOne as rf_extract_one
-lazy from PIL import Image, ImageColor
+
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageColor  # noqa: E402
 
 from core.constants import LINKS_RE
 from core.utils import BaseLayoutView, PaginationView

@@ -7,8 +7,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import cast, overload
 
-lazy import numpy as np
-lazy from PIL import Image, ImageChops, ImageDraw, ImageFont
+__lazy_modules__ = {"numpy", "PIL"}
+
+import numpy as np  # noqa: E402
+from PIL import Image, ImageChops, ImageDraw, ImageFont  # noqa: E402
 
 from .image_validators import (
     MAX_OUTPUT_BYTES,

@@ -5,9 +5,12 @@ import re
 
 import pyparsing
 from discord.ext import commands
-lazy import numpy as np
-lazy import pandas as pd
-lazy from tabulate import tabulate
+
+__lazy_modules__ = {"numpy", "pandas", "tabulate"}
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from tabulate import tabulate  # noqa: E402
 
 SINGLE_OPERAND_COUNT = 2
 

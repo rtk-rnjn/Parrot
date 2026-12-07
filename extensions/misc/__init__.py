@@ -26,10 +26,13 @@ import discord
 from aiohttp.abc import AbstractResolver
 from discord.ext import commands, tasks
 from rapidfuzz import fuzz, process
-lazy import aiohttp
-lazy import sympy
-lazy from jishaku.codeblocks import Codeblock
-lazy from PIL import Image
+
+__lazy_modules__ = {"aiohttp", "sympy", "jishaku.codeblocks", "PIL"}
+
+import aiohttp  # noqa: E402
+import sympy  # noqa: E402
+from jishaku.codeblocks import Codeblock  # noqa: E402
+from PIL import Image  # noqa: E402
 
 from core.constants import INVITE_RE, LINKS_RE
 from core.utils import HumanDate, PaginationView

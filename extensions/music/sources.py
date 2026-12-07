@@ -10,7 +10,10 @@ from typing import TYPE_CHECKING
 
 import discord
 from dotenv import load_dotenv
-lazy import pomice
+
+__lazy_modules__ = {"pomice"}
+
+import pomice  # noqa: E402
 
 from .models import Song
 

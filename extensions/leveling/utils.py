@@ -4,9 +4,12 @@ import asyncio
 from io import BytesIO
 
 import discord
-lazy import aiohttp
-lazy from jishaku.functools import executor_function
-lazy from PIL import Image, ImageDraw, ImageFont
+
+__lazy_modules__ = {"aiohttp", "jishaku.functools", "PIL"}
+
+import aiohttp  # noqa: E402
+from jishaku.functools import executor_function  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 CARD_SIZE = (934, 282)
 AVATAR_SIZE = (170, 170)

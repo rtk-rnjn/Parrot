@@ -23,8 +23,11 @@ from pomice.exceptions import NodeConnectionFailure
 from pymongo.errors import PyMongoError
 from redis.exceptions import RedisError
 from watchfiles import awatch
-lazy import aiohttp
-lazy import pomice
+
+__lazy_modules__ = {"aiohttp", "pomice"}
+
+import aiohttp
+import pomice
 
 from version_manager import version_manager
 

@@ -22,7 +22,10 @@ import rapidfuzz
 from bs4 import BeautifulSoup, Tag
 from bs4.element import NavigableString
 from discord.ext import commands, tasks
-lazy from jishaku.codeblocks import Codeblock
+
+__lazy_modules__ = {"jishaku.codeblocks"}
+
+from jishaku.codeblocks import Codeblock  # noqa: E402
 
 from core.utils import PaginationView, truncate
 

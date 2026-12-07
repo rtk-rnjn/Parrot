@@ -4,8 +4,11 @@ from io import BytesIO
 from pathlib import Path
 
 import discord
-lazy from jishaku.functools import executor_function
-lazy from PIL import Image, ImageDraw, ImageFont
+
+__lazy_modules__ = {"jishaku.functools", "PIL"}
+
+from jishaku.functools import executor_function  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 CARD_SIZE = (1000, 420)
 ASSETS_DIR = Path("assets")

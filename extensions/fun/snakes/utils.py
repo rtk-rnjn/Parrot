@@ -10,7 +10,10 @@ from typing import TYPE_CHECKING
 import discord
 from discord.ext import commands
 from PIL.ImageDraw import ImageDraw
-lazy from PIL import Image
+
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image  # noqa: E402
 
 if TYPE_CHECKING:
     from core import Bot

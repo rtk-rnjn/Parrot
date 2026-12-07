@@ -3,7 +3,9 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Sequence
 
-lazy from PIL import Image, ImageDraw
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageDraw  # noqa: E402
 
 from .image_generator import gradient
 from .image_utils import (

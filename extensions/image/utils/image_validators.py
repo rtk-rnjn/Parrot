@@ -7,7 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
-lazy from PIL import Image, ImageColor
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageColor  # noqa: E402
 
 Color = tuple[int, int, int]
 

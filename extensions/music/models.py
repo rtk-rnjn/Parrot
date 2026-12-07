@@ -9,7 +9,10 @@ from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 import discord
-lazy import pomice
+
+__lazy_modules__ = {"pomice"}
+
+import pomice  # noqa: E402
 
 __all__ = ("PRESETS", "LoopMode", "Preset", "Song", "TrackQueue")
 

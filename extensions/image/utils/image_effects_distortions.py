@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import math
 
-lazy import numpy as np
-lazy from PIL import Image, ImageFilter
+__lazy_modules__ = {"numpy", "PIL"}
+
+import numpy as np  # noqa: E402
+from PIL import Image, ImageFilter  # noqa: E402
 
 from .image_effects_basic import _sample_bilinear
 from .image_utils import from_array, make_rng, to_array, to_rgba

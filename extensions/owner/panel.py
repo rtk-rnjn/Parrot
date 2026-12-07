@@ -15,7 +15,10 @@ import aiohttp
 import discord
 import psutil
 from discord.ext import commands
-lazy import pomice
+
+__lazy_modules__ = {"pomice"}
+
+import pomice  # noqa: E402
 
 from core.bot import LOADABLE_COGS
 from core.utils import BaseLayoutView, CallbackButton, CallbackStringSelect, format_friendly_duration, plural, truncate

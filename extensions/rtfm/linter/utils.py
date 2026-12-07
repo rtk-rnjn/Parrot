@@ -22,7 +22,10 @@ from black import FileMode, format_str
 from colorama import Fore
 from discord.ext import commands
 from yapf.yapflib.yapf_api import FormatCode as yapf_format
-lazy from jishaku.paginators import PaginatorInterface
+
+__lazy_modules__ = {"jishaku.paginators"}
+
+from jishaku.paginators import PaginatorInterface  # noqa: E402
 
 from .bandit import BanditConverter
 from .bandit import validate_flag as bandit_validate_flag

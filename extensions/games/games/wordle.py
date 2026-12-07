@@ -7,8 +7,11 @@ from typing import TYPE_CHECKING, Final
 
 import discord
 from discord.ext import commands
-lazy from jishaku.functools import executor_function as executor
-lazy from PIL import Image, ImageDraw, ImageFont
+
+__lazy_modules__ = {"jishaku.functools", "PIL"}
+
+from jishaku.functools import executor_function as executor  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player
 

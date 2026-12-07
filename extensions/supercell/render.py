@@ -6,7 +6,9 @@ from functools import cache
 from io import BytesIO
 from pathlib import Path
 
-lazy from PIL import Image, ImageDraw, ImageFont, ImageOps
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps  # noqa: E402
 
 __all__ = ("BRAWL_STARS", "CLASH_OF_CLANS", "CLASH_ROYALE", "Bar", "DeckSlot", "Theme", "bars_card", "deck_card", "profile_card")
 

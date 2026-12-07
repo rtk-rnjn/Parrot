@@ -17,7 +17,10 @@ from io import BytesIO
 from typing import TYPE_CHECKING, ClassVar
 
 import discord
-lazy from PIL import Image, ImageDraw
+
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageDraw  # noqa: E402
 
 from core.utils.formats import truncate
 from core.utils.views import NoticeLayout

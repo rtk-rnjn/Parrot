@@ -9,7 +9,10 @@ from itertools import product
 from pathlib import Path
 
 import discord
-lazy from PIL import Image, ImageDraw, ImageFont
+
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 DECK = list(product(*[(0, 1, 2)] * 4))
 

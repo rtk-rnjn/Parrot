@@ -7,7 +7,10 @@ from typing import TYPE_CHECKING
 
 import discord
 from discord.ext import commands
-lazy from PIL import Image, ImageDraw, ImageFont
+
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from core.utils import BaseView
 

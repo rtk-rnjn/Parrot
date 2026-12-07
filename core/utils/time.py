@@ -11,7 +11,10 @@ import discord
 from dateutil.relativedelta import relativedelta
 from discord import app_commands
 from discord.ext import commands
-lazy import dateparser
+
+__lazy_modules__ = {"dateparser"}
+
+import dateparser
 
 if TYPE_CHECKING:
     from core import Bot

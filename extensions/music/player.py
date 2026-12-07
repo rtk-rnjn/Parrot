@@ -10,7 +10,10 @@ from collections.abc import Awaitable, Callable, Iterable
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import discord
-lazy import pomice
+
+__lazy_modules__ = {"pomice"}
+
+import pomice  # noqa: E402
 
 from core.utils import NoticeLayout as Notice
 

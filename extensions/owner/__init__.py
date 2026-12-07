@@ -22,11 +22,14 @@ from jishaku.cog import OPTIONAL_FEATURES, STANDARD_FEATURES
 from jishaku.exception_handling import ReplResponseReactor
 from jishaku.features.baseclass import Feature
 from rapidfuzz import fuzz, process
-lazy import aiohttp
-lazy import matplotlib.dates as mdates
-lazy from jishaku.codeblocks import Codeblock
-lazy from matplotlib.backends.backend_agg import FigureCanvasAgg
-lazy from matplotlib.figure import Figure
+
+__lazy_modules__ = {"aiohttp", "matplotlib.dates", "jishaku.codeblocks", "matplotlib.backends.backend_agg", "matplotlib.figure"}
+
+import aiohttp  # noqa: E402
+import matplotlib.dates as mdates  # noqa: E402
+from jishaku.codeblocks import Codeblock  # noqa: E402
+from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
 
 from .panel import OwnerPanel
 

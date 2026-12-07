@@ -15,7 +15,10 @@ from typing import TYPE_CHECKING, Annotated, TypedDict, cast
 import discord
 from discord import Embed, File, Member, Message, Reaction
 from discord.ext import commands
-lazy from PIL import Image, ImageDraw, ImageFont
+
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from core.constants import NEGATIVE_REPLIES as INCORRECT_GUESS
 from core.constants import POSITIVE_REPLIES as CORRECT_GUESS

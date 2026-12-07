@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-lazy import numpy as np
-lazy from PIL import Image
+__lazy_modules__ = {"numpy", "PIL"}
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
 
 from .image_utils import load_image, resize_rgba, to_array, to_rgba
 from .image_validators import Color, ImageValidationError, clamp_int

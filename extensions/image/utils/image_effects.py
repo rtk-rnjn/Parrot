@@ -4,8 +4,10 @@ import io
 import math
 from collections.abc import Callable, Sequence
 
-lazy import numpy as np
-lazy from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+__lazy_modules__ = {"numpy", "PIL"}
+
+import numpy as np  # noqa: E402
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter  # noqa: E402
 
 from .image_effects_basic import _luminance, _sample_bilinear, duotone, edge, glitch, grayscale, invert, mirror, pixelate, posterize, spin
 from .image_effects_distortions import bulge as distortion_bulge

@@ -7,12 +7,15 @@ from statistics import StatisticsError, mean, mode, quantiles
 from typing import TYPE_CHECKING
 
 import discord
-lazy import matplotlib
-lazy import numpy as np
-lazy from jishaku.functools import executor_function
-lazy from matplotlib import pyplot as plt
-lazy from matplotlib.font_manager import FontProperties
-lazy from sympy import lambdify, symbols, sympify
+
+__lazy_modules__ = {"matplotlib", "numpy", "jishaku.functools", "matplotlib.font_manager", "sympy"}
+
+import matplotlib  # noqa: E402
+import numpy as np  # noqa: E402
+from jishaku.functools import executor_function  # noqa: E402
+from matplotlib import pyplot as plt  # noqa: E402
+from matplotlib.font_manager import FontProperties  # noqa: E402
+from sympy import lambdify, symbols, sympify  # noqa: E402
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes

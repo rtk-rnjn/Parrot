@@ -6,7 +6,9 @@ from io import BytesIO
 from math import ceil
 from typing import TYPE_CHECKING, Final, Literal
 
-lazy from PIL import Image, ImageDraw, ImageFilter, ImageFont
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 
 from extensions.supercell.api import IMAGE_DIRECTORY, ImageStore
 from extensions.supercell.render import font

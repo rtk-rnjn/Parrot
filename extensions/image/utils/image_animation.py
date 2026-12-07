@@ -3,8 +3,10 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
-lazy import numpy as np
-lazy from PIL import Image, ImageDraw
+__lazy_modules__ = {"numpy", "PIL"}
+
+import numpy as np  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
 
 from .image_effects import glitch, hue_shift, pixelate, spin, swirl
 from .image_effects_basic import _sample_bilinear

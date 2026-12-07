@@ -16,7 +16,10 @@ import aiohttp
 import discord
 from discord.ext import commands
 from rapidfuzz import fuzz, process
-lazy from PIL import Image, ImageDraw, ImageFilter
+
+__lazy_modules__ = {"PIL"}
+
+from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
 
 from core.utils.formats import human_join, plural, safe_text, truncate
 from core.utils.views import Author, BaseLayoutView, NoticeLayout

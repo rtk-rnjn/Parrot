@@ -6,7 +6,10 @@ from typing import TYPE_CHECKING, Annotated
 
 import discord
 from discord.ext import commands
-lazy import pomice
+
+__lazy_modules__ = {"pomice"}
+
+import pomice  # noqa: E402
 
 from core.utils import NoticeLayout as Notice
 from core.utils import plural

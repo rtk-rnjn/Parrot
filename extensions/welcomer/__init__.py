@@ -11,7 +11,16 @@ from typing import TYPE_CHECKING, Literal
 import aiohttp
 import discord
 from discord.ext import commands
-lazy from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+__lazy_modules__ = {"PIL"}
+
+from PIL import (
+    Image,
+    ImageDraw,
+    ImageFilter,
+    ImageFont,  # noqa: E402
+    ImageOps,
+)
 
 if TYPE_CHECKING:
     from core import Bot

@@ -18,7 +18,7 @@ from discord.ext import commands
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont
 
 from core.constants import NEGATIVE_REPLIES as INCORRECT_GUESS
 from core.constants import POSITIVE_REPLIES as CORRECT_GUESS

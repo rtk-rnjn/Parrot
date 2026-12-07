@@ -16,7 +16,7 @@ from discord.ext import commands
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont
 
 MAX_CF_COLOUR_RATING_LIMIT = 1200
 HTTP_OK_STATUS = 200

@@ -5,8 +5,8 @@ from collections.abc import Callable
 
 __lazy_modules__ = {"numpy", "PIL"}
 
-import numpy as np  # noqa: E402
-from PIL import Image, ImageDraw  # noqa: E402
+import numpy as np
+from PIL import Image, ImageDraw
 
 from .image_effects import glitch, hue_shift, pixelate, spin, swirl
 from .image_effects_basic import _sample_bilinear

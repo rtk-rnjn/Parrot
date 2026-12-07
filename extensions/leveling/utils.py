@@ -7,9 +7,9 @@ import discord
 
 __lazy_modules__ = {"aiohttp", "jishaku.functools", "PIL"}
 
-import aiohttp  # noqa: E402
-from jishaku.functools import executor_function  # noqa: E402
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+import aiohttp
+from jishaku.functools import executor_function
+from PIL import Image, ImageDraw, ImageFont
 
 CARD_SIZE = (934, 282)
 AVATAR_SIZE = (170, 170)

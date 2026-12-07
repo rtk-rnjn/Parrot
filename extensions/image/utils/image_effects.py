@@ -6,8 +6,8 @@ from collections.abc import Callable, Sequence
 
 __lazy_modules__ = {"numpy", "PIL"}
 
-import numpy as np  # noqa: E402
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter  # noqa: E402
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from .image_effects_basic import _luminance, _sample_bilinear, duotone, edge, glitch, grayscale, invert, mirror, pixelate, posterize, spin
 from .image_effects_distortions import bulge as distortion_bulge

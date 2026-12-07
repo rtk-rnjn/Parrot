@@ -25,11 +25,11 @@ from rapidfuzz import fuzz, process
 
 __lazy_modules__ = {"aiohttp", "matplotlib.dates", "jishaku.codeblocks", "matplotlib.backends.backend_agg", "matplotlib.figure"}
 
-import aiohttp  # noqa: E402
-import matplotlib.dates as mdates  # noqa: E402
-from jishaku.codeblocks import Codeblock  # noqa: E402
-from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: E402
-from matplotlib.figure import Figure  # noqa: E402
+import aiohttp
+import matplotlib.dates as mdates
+from jishaku.codeblocks import Codeblock
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 
 from .panel import OwnerPanel
 

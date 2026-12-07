@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw  # noqa: E402
+from PIL import Image, ImageDraw
 
 from .image_generator import gradient
 from .image_utils import (

@@ -12,7 +12,7 @@ import discord
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont
 
 DECK = list(product(*[(0, 1, 2)] * 4))
 

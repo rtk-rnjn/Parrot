@@ -20,7 +20,7 @@ import discord
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw  # noqa: E402
+from PIL import Image, ImageDraw
 
 from core.utils.formats import truncate
 from core.utils.views import NoticeLayout

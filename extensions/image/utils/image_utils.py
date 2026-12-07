@@ -9,8 +9,8 @@ from typing import cast, overload
 
 __lazy_modules__ = {"numpy", "PIL"}
 
-import numpy as np  # noqa: E402
-from PIL import Image, ImageChops, ImageDraw, ImageFont  # noqa: E402
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from .image_validators import (
     MAX_OUTPUT_BYTES,

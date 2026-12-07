@@ -25,7 +25,7 @@ from discord.ext import commands, tasks
 
 __lazy_modules__ = {"jishaku.codeblocks"}
 
-from jishaku.codeblocks import Codeblock  # noqa: E402
+from jishaku.codeblocks import Codeblock
 
 from core.utils import PaginationView, truncate
 

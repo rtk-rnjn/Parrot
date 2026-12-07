@@ -12,8 +12,8 @@ from discord.ext import commands
 
 __lazy_modules__ = {"jishaku.functools", "PIL"}
 
-from jishaku.functools import executor_function as executor  # noqa: E402
-from PIL import Image, ImageFilter, ImageOps  # noqa: E402
+from jishaku.functools import executor_function as executor
+from PIL import Image, ImageFilter, ImageOps
 
 from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player
 

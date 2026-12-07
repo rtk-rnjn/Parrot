@@ -8,9 +8,9 @@ from discord.ext import commands
 
 __lazy_modules__ = {"numpy", "pandas", "tabulate"}
 
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from tabulate import tabulate  # noqa: E402
+import numpy as np
+import pandas as pd
+from tabulate import tabulate
 
 SINGLE_OPERAND_COUNT = 2
 

@@ -18,15 +18,12 @@ matplotlib.use("Agg")
 
 __lazy_modules__ = {"matplotlib.axes", "matplotlib.backends.backend_agg", "matplotlib.dates", "matplotlib.figure", "matplotlib.ticker", "PIL"}
 
-from matplotlib.axes import Axes  # noqa: E402
-from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: E402
-from matplotlib.dates import (
-    AutoDateLocator,  # noqa: E402
-    ConciseDateFormatter,
-)
-from matplotlib.figure import Figure  # noqa: E402
-from matplotlib.ticker import FuncFormatter, MaxNLocator  # noqa: E402
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from matplotlib.axes import Axes
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.dates import AutoDateLocator, ConciseDateFormatter
+from matplotlib.figure import Figure
+from matplotlib.ticker import FuncFormatter, MaxNLocator
+from PIL import Image, ImageDraw, ImageFont
 
 from core.utils.formats import format_count as fmt_count
 from core.utils.formats import truncate

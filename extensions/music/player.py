@@ -13,7 +13,7 @@ import discord
 
 __lazy_modules__ = {"pomice"}
 
-import pomice  # noqa: E402
+import pomice
 
 from core.utils import NoticeLayout as Notice
 

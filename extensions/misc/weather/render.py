@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING
 
 __lazy_modules__ = {"cv2", "numpy", "PIL"}
 
-import cv2  # noqa: E402
-import numpy as np  # noqa: E402
-from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: E402
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 MAX_THEME_FOR_CODE_LIMIT = 800
 MIN_THEME_FOR_CODE_LIMIT = 800

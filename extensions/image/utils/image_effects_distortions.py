@@ -4,8 +4,8 @@ import math
 
 __lazy_modules__ = {"numpy", "PIL"}
 
-import numpy as np  # noqa: E402
-from PIL import Image, ImageFilter  # noqa: E402
+import numpy as np
+from PIL import Image, ImageFilter
 
 from .image_effects_basic import _sample_bilinear
 from .image_utils import from_array, make_rng, to_array, to_rgba

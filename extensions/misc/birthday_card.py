@@ -7,8 +7,8 @@ import discord
 
 __lazy_modules__ = {"jishaku.functools", "PIL"}
 
-from jishaku.functools import executor_function  # noqa: E402
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from jishaku.functools import executor_function
+from PIL import Image, ImageDraw, ImageFont
 
 CARD_SIZE = (1000, 420)
 ASSETS_DIR = Path("assets")

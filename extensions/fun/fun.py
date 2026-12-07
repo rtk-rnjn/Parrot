@@ -28,7 +28,7 @@ from rapidfuzz.process import extractOne as rf_extract_one
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageColor  # noqa: E402
+from PIL import Image, ImageColor
 
 from core.constants import LINKS_RE
 from core.utils import BaseLayoutView, PaginationView

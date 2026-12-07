@@ -8,7 +8,7 @@ from pathlib import Path
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 __all__ = ("BRAWL_STARS", "CLASH_OF_CLANS", "CLASH_ROYALE", "Bar", "DeckSlot", "Theme", "bars_card", "deck_card", "profile_card")
 

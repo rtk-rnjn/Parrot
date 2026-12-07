@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 
 __lazy_modules__ = {"pomice"}
 
-import pomice  # noqa: E402
+import pomice
 
 from .models import Song
 

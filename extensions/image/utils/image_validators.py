@@ -9,7 +9,7 @@ from typing import Final
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageColor  # noqa: E402
+from PIL import Image, ImageColor
 
 Color = tuple[int, int, int]
 

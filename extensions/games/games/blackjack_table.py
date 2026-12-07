@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: E402
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from extensions.supercell.api import IMAGE_DIRECTORY, ImageStore
 from extensions.supercell.render import font

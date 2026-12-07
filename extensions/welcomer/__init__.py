@@ -14,13 +14,7 @@ from discord.ext import commands
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import (
-    Image,
-    ImageDraw,
-    ImageFilter,
-    ImageFont,  # noqa: E402
-    ImageOps,
-)
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 if TYPE_CHECKING:
     from core import Bot

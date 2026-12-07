@@ -19,7 +19,7 @@ from rapidfuzz import fuzz, process
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
+from PIL import Image, ImageDraw, ImageFilter
 
 from core.utils.formats import human_join, plural, safe_text, truncate
 from core.utils.views import Author, BaseLayoutView, NoticeLayout

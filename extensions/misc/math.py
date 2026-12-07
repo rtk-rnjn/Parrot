@@ -16,15 +16,9 @@ from discord.ext import commands
 
 __lazy_modules__ = {"sympy", "sympy.parsing.sympy_parser"}
 
-import sympy  # noqa: E402
-from sympy import Expr, Integer  # noqa: E402
-from sympy.parsing.sympy_parser import (
-    auto_number,
-    auto_symbol,  # noqa: E402
-    convert_xor,
-    implicit_multiplication,
-    parse_expr,
-)
+import sympy
+from sympy import Expr, Integer
+from sympy.parsing.sympy_parser import auto_number, auto_symbol, convert_xor, implicit_multiplication, parse_expr
 
 if TYPE_CHECKING:
     from core import Bot

@@ -15,7 +15,7 @@ from discord.utils import _from_json as loads
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
 if TYPE_CHECKING:
     from core import Bot

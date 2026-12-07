@@ -29,10 +29,10 @@ from rapidfuzz import fuzz, process
 
 __lazy_modules__ = {"aiohttp", "sympy", "jishaku.codeblocks", "PIL"}
 
-import aiohttp  # noqa: E402
-import sympy  # noqa: E402
-from jishaku.codeblocks import Codeblock  # noqa: E402
-from PIL import Image  # noqa: E402
+import aiohttp
+import sympy
+from jishaku.codeblocks import Codeblock
+from PIL import Image
 
 from core.constants import INVITE_RE, LINKS_RE
 from core.utils import HumanDate, PaginationView

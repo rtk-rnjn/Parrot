@@ -25,7 +25,7 @@ from yapf.yapflib.yapf_api import FormatCode as yapf_format
 
 __lazy_modules__ = {"jishaku.paginators"}
 
-from jishaku.paginators import PaginatorInterface  # noqa: E402
+from jishaku.paginators import PaginatorInterface
 
 from .bandit import BanditConverter
 from .bandit import validate_flag as bandit_validate_flag

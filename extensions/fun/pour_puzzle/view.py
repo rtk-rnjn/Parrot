@@ -10,7 +10,7 @@ from discord.ext import commands
 
 __lazy_modules__ = {"PIL"}
 
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont
 
 from core.utils import BaseView
 

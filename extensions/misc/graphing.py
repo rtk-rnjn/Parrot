@@ -10,12 +10,12 @@ import discord
 
 __lazy_modules__ = {"matplotlib", "numpy", "jishaku.functools", "matplotlib.font_manager", "sympy"}
 
-import matplotlib  # noqa: E402
-import numpy as np  # noqa: E402
-from jishaku.functools import executor_function  # noqa: E402
-from matplotlib import pyplot as plt  # noqa: E402
-from matplotlib.font_manager import FontProperties  # noqa: E402
-from sympy import lambdify, symbols, sympify  # noqa: E402
+import matplotlib
+import numpy as np
+from jishaku.functools import executor_function
+from matplotlib import pyplot as plt
+from matplotlib.font_manager import FontProperties
+from sympy import lambdify, symbols, sympify
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes

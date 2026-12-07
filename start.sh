@@ -24,7 +24,5 @@ fi
 export PYTHON_JIT="${PYTHON_JIT:-1}"
 export PYTHONUNBUFFERED="${PYTHONUNBUFFERED:-1}"
 
-uv sync --locked --python "$PYTHON_VERSION" --all-extras
-
 exec uv run --python "$PYTHON_VERSION" --frozen --all-extras \
     python "${PY_FLAGS[@]}" "$ENTRY" "$@"

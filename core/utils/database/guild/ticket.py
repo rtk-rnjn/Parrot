@@ -81,13 +81,13 @@ class _GuildTicketMixin(DatabaseMixin):
         guild = await self.guilds_collection.find_one(
             {
                 "_id": guild_id,
-                "ticket_config.bot_channel_channel_id": {"$exists": True},
+                "ticket_config.bot_channel_id": {"$exists": True},
             },
-            {"ticket_config.bot_channel_channel_id": 1},
+            {"ticket_config.bot_channel_id": 1},
         )
         if guild is None:
             return None
-        bot_channel_id = guild["ticket_config"]["bot_channel_channel_id"]
+        bot_channel_id = guild["ticket_config"]["bot_channel_id"]
         if bot_channel_id is not None:
             await self.redis_client.set(key, bot_channel_id)
         return bot_channel_id
@@ -99,7 +99,7 @@ class _GuildTicketMixin(DatabaseMixin):
         enabled: bool | object = MISSING,
         channel_id: int | object | None = MISSING,
         bot_message_id: int | object | None = MISSING,
-        bot_channel_channel_id: int | object | None = MISSING,
+        bot_channel_id: int | object | None = MISSING,
     ) -> bool:
         updates = {
             f"ticket_config.{field}": value
@@ -107,7 +107,7 @@ class _GuildTicketMixin(DatabaseMixin):
                 ("enabled", enabled),
                 ("channel_id", channel_id),
                 ("bot_message_id", bot_message_id),
-                ("bot_channel_channel_id", bot_channel_channel_id),
+                ("bot_channel_id", bot_channel_id),
             )
             if value is not MISSING
         }

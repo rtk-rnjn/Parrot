@@ -89,7 +89,7 @@ def default_guild_configuration(guild_id: int, /) -> GuildConfiguration:
             "enabled": False,
             "channel_id": None,
             "bot_message_id": None,
-            "bot_channel_channel_id": None,
+            "bot_channel_id": None,
         },
         "afk_users": {},
         "events": {name: _default_event() for name in EVENT_NAMES},  # pyright: ignore[reportReturnType]

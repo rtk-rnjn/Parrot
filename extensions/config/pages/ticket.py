@@ -25,7 +25,7 @@ class TicketPage(Page):
     def _panel_text(self) -> str:
         ticket = self.config["ticket_config"]
         message_id = ticket.get("bot_message_id")
-        channel_id = ticket.get("bot_channel_channel_id")
+        channel_id = ticket.get("bot_channel_id")
         if not message_id or not channel_id:
             return "*Not posted yet* \N{MIDDLE DOT} run the `ticket setup` command"
         return f"[Jump to panel](https://discord.com/channels/{self.guild.id}/{channel_id}/{message_id}) in {channel_text(self.guild, channel_id)}"

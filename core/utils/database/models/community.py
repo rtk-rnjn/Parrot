@@ -60,7 +60,7 @@ class StarboardConfig(TypedDict):
     emoji: str
     self_star: bool
     allow_nsfw: bool
-    max_age_days: int
+    max_age_days: int | None
     ignored_channels: list[int]
     ignored_roles: list[int]
     ignored_users: list[int]

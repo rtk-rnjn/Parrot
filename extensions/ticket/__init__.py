@@ -92,7 +92,7 @@ class Ticket(commands.Cog):
         await self.bot.database.edit_ticket_config(
             guild_id=ctx.guild.id,
             bot_message_id=msg.id,
-            bot_channel_channel_id=channel.id,
+            bot_channel_id=channel.id,
             channel_id=channel.id,
         )
 

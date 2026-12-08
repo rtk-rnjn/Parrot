@@ -20,4 +20,4 @@ class TicketConfig(TypedDict):
     channel_id: int | None
 
     bot_message_id: int | None
-    bot_channel_channel_id: int | None
+    bot_channel_id: int | None

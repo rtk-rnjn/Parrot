@@ -153,75 +153,134 @@ def entry(kinds: Any, config: Schema, *, optional_config: bool = False) -> Schem
 NO_CONFIG = obj({}, title="No config")
 
 # trigger configs
-ALL_CAPS_CONFIG = obj({"min_count": INT, "percentage": INT}, title="All caps trigger config")
-COUNT_CONFIG = obj({"count": INT}, title="Count trigger config")
-TIME_WINDOW_CONFIG = obj({"count": INT, "within_minutes": INT}, title="Time window trigger config")
-LIST_CONFIG = obj({"list": nullable(STR)}, optional=["list"], title="List trigger config")
-REGEX_CONFIG = obj({"regex": STR}, title="Regex trigger config")
-LENGTH_CONFIG = obj({"length": INT}, title="Length trigger config")
+ALL_CAPS_CONFIG = obj(
+    {
+        "min_count": desc(INT, "Minimum number of uppercase characters required to evaluate the percentage."),
+        "percentage": desc(INT, "Minimum percentage of message characters that must be uppercase."),
+    },
+    title="All caps trigger config",
+)
+COUNT_CONFIG = obj({"count": desc(INT, "Number of mentions required to trigger the rule.")}, title="Count trigger config")
+TIME_WINDOW_CONFIG = obj(
+    {
+        "count": desc(INT, "Number of matching events required within the time window."),
+        "within_minutes": desc(INT, "Length of the counting window in minutes."),
+    },
+    title="Time window trigger config",
+)
+LIST_CONFIG = obj(
+    {"list": desc(nullable(STR), "Name of the list to check; null means no list is selected and the check does not match.")},
+    optional=["list"],
+    title="List trigger config",
+)
+REGEX_CONFIG = obj({"regex": desc(STR, "Regular expression used to match the message or member name.")}, title="Regex trigger config")
+LENGTH_CONFIG = obj({"length": desc(INT, "Character count used as the message length threshold.")}, title="Length trigger config")
 VIOLATION_TRIGGER_CONFIG = obj(
-    {"violation_name": STR, "number_of_violations": INT, "within_minutes": INT},
+    {
+        "violation_name": desc(STR, "Name of the violation to count."),
+        "number_of_violations": desc(INT, "Number of matching violations required to trigger the rule."),
+        "within_minutes": desc(INT, "Length of the counting window in minutes."),
+    },
     title="Violations trigger config",
 )
 
 # condition configs
 ROLES_CONFIG = obj(
-    {"roles": array_of(INT), "require_all": BOOL},
+    {
+        "roles": array_of(desc(INT, "Discord role ID."), description="Role IDs used by this role condition."),
+        "require_all": desc(BOOL, "Whether every listed role must match; otherwise any listed role may match."),
+    },
     optional=["require_all"],
     title="Roles condition config",
 )
-CHANNELS_CONFIG = obj({"channels": array_of(INT)}, title="Channels condition config")
-CATEGORIES_CONFIG = obj({"categories": array_of(INT)}, title="Categories condition config")
-DURATION_CONFIG = obj({"minutes": INT}, title="Duration condition config")
+CHANNELS_CONFIG = obj(
+    {"channels": array_of(desc(INT, "Discord channel ID."), description="Channels used by this condition.")},
+    title="Channels condition config",
+)
+CATEGORIES_CONFIG = obj(
+    {"categories": array_of(desc(INT, "Discord category channel ID."), description="Categories used by this condition.")},
+    title="Categories condition config",
+)
+DURATION_CONFIG = obj({"minutes": desc(INT, "Account age or membership duration threshold in minutes.")}, title="Duration condition config")
 
 # effect configs
 VIOLATION_EFFECT_CONFIG = obj(
-    {"name": nullable(STR)},
+    {"name": desc(nullable(STR), "Violation name to add or reset; null uses the default violation name.")},
     optional=["name"],
     title="Violation effect config",
 )
-MESSAGE_CONFIG = obj({"message": nullable(STR)}, optional=["message"], title="Message effect config")
+MESSAGE_CONFIG = obj(
+    {"message": desc(nullable(STR), "Optional message shown to the affected user; null sends no message.")},
+    optional=["message"],
+    title="Message effect config",
+)
 BAN_CONFIG = obj(
-    {"duration_minutes": INT, "delete_days": INT, "message": nullable(STR)},
+    {
+        "duration_minutes": desc(INT, "Ban duration in minutes; zero means the ban is permanent."),
+        "delete_days": desc(INT, "Number of days of the member's message history to delete."),
+        "message": desc(nullable(STR), "Optional message shown to the affected user; null sends no message."),
+    },
     optional=["message"],
     title="Ban effect config",
 )
 MUTE_CONFIG = obj(
-    {"duration_minutes": INT, "message": nullable(STR)},
+    {
+        "duration_minutes": desc(INT, "Mute duration in minutes; zero means the mute is permanent."),
+        "message": desc(nullable(STR), "Optional message shown to the affected user; null sends no message."),
+    },
     optional=["message"],
     title="Mute effect config",
 )
 TIMEOUT_CONFIG = obj(
-    {"duration_minutes": INT, "message": nullable(STR)},
+    {
+        "duration_minutes": desc(INT, "Timeout duration in minutes."),
+        "message": desc(nullable(STR), "Optional message shown to the affected user; null sends no message."),
+    },
     optional=["message"],
     title="Timeout effect config",
 )
-NICKNAME_CONFIG = obj({"nickname": nullable(STR)}, optional=["nickname"], title="Nickname effect config")
+NICKNAME_CONFIG = obj(
+    {"nickname": desc(nullable(STR), "Nickname to assign; null clears the member's nickname.")},
+    optional=["nickname"],
+    title="Nickname effect config",
+)
 DELETE_MESSAGES_CONFIG = obj(
-    {"count": INT, "max_age_seconds": INT},
+    {
+        "count": desc(INT, "Maximum number of messages to delete."),
+        "max_age_seconds": desc(INT, "Only delete messages no older than this many seconds."),
+    },
     title="Delete messages effect config",
 )
 ROLE_CONFIG = obj(
-    {"duration_seconds": INT, "role_id": nullable(INT)},
+    {
+        "duration_seconds": desc(INT, "How long the role change lasts, in seconds."),
+        "role_id": desc(nullable(INT), "Discord role ID to add or remove; null clears the configured role."),
+    },
     optional=["role_id"],
     title="Role effect config",
 )
 SLOWMODE_CONFIG = obj(
-    {"duration_seconds": INT, "ratelimit_seconds": INT},
+    {
+        "duration_seconds": desc(INT, "How long the channel slowmode remains enabled, in seconds."),
+        "ratelimit_seconds": desc(INT, "Minimum delay between messages, in seconds."),
+    },
     title="Slowmode effect config",
 )
 SEND_MESSAGE_CONFIG = obj(
     {
-        "message": STR,
-        "delete_after_seconds": INT,
-        "ping_user": BOOL,
-        "channel_id": nullable(INT),
+        "message": desc(STR, "Message content to send."),
+        "delete_after_seconds": desc(INT, "Delay before the sent message is deleted; zero keeps it."),
+        "ping_user": desc(BOOL, "Whether to mention the member who triggered the rule."),
+        "channel_id": desc(nullable(INT), "Destination channel ID; null uses the current channel."),
     },
     optional=["ping_user", "channel_id"],
     title="Send message effect config",
 )
 ALERT_CONFIG = obj(
-    {"message": STR, "channel_id": nullable(INT)},
+    {
+        "message": desc(STR, "Alert content to send to moderators."),
+        "channel_id": desc(nullable(INT), "Destination channel ID; null uses the configured moderation log channel."),
+    },
     optional=["channel_id"],
     title="Send alert effect config",
 )
@@ -268,12 +327,12 @@ EFFECT = any_of(
 
 RULE = obj(
     {
-        "name": STR,
+        "name": desc(STR, "Unique name used to identify this automod rule within the guild."),
         "trigger": TRIGGER,
-        "conditions": array_of(CONDITION),
-        "effects": array_of(EFFECT),
-        "enabled": BOOL,
-        "priority": INT,
+        "conditions": array_of(CONDITION, description="Additional checks; every condition must pass for effects to run."),
+        "effects": array_of(EFFECT, description="Actions run when the trigger fires and all conditions pass."),
+        "enabled": desc(BOOL, "Whether this rule is considered during automod evaluation."),
+        "priority": desc(INT, "Evaluation order; larger values are checked first."),
     },
     title="Automod rule",
     description="A trigger, optional conditions, and the effects to apply.",
@@ -281,13 +340,13 @@ RULE = obj(
 
 AUTOMOD = obj(
     {
-        "word_allowlist": array_of(STR),
-        "word_denylist": array_of(STR),
-        "website_allowlist": array_of(STR),
-        "website_denylist": array_of(STR),
-        "custom_lists": dict_of(array_of(STR), description="Custom string lists, keyed by name."),
-        "logs": array_of(STR),
-        "rules": array_of(RULE),
+        "word_allowlist": array_of(STR, description="Words exempted from word-denylist checks."),
+        "word_denylist": array_of(STR, description="Words that can trigger a word-denylist rule."),
+        "website_allowlist": array_of(STR, description="Websites exempted from website-denylist checks."),
+        "website_denylist": array_of(STR, description="Websites that can trigger a website-denylist rule."),
+        "custom_lists": dict_of(array_of(STR), description="Named custom string lists, mapping each list name to its items."),
+        "logs": array_of(STR, description="Stored automod log entries for this guild."),
+        "rules": array_of(RULE, description="Configured automod rules, ordered by priority when evaluated."),
     },
     title="Automod config",
     description="Per-guild automod word/website lists and rules.",
@@ -296,24 +355,27 @@ AUTOMOD = obj(
 WELCOME_STYLE = literal_of(WelcomeStyle)
 WELCOME_CONFIG = obj(
     {
-        "enabled": BOOL,
-        "on_member_join_message": nullable(STR),
-        "on_member_join_channel_id": nullable(INT),
-        "on_member_join_role_id": nullable(INT),
-        "on_member_leave_message": nullable(STR),
-        "on_member_leave_channel_id": nullable(INT),
+        "enabled": desc(BOOL, "Whether welcome and departure messages are enabled for this guild."),
+        "on_member_join_message": desc(nullable(STR), "Template sent when a member joins; null disables the join message."),
+        "on_member_join_channel_id": desc(nullable(INT), "Channel ID for join messages; null leaves the destination unset."),
+        "on_member_join_role_id": desc(nullable(INT), "Role ID automatically assigned to a joining member; null assigns no role."),
+        "on_member_leave_message": desc(nullable(STR), "Template sent when a member leaves; null disables the departure message."),
+        "on_member_leave_channel_id": desc(nullable(INT), "Channel ID for departure messages; null leaves the destination unset."),
         # NotRequired in the TypedDict
-        "on_member_join_style": WELCOME_STYLE,
-        "on_member_leave_style": WELCOME_STYLE,
-        "accent_color": nullable(INT),
-        "banner_url": nullable(STR),
+        "on_member_join_style": desc(WELCOME_STYLE, "Optional rendering style for join messages: text, embed, or card."),
+        "on_member_leave_style": desc(WELCOME_STYLE, "Optional rendering style for departure messages: text, embed, or card."),
+        "accent_color": desc(nullable(INT), "Optional 24-bit RGB accent color used by welcome cards."),
+        "banner_url": desc(nullable(STR), "Optional HTTPS image URL used as the welcome-card banner."),
     },
     optional=["on_member_join_style", "on_member_leave_style", "accent_color", "banner_url"],
     title="Welcome config",
 )
 
 EVENT_CONFIG = obj(
-    {"enabled": BOOL, "webhook_uri": nullable(STR)},
+    {
+        "enabled": desc(BOOL, "Whether this Discord event is logged."),
+        "webhook_uri": desc(nullable(STR), "Webhook URL for event notifications; null uses no webhook."),
+    },
     title="Event config",
     description="Whether an event is logged and the webhook it is sent to (null = none).",
 )
@@ -443,85 +505,111 @@ CUSTOM_COMMAND = obj(
 GUILD = obj(
     {
         "_id": desc(INT, "Discord guild ID."),
-        "command_prefix": STR,
-        "hub_channel_id": nullable(INT),
-        "suggestion_channel_id": nullable(INT),
-        "hub_channel_owners": dict_of(INT, description="channel_id -> owner_id"),
-        "muted_members": array_of(INT),
-        "mod_case_counter": desc(INT, "Counter used to assign moderation case IDs."),
-        "afk_users": dict_of(STR),
-        "leveling_data": dict_of(INT, description="user_id -> xp"),
-        "custom_commands_db": dict_of(STR),
-        "custom_commands_logs": array_of(STR),
+        "command_prefix": desc(STR, "Text prefix used to invoke commands in this guild."),
+        "hub_channel_id": desc(nullable(INT), "Channel ID used for the guild hub; null means no hub channel is configured."),
+        "suggestion_channel_id": desc(nullable(INT), "Channel ID where suggestions are posted; null disables the suggestion destination."),
+        "hub_channel_owners": dict_of(
+            desc(INT, "Discord user ID of the channel owner."),
+            description="Mapping from hub channel ID strings to the Discord user IDs that own those channels.",
+        ),
+        "muted_members": array_of(desc(INT, "Discord member ID."), description="Member IDs currently tracked as muted in this guild."),
+        "mod_case_counter": desc(INT, "Last allocated moderation case number; incremented atomically for each new case."),
+        "afk_users": dict_of(
+            desc(nullable(STR), "AFK reason; null marks a member with no active AFK reason."),
+            description="Mapping from member ID strings to AFK reasons; inactive entries may be retained with a null value.",
+        ),
+        "leveling_data": dict_of(
+            desc(INT, "Accumulated XP for the member."),
+            description="Mapping from member ID strings to their current XP totals.",
+        ),
+        "custom_commands_db": dict_of(
+            desc(STR, "Response text returned by the custom command."),
+            description="Mapping from custom command names to their response text.",
+        ),
+        "custom_commands_logs": array_of(STR, description="Recent custom-command change log entries, newest entries kept at the end."),
         "moderator_config": obj(
             {
-                "moderator_role_ids": array_of(INT),
-                "moderator_logs_channel_id": nullable(INT),
-                "mute_role_id": nullable(INT),
+                "moderator_role_ids": array_of(desc(INT, "Discord role ID."), description="Roles whose members are treated as moderators."),
+                "moderator_logs_channel_id": desc(nullable(INT), "Channel ID for moderation logs; null disables this destination."),
+                "mute_role_id": desc(nullable(INT), "Role ID applied to muted members; null means no mute role is configured."),
             },
+            description="Moderator roles and destinations used by moderation features.",
             title="Moderator config",
         ),
-        "automod": AUTOMOD,
-        "welcome_config": WELCOME_CONFIG,
-        "events": EVENTS,
+        "automod": desc(AUTOMOD, "Word and website lists, custom lists, and ordered moderation rules for this guild."),
+        "welcome_config": desc(WELCOME_CONFIG, "Join and departure messages, automatic role assignment, and card appearance."),
+        "events": desc(EVENTS, "Enablement and webhook settings for each supported guild event."),
         "global_chat_config": obj(
             {
-                "enabled": BOOL,
-                "channel_id": nullable(INT),
-                "webhook_uri": nullable(STR),
+                "enabled": desc(BOOL, "Whether guild messages are relayed to global chat."),
+                "channel_id": desc(nullable(INT), "Local channel ID connected to global chat; null means none is configured."),
+                "webhook_uri": desc(nullable(STR), "Webhook URL used to relay messages; null means no webhook is configured."),
             },
+            description="Guild settings for relaying messages through the global chat network.",
             title="Global chat config",
         ),
         "telephone_config": obj(
             {
-                "enabled": BOOL,
-                "channel_id": nullable(INT),
-                "blocked_servers": array_of(INT),
+                "enabled": desc(BOOL, "Whether telephone connections are enabled for this guild."),
+                "channel_id": desc(nullable(INT), "Channel ID used for telephone messages; null means no channel is configured."),
+                "blocked_servers": array_of(desc(INT, "Discord guild ID."), description="Guilds that may not connect to this guild by telephone."),
             },
+            description="Telephone channel settings and the guilds blocked from connecting.",
             title="Telephone config",
         ),
         "ticket_config": obj(
             {
-                "enabled": BOOL,
-                "channel_id": nullable(INT),
-                "bot_message_id": nullable(INT),
-                "bot_channel_channel_id": nullable(INT),
+                "enabled": desc(BOOL, "Whether the ticket panel is active."),
+                "channel_id": desc(nullable(INT), "Channel ID where users open tickets; null means no ticket channel is configured."),
+                "bot_message_id": desc(nullable(INT), "Message ID of the bot's ticket panel; null means no panel message is stored."),
+                "bot_channel_id": desc(nullable(INT), "Channel ID used by the bot for ticket conversations; null means none is configured."),
             },
+            description="Ticket panel state and the channels and message used to create tickets.",
             title="Ticket config",
         ),
         "birthday_config": obj(
-            {"enabled": BOOL, "channel_id": nullable(INT)},
+            {
+                "enabled": desc(BOOL, "Whether birthday announcements are enabled."),
+                "channel_id": desc(nullable(INT), "Channel ID for birthday announcements; null means no destination is configured."),
+            },
+            description="Birthday announcement settings for the guild.",
             title="Birthday config",
         ),
         "leveling_config": obj(
             {
-                "enabled": BOOL,
-                "channel_id": nullable(INT),
-                "level_roles": dict_of(INT),
+                "enabled": desc(BOOL, "Whether member XP and level progression are enabled."),
+                "channel_id": desc(nullable(INT), "Channel ID for level-up announcements; null uses the default destination."),
+                "level_roles": dict_of(
+                    desc(INT, "Discord role ID granted at the corresponding level."),
+                    description="Mapping from level number strings to role IDs.",
+                ),
             },
+            description="XP announcements and role rewards for member levels.",
             title="Leveling config",
         ),
         "giveaway_config": obj(
             {
-                "enabled": BOOL,
-                "giveaway_channel_id": nullable(INT),
-                "giveaway_role_id": nullable(INT),
+                "enabled": desc(BOOL, "Whether giveaway creation and related features are enabled."),
+                "giveaway_channel_id": desc(nullable(INT), "Channel ID used for giveaways; null means no channel is configured."),
+                "giveaway_role_id": desc(nullable(INT), "Role ID required to enter giveaways; null means no role requirement."),
             },
+            description="Guild-wide giveaway settings.",
             title="Giveaway config",
         ),
         "starboard_config": obj(
             {
-                "enabled": BOOL,
-                "channel_id": nullable(INT),
-                "threshold": INT,
-                "emoji": STR,
-                "self_star": BOOL,
-                "allow_nsfw": BOOL,
-                "max_age_days": INT,
-                "ignored_channels": array_of(INT),
-                "ignored_roles": array_of(INT),
-                "ignored_users": array_of(INT),
+                "enabled": desc(BOOL, "Whether the starboard is active."),
+                "channel_id": desc(nullable(INT), "Channel ID where qualifying messages are posted; null disables the destination."),
+                "threshold": desc(INT, "Number of reactions required before a message is added to the starboard."),
+                "emoji": desc(STR, "Emoji users react with to count toward the starboard threshold."),
+                "self_star": desc(BOOL, "Whether an author may add a qualifying reaction to their own message."),
+                "allow_nsfw": desc(BOOL, "Whether messages from NSFW channels may appear on the starboard."),
+                "max_age_days": desc(nullable(INT), "Maximum message age in days; null removes the age limit."),
+                "ignored_channels": array_of(desc(INT, "Discord channel ID."), description="Channels excluded from starboard collection."),
+                "ignored_roles": array_of(desc(INT, "Discord role ID."), description="Roles whose members' messages are excluded."),
+                "ignored_users": array_of(desc(INT, "Discord user ID."), description="Users whose messages are excluded."),
             },
+            description="Reaction threshold, destination, and exclusions for the guild's starboard.",
             title="Starboard config",
         ),
     },

@@ -52,7 +52,7 @@ class GuildConfiguration(TypedDict):  # collection
     telephone_config: TelephoneConfig
     ticket_config: TicketConfig
 
-    afk_users: dict[str, str]
+    afk_users: dict[str, str | None]
 
     events: Events
     leveling_data: dict[str, int]  # user_id -> xp

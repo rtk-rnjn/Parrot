@@ -177,7 +177,16 @@ class Developer(*DEPENDENCIES, commands.Cog):
         *,
         flags: CodeExecutionFlags = commands.parameter(description="Flags for code execution."),  # noqa: B008
     ) -> discord.Message:
-        """Run code in various languages."""
+        """Run code in various languages.
+
+        Codeblock with language is supported.
+
+        Ex.
+        ```py
+        for i in range(10):
+            print(i)
+        ```
+        """
         codeblock = flags.codeblock
 
         codeblock_language = codeblock.language

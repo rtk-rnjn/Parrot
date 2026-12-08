@@ -1235,7 +1235,12 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
 
         return discord.File(BytesIO(raw), filename=filename), view
 
-    @commands.group(name="weather", aliases=("w", "forecast"), invoke_without_command=True)
+    @commands.group(
+        name="weather",
+        aliases=("w", "forecast"),
+        invoke_without_command=True,
+        extras={"examples": ["weather London", "weather 40.7128, -74.0060"]},
+    )
     async def weather(
         self,
         ctx: commands.Context[Bot],
@@ -1248,7 +1253,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View live weather conditions, forecasts, air quality, and interactive radar maps."""
         await self._launch_dashboard(ctx, location, page="current")
 
-    @weather.command(name="hourly", aliases=("hours", "24h"))
+    @weather.command(name="hourly", aliases=("hours", "24h"), extras={"examples": ["weather hourly London"]})
     async def weather_hourly(
         self,
         ctx: commands.Context[Bot],
@@ -1261,7 +1266,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View the hourly temperature curve, wind speeds, and rain probability chart."""
         await self._launch_dashboard(ctx, location, page="hourly")
 
-    @weather.command(name="daily", aliases=("week", "7day", "days"))
+    @weather.command(name="daily", aliases=("week", "7day", "days"), extras={"examples": ["weather daily Tokyo"]})
     async def weather_daily(
         self,
         ctx: commands.Context[Bot],
@@ -1274,7 +1279,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View the multi-day forecast with temperature range bars and per-day breakdown."""
         await self._launch_dashboard(ctx, location, page="daily")
 
-    @weather.command(name="rain", aliases=("minutely", "precip", "precipitation"))
+    @weather.command(name="rain", aliases=("minutely", "precip", "precipitation"), extras={"examples": ["weather rain Seattle"]})
     async def weather_rain(
         self,
         ctx: commands.Context[Bot],
@@ -1287,7 +1292,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View the next-60-minute precipitation radar bar chart."""
         await self._launch_dashboard(ctx, location, page="minutely")
 
-    @weather.command(name="air", aliases=("aqi", "pollution"))
+    @weather.command(name="air", aliases=("aqi", "pollution"), extras={"examples": ["weather air Delhi"]})
     async def weather_air(
         self,
         ctx: commands.Context[Bot],
@@ -1300,7 +1305,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View the Air Quality Index gauge, 8 pollutant levels, and 5-day AQI timeline."""
         await self._launch_dashboard(ctx, location, page="air")
 
-    @weather.command(name="alerts", aliases=("advisories", "warnings"))
+    @weather.command(name="alerts", aliases=("advisories", "warnings"), extras={"examples": ["weather alerts Miami"]})
     async def weather_alerts(
         self,
         ctx: commands.Context[Bot],
@@ -1313,7 +1318,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View active government severe weather alerts for a location."""
         await self._launch_dashboard(ctx, location, page="alerts")
 
-    @weather.command(name="animate", aliases=("gif", "live"))
+    @weather.command(name="animate", aliases=("gif", "live"), extras={"examples": ["weather animate Reykjavik"]})
     async def weather_animate(
         self,
         ctx: commands.Context[Bot],
@@ -1326,7 +1331,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View an animated GIF weather card with particle rain, snow, lightning, stars, and mist."""
         await self._launch_dashboard(ctx, location, page="current", animated=True)
 
-    @weather.command(name="overview", aliases=("ai", "summary"))
+    @weather.command(name="overview", aliases=("ai", "summary"), extras={"examples": ["weather overview Singapore"]})
     async def weather_overview(
         self,
         ctx: commands.Context[Bot],
@@ -1373,7 +1378,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         )
         await ctx.send(view=view, file=discord.File(BytesIO(card), filename=filename))
 
-    @weather.command(name="history", aliases=("timemachine", "archive", "past"))
+    @weather.command(
+        name="history",
+        aliases=("timemachine", "archive", "past"),
+        extras={"examples": ["weather history 2024-01-15 London", "weather history 2024-01-15 12:00 London"]},
+    )
     async def weather_history(
         self,
         ctx: commands.Context[Bot],
@@ -1406,7 +1415,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         )
         await ctx.send(view=view, file=file)
 
-    @weather.command(name="settings", aliases=("config", "preferences", "set"))
+    @weather.command(name="settings", aliases=("config", "preferences", "set"), extras={"examples": ["weather settings"]})
     async def weather_settings(self, ctx: commands.Context[Bot]) -> None:
         """Configure your default weather location, measurement units, and language."""
         settings = await self.bot.database.get_weather_settings(ctx.author.id)

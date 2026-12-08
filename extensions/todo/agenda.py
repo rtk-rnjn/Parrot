@@ -219,7 +219,7 @@ class Agenda(commands.Cog):
         self.bot = bot
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
-    @commands.command(name="calendar", aliases=["cal", "agenda"])
+    @commands.command(name="calendar", aliases=["cal", "agenda"], extras={"examples": ["calendar"]})
     async def calendar(self, ctx: commands.Context[Bot]) -> None:
         """Browse your tasks and reminders on a month calendar.
 

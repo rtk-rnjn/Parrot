@@ -856,7 +856,12 @@ class Packages(commands.Cog, name="Packages"):
         """Searches the Swift Package Index for packages matching your query."""
         return await self.deliver(ctx, self.search_view(ctx, SWIFT, query))
 
-    @commands.group(name="package", aliases=["pkg"], invoke_without_command=True)
+    @commands.group(
+        name="package",
+        aliases=["pkg"],
+        invoke_without_command=True,
+        extras={"examples": ["package info go github.com/gin-gonic/gin", "package versions docker postgres"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def package(self, ctx: commands.Context[Bot]) -> discord.Message | None:
         """Look up, compare and search packages across PyPI, npm, crates.io, Go, Packagist, RubyGems, NuGet, pub.dev, Hex.pm, Maven, Homebrew, Docker Hub, CocoaPods, Conda and Swift Package Index."""

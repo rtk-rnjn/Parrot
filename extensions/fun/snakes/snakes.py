@@ -412,7 +412,12 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
         await message.clear_reactions()
 
-    @commands.group(name="snakes", aliases=["snake"], invoke_without_command=True)
+    @commands.group(
+        name="snakes",
+        aliases=["snake"],
+        invoke_without_command=True,
+        extras={"examples": ["snakes draw", "snakes get python"]},
+    )
     @commands.bot_has_permissions(manage_messages=True)
     async def snakes_group(self, ctx: commands.Context[Bot]) -> None:
         """Commands from our first code jam."""
@@ -465,7 +470,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
         return False, tries
 
     @commands.bot_has_permissions(manage_messages=True)
-    @snakes_group.command(name="antidote")
+    @snakes_group.command(name="antidote", extras={"examples": ["snakes antidote"]})
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def antidote_command(self, ctx: commands.Context[Bot]) -> None:
         """Antidote! Can you create the antivenom before the patient dies?
@@ -538,7 +543,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
         await board_id.clear_reactions()
 
-    @snakes_group.command(name="draw")
+    @snakes_group.command(name="draw", extras={"examples": ["snakes draw"]})
     async def draw_command(self, ctx: commands.Context[Bot]) -> None:
         """Draws a random snek using Perlin noise.
         Written by Momo and kel.
@@ -571,7 +576,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
             file = File(png_bytes, filename="snek.png")
             await ctx.reply(file=file)
 
-    @snakes_group.command(name="get")
+    @snakes_group.command(name="get", extras={"examples": ["snakes get python", "snakes get king cobra"]})
     @commands.bot_has_permissions(manage_messages=True)
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def get_command(
@@ -624,7 +629,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
             await ctx.reply(embed=embed)
 
-    @snakes_group.command(name="guess", aliases=["identify"])
+    @snakes_group.command(name="guess", aliases=["identify"], extras={"examples": ["snakes guess"]})
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def guess_command(self, ctx: commands.Context[Bot]) -> None:
         """Snake identifying game."""
@@ -653,7 +658,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
         options = {f"{'abcd'[snakes.index(snake)]}": snake for snake in snakes}
         await self._validate_answer(ctx, guess, answer, options)
 
-    @snakes_group.command(name="hatch")
+    @snakes_group.command(name="hatch", extras={"examples": ["snakes hatch"]})
     async def hatch_command(self, ctx: commands.Context[Bot]) -> None:
         """Hatches your personal snake.
         Written by Momo and kel.
@@ -677,7 +682,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
         await ctx.reply(embed=my_snake_embed)
 
-    @snakes_group.command(name="quiz")
+    @snakes_group.command(name="quiz", extras={"examples": ["snakes quiz"]})
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def quiz_command(self, ctx: commands.Context[Bot]) -> None:
         """Asks a snake-related question in the chat and validates the user's guess.
@@ -697,7 +702,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
         quiz = await ctx.reply(embed=embed)
         await self._validate_answer(ctx, quiz, answer, options)
 
-    @snakes_group.command(name="name", aliases=["name_gen"])
+    @snakes_group.command(name="name", aliases=["name_gen"], extras={"examples": ["snakes name", "snakes name Noodle"]})
     async def name_command(self, ctx: commands.Context[Bot], *, name: str | None = None) -> None:
         """Snakifies a username.
         Slices the users name at the last vowel (or second last if the name
@@ -757,7 +762,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
         await ctx.reply(embed=embed)
 
-    @snakes_group.command(name="sal")
+    @snakes_group.command(name="sal", extras={"examples": ["snakes sal"]})
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def sal_command(self, ctx: commands.Context[Bot]) -> None:
         """Play a game of Snakes and Ladders.
@@ -773,7 +778,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
         await game.open_game()
 
-    @snakes_group.command(name="card")
+    @snakes_group.command(name="card", extras={"examples": ["snakes card python", "snakes card ball python"]})
     async def card_command(
         self,
         ctx: commands.Context[Bot],
@@ -817,7 +822,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
             file=File(final_buffer, filename=name.replace(" ", "") + ".png"),
         )
 
-    @snakes_group.command(name="fact")
+    @snakes_group.command(name="fact", extras={"examples": ["snakes fact"]})
     async def fact_command(self, ctx: commands.Context[Bot]) -> None:
         """Gets a snake-related fact.
         Written by Andrew and Prithaj.
@@ -827,7 +832,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
         embed = Embed(title="Snake fact", color=SNAKE_COLOR, description=question)
         await ctx.reply(embed=embed)
 
-    @snakes_group.command(name="snakify")
+    @snakes_group.command(name="snakify", extras={"examples": ["snakes snakify Hello, friend!"]})
     async def snakify_command(self, ctx: commands.Context[Bot], *, message: str) -> None:
         """How would I talk if I were a snake?
         If `message` is passed, the bot will snakify the message.
@@ -843,7 +848,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
         await ctx.reply(embed=embed)
 
-    @snakes_group.command(name="zen")
+    @snakes_group.command(name="zen", extras={"examples": ["snakes zen"]})
     async def zen_command(self, ctx: commands.Context[Bot]) -> None:
         """Gets a random quote from the Zen of Python, except as if spoken by a snake.
         Written by Prithaj and Andrew.

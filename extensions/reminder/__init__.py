@@ -578,7 +578,12 @@ class Reminder(commands.Cog):
         await self.schedule_next_occurrence(metadata)
         await self.deliver(metadata)
 
-    @commands.group(name="timezone", aliases=["tz"], invoke_without_command=True)
+    @commands.group(
+        name="timezone",
+        aliases=["tz"],
+        invoke_without_command=True,
+        extras={"examples": ["timezone", "timezone set America/New_York", "timezone info Asia/Kolkata"]},
+    )
     async def timezone(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show your timezone, or pick one from a menu.
 
@@ -588,7 +593,7 @@ class Reminder(commands.Cog):
         current = f"Your timezone is **{key}**." if key else "You haven't set a timezone yet, so times are read as UTC."
         return await ctx.reply(f"{current}\nPick a new one below, or use `timezone set <city or IANA name>`.", view=TimezoneView(author=ctx.author))
 
-    @timezone.command(name="set", aliases=["change", "update"])
+    @timezone.command(name="set", aliases=["change", "update"], extras={"examples": ["timezone set", "timezone set America/New_York"]})
     async def set_timezone(
         self,
         ctx: commands.Context[Bot],
@@ -605,7 +610,7 @@ class Reminder(commands.Cog):
         await self.bot.database.set_user_timezone(user_id=ctx.author.id, timezone=timezone.key)
         return await ctx.reply(f"Your timezone has been set to {timezone.label} (IANA: {timezone.key}).")
 
-    @timezone.command(name="info")
+    @timezone.command(name="info", extras={"examples": ["timezone info Asia/Kolkata", "timezone info Europe/Paris"]})
     async def timezone_info(
         self,
         ctx: commands.Context[Bot],
@@ -622,7 +627,11 @@ class Reminder(commands.Cog):
             f"Timezone: {timezone.label} (IANA: {timezone.key})\nCurrent time: {now:%Y-%m-%d %I:%M %p}\nUTC offset: {sign}{hours:02d}:{minutes:02d}"
         )
 
-    @commands.command(name="remind", aliases=["reminder", "remindme", "remindin"])
+    @commands.command(
+        name="remind",
+        aliases=["reminder", "remindme", "remindin"],
+        extras={"examples": ["remind in 2 hours submit the report", "remind tomorrow at 9am call mom"]},
+    )
     async def remind(
         self,
         ctx: commands.Context[Bot],
@@ -658,7 +667,7 @@ class Reminder(commands.Cog):
             view=view,
         )
 
-    @commands.command(name="reminders")
+    @commands.command(name="reminders", extras={"examples": ["reminders"]})
     async def reminders(self, ctx: commands.Context[Bot]) -> None:
         """Manage your active reminders.
 

@@ -55,7 +55,7 @@ class Hanukkah(commands.Cog, command_attrs={"hidden": True}):
         return self.hanukkah_dates
 
     @in_month(Month.NOVEMBER, Month.DECEMBER)
-    @commands.command(name="hanukkah", aliases=["chanukah"])
+    @commands.command(name="hanukkah", aliases=["chanukah"], extras={"examples": ["hanukkah"]})
     async def hanukkah_festival(self, ctx: Context) -> None:
         """Tells you about the Hanukkah festival.
 

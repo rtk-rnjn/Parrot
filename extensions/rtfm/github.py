@@ -743,7 +743,11 @@ class GitHub(commands.Cog):
     def single(ctx: commands.Context[Bot], page: Page) -> GitHubView:
         return GitHubView(ctx.author, [page])
 
-    @commands.group(name="github", aliases=["gh"])  # Thanks `will.#0021` (211756205721255947)
+    @commands.group(
+        name="github",
+        aliases=["gh"],
+        extras={"examples": ["github user torvalds", "github repo python/cpython"]},
+    )  # Thanks `will.#0021` (211756205721255947)
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def github_group(self, ctx: commands.Context[Bot]) -> discord.Message | None:
         """Commands for finding information related to GitHub."""

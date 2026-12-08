@@ -117,12 +117,12 @@ class Arch(commands.Cog):
         self.bot = bot
         self.arch_scraper: ArchScraper = ArchScraper(self.bot.http_session)
 
-    @commands.group(invoke_without_command=True, aliases=["archlinux"])
+    @commands.group(invoke_without_command=True, aliases=["archlinux"], extras={"examples": ["arch package ripgrep", "arch wiki systemd"]})
     async def arch(self, ctx: commands.Context[Bot]) -> None:
         """Look things up on Arch Linux: packages, the AUR, the wiki and the news."""
         await ctx.send_help(ctx.command)
 
-    @arch.command(name="package", aliases=["pkg"])
+    @arch.command(name="package", aliases=["pkg"], extras={"examples": ["arch package ripgrep", "arch package web browser"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def arch_package(
         self,
@@ -148,7 +148,7 @@ class Arch(commands.Cog):
 
         return await ctx.reply(embed=package_embed(package, color=ctx.author.color))
 
-    @arch.command(name="aur")
+    @arch.command(name="aur", extras={"examples": ["arch aur yay", "arch aur spotify"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def arch_aur(
         self,
@@ -179,7 +179,7 @@ class Arch(commands.Cog):
 
         return await ctx.reply(embed=aur_embed(package, color=ctx.author.color))
 
-    @arch.command(name="wiki", aliases=["w"])
+    @arch.command(name="wiki", aliases=["w"], extras={"examples": ["arch wiki systemd", "arch wiki pacman"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def arch_wiki(
         self,
@@ -215,7 +215,7 @@ class Arch(commands.Cog):
 
         return await ctx.reply(embed=embed)
 
-    @arch.command(name="news")
+    @arch.command(name="news", extras={"examples": ["arch news"]})
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def arch_news(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show the latest news from archlinux.org."""

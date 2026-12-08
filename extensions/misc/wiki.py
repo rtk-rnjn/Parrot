@@ -315,7 +315,12 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
             return
         await self._reply(ctx, PageView(self.client, ctx.author.id, page, lang))
 
-    @commands.group(name="wikipedia", aliases=["wiki", "wp"], invoke_without_command=True)
+    @commands.group(
+        name="wikipedia",
+        aliases=["wiki", "wp"],
+        invoke_without_command=True,
+        extras={"examples": ["wiki Ada Lovelace", "wiki The Solar System --lang fr"]},
+    )
     async def wikipedia(
         self,
         ctx: commands.Context[Bot],
@@ -344,7 +349,7 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
             except NETWORK_ERRORS:
                 await self._reply(ctx, message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."))
 
-    @wikipedia.command(name="search", aliases=["s"])
+    @wikipedia.command(name="search", aliases=["s"], extras={"examples": ["wiki search black holes", "wiki search Kyoto --lang ja"]})
     async def wikipedia_search(self, ctx: commands.Context[Bot], *, query: str = commands.parameter(description="The search query.")) -> None:
         """Search Wikipedia and pick a result."""
         text, lang = split_lang(query)
@@ -357,7 +362,7 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
             except NETWORK_ERRORS:
                 await self._reply(ctx, message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."))
 
-    @wikipedia.command(name="page", aliases=["p", "article"])
+    @wikipedia.command(name="page", aliases=["p", "article"], extras={"examples": ["wiki page Ada Lovelace", "wiki page Tokyo --lang ja"]})
     async def wikipedia_page(
         self,
         ctx: commands.Context[Bot],
@@ -375,7 +380,7 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
             except NETWORK_ERRORS:
                 await self._reply(ctx, message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."))
 
-    @wikipedia.command(name="random", aliases=["r"])
+    @wikipedia.command(name="random", aliases=["r"], extras={"examples": ["wiki random --lang en", "wiki random --lang hi"]})
     async def wikipedia_random(
         self,
         ctx: commands.Context[Bot],

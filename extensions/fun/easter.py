@@ -111,7 +111,7 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
             return int(XKCD_COLOURS[colour], 16)
         return None
 
-    @commands.command(name="fool")
+    @commands.command(name="fool", extras={"examples": ["fool"]})
     async def april_fools(self, ctx: Context) -> None:
         """Get a random April Fools' video from Youtube."""
         video = random.choice(ALL_VIDS)
@@ -153,12 +153,12 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
         suffix = random.choice(extensions)
         return displayname + suffix
 
-    @commands.command()
+    @commands.command(extras={"examples": ["bunnyname"]})
     async def bunnyname(self, ctx: Context) -> None:
         """Picks a random bunny name from a JSON file."""
         await ctx.reply(random.choice(BUNNY_NAMES["names"]))
 
-    @commands.command()
+    @commands.command(extras={"examples": ["bunnifyme"]})
     async def bunnifyme(self, ctx: Context) -> None:
         """Gets your Discord username and bunnifies it."""
         username = ctx.author.display_name
@@ -194,7 +194,7 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
 
         await ctx.reply(bunnified_name)
 
-    @commands.command(aliases=["riddlemethis", "riddleme"])
+    @commands.command(aliases=["riddlemethis", "riddleme"], extras={"examples": ["riddle"]})
     async def riddle(self, ctx: Context) -> None:
         """Gives a random riddle, then provides 2 hints at certain intervals before revealing the answer.
         The duration of the hint interval can be configured by changing the TIMELIMIT constant in this file.
@@ -254,7 +254,7 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
         if message.content.lower() == self.correct.lower():
             self.winners.add(message.author.mention)
 
-    @commands.command(aliases=["decorateegg"])
+    @commands.command(aliases=["decorateegg"], extras={"examples": ["eggdecorate", "eggdecorate red gold"]})
     async def eggdecorate(self, ctx: Context, *colors: discord.Colour | str) -> Image.Image | None:
         """Picks a random egg design and decorates it using the given colours.
         Colours are split by spaces, unless you wrap the colour name in double quotes.
@@ -332,7 +332,7 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
         await ctx.reply(file=file, embed=embed)
         return recoloured_image
 
-    @commands.command(name="eggfact", aliases=["efact"])
+    @commands.command(name="eggfact", aliases=["efact"], extras={"examples": ["eggfact"]})
     async def easter_facts(self, ctx: Context) -> None:
         """Get easter egg facts."""
         embed = self.make_embed()
@@ -347,7 +347,7 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
             description=random.choice(EGG_FACTS),
         )
 
-    @commands.command(aliases=["eggheadquiz", "easterquiz"])
+    @commands.command(aliases=["eggheadquiz", "easterquiz"], extras={"examples": ["eggquiz"]})
     async def eggquiz(self, ctx: Context) -> None:
         """Gives a random quiz question, waits 30 seconds and then outputs the answer.
         Also informs of the percentages and votes of each option.
@@ -439,7 +439,7 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
             return await reaction.message.remove_reaction(reaction, user)
         return None
 
-    @commands.command(aliases=["eastercustoms"])
+    @commands.command(aliases=["eastercustoms"], extras={"examples": ["easter_tradition"]})
     async def easter_tradition(self, ctx: Context) -> None:
         """Responds with a random tradition or custom."""
         random_country = random.choice(list(TRADITIONS))

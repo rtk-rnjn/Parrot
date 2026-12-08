@@ -496,7 +496,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             content=f"{interaction.user.mention} completed command interpretation. It took {end - ini:.2f} seconds."
         )
 
-    @commands.command(name="bookmark", aliases=["bm", "pin"])
+    @commands.command(name="bookmark", aliases=["bm", "pin"], extras={"examples": ["bookmark"]})
     async def bookmark(
         self,
         ctx: commands.Context[Bot],
@@ -665,7 +665,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             st = f"{st[: EMBED_FIELD_LIMIT - 1]}\N{HORIZONTAL ELLIPSIS}"
         return INVITE_RE.sub("[INVITE REDACTED]", st)
 
-    @commands.command(name="snipe")
+    @commands.command(name="snipe", extras={"examples": ["snipe", "snipe 2"]})
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def snipe_message(
         self,
@@ -712,7 +712,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         snipes.delete_snipe(channel, index=index)
         return message
 
-    @commands.command(name="editsnipe", aliases=["esnipe"])
+    @commands.command(name="editsnipe", aliases=["esnipe"], extras={"examples": ["editsnipe", "editsnipe 2"]})
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def edit_snipe_message(
         self,
@@ -746,7 +746,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         snipes.delete_edit_snipe(channel, index=index)
         return message
 
-    @commands.command(name="define", aliases=["dictionary", "dict"])
+    @commands.command(name="define", aliases=["dictionary", "dict"], extras={"examples": ["define serendipity", "define photosynthesis"]})
     async def define(
         self,
         ctx: commands.Context[Bot],
@@ -793,7 +793,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
         return await pagination_view.start(ctx)
 
-    @commands.command(name="ghostping", aliases=["gp", "ghost-ping"])
+    @commands.command(name="ghostping", aliases=["gp", "ghost-ping"], extras={"examples": ["ghostping"]})
     async def ghost_ping(self, ctx: commands.Context[Bot]) -> discord.Message | None:
         """Check if someone ghost pinged you."""
         cog: PingMessageListner = self.bot.get_cog("PingMessageListner")  # pyright: ignore[reportAssignmentType]
@@ -815,7 +815,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         await view.start(ctx)
         return None
 
-    @commands.command(name="boxplot", aliases=["box", "boxwhisker", "numsetdata"])
+    @commands.command(name="boxplot", aliases=["box", "boxwhisker", "numsetdata"], extras={"examples": ["boxplot 4 7 9 12 15"]})
     async def _boxplot(self, ctx: commands.Context[Bot], *numbers: float) -> None:
         """Plots the providednumber data set in a box & whisker plot.
 
@@ -825,7 +825,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         file = await boxplot(numbers)
         await ctx.reply(file=file)
 
-    @commands.command(name="plot", aliases=["line-graph", "graph"])
+    @commands.command(name="plot", aliases=["line-graph", "graph"], extras={"examples": ["plot 2x+1", "plot x^2-4"]})
     async def _plot(
         self,
         ctx: commands.Context[Bot],
@@ -845,13 +845,18 @@ class Misc(commands.Cog, name="Miscellaneous"):
         except (SyntaxError, sympy.SympifyError, ZeroDivisionError) as e:
             await ctx.reply(f"{ctx.author.mention} Provided equation was invalid; check your syntax.\nError: {e}")
 
-    @commands.group(name="logo", aliases=["turtle", "turtle-graphics"], invoke_without_command=True)
+    @commands.group(
+        name="logo",
+        aliases=["turtle", "turtle-graphics"],
+        invoke_without_command=True,
+        extras={"examples": ["logo run REPEAT 4 [FD 100 RT 90]", "logo guide"]},
+    )
     async def turtle(self, ctx: commands.Context[Bot]) -> None:
         """Interprets the provided code as Logo programming language code and returns the resulting image."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
-    @turtle.command(name="run", aliases=["execute", "eval", "evaluate", "draw"])
+    @turtle.command(name="run", aliases=["execute", "eval", "evaluate", "draw"], extras={"examples": ["logo run REPEAT 4 [FD 100 RT 90]"]})
     async def turtle_run(
         self,
         ctx: commands.Context[Bot],
@@ -899,7 +904,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_image(url="attachment://turtle.png")
         await ctx.reply(file=file, content=output, embed=embed)
 
-    @turtle.command(name="animate", aliases=["gif", "draw-gif"])
+    @turtle.command(name="animate", aliases=["gif", "draw-gif"], extras={"examples": ["logo animate REPEAT 36 [FD 10 RT 10]"]})
     async def turtle_animate(
         self,
         ctx: commands.Context[Bot],
@@ -947,14 +952,14 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_image(url="attachment://turtle.gif")
         await ctx.reply(file=file, content=output, embed=embed)
 
-    @turtle.command(name="guide", aliases=["help", "tutorial"])
+    @turtle.command(name="guide", aliases=["help", "tutorial"], extras={"examples": ["logo guide"]})
     async def turtle_guide(self, ctx: commands.Context[Bot]) -> None:
         """Sends a guide on how to use the Logo programming language."""
         embeds = build_logo_guide()
         view = PaginationView(author=ctx.author, items=embeds)
         await view.start(ctx)
 
-    @commands.command(aliases=["trutht", "tt", "ttable"])
+    @commands.command(aliases=["trutht", "tt", "ttable"], extras={"examples": ["truthtable", "truthtable --var p,q --con p and q"]})
     async def truthtable(
         self,
         ctx: commands.Context[Bot],
@@ -1047,7 +1052,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
-    @commands.command(name="afk")
+    @commands.command(name="afk", extras={"examples": ["afk", "afk grabbing lunch"]})
     async def afk(
         self,
         ctx: commands.Context[Bot],
@@ -1115,7 +1120,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
-    @commands.group(name="birthday", invoke_without_command=True, aliases=["bday", "dob"])
+    @commands.group(
+        name="birthday",
+        invoke_without_command=True,
+        aliases=["bday", "dob"],
+        extras={"examples": ["birthday", "birthday set 14 October"]},
+    )
     async def birthday(self, ctx: commands.Context[Bot]) -> None:
         """View birthday status or manage your birthday."""
         if ctx.guild is None:
@@ -1128,7 +1138,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
         await ctx.reply(f"Your birthday is set to **{birthday}**.")
 
-    @birthday.command(name="set")
+    @birthday.command(name="set", extras={"examples": ["birthday set 14 October"]})
     async def set_birthday(self, ctx: commands.Context[Bot], *, date: str = commands.parameter(description="Your birthday, e.g. 14 October")) -> None:
         """Set your birthday."""
         try:
@@ -1141,7 +1151,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         await self.bot.database.set_user_birthday(user_id=ctx.author.id, birthday=birthday)
         await ctx.reply(f"Your birthday is set to **{birthday}**.")
 
-    @birthday.command(name="clear")
+    @birthday.command(name="clear", extras={"examples": ["birthday clear"]})
     async def clear_birthday(self, ctx: commands.Context[Bot]) -> None:
         """Remove your saved birthday."""
         await self.bot.database.clear_user_birthday(ctx.author.id)
@@ -1198,7 +1208,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 channel.guild.id,
             )
 
-    @commands.command(name="news", aliases=["headlines"])
+    @commands.command(name="news", aliases=["headlines"], extras={"examples": ["news", "news science"]})
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def news(
         self,
@@ -1275,7 +1285,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             return None
         return (source, translated) if translated.strip() else None
 
-    @commands.command(name="translate", aliases=["tr"])
+    @commands.command(name="translate", aliases=["tr"], extras={"examples": ["translate es Hello, how are you?", "translate ja Good morning"]})
     async def translate(
         self,
         ctx: commands.Context[Bot],
@@ -1380,7 +1390,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         except discord.HTTPException:
             return
 
-    @commands.command(name="rhyme", aliases=["rhymes"])
+    @commands.command(name="rhyme", aliases=["rhymes"], extras={"examples": ["rhyme orange", "rhyme light"]})
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def rhyme(
         self,
@@ -1417,7 +1427,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="synonyms", aliases=["synonym", "syn", "thesaurus"])
+    @commands.command(name="synonyms", aliases=["synonym", "syn", "thesaurus"], extras={"examples": ["synonyms happy", "synonyms quick"]})
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def synonyms(
         self,
@@ -1464,7 +1474,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="anagram", aliases=["anagrams", "unscramble"])
+    @commands.command(name="anagram", aliases=["anagrams", "unscramble"], extras={"examples": ["anagram listen", "anagram triangle"]})
     async def anagram(
         self,
         ctx: commands.Context[Bot],
@@ -1509,7 +1519,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="grammar", aliases=["grammarcheck", "proofread"])
+    @commands.command(name="grammar", aliases=["grammarcheck", "proofread"], extras={"examples": ["grammar This sentence have an error."]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def grammar(
         self,
@@ -1583,7 +1593,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.add_field(name="Details", value="\n".join(lines)[:1024], inline=False)
         await ctx.reply(embed=embed)
 
-    @commands.command(name="wotd", aliases=["wordoftheday"])
+    @commands.command(name="wotd", aliases=["wordoftheday"], extras={"examples": ["wotd"]})
     async def word_of_the_day(self, ctx: commands.Context[Bot]) -> None:
         """Display the Word of the Day from the dictionary."""
         today_str = arrow.utcnow().format("YYYY-MM-DD")
@@ -1595,7 +1605,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.title = f"\N{OPEN BOOK} Word of the Day ({today_str}): {word}"
         await ctx.reply(embed=embed)
 
-    @commands.command(name="ip", aliases=["iplookup", "geoip"])
+    @commands.command(name="ip", aliases=["iplookup", "geoip"], extras={"examples": ["ip 8.8.8.8", "ip example.com"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def ip_lookup(
         self,
@@ -1640,7 +1650,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="dns", aliases=["dig", "nslookup"])
+    @commands.command(name="dns", aliases=["dig", "nslookup"], extras={"examples": ["dns example.com", "dns example.com MX"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def dns_lookup(
         self,
@@ -1684,7 +1694,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
         await ctx.reply(embed=embed)
 
-    @commands.command(name="whois")
+    @commands.command(name="whois", extras={"examples": ["whois example.com"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def whois_lookup(
         self,
@@ -1738,7 +1748,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_footer(text=f"Server: {whois_server}")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="ssl", aliases=["cert", "sslcheck"])
+    @commands.command(name="ssl", aliases=["cert", "sslcheck"], extras={"examples": ["ssl example.com"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def ssl_lookup(
         self,
@@ -1785,7 +1795,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
         await ctx.reply(embed=embed)
 
-    @commands.command(name="isup", aliases=["updown", "pingweb", "statuscheck"])
+    @commands.command(name="isup", aliases=["updown", "pingweb", "statuscheck"], extras={"examples": ["isup https://example.com"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def website_up_check(
         self,
@@ -1834,7 +1844,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="screenshot", aliases=["ss", "webshot"])
+    @commands.command(name="screenshot", aliases=["ss", "webshot"], extras={"examples": ["screenshot https://example.com"]})
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def screenshot_url(
         self,
@@ -1872,7 +1882,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_image(url="attachment://screenshot.png")
         await ctx.reply(embed=embed, file=file)
 
-    @commands.command(name="moon", aliases=["moonphase"])
+    @commands.command(name="moon", aliases=["moonphase"], extras={"examples": ["moon", "moon 2026-01-01"]})
     async def moon_phase(
         self,
         ctx: commands.Context[Bot],
@@ -1902,7 +1912,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="sun", aliases=["sunrise", "sunset", "daylight"])
+    @commands.command(name="sun", aliases=["sunrise", "sunset", "daylight"], extras={"examples": ["sun London", "sun 40.7128, -74.0060"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def sunrise_sunset(
         self,
@@ -1962,7 +1972,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="iss", aliases=["issloc", "spacestation"])
+    @commands.command(name="iss", aliases=["issloc", "spacestation"], extras={"examples": ["iss"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def iss_location(self, ctx: commands.Context[Bot]) -> None:
         """Track the current real-time position and velocity of the International Space Station."""
@@ -2002,7 +2012,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="launches", aliases=["rocket", "rockets", "spacelaunch"])
+    @commands.command(name="launches", aliases=["rocket", "rockets", "spacelaunch"], extras={"examples": ["launches"]})
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def rocket_launches(self, ctx: commands.Context[Bot]) -> None:
         """View upcoming orbital rocket launches around the world."""
@@ -2058,7 +2068,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         view = PaginationView(author=ctx.author, items=embeds)
         await view.start(ctx)
 
-    @commands.command(name="prime", aliases=["factor", "factors", "isprime"])
+    @commands.command(name="prime", aliases=["factor", "factors", "isprime"], extras={"examples": ["prime 97", "prime 360"]})
     async def prime_factor_check(
         self,
         ctx: commands.Context[Bot],
@@ -2083,7 +2093,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.add_field(name="Prime Factorization", value=f"`{' \N{MULTIPLICATION SIGN} '.join(factor_parts)}`", inline=False)
         await ctx.reply(embed=embed)
 
-    @commands.command(name="roman", aliases=["numeral", "romannumeral"])
+    @commands.command(name="roman", aliases=["numeral", "romannumeral"], extras={"examples": ["roman 2026", "roman MMXXVI"]})
     async def roman_numeral(
         self,
         ctx: commands.Context[Bot],
@@ -2102,7 +2112,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         except ValueError as exc:
             await ctx.reply(str(exc))
 
-    @commands.command(name="tarot")
+    @commands.command(name="tarot", extras={"examples": ["tarot", "tarot 3"]})
     async def tarot_reading(
         self,
         ctx: commands.Context[Bot],
@@ -2132,7 +2142,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_footer(text=f"Requested by {ctx.author.display_name}")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="onthisday", aliases=["otd", "historytoday"])
+    @commands.command(name="onthisday", aliases=["otd", "historytoday"], extras={"examples": ["onthisday", "onthisday 7 20"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def on_this_day(
         self,
@@ -2187,7 +2197,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="funfact", aliases=["fact", "randomfact"])
+    @commands.command(name="funfact", aliases=["fact", "randomfact"], extras={"examples": ["funfact"]})
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def fun_fact(self, ctx: commands.Context[Bot]) -> None:
         """Fetch a random verified fun fact."""
@@ -2215,7 +2225,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             embed.url = data["source_url"]
         await ctx.reply(embed=embed)
 
-    @commands.command(name="animal", aliases=["pet", "cat", "dog", "fox", "duck"])
+    @commands.command(name="animal", aliases=["pet", "cat", "dog", "fox", "duck"], extras={"examples": ["animal", "animal shiba"]})
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def random_animal(
         self,
@@ -2254,7 +2264,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_image(url=img_url)
         await ctx.reply(embed=embed)
 
-    @commands.command(name="tmdb", aliases=["movie", "tv", "show", "series"])
+    @commands.command(name="tmdb", aliases=["movie", "tv", "show", "series"], extras={"examples": ["tmdb The Matrix", "tmdb Breaking Bad"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def media_lookup(
         self,
@@ -2393,7 +2403,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             embed.set_thumbnail(url=cover)
         await ctx.reply(embed=embed)
 
-    @commands.command(name="anime", aliases=["ani"])
+    @commands.command(name="anime", aliases=["ani"], extras={"examples": ["anime Frieren: Beyond Journey's End"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def anime_lookup(
         self,
@@ -2404,7 +2414,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Search for an anime on AniList."""
         await self._query_anilist(ctx, query, "ANIME")
 
-    @commands.command(name="manga")
+    @commands.command(name="manga", extras={"examples": ["manga One Piece"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def manga_lookup(
         self,
@@ -2415,7 +2425,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Search for a manga on AniList."""
         await self._query_anilist(ctx, query, "MANGA")
 
-    @commands.command(name="book", aliases=["books", "openlibrary"])
+    @commands.command(name="book", aliases=["books", "openlibrary"], extras={"examples": ["book Dune Frank Herbert"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def book_lookup(
         self,
@@ -2468,7 +2478,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
             embed.set_thumbnail(url=f"https://covers.openlibrary.org/b/id/{book['cover_i']}-L.jpg")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="music", aliases=["song", "track", "musicbrainz", "lastfm"])
+    @commands.command(
+        name="music",
+        aliases=["song", "track", "musicbrainz", "lastfm"],
+        extras={"examples": ["music Daft Punk One More Time", "music Bjork"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def music_lookup(
         self,
@@ -2593,7 +2607,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_image(url=img_url)
         return embed
 
-    @commands.group(name="http", aliases=["httpstatus", "httpcode"], invoke_without_command=True)
+    @commands.group(
+        name="http",
+        aliases=["httpstatus", "httpcode"],
+        invoke_without_command=True,
+        extras={"examples": ["http 418", "http cat 404", "http dog 500"]},
+    )
     async def http(
         self,
         ctx: commands.Context[Bot],
@@ -2602,7 +2621,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Display information about HTTP status codes."""
         await ctx.reply(embed=self._build_http_embed(code, animal="cat"))
 
-    @http.command(name="cat", aliases=["cats"])
+    @http.command(name="cat", aliases=["cats"], extras={"examples": ["http cat 404"]})
     async def http_cat(
         self,
         ctx: commands.Context[Bot],
@@ -2611,7 +2630,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Display an HTTP status code with an HTTP cat image (http.cat)."""
         await ctx.reply(embed=self._build_http_embed(code, animal="cat"))
 
-    @http.command(name="dog", aliases=["dogs"])
+    @http.command(name="dog", aliases=["dogs"], extras={"examples": ["http dog 500"]})
     async def http_dog(
         self,
         ctx: commands.Context[Bot],
@@ -2620,7 +2639,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Display an HTTP status code with an HTTP dog image (http.dog)."""
         await ctx.reply(embed=self._build_http_embed(code, animal="dog"))
 
-    @commands.command(name="httpdog", aliases=["doghttp"])
+    @commands.command(name="httpdog", aliases=["doghttp"], extras={"examples": ["httpdog", "httpdog 418"]})
     async def httpdog_shortcut(
         self,
         ctx: commands.Context[Bot],

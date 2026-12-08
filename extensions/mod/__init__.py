@@ -466,7 +466,7 @@ class Mod(commands.Cog, name="Moderation"):
         ]
         return await PaginationView(author=ctx.author, items=embeds).start(ctx)
 
-    @commands.command(name="case")
+    @commands.command(name="case", extras={"examples": ["case 42"]})
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def case(
@@ -488,7 +488,7 @@ class Mod(commands.Cog, name="Moderation"):
         view = await self.build_case_view(ctx.guild, ModAction.from_document(document))
         return await ctx.reply(view=view, allowed_mentions=discord.AllowedMentions.none())
 
-    @commands.command(name="cases", aliases=["modlogs"])
+    @commands.command(name="cases", aliases=["modlogs"], extras={"examples": ["cases", "cases @member"]})
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def cases(
@@ -564,7 +564,7 @@ class Mod(commands.Cog, name="Moderation"):
             return False
         return True
 
-    @commands.command(name="kick")
+    @commands.command(name="kick", extras={"examples": ["kick @member", "kick @member repeated spam"]})
     @commands.guild_only()
     @commands.has_permissions(kick_members=True)
     @commands.bot_has_guild_permissions(kick_members=True)
@@ -602,7 +602,7 @@ class Mod(commands.Cog, name="Moderation"):
         entry = await self.log_action(guild=ctx.guild, action="kick", moderator=ctx.author, targets=[member], reason=reason)
         return await ctx.reply(f"**{member}** (ID: {member.id}) has been kicked from the server.{_case_note(entry)}")
 
-    @commands.command(name="ban", aliases=["hackban"])
+    @commands.command(name="ban", aliases=["hackban"], extras={"examples": ["ban @member", "ban 123456789012345678 raid spam"]})
     @commands.guild_only()
     @commands.has_permissions(ban_members=True)
     @commands.bot_has_guild_permissions(ban_members=True)
@@ -640,7 +640,11 @@ class Mod(commands.Cog, name="Moderation"):
             return await ctx.reply(f"ID: {member.id} has been banned from the server.{_case_note(entry)}")
         return await ctx.reply(f"**{member}** (ID: {member.id}) has been banned from the server.{_case_note(entry)}")
 
-    @commands.command(name="massban", aliases=["mass-ban", "multiban", "multi-ban"])
+    @commands.command(
+        name="massban",
+        aliases=["mass-ban", "multiban", "multi-ban"],
+        extras={"examples": ["massban @member1 @member2", "massban 123456789012345678 234567890123456789 raid spam"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(ban_members=True)
     @commands.bot_has_guild_permissions(ban_members=True, manage_guild=True)  # bulk ban requires Manage Server too
@@ -733,7 +737,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return message
 
-    @commands.command(name="softban", aliases=["soft-ban"])
+    @commands.command(name="softban", aliases=["soft-ban"], extras={"examples": ["softban @member", "softban @member spam cleanup"]})
     @commands.guild_only()
     @commands.has_permissions(kick_members=True)
     @commands.bot_has_guild_permissions(ban_members=True)
@@ -770,7 +774,7 @@ class Mod(commands.Cog, name="Moderation"):
         label = f"**{member}** (ID: {member.id})" if isinstance(member, discord.Member) else f"ID: {member.id}"
         return await ctx.reply(f"{label} has been softbanned from the server.{_case_note(entry)}")
 
-    @commands.command(name="unban", aliases=["pardon"])
+    @commands.command(name="unban", aliases=["pardon"], extras={"examples": ["unban 123456789012345678"]})
     @commands.guild_only()
     @commands.has_permissions(ban_members=True)
     @commands.bot_has_guild_permissions(ban_members=True)
@@ -880,7 +884,7 @@ class Mod(commands.Cog, name="Moderation"):
             return f"**{member}** (ID: {member.id}) has been muted until {discord.utils.format_dt(duration.dt, style='R')}."
         return f"**{member}** (ID: {member.id}) has been muted indefinitely."
 
-    @commands.command(name="timeout", aliases=["stfu"])
+    @commands.command(name="timeout", aliases=["stfu"], extras={"examples": ["timeout @member 10m spam", "timeout @member 1d repeated harassment"]})
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     @commands.bot_has_guild_permissions(moderate_members=True, manage_roles=True)
@@ -904,7 +908,7 @@ class Mod(commands.Cog, name="Moderation"):
         """
         return await self._timeout_or_mute(ctx, member, duration, reason)
 
-    @commands.command(name="unmute", aliases=["untimeout"])
+    @commands.command(name="unmute", aliases=["untimeout"], extras={"examples": ["unmute @member", "unmute @member appeal accepted"]})
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     @commands.bot_has_guild_permissions(moderate_members=True, manage_roles=True)
@@ -956,7 +960,11 @@ class Mod(commands.Cog, name="Moderation"):
         entries = [await self.log_action(guild=ctx.guild, action=action, moderator=ctx.author, targets=[member], reason=reason) for action in actions]
         return await ctx.reply(f"**{member}** (ID: {member.id}) has been unmuted from the server.{_case_note(*entries)}")
 
-    @commands.group(name="mute", invoke_without_command=True)
+    @commands.group(
+        name="mute",
+        invoke_without_command=True,
+        extras={"examples": ["mute @member 10m spam", "mute create Silenced"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     @commands.bot_has_guild_permissions(moderate_members=True, manage_roles=True)
@@ -975,7 +983,7 @@ class Mod(commands.Cog, name="Moderation"):
         """
         return await self._timeout_or_mute(ctx, member, duration, reason)
 
-    @mute.command(name="role")
+    @mute.command(name="role", extras={"examples": ["mute role Muted"]})
     @commands.has_permissions(moderate_members=True, manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
     async def mute_role(
@@ -1038,7 +1046,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return failed
 
-    @mute.command(name="sync", aliases=["synchronize", "synchronise"])
+    @mute.command(name="sync", aliases=["synchronize", "synchronise"], extras={"examples": ["mute sync"]})
     @commands.has_permissions(moderate_members=True, manage_roles=True, manage_channels=True)
     @commands.bot_has_guild_permissions(manage_roles=True, manage_channels=True)
     async def mute_sync(self, ctx: commands.Context[Bot]) -> discord.Message:
@@ -1067,7 +1075,7 @@ class Mod(commands.Cog, name="Moderation"):
         await message.edit(content=result)
         return message
 
-    @mute.command(name="create", aliases=["new", "make", "setup"])
+    @mute.command(name="create", aliases=["new", "make", "setup"], extras={"examples": ["mute create", "mute create Silenced"]})
     @commands.has_permissions(moderate_members=True, manage_roles=True, manage_channels=True)
     @commands.bot_has_guild_permissions(manage_roles=True, manage_channels=True)
     async def mute_create(
@@ -1108,7 +1116,7 @@ class Mod(commands.Cog, name="Moderation"):
         await message.edit(content=result)
         return message
 
-    @mute.command(name="remove", aliases=["delete", "del", "rm", "unbind"])
+    @mute.command(name="remove", aliases=["delete", "del", "rm", "unbind"], extras={"examples": ["mute remove"]})
     @commands.has_permissions(moderate_members=True, manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
     async def mute_remove(self, ctx: commands.Context[Bot]) -> discord.Message:
@@ -1138,7 +1146,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return await ctx.reply(f"The mute role **{mute_role}** (ID: {mute_role.id}) has been removed from the server.")
 
-    @mute.command(name="list", aliases=["show", "view", "ls"])
+    @mute.command(name="list", aliases=["show", "view", "ls"], extras={"examples": ["mute list"]})
     @commands.has_permissions(moderate_members=True)
     async def mute_list(self, ctx: commands.Context[Bot]) -> discord.Message:
         """List all currently muted members in the server.
@@ -1320,7 +1328,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return WarnResult(entry=entry, active_count=active_count, dm_sent=dm_sent)
 
-    @commands.command(name="warn", aliases=["strike"])
+    @commands.command(name="warn", aliases=["strike"], extras={"examples": ["warn @member", "warn @member repeated spam"]})
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def warn_member(
@@ -1352,7 +1360,7 @@ class Mod(commands.Cog, name="Moderation"):
             lines.append("-# Could not DM the member.")
         return await ctx.reply("\n".join(lines) + _case_note(result.entry))
 
-    @commands.command(name="warnings", aliases=["strikes", "infractions"])
+    @commands.command(name="warnings", aliases=["strikes", "infractions"], extras={"examples": ["warnings", "warnings @member"]})
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def warnings_list(
@@ -1393,7 +1401,7 @@ class Mod(commands.Cog, name="Moderation"):
         title = f"Warnings for {target} ({active_count} active / {len(violations)} total)"
         return await self._paginate_lines(ctx, lines, title=title, per_page=CASES_PER_PAGE, colour=discord.Colour.yellow())
 
-    @commands.command(name="unwarn", aliases=["delwarn", "removewarn"])
+    @commands.command(name="unwarn", aliases=["delwarn", "removewarn"], extras={"examples": ["unwarn @member 2", "unwarn @member 2 appeal accepted"]})
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def unwarn_member(
@@ -1426,7 +1434,11 @@ class Mod(commands.Cog, name="Moderation"):
         entry = await self.log_action(guild=ctx.guild, action="unwarn", moderator=ctx.author, targets=[user], reason=reason, metadata=metadata)
         return await ctx.reply(f"Removed warning #{number} from **{user}** (ID: {user.id}).{_case_note(entry)}")
 
-    @commands.command(name="clearwarns", aliases=["clearwarnings", "resetwarns"])
+    @commands.command(
+        name="clearwarns",
+        aliases=["clearwarnings", "resetwarns"],
+        extras={"examples": ["clearwarns @member", "clearwarns @member warnings reviewed"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def clear_warnings(
@@ -1482,7 +1494,7 @@ class Mod(commands.Cog, name="Moderation"):
         deleted = await ctx.channel.purge(limit=search, check=check, before=ctx.message)  # pyright: ignore[reportAttributeAccessIssue]
         return Counter(m.author.display_name for m in deleted)
 
-    @commands.command(hidden=True)
+    @commands.command(hidden=True, extras={"examples": ["cleanup", "cleanup 100"]})
     @commands.cooldown(1, 5.0, type=commands.BucketType.channel)
     async def cleanup(
         self,
@@ -1563,7 +1575,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return predicates
 
-    @commands.command(aliases=["bulkdelete"])
+    @commands.command(aliases=["bulkdelete"], extras={"examples": ["purge 100", "purge 100 --user @member", "purge 200 --contains spam"]})
     @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
     @commands.bot_has_permissions(manage_messages=True)
@@ -1659,7 +1671,7 @@ class Mod(commands.Cog, name="Moderation"):
             await ctx.send(to_send, delete_after=10)
         return None
 
-    @commands.command(name="clear_reactions", aliases=["clear-reactions"])
+    @commands.command(name="clear_reactions", aliases=["clear-reactions"], extras={"examples": ["clear-reactions", "clear-reactions 500"]})
     @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
     @commands.bot_has_permissions(manage_messages=True)
@@ -1694,7 +1706,11 @@ class Mod(commands.Cog, name="Moderation"):
             return f"You cannot manage the role **{role}** (ID: {role.id}) because it is higher than or equal to your top role."
         return None
 
-    @commands.group(name="role", invoke_without_command=True)
+    @commands.group(
+        name="role",
+        invoke_without_command=True,
+        extras={"examples": ["role add @member @role", "role bot @role"]},
+    )
     @commands.guild_only()
     async def role(self, ctx: commands.Context[Bot]) -> discord.Message | None:
         """Manage roles in the server.
@@ -1798,7 +1814,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return message
 
-    @role.command(name="bot", aliases=["bots"])
+    @role.command(name="bot", aliases=["bots"], extras={"examples": ["role bot @role"]})
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
     @commands.max_concurrency(1, commands.BucketType.guild)
@@ -1817,7 +1833,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return await self._assign_role(ctx, role, bots, target="bots")
 
-    @role.command(name="human", aliases=["humans"])
+    @role.command(name="human", aliases=["humans"], extras={"examples": ["role human @role"]})
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
     @commands.max_concurrency(1, commands.BucketType.guild)
@@ -1836,7 +1852,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return await self._assign_role(ctx, role, humans, target="humans")
 
-    @role.command(name="everyone", aliases=["all"])
+    @role.command(name="everyone", aliases=["all"], extras={"examples": ["role everyone @role"]})
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
     @commands.max_concurrency(1, commands.BucketType.guild)
@@ -1853,7 +1869,7 @@ class Mod(commands.Cog, name="Moderation"):
 
         return await self._assign_role(ctx, role, list(ctx.guild.members), target="members")
 
-    @role.command(name="add", aliases=["assign", "give", "+=", "+"])
+    @role.command(name="add", aliases=["assign", "give", "+=", "+"], extras={"examples": ["role add @member @role"]})
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
     async def role_add(
@@ -1880,7 +1896,7 @@ class Mod(commands.Cog, name="Moderation"):
             return await ctx.reply(f"Failed to assign the role **{role}** (ID: {role.id}) to {member} due to an error: {e}.")
         return await ctx.reply(f"Successfully assigned the role **{role}** (ID: {role.id}) to {member}.")
 
-    @role.command(name="remove", aliases=["unassign", "take", "-=", "-"])
+    @role.command(name="remove", aliases=["unassign", "take", "-=", "-"], extras={"examples": ["role remove @member @role"]})
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
     async def role_remove(

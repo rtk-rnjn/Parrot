@@ -739,7 +739,12 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
     async def _not_found(self, ctx: commands.Context[Bot], body: str) -> None:
         await ctx.reply(view=NoticeLayout.warning(body, title="Compound not found"))
 
-    @commands.command(name="element", aliases=["el", "elem"], usage="<name | symbol | number>")
+    @commands.command(
+        name="element",
+        aliases=["el", "elem"],
+        usage="<name | symbol | number>",
+        extras={"examples": ["element gold", "element Au", "element 79"]},
+    )
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def element(
         self,
@@ -773,6 +778,7 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
         name="compound",
         aliases=["chem", "pubchem", "molecule"],
         invoke_without_command=True,
+        extras={"examples": ["compound benzene", "compound --cid 241", "compound --smiles c1ccccc1"]},
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def compound(
@@ -828,7 +834,7 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
         if not await self._show(ctx, "name", name, note):
             await self._not_found(ctx, f"PubChem has nothing for `{_clean(name)}`.")
 
-    @compound.command(name="search", aliases=["find"])
+    @compound.command(name="search", aliases=["find"], extras={"examples": ["compound search aspirin", "compound search ibuprofen --limit 5"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def compound_search(
         self,

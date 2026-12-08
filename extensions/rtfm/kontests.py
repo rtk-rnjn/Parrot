@@ -174,7 +174,7 @@ class Kontests(commands.Cog, name="Contests"):
             self._snapshot_cache[platform.key] = fresh
             return fresh
 
-    @commands.command(name="kontests", aliases=["contests"])
+    @commands.command(name="kontests", aliases=["contests"], extras={"examples": ["kontests"]})
     @commands.cooldown(1, 15, commands.BucketType.user)
     async def kontests(self, ctx: commands.Context[Bot]) -> None:
         """Upcoming and ongoing contests on Codeforces, AtCoder, HackerRank, HackerEarth and CS Academy, one tab each."""
@@ -183,7 +183,7 @@ class Kontests(commands.Cog, name="Contests"):
         view = KontestsView(ctx.author, list(snapshots))
         await view.start(ctx)
 
-    @commands.command(name="kontest-reload", hidden=True)
+    @commands.command(name="kontest-reload", hidden=True, extras={"examples": ["kontest-reload"]})
     @commands.is_owner()
     async def kontest_reload(self, ctx: commands.Context[Bot]) -> None:
         """Forget the cached contest listings so the next `kontests` fetches every site again."""

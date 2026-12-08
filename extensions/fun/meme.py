@@ -1024,7 +1024,12 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
         c = current.lower().strip()
         return [app_commands.Choice(name=lbl, value=val) for val, lbl, _ in FONTS if not c or c in val or c in lbl.lower()][:25]
 
-    @commands.group(name="imgflip", aliases=["memes"], invoke_without_command=True)
+    @commands.group(
+        name="imgflip",
+        aliases=["memes"],
+        invoke_without_command=True,
+        extras={"examples": ["imgflip", "imgflip Drake Hotline Bling | Old way | New way"]},
+    )
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def meme(
         self,
@@ -1057,7 +1062,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
                 view = MemeStudioView(self, ctx.author.id, pool, tpl, query=query)
         await self.send(ctx, view)
 
-    @meme.command(name="studio")
+    @meme.command(name="studio", extras={"examples": ["imgflip studio", "imgflip studio Drake Hotline Bling"]})
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def studio(
         self,
@@ -1074,7 +1079,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             view = MemeStudioView(self, ctx.author.id, pool, tpl, query=template)
         await self.send(ctx, view)
 
-    @meme.command(name="make", aliases=["create", "caption"])
+    @meme.command(name="make", aliases=["create", "caption"], extras={"examples": ["imgflip make 181913649 Old way | New way"]})
     @commands.cooldown(3, 10.0, commands.BucketType.user)
     async def make(
         self,
@@ -1101,7 +1106,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             )
         await self.send(ctx, view)
 
-    @meme.command(name="search", aliases=["find", "filter"])
+    @meme.command(name="search", aliases=["find", "filter"], extras={"examples": ["imgflip search drake", "imgflip search 181913649"]})
     @commands.cooldown(3, 8.0, commands.BucketType.user)
     async def search(
         self,
@@ -1119,7 +1124,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             view.tab = "browse"
         await self.send(ctx, view)
 
-    @meme.command(name="trending", aliases=["top", "templates"])
+    @meme.command(name="trending", aliases=["top", "templates"], extras={"examples": ["imgflip trending"]})
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def trending(self, ctx: commands.Context[Any]) -> None:
         """Browse the top 100 trending meme templates on Imgflip."""
@@ -1129,7 +1134,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             view.tab = "browse"
         await self.send(ctx, view)
 
-    @meme.command(name="random", aliases=["rand"])
+    @meme.command(name="random", aliases=["rand"], extras={"examples": ["imgflip random"]})
     @commands.cooldown(3, 8.0, commands.BucketType.user)
     async def random_cmd(self, ctx: commands.Context[Any]) -> None:
         """Pick a random trending meme template and open it in the Meme Studio."""
@@ -1139,7 +1144,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             view = MemeStudioView(self, ctx.author.id, templates, picked)
         await self.send(ctx, view)
 
-    @meme.command(name="upload")
+    @meme.command(name="upload", extras={"examples": ["imgflip upload MyTemplate https://example.com/meme.png"]})
     @commands.cooldown(1, 20.0, commands.BucketType.user)
     async def upload(
         self,
@@ -1164,7 +1169,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             view = MemeStudioView(self, ctx.author.id, pool, tpl)
         await self.send(ctx, view)
 
-    @meme.command(name="about")
+    @meme.command(name="about", extras={"examples": ["imgflip about"]})
     async def about(self, ctx: commands.Context[Any]) -> None:
         """API details, environment setup, and quick-start guide for the Meme Studio."""
         has_key = "\N{LARGE GREEN CIRCLE} Configured" if self.api_key else "\N{LARGE RED CIRCLE} Missing (`IMAGE_FLIP`)"

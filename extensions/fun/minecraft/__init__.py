@@ -1131,7 +1131,12 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         view.render()
         view.message = await ctx.send(view=view, allowed_mentions=discord.AllowedMentions.none())
 
-    @commands.group(name="minecraft", aliases=["mc"], invoke_without_command=True)
+    @commands.group(
+        name="minecraft",
+        aliases=["mc"],
+        invoke_without_command=True,
+        extras={"examples": ["minecraft server mc.hypixel.net", "minecraft player Notch"]},
+    )
     async def mc(self, ctx: commands.Context[Any]) -> None:
         """Everything Minecraft: servers, players, wiki, items, and versions."""
         await ctx.send_help(ctx.command)
@@ -1168,7 +1173,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         names.reverse()
         return names[0] if len(names) == 1 else f"{names[0]} \N{EN DASH} {names[-1]}"
 
-    @mc.command(name="server")
+    @mc.command(name="server", extras={"examples": ["minecraft server mc.hypixel.net", "minecraft server play.cubecraft.net bedrock"]})
     @commands.cooldown(2, 10.0, commands.BucketType.user)
     async def server(
         self,
@@ -1227,7 +1232,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
                     profile.timestamp = int(tex["timestamp"]) // 1000
         return profile
 
-    @mc.command(name="player")
+    @mc.command(name="player", extras={"examples": ["minecraft player Notch"]})
     @commands.cooldown(2, 10.0, commands.BucketType.user)
     async def player(
         self,
@@ -1239,7 +1244,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             profile = await self.get_profile(player)
         await self.send(ctx, PlayerView(self, ctx.author.id, profile))
 
-    @mc.command(name="skin")
+    @mc.command(name="skin", extras={"examples": ["minecraft skin Notch"]})
     @commands.cooldown(2, 10.0, commands.BucketType.user)
     async def skin(
         self,
@@ -1251,7 +1256,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             profile = await self.get_profile(player)
         await self.send(ctx, PlayerView(self, ctx.author.id, profile, tab="skin"))
 
-    @mc.command(name="wiki")
+    @mc.command(name="wiki", extras={"examples": ["minecraft wiki redstone"]})
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def wiki_cmd(
         self,
@@ -1297,7 +1302,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             pass
         return detail, proto
 
-    @mc.command(name="version")
+    @mc.command(name="version", extras={"examples": ["minecraft version", "minecraft version 1.20.4"]})
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def version(
         self,
@@ -1604,7 +1609,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             return []
         return [app_commands.Choice(name=v, value=v) for v in vs if current.lower() in v.lower()][:25]
 
-    @mc.command(name="item")
+    @mc.command(name="item", extras={"examples": ["minecraft item diamond_sword", "minecraft item diamond_sword 1.20.4"]})
     @commands.cooldown(3, 10.0, commands.BucketType.user)
     async def item(
         self,
@@ -1624,7 +1629,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def item_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
-    @mc.command(name="mob")
+    @mc.command(name="mob", extras={"examples": ["minecraft mob creeper"]})
     @commands.cooldown(3, 10.0, commands.BucketType.user)
     async def mob(
         self,
@@ -1644,7 +1649,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def mob_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
-    @mc.command(name="enchant")
+    @mc.command(name="enchant", extras={"examples": ["minecraft enchant sharpness"]})
     @commands.cooldown(3, 10.0, commands.BucketType.user)
     async def enchant(
         self,
@@ -1664,7 +1669,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def enchant_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
-    @mc.command(name="effect")
+    @mc.command(name="effect", extras={"examples": ["minecraft effect speed"]})
     @commands.cooldown(3, 10.0, commands.BucketType.user)
     async def effect(
         self,
@@ -1684,7 +1689,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def effect_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
-    @mc.command(name="biome")
+    @mc.command(name="biome", extras={"examples": ["minecraft biome cherry_grove"]})
     @commands.cooldown(3, 10.0, commands.BucketType.user)
     async def biome(
         self,
@@ -1704,7 +1709,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def biome_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
-    @mc.command(name="about")
+    @mc.command(name="about", extras={"examples": ["minecraft about"]})
     async def about(self, ctx: commands.Context[Any]) -> None:
         """Data sources, licences and disclaimers for the Minecraft commands."""
         c = discord.ui.Container(accent_colour=GREEN)

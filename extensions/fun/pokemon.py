@@ -1548,6 +1548,7 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
         name="pokedex",
         aliases=("dex", "pokemon", "pkmn"),
         invoke_without_command=True,
+        extras={"examples": ["pokedex pikachu", "pokedex"]},
     )
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def pokedex(self, ctx: commands.Context[Bot], *, query: str | None = None) -> None:
@@ -1568,7 +1569,7 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
         view = PokedexLayoutView(ctx.author, self.service, entry, initial_tab="overview")
         view.message = await ctx.reply(view=view)
 
-    @pokedex.command(name="evolution", aliases=("evo", "chain", "forms"))
+    @pokedex.command(name="evolution", aliases=("evo", "chain", "forms"), extras={"examples": ["pokedex evolution eevee"]})
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def pokedex_evolution(self, ctx: commands.Context[Bot], *, query: str) -> None:
         """Inspect the full evolution tree and regional/alternate forms for a Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon."""
@@ -1580,7 +1581,7 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
         view = PokedexLayoutView(ctx.author, self.service, entry, initial_tab="evolutions")
         view.message = await ctx.reply(view=view)
 
-    @pokedex.command(name="stats", aliases=("bst", "defenses", "weakness"))
+    @pokedex.command(name="stats", aliases=("bst", "defenses", "weakness"), extras={"examples": ["pokedex stats charizard"]})
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def pokedex_stats(self, ctx: commands.Context[Bot], *, query: str) -> None:
         """View a Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon's base stats, Lv.100 min/max ranges, and type effectiveness multipliers."""
@@ -1592,7 +1593,7 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
         view = PokedexLayoutView(ctx.author, self.service, entry, initial_tab="stats")
         view.message = await ctx.reply(view=view)
 
-    @pokedex.command(name="compare", aliases=("vs", "diff"))
+    @pokedex.command(name="compare", aliases=("vs", "diff"), extras={"examples": ["pokedex compare pikachu raichu"]})
     @commands.cooldown(1, 4, commands.BucketType.user)
     async def pokedex_compare(self, ctx: commands.Context[Bot], first: str, second: str) -> None:
         """Compare two Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon side-by-side across base stats, types, and physical traits."""
@@ -1610,6 +1611,7 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
     @commands.command(
         name="whosthatpokemon",
         aliases=("wtp", "pokequiz", "guesspokemon"),
+        extras={"examples": ["whosthatpokemon", "whosthatpokemon gen1"]},
     )
     @commands.cooldown(1, 5, commands.BucketType.channel)
     async def whos_that_pokemon(self, ctx: commands.Context[Bot], generation: str | None = None) -> None:

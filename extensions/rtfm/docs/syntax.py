@@ -526,7 +526,7 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
         footer = f"Requested by {requester} \N{MIDDLE DOT} web results from DuckDuckGo"
         return ResultsView(self, f"{language} syntax", matches, requester.id, footer)
 
-    @commands.command(name="syntax", aliases=["lang", "howto"])
+    @commands.command(name="syntax", aliases=["lang", "howto"], extras={"examples": ["syntax rust match", "syntax python comprehension"]})
     async def syntax(
         self,
         ctx: commands.Context,

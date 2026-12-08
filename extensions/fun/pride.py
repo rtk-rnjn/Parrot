@@ -72,7 +72,7 @@ class Pride(commands.Cog, command_attrs={"hidden": True}):
             await target.send("The fact for the selected day is not yet available.")
 
     @in_month(Month.JUNE)
-    @commands.command(name="pridefact", aliases=["pridefacts"])
+    @commands.command(name="pridefact", aliases=["pridefacts"], extras={"examples": ["pridefact", "pridefact random"]})
     async def pridefact(self, ctx: commands.Context[Bot], option: str | None = None) -> None:
         """Sends a message with a pride fact of the day.
 
@@ -94,7 +94,7 @@ class Pride(commands.Cog, command_attrs={"hidden": True}):
         return discord.Embed(colour=discord.Color.pink(), title="Pride Fact!", description=fact)
 
     @in_month(Month.JUNE)
-    @commands.command(name="dragname", aliases=["dragqueenname", "queenme"])
+    @commands.command(name="dragname", aliases=["dragqueenname", "queenme"], extras={"examples": ["dragname"]})
     async def dragname(self, ctx: commands.Context[Bot]) -> None:
         """Sends a message with a drag queen name.
 
@@ -117,7 +117,7 @@ class Pride(commands.Cog, command_attrs={"hidden": True}):
         return {}
 
     @in_month(Month.JUNE)
-    @commands.command(name="prideanthem", aliases=["anthem", "pridesong"])
+    @commands.command(name="prideanthem", aliases=["anthem", "pridesong"], extras={"examples": ["prideanthem", "prideanthem pop"]})
     async def prideanthem(self, ctx: commands.Context[Bot], genre: str | None = None) -> None:
         """Sends a message with a video of a random pride anthem.
 
@@ -170,7 +170,7 @@ class Pride(commands.Cog, command_attrs={"hidden": True}):
         )
 
     @in_month(Month.JUNE)
-    @commands.command(aliases=["pl", "prideleader"])
+    @commands.command(aliases=["pl", "prideleader"], extras={"examples": ["pride_leader Marsha P. Johnson"]})
     async def pride_leader(self, ctx: commands.Context[Bot], *, pride_leader_name: str | None) -> None:
         """Information about a Pride Leader.
 

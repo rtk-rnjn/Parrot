@@ -777,7 +777,7 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
                 return f"abc.Messageable.{attr}"
         return query
 
-    @commands.command(name="rtfd", aliases=["rtfm", "docs"])
+    @commands.command(name="rtfd", aliases=["rtfm", "docs"], extras={"examples": ["rtfd discord commands.Command", "rtfd python asyncio TaskGroup"]})
     async def rtfd(
         self,
         ctx: commands.Context,

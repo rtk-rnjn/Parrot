@@ -596,7 +596,12 @@ class Todo(commands.Cog):
 
         await interaction.response.send_modal(TaskModal(heading="New task", on_save=save, due_text=due_text))
 
-    @commands.group(name="todo", aliases=["todos", "tasks", "task"], invoke_without_command=True)
+    @commands.group(
+        name="todo",
+        aliases=["todos", "tasks", "task"],
+        invoke_without_command=True,
+        extras={"examples": ["todo", "todo add Buy groceries", "todo list"]},
+    )
     async def todo(self, ctx: commands.Context[Bot]) -> None:
         """Open your task manager.
 
@@ -606,7 +611,7 @@ class Todo(commands.Cog):
         panel = await TodoPanel.open(self, ctx.author)
         await ctx.reply(view=panel)
 
-    @todo.command(name="add", aliases=["create", "new", "+"])
+    @todo.command(name="add", aliases=["create", "new", "+"], extras={"examples": ["todo add Buy groceries", "todo add Finish the project proposal"]})
     async def add_todo(self, ctx: commands.Context[Bot], *, title: str = commands.parameter(description="The task's title")) -> None:
         """Quickly add a task, then open it to set a due date, priority or notes."""
         if len(title) > MAX_TITLE_LENGTH:
@@ -617,13 +622,13 @@ class Todo(commands.Cog):
         panel = await TodoPanel.open(self, ctx.author, selected_id=item["id"])
         await ctx.reply(view=panel)
 
-    @todo.command(name="list", aliases=["ls", "all"])
+    @todo.command(name="list", aliases=["ls", "all"], extras={"examples": ["todo list"]})
     async def list_todo(self, ctx: commands.Context[Bot]) -> None:
         """Show every task, including completed ones."""
         panel = await TodoPanel.open(self, ctx.author, current_filter=TodoFilter.ALL)
         await ctx.reply(view=panel)
 
-    @todo.command(name="clear")
+    @todo.command(name="clear", extras={"examples": ["todo clear"]})
     async def clear_todo(self, ctx: commands.Context[Bot]) -> None:
         """Delete all completed tasks."""
         removed = await self.clear_completed(ctx.author.id)

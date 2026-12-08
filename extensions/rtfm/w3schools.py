@@ -639,6 +639,7 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
         aliases=["w3", "w3s", "w3school"],
         invoke_without_command=True,
         case_insensitive=True,
+        extras={"examples": ["w3 python lists", "w3 js array map", "w3 css flexbox"]},
     )
     async def w3schools(self, ctx: commands.Context, tutorial: str | None = None, *, topic: str | None = None) -> None:
         """Show a W3Schools lesson preview.
@@ -707,7 +708,7 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
             cview = ChoiceView(self, ctx.author.id, tut, topics, choices)
             cview.message = await ctx.reply(embed=embed, view=cview, mention_author=False)
 
-    @w3schools.command(name="topics", aliases=["list", "ls", "lessons"])
+    @w3schools.command(name="topics", aliases=["list", "ls", "lessons"], extras={"examples": ["w3 topics python", "w3 topics css"]})
     async def w3_topics(self, ctx: commands.Context, tutorial: str) -> None:
         """List every lesson in a tutorial: `w3 topics python`."""
         tut = resolve_tutorial(tutorial)
@@ -727,7 +728,7 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
         view = PageView(self, ctx.author.id, tut, data, None)
         view.message = await ctx.reply(embed=view.build_embed(), view=view, mention_author=False)
 
-    @w3schools.command(name="tutorials", aliases=["tuts", "languages"])
+    @w3schools.command(name="tutorials", aliases=["tuts", "languages"], extras={"examples": ["w3 tutorials"]})
     async def w3_tutorials(self, ctx: commands.Context) -> None:
         """Show supported tutorials and their aliases."""
         by_target: dict[str, list[str]] = {}

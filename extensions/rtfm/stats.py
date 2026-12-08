@@ -372,12 +372,12 @@ class CodingStats(commands.Cog):
         self._lc_cache[key] = data
         return data
 
-    @commands.group(name="leetcode", aliases=["lc"], invoke_without_command=True)
+    @commands.group(name="leetcode", aliases=["lc"], invoke_without_command=True, extras={"examples": ["leetcode daily", "leetcode user tourist"]})
     async def leetcode(self, ctx: commands.Context) -> None:
         """LeetCode daily challenge and user stats."""
         await ctx.send_help(ctx.command)
 
-    @leetcode.command(name="daily", aliases=["today"])
+    @leetcode.command(name="daily", aliases=["today"], extras={"examples": ["leetcode daily"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def leetcode_daily(self, ctx: commands.Context) -> None:
         """Show today's LeetCode daily challenge."""
@@ -385,7 +385,7 @@ class CodingStats(commands.Cog):
             daily = await self._lc_daily()
             await ctx.send(embed=lc_daily_embed(daily))
 
-    @leetcode.command(name="user", aliases=["stats", "profile"])
+    @leetcode.command(name="user", aliases=["stats", "profile"], extras={"examples": ["leetcode user tourist"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def leetcode_user(self, ctx: commands.Context, username: str = commands.parameter(description="LeetCode username")) -> None:
         """Show a LeetCode user's solved counts, streak and contest rating."""
@@ -449,12 +449,17 @@ class CodingStats(commands.Cog):
         self._cf_cache[key] = history
         return history
 
-    @commands.group(name="codeforces", aliases=["cf"], invoke_without_command=True)
+    @commands.group(
+        name="codeforces",
+        aliases=["cf"],
+        invoke_without_command=True,
+        extras={"examples": ["codeforces user tourist", "codeforces rating tourist"]},
+    )
     async def codeforces(self, ctx: commands.Context) -> None:
         """Codeforces profiles and rating history."""
         await ctx.send_help(ctx.command)
 
-    @codeforces.command(name="user", aliases=["profile", "info"])
+    @codeforces.command(name="user", aliases=["profile", "info"], extras={"examples": ["codeforces user tourist"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def codeforces_user(self, ctx: commands.Context, handle: str = commands.parameter(description="Codeforces handle")) -> None:
         """Show a Codeforces profile: rating, rank, peak and activity."""
@@ -462,7 +467,7 @@ class CodingStats(commands.Cog):
             user = await self._cf_user(handle)
             await ctx.send(embed=cf_profile_embed(user), allowed_mentions=discord.AllowedMentions.none())
 
-    @codeforces.command(name="rating", aliases=["graph", "history"])
+    @codeforces.command(name="rating", aliases=["graph", "history"], extras={"examples": ["codeforces rating tourist"]})
     @commands.cooldown(1, 8, commands.BucketType.user)
     async def codeforces_rating(self, ctx: commands.Context, handle: str = commands.parameter(description="Codeforces handle")) -> None:
         """Show rating history with a graph."""

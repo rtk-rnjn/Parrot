@@ -599,7 +599,7 @@ class HackerNews(commands.Cog):
             _log.warning("Hacker News API request failed", exc_info=True)
             await ctx.reply(view=NoticeLayout.error("Couldn't reach Hacker News right now. Try again in a moment."), allowed_mentions=NO_MENTIONS)
 
-    @commands.command(name="hackernews", aliases=["hn"])
+    @commands.command(name="hackernews", aliases=["hn"], extras={"examples": ["hackernews"]})
     async def hackernews(self, ctx: commands.Context[Bot]) -> None:
         """Browse Hacker News.
 

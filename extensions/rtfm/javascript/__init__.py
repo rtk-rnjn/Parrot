@@ -1276,6 +1276,7 @@ class JavaScript(commands.Cog):
         name="javascript",
         aliases=["js", "ecmascript", "es", "js-tutorial", "jstut"],
         invoke_without_command=True,
+        extras={"examples": ["javascript array map", "javascript tc39 temporal"]},
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def javascript(

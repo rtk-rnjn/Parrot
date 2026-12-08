@@ -452,13 +452,13 @@ class Fun(commands.Cog, ColorHandler):
         self.templates = self._load_templates()
         self.current_duck_games: dict[int, DuckGame] = {}
 
-    @commands.group(name="random", invoke_without_command=True)
+    @commands.group(name="random", invoke_without_command=True, extras={"examples": ["random number 1 100", "random choice tea coffee"]})
     async def random_command(self, ctx: commands.Context[Bot]):
         """Some fun commands regarding RNG."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
-    @random_command.command(name="number", aliases=["num"])
+    @random_command.command(name="number", aliases=["num"], extras={"examples": ["random number", "random number 1 100"]})
     async def random_number(
         self,
         ctx: commands.Context[Bot],
@@ -471,12 +471,14 @@ class Fun(commands.Cog, ColorHandler):
 
         await ctx.reply(f"\N{GAME DIE} **{random.randint(minimum, maximum)}**")
 
-    @random_command.command(name="coin", aliases=["flip"])
+    @random_command.command(name="coin", aliases=["flip"], extras={"examples": ["random coin"]})
     async def random_coin(self, ctx: commands.Context[Bot]):
         """Flip a coin."""
         await ctx.reply(random.choice(["\N{COIN} **Heads!**", "\N{COIN} **Tails!**"]))
 
-    @random_command.command(name="choice", aliases=["choose", "pick"])
+    @random_command.command(
+        name="choice", aliases=["choose", "pick"], extras={"examples": ["random choice tea coffee", "random choice red blue green"]}
+    )
     async def random_choice(self, ctx: commands.Context[Bot], *options: str):
         """Randomly choose between options."""
         if len(options) < MIN_RANDOM_CHOICES:
@@ -488,7 +490,7 @@ class Fun(commands.Cog, ColorHandler):
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
-    @random_command.command(name="8ball", aliases=["eightball"])
+    @random_command.command(name="8ball", aliases=["eightball"], extras={"examples": ["random 8ball Will I ace the exam?"]})
     async def random_8ball(self, ctx: commands.Context[Bot], *, question: str = commands.parameter(description="The yes-or-no question to ask")):
         """Ask the magic 8-ball a question."""
         responses = [
@@ -509,7 +511,7 @@ class Fun(commands.Cog, ColorHandler):
 
         await ctx.reply(f"\N{BILLIARDS} **Answer:** {random.choice(responses)}")
 
-    @random_command.command(name="chance")
+    @random_command.command(name="chance", extras={"examples": ["random chance", "random chance it will snow tomorrow"]})
     async def random_chance(
         self,
         ctx: commands.Context[Bot],
@@ -523,7 +525,7 @@ class Fun(commands.Cog, ColorHandler):
 
         await ctx.reply(f"\N{DIRECT HIT} The chance of **{thing}** happening is **{percent}%**.")
 
-    @random_command.command(name="rate")
+    @random_command.command(name="rate", extras={"examples": ["random rate", "random rate pineapple pizza"]})
     async def random_rate(
         self,
         ctx: commands.Context[Bot],
@@ -535,7 +537,7 @@ class Fun(commands.Cog, ColorHandler):
 
         await ctx.reply(f"\N{WHITE MEDIUM STAR} I rate **{thing}** **{rating:.1f}/10**.")
 
-    @random_command.command(name="member")
+    @random_command.command(name="member", extras={"examples": ["random member"]})
     @commands.guild_only()
     async def random_member(self, ctx: commands.Context[Bot]):
         """Pick a random member from the server."""
@@ -549,7 +551,7 @@ class Fun(commands.Cog, ColorHandler):
         member = random.choice(members)
         await ctx.reply(f"\N{DIRECT HIT} Random member: {member.display_name} ({member.id})")
 
-    @random_command.command(name="password")
+    @random_command.command(name="password", extras={"examples": ["random password", "random password 16"]})
     async def random_password(
         self,
         ctx: commands.Context[Bot],
@@ -561,7 +563,7 @@ class Fun(commands.Cog, ColorHandler):
 
         await ctx.reply(f"\N{CLOSED LOCK WITH KEY} `{password}`")
 
-    @random_command.command(name="uuid")
+    @random_command.command(name="uuid", extras={"examples": ["random uuid"]})
     async def random_uuid(self, ctx: commands.Context[Bot]):
         """Generate a random UUID.
 
@@ -576,7 +578,7 @@ class Fun(commands.Cog, ColorHandler):
         ]
         await ctx.reply("\n".join(contents))
 
-    @random_command.command(name="dice", aliases=["roll"])
+    @random_command.command(name="dice", aliases=["roll"], extras={"examples": ["random dice", "random dice 2 20"]})
     async def random_dice(
         self,
         ctx: commands.Context[Bot],
@@ -587,7 +589,7 @@ class Fun(commands.Cog, ColorHandler):
         results = [random.randint(1, number_of_sides) for _ in range(number_of_dice)]
         await ctx.reply(f"\N{GAME DIE} You rolled: {', '.join(map(str, results))}")
 
-    @commands.command(name="guess-the-number", aliases=["gtn"])
+    @commands.command(name="guess-the-number", aliases=["gtn"], extras={"examples": ["guess-the-number", "guess-the-number 50 10"]})
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def guess_the_number(
         self,
@@ -650,7 +652,7 @@ class Fun(commands.Cog, ColorHandler):
             await ctx.reply(f"{ctx.author.mention} The number is **{number}**. Better luck next time")
         return None
 
-    @commands.command(name="cathi", hidden=True)
+    @commands.command(name="cathi", hidden=True, extras={"examples": ["cathi Hello there!"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_cathi(
         self,
@@ -691,7 +693,7 @@ class Fun(commands.Cog, ColorHandler):
             await m.edit(content=cat)
             await asyncio.sleep(1.5)
 
-    @commands.command(name="flop", hidden=True)
+    @commands.command(name="flop", hidden=True, extras={"examples": ["flop"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_flop(self, ctx: Context[Bot]):
         """Make a flop animation."""
@@ -713,7 +715,7 @@ class Fun(commands.Cog, ColorHandler):
             await m.edit(content=i)
             await asyncio.sleep(1.5)
 
-    @commands.command(name="poof", hidden=True)
+    @commands.command(name="poof", hidden=True, extras={"examples": ["poof"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_poof(self, ctx: Context[Bot]):
         """Make a poof animation."""
@@ -723,7 +725,7 @@ class Fun(commands.Cog, ColorHandler):
             await m.edit(content=discord.utils.escape_markdown(i))
             await asyncio.sleep(1.5)
 
-    @commands.command(name="virus", hidden=True)
+    @commands.command(name="virus", hidden=True, extras={"examples": ["virus @member trojan"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_virus(
         self,
@@ -776,7 +778,7 @@ class Fun(commands.Cog, ColorHandler):
         """Wrap text in a Discord diff block ("-" = red, "+" = green)."""
         return f"```diff\n{sign} {text} {sign}\n```"
 
-    @commands.command(name="funboom", hidden=True)
+    @commands.command(name="funboom", hidden=True, extras={"examples": ["funboom"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_boom(self, ctx: Context[Bot]):
         """Booms a message!."""
@@ -788,7 +790,7 @@ class Fun(commands.Cog, ColorHandler):
             ),
         )
 
-    @commands.command(name="funtable", hidden=True)
+    @commands.command(name="funtable", hidden=True, extras={"examples": ["funtable"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_table(self, ctx: Context[Bot]):
         """Animate a table-themed message.
@@ -811,7 +813,7 @@ class Fun(commands.Cog, ColorHandler):
             ),
         )
 
-    @commands.command(name="funwarn", hidden=True)
+    @commands.command(name="funwarn", hidden=True, extras={"examples": ["funwarn"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_warning(self, ctx: Context[Bot]):
         """Display an animated system-overload warning.
@@ -841,14 +843,14 @@ class Fun(commands.Cog, ColorHandler):
             ),
         )
 
-    @commands.command(name="funmoon", hidden=True)
+    @commands.command(name="funmoon", hidden=True, extras={"examples": ["funmoon"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_moon(self, ctx: Context[Bot]):
         """Spin the moon through its phases."""
         phases = "🌑🌒🌓🌔🌕🌖🌗🌘"
         await self._play(ctx, list(phases * 2), delay=1.0)
 
-    @commands.command(name="funrocket", hidden=True)
+    @commands.command(name="funrocket", hidden=True, extras={"examples": ["funrocket"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_rocket(self, ctx: Context[Bot]):
         """Count down and launch a rocket."""
@@ -863,7 +865,7 @@ class Fun(commands.Cog, ColorHandler):
             delay=1.0,
         )
 
-    @commands.command(name="funloading", hidden=True)
+    @commands.command(name="funloading", hidden=True, extras={"examples": ["funloading"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_loading(self, ctx: Context[Bot]):
         """Show a fake loading bar."""
@@ -876,7 +878,7 @@ class Fun(commands.Cog, ColorHandler):
             delay=1.0,
         )
 
-    @commands.command(name="funhack", hidden=True)
+    @commands.command(name="funhack", hidden=True, extras={"examples": ["funhack"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def fun_animation_hack(self, ctx: Context[Bot]):
         """Run a very convincing hacking sequence."""
@@ -889,7 +891,7 @@ class Fun(commands.Cog, ColorHandler):
         )
         await self._play(ctx, (self._diff(step, "+") for step in steps))
 
-    @commands.group(aliases=["color"], invoke_without_command=True)
+    @commands.group(aliases=["color"], invoke_without_command=True, extras={"examples": ["colour #5865F2", "colour rgb 88 101 242"]})
     async def colour(
         self,
         ctx: Context[Bot],
@@ -907,7 +909,7 @@ class Fun(commands.Cog, ColorHandler):
             pass
             # TODO: Handle unknown colour formats
 
-    @colour.command()
+    @colour.command(extras={"examples": ["colour rgb 88 101 242"]})
     async def rgb(
         self,
         ctx: Context[Bot],
@@ -919,7 +921,7 @@ class Fun(commands.Cog, ColorHandler):
         rgb_tuple = (red, green, blue)
         await self.send_colour_response(ctx, rgb_tuple)
 
-    @colour.command()
+    @colour.command(extras={"examples": ["colour hsv 210 65 95"]})
     async def hsv(
         self,
         ctx: Context[Bot],
@@ -934,7 +936,7 @@ class Fun(commands.Cog, ColorHandler):
         )
         await self.send_colour_response(ctx, hsv_tuple)
 
-    @colour.command()
+    @colour.command(extras={"examples": ["colour hsl 210 65 50"]})
     async def hsl(
         self,
         ctx: Context[Bot],
@@ -949,7 +951,7 @@ class Fun(commands.Cog, ColorHandler):
         )
         await self.send_colour_response(ctx, hsl_tuple)
 
-    @colour.command()
+    @colour.command(extras={"examples": ["colour cmyk 65 40 0 5"]})
     async def cmyk(
         self,
         ctx: Context[Bot],
@@ -964,7 +966,7 @@ class Fun(commands.Cog, ColorHandler):
         b = round(255 * (1 - (yellow / 100)) * (1 - (key / 100)))
         await self.send_colour_response(ctx, (r, g, b))
 
-    @colour.command()
+    @colour.command(extras={"examples": ["colour hex #5865F2"]})
     async def hex(
         self,
         ctx: Context[Bot],
@@ -984,7 +986,7 @@ class Fun(commands.Cog, ColorHandler):
             hex_tuple = hex_tuple[:-1]  # Colour must be RGB. If RGBA, we remove the alpha value
         await self.send_colour_response(ctx, hex_tuple)
 
-    @colour.command()
+    @colour.command(extras={"examples": ["colour name rebeccapurple"]})
     async def name(
         self,
         ctx: Context[Bot],
@@ -1004,14 +1006,14 @@ class Fun(commands.Cog, ColorHandler):
         hex_tuple = ImageColor.getrgb(hex_colour)
         await self.send_colour_response(ctx, hex_tuple)
 
-    @colour.command()
+    @colour.command(extras={"examples": ["colour random"]})
     async def random(self, ctx: Context[Bot]) -> None:
         """Create an embed from a randomly chosen colour."""
         hex_colour = random.choice(list(color_names.values()))
         hex_tuple = ImageColor.getrgb(f"#{hex_colour}")
         await self.send_colour_response(ctx, hex_tuple)
 
-    @commands.command(name="urbandictionary", aliases=["ud", "urban"])
+    @commands.command(name="urbandictionary", aliases=["ud", "urban"], extras={"examples": ["urbandictionary yeet"]})
     async def urban_dictionary(
         self,
         ctx: Context[Bot],
@@ -1048,7 +1050,7 @@ class Fun(commands.Cog, ColorHandler):
         view = PaginationView(author=ctx.author, items=pages)
         return await view.start(ctx)
 
-    @commands.command(name="bottomify", aliases=["bottom"])
+    @commands.command(name="bottomify", aliases=["bottom"], extras={"examples": ["bottomify hello there"]})
     async def _bottomify(
         self, ctx: Context, *, text: Annotated[str, commands.clean_content] = commands.parameter(description="The text to turn into bottom")
     ):
@@ -1059,7 +1061,7 @@ class Fun(commands.Cog, ColorHandler):
         else:
             await ctx.reply(text)
 
-    @commands.command(name="debottomify", aliases=["debottom"])
+    @commands.command(name="debottomify", aliases=["debottom"], extras={"examples": ["debottomify h e l l o"]})
     async def _debottomify(
         self, ctx: Context, *, text: Annotated[str, commands.clean_content] = commands.parameter(description="The bottom text to translate back")
     ):
@@ -1070,7 +1072,7 @@ class Fun(commands.Cog, ColorHandler):
         else:
             await ctx.reply(text)
 
-    @commands.command(name="pour", aliases=["pourpuzzle"])
+    @commands.command(name="pour", aliases=["pourpuzzle"], extras={"examples": ["pour", "pour 5"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def pour_puzzle(
         self,
@@ -1089,7 +1091,7 @@ class Fun(commands.Cog, ColorHandler):
         embed.set_footer(text=f"Game played by: {ctx.author}", icon_url=ctx.author.display_avatar.url)
         view.message = await ctx.reply(file=file, embed=embed, view=view)
 
-    @commands.command()
+    @commands.command(extras={"examples": ["uwuify Hello, how are you?"]})
     async def uwuify(
         self,
         ctx: Context,
@@ -1106,7 +1108,7 @@ class Fun(commands.Cog, ColorHandler):
             converted_text = f">>> {converted_text.lstrip('> ')}"
         await ctx.reply(content=converted_text)
 
-    @commands.command()
+    @commands.command(extras={"examples": ["quiz"]})
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def quiz(self, ctx: commands.Context[Bot]):
         """Starts a quiz game.
@@ -1242,7 +1244,7 @@ class Fun(commands.Cog, ColorHandler):
 
         self.madlib_entries[after.id] = after.content
 
-    @commands.command()
+    @commands.command(extras={"examples": ["madlibs"]})
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def madlibs(self, ctx: commands.Context[Bot]) -> None:
         """Play Madlibs with the bot!
@@ -1318,6 +1320,7 @@ class Fun(commands.Cog, ColorHandler):
         name="duckduckduckgoose",
         aliases=["dddg", "ddg", "duckduckgoose", "duckgoose"],
         invoke_without_command=True,
+        extras={"examples": ["duckduckduckgoose", "duckduckduckgoose help"]},
     )
     @commands.cooldown(rate=1, per=2, type=commands.BucketType.channel)
     async def duck_start_game(self, ctx: Context) -> None:
@@ -1446,12 +1449,12 @@ class Fun(commands.Cog, ColorHandler):
         missed_text = "Flights everyone missed:\n" + "\n".join(f"{ans}" for ans in missed) if missed else "All the flights were found!"
         await self.append_to_found_embed(game, f"\n{missed_text}")
 
-    @duck_start_game.command(name="help")
+    @duck_start_game.command(name="help", extras={"examples": ["duckduckduckgoose help"]})
     async def show_rules(self, ctx: Context) -> None:
         """Explain the rules of the game."""
         await self.send_help_embed(ctx)
 
-    @duck_start_game.command(name="stop")
+    @duck_start_game.command(name="stop", extras={"examples": ["duckduckduckgoose stop"]})
     @commands.has_permissions(manage_messages=True)
     async def stop_game(self, ctx: Context) -> None:
         """Stop a currently running game. Only available to mods."""
@@ -1475,7 +1478,7 @@ class Fun(commands.Cog, ColorHandler):
         embed.set_footer(text="Tip: using Discord's compact message display mode can help keep the board on the screen")
         return await ctx.send(file=file, embed=embed)
 
-    @commands.command(name="truth", aliases=["dare"])
+    @commands.command(name="truth", aliases=["dare"], extras={"examples": ["truth", "truth @member"]})
     async def truth_or_dare(
         self,
         ctx: Context[Bot],
@@ -1499,7 +1502,7 @@ class Fun(commands.Cog, ColorHandler):
             embed.set_footer(text=f"Challenge for {member.display_name}")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="neverhaveiever", aliases=["nhie"])
+    @commands.command(name="neverhaveiever", aliases=["nhie"], extras={"examples": ["neverhaveiever", "neverhaveiever @member"]})
     async def never_have_i_ever(
         self,
         ctx: Context[Bot],
@@ -1522,7 +1525,7 @@ class Fun(commands.Cog, ColorHandler):
             embed.set_footer(text=f"Challenge for {member.display_name}")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="fortune", aliases=["fortunecookie", "cookie"])
+    @commands.command(name="fortune", aliases=["fortunecookie", "cookie"], extras={"examples": ["fortune"]})
     async def fortune_cookie(self, ctx: commands.Context[Bot]) -> None:
         """Crack open a fortune cookie with lucky numbers."""
         seed = ctx.author.id + int(arrow.utcnow().format("YYYYMMDD"))

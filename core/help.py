@@ -786,10 +786,6 @@ class HelpView(BaseLayoutView):
                     )
                 )
 
-        demo = command.extras.get("usage_demo")
-        if isinstance(demo, str) and demo:
-            self.container.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(demo, description=f"{command.qualified_name} demonstration")))
-
         async def back(interaction: discord.Interaction) -> None:
             if command.parent is not None:
                 siblings = subcommands_of(command.parent, include_hidden=self.include_hidden)  # type: ignore[arg-type]

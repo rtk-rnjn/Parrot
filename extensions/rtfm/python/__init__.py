@@ -1285,7 +1285,7 @@ class Python(commands.Cog):
                 self._sphinx_cache = entries
             return self._sphinx_cache
 
-    async def deliver(self, ctx: commands.Context[Bot], producer: Awaitable[PythonView]) -> discord.Message:
+    async def send_python_view(self, ctx: commands.Context[Bot], producer: Awaitable[PythonView]) -> discord.Message:
         """Await the view, then send it. Any :class:`PythonError` becomes an error notice instead."""
         none = discord.AllowedMentions.none()
         async with ctx.typing():
@@ -1299,7 +1299,7 @@ class Python(commands.Cog):
         return message
 
     @staticmethod
-    def single(ctx: commands.Context[Bot], page: Page) -> PythonView:
+    def build_python_page_view(ctx: commands.Context[Bot], page: Page) -> PythonView:
         return PythonView(ctx.author, [page])
 
     @commands.group(
@@ -1328,7 +1328,7 @@ class Python(commands.Cog):
         """Search for a Python tutorial or invoke a Python reference subcommand."""
         if not text:
             return await ctx.send_help(ctx.command)
-        return await self.deliver(ctx, self.tutorial_view(ctx, text))
+        return await self.send_python_view(ctx, self.tutorial_view(ctx, text))
 
     @python.command(
         name="tutorial",
@@ -1343,7 +1343,7 @@ class Python(commands.Cog):
         text: str = commands.parameter(description="The tutorial to search for."),
     ) -> discord.Message:
         """Search for a Python tutorial."""
-        return await self.deliver(ctx, self.tutorial_view(ctx, text))
+        return await self.send_python_view(ctx, self.tutorial_view(ctx, text))
 
     async def tutorial_view(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         if not self.python_tags:
@@ -1360,7 +1360,7 @@ class Python(commands.Cog):
         data = self.python_tags[key]
         content = data.content if hasattr(data, "content") else str(data)
         url = getattr(data, "url", None) or f"{PYTHON_DOCS_URL}/tutorial/index.html"
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(tutorial_items, key, content, score),
@@ -1380,7 +1380,7 @@ class Python(commands.Cog):
 
         This command displays the tutorial names that can be searched with the parent command.
         """
-        return await self.deliver(ctx, self.tutorial_list_view(ctx))
+        return await self.send_python_view(ctx, self.tutorial_list_view(ctx))
 
     async def tutorial_list_view(self, ctx: commands.Context[Bot]) -> PythonView:
         names = sorted(self.python_tags.keys())
@@ -1411,7 +1411,7 @@ class Python(commands.Cog):
         number: str = commands.parameter(description="The PEP number (e.g. `8`, `484`) or title keywords."),
     ) -> discord.Message:
         """Look up a Python Enhancement Proposal (PEP) by number or topic."""
-        return await self.deliver(ctx, self.pep_view(ctx, number))
+        return await self.send_python_view(ctx, self.pep_view(ctx, number))
 
     @python.command(
         name="pep",
@@ -1426,7 +1426,7 @@ class Python(commands.Cog):
         number: str = commands.parameter(description="The PEP number (e.g. `8`, `484`) or title keywords."),
     ) -> discord.Message:
         """Look up a Python Enhancement Proposal (PEP) by number or topic."""
-        return await self.deliver(ctx, self.pep_view(ctx, number))
+        return await self.send_python_view(ctx, self.pep_view(ctx, number))
 
     async def pep_view(self, ctx: commands.Context[Bot], target: str) -> PythonView:
         cleaned = target.strip()
@@ -1459,7 +1459,7 @@ class Python(commands.Cog):
         if pep_data.get("discussions_to") and valid_url(pep_data.get("discussions_to")):
             links.append(("Discussion", pep_data["discussions_to"]))
 
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(pep_items, pep_data, abstract),
@@ -1483,7 +1483,7 @@ class Python(commands.Cog):
         module: str = commands.parameter(description="The Python module, class, function, or method to look up."),
     ) -> discord.Message:
         """Retrieve Python module, class, or function documentation."""
-        return await self.deliver(ctx, self.pydoc_view(ctx, module))
+        return await self.send_python_view(ctx, self.pydoc_view(ctx, module))
 
     @python.command(
         name="doc",
@@ -1498,7 +1498,7 @@ class Python(commands.Cog):
         module: str = commands.parameter(description="The Python module, class, function, or method to look up."),
     ) -> discord.Message:
         """Retrieve Python module, class, or function documentation."""
-        return await self.deliver(ctx, self.pydoc_view(ctx, module))
+        return await self.send_python_view(ctx, self.pydoc_view(ctx, module))
 
     async def pydoc_view(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         cleaned = query.strip().strip("`")
@@ -1542,7 +1542,7 @@ class Python(commands.Cog):
         else:
             signature, description, members = None, "*Documentation preview unavailable.*", []
 
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(pydoc_items, primary, signature, description, members, matches[1:6]),
@@ -1564,7 +1564,7 @@ class Python(commands.Cog):
         module: str = commands.parameter(description="The standard library module name (e.g. `pathlib`, `asyncio`)."),
     ) -> discord.Message:
         """Explain a standard-library module and link its documentation and source."""
-        return await self.deliver(ctx, self.stdlib_view(ctx, module))
+        return await self.send_python_view(ctx, self.stdlib_view(ctx, module))
 
     @python.command(
         name="stdlib",
@@ -1578,7 +1578,7 @@ class Python(commands.Cog):
         module: str = commands.parameter(description="The standard library module name (e.g. `pathlib`, `asyncio`)."),
     ) -> discord.Message:
         """Explain a standard-library module and link its documentation and source."""
-        return await self.deliver(ctx, self.stdlib_view(ctx, module))
+        return await self.send_python_view(ctx, self.stdlib_view(ctx, module))
 
     async def stdlib_view(self, ctx: commands.Context[Bot], module: str) -> PythonView:
         cleaned = module.strip().strip("`").split(".", 1)[0]
@@ -1612,7 +1612,7 @@ class Python(commands.Cog):
         if not is_builtin_c or (curated and curated.source_path):
             links.insert(0, ("CPython Source", source_url))
 
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(stdlib_items, cleaned, doc_url, curated, synopsis, exports, source_url, is_builtin_c),
@@ -1666,7 +1666,7 @@ class Python(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def pyversions_command(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show supported Python versions and release status."""
-        return await self.deliver(ctx, self.fetch_python_versions(ctx))
+        return await self.send_python_view(ctx, self.fetch_python_versions(ctx))
 
     @python.command(
         name="versions",
@@ -1676,7 +1676,7 @@ class Python(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def python_versions(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show supported Python versions and release status."""
-        return await self.deliver(ctx, self.fetch_python_versions(ctx))
+        return await self.send_python_view(ctx, self.fetch_python_versions(ctx))
 
     async def fetch_python_versions(self, ctx: commands.Context[Bot]) -> PythonView:
         try:
@@ -1725,7 +1725,7 @@ class Python(commands.Cog):
         exception: str = commands.parameter(description="The exception name (e.g. `KeyError`, `TypeError`, `SyntaxError`)."),
     ) -> discord.Message:
         """Explain common Python exceptions."""
-        return await self.deliver(ctx, self.error_view(ctx, exception))
+        return await self.send_python_view(ctx, self.error_view(ctx, exception))
 
     async def error_view(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         cleaned = query.strip().strip("`")
@@ -1745,7 +1745,7 @@ class Python(commands.Cog):
             else:
                 mro_chain = f"`BaseException` \N{RIGHTWARDS ARROW} `Exception` \N{RIGHTWARDS ARROW} `{info.name}`"
             doc_url = f"{PYTHON_DOCS_URL}/library/exceptions.html#{info.anchor or info.name}"
-            return self.single(
+            return self.build_python_page_view(
                 ctx,
                 Page(
                     partial(exception_items, info, mro_chain, doc_url),
@@ -1776,7 +1776,7 @@ class Python(commands.Cog):
             example=f"try:\n    ...\nexcept {exc_name} as exc:\n    print(f'Handled: {{exc}}')",
         )
         doc_url = f"{PYTHON_DOCS_URL}/library/exceptions.html#{exc_name}"
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(exception_items, dynamic_info, mro_chain, doc_url),
@@ -1799,7 +1799,7 @@ class Python(commands.Cog):
         name: str = commands.parameter(description="The operator symbol (e.g. `:=`, `//`, `**`, `@`) or name (`walrus`, `matmul`)."),
     ) -> discord.Message:
         """Explain a Python operator."""
-        return await self.deliver(ctx, self.operator_view(ctx, name))
+        return await self.send_python_view(ctx, self.operator_view(ctx, name))
 
     async def operator_view(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         cleaned = query.strip().strip("`").casefold()
@@ -1823,7 +1823,7 @@ class Python(commands.Cog):
             selected = alias_map[match[0]]
 
         doc_url = f"{PYTHON_DOCS_URL}/reference/{selected.anchor}"
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(operator_items, selected, doc_url),
@@ -1846,7 +1846,7 @@ class Python(commands.Cog):
         name: str = commands.parameter(description="The built-in function, type, or constant (e.g. `enumerate`, `zip`, `len`)."),
     ) -> discord.Message:
         """Look up built-in functions and types."""
-        return await self.deliver(ctx, self.get_builtin_info(ctx, name))
+        return await self.send_python_view(ctx, self.get_builtin_info(ctx, name))
 
     async def get_builtin_info(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         cleaned = query.strip().strip("`").rstrip("()")
@@ -1901,7 +1901,7 @@ class Python(commands.Cog):
         }
         doc_url = f"{PYTHON_DOCS_URL}/library/stdtypes.html#{canonical}" if is_stdtype else f"{PYTHON_DOCS_URL}/library/functions.html#{canonical}"
 
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(builtin_items, canonical, kind, sig, doc_summary, methods, doc_url),
@@ -1927,7 +1927,7 @@ class Python(commands.Cog):
         ),
     ) -> discord.Message:
         """Explain common algorithmic and data-structure complexity."""
-        return await self.deliver(ctx, self.fetch_complexity_info(ctx, algorithm))
+        return await self.send_python_view(ctx, self.fetch_complexity_info(ctx, algorithm))
 
     async def fetch_complexity_info(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         cleaned = query.strip().strip("`").casefold()
@@ -1951,7 +1951,7 @@ class Python(commands.Cog):
                 raise PythonError(msg)
             selected = alias_map[match[0]]
 
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(complexity_items, selected),
@@ -2009,7 +2009,7 @@ class Python(commands.Cog):
             raise PythonError(msg)
         return names[fuzzy[0]]
 
-    async def find_curated(self, items: Sequence[Any], query: str, noun: str) -> Any:
+    async def python_find_curated(self, items: Sequence[Any], query: str, noun: str) -> Any:
         names = curated_names(items)
         cleaned = normalise_key(query)
         item = names.get(cleaned)
@@ -2086,7 +2086,7 @@ class Python(commands.Cog):
         term: str = commands.parameter(description="The glossary term (e.g. `decorator`, `GIL`, `iterable`)."),
     ) -> discord.Message:
         """Look up a term in the official Python glossary."""
-        return await self.deliver(ctx, self.fetch_glossary_entry(ctx, term))
+        return await self.send_python_view(ctx, self.fetch_glossary_entry(ctx, term))
 
     async def fetch_glossary_entry(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         terms = await self.retrieve_glossary_data()
@@ -2098,7 +2098,7 @@ class Python(commands.Cog):
                 msg = f"No glossary term matched {code(query, 40)}."
                 raise PythonError(msg)
             entry = terms[match[0]]
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(glossary_items, entry),
@@ -2121,7 +2121,7 @@ class Python(commands.Cog):
         word: str = commands.parameter(description="The keyword or soft keyword (e.g. `async`, `lambda`, `match`)."),
     ) -> discord.Message:
         """Explain a Python keyword or soft keyword."""
-        return await self.deliver(ctx, self.fetch_keyword_details(ctx, word))
+        return await self.send_python_view(ctx, self.fetch_keyword_details(ctx, word))
 
     async def fetch_keyword_details(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         cleaned = query.strip().strip("`")
@@ -2140,7 +2140,7 @@ class Python(commands.Cog):
         )
         is_soft = name in soft and name not in hard
         doc_url = f"{PYTHON_DOCS_URL}/{info.doc}"
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(keyword_items, name, info, soft=is_soft, doc_url=doc_url),
@@ -2163,7 +2163,7 @@ class Python(commands.Cog):
         name: str = commands.parameter(description="The special method (e.g. `__init__`, `getitem`, `__radd__`)."),
     ) -> discord.Message:
         """Explain a data-model (dunder) method and what calls it."""
-        return await self.deliver(ctx, self.get_special_methods(ctx, name))
+        return await self.send_python_view(ctx, self.get_special_methods(ctx, name))
 
     async def get_special_methods(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         info = lookup_dunder(query)
@@ -2177,7 +2177,7 @@ class Python(commands.Cog):
         related = [op for op in OPERATORS_DB if info.name in str(op.dunder)]
         see_also = ", ".join(f"`python operator {op.symbol}`" for op in related[:3]) or None
         doc_url = f"{PYTHON_DOCS_URL}/{info.doc}"
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(dunder_items, info, doc_url, see_also),
@@ -2199,7 +2199,7 @@ class Python(commands.Cog):
         version: str | None = commands.parameter(default=None, description="The Python series (e.g. `3.13`). Defaults to the newest release."),
     ) -> discord.Message:
         """Show the headline features of a Python release."""
-        return await self.deliver(ctx, self.get_python_release_notes(ctx, version))
+        return await self.send_python_view(ctx, self.get_python_release_notes(ctx, version))
 
     async def get_python_release_notes(self, ctx: commands.Context[Bot], version: str | None) -> PythonView:
         cycles = await self.get_cycles()
@@ -2242,7 +2242,7 @@ class Python(commands.Cog):
         name: str = commands.parameter(description="The module, class, function or method (e.g. `asyncio.TaskGroup`)."),
     ) -> discord.Message:
         """Show when something was added, changed, deprecated or removed."""
-        return await self.deliver(ctx, self.retrieve_sphinx_entry_view(ctx, name))
+        return await self.send_python_view(ctx, self.retrieve_sphinx_entry_view(ctx, name))
 
     async def retrieve_sphinx_entry_view(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         cleaned = query.strip().strip("`")
@@ -2256,7 +2256,7 @@ class Python(commands.Cog):
             msg = "Could not load the documentation page for that name."
             raise PythonError(msg)
         notes = await asyncio.to_thread(extract_version_notes, html, anchor or None)
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(since_items, entry, notes),
@@ -2280,7 +2280,7 @@ class Python(commands.Cog):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Look up a package on PyPI."""
-        return await self.deliver(ctx, self.pypi_view(ctx, package, version))
+        return await self.send_python_view(ctx, self.pypi_view(ctx, package, version))
 
     async def pypi_view(self, ctx: commands.Context[Bot], package: str, version: str | None) -> PythonView:
         name = package.strip().strip("`")
@@ -2302,7 +2302,7 @@ class Python(commands.Cog):
 
         info = data["info"]
         page_url = str(info.get("package_url") or f"https://pypi.org/project/{quote(name, safe='')}/")
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(partial(pypi_items, data), url=page_url, label="Open on PyPI", colour=PYTHON_GOLD, links=pypi_links(info, page_url)),
         )
@@ -2321,7 +2321,7 @@ class Python(commands.Cog):
         ),
     ) -> discord.Message:
         """List known CVEs affecting a Python release, or look up one CVE."""
-        return await self.deliver(ctx, self.fetch_cve_info(ctx, target))
+        return await self.send_python_view(ctx, self.fetch_cve_info(ctx, target))
 
     async def fetch_cve_info(self, ctx: commands.Context[Bot], target: str | None) -> PythonView:
         cleaned = (target or "").strip().strip("`")
@@ -2364,7 +2364,7 @@ class Python(commands.Cog):
         version: str | None = commands.parameter(default=None, description="A series (`3.13`) or exact release (`3.13.5`). Defaults to the newest."),
     ) -> discord.Message:
         """Link the installers and source for a Python release."""
-        return await self.deliver(ctx, self.fetch_python_download_links(ctx, version))
+        return await self.send_python_view(ctx, self.fetch_python_download_links(ctx, version))
 
     async def fetch_python_download_links(self, ctx: commands.Context[Bot], raw: str | None) -> PythonView:
         version, cycle = await self.resolve_release(raw)
@@ -2384,7 +2384,7 @@ class Python(commands.Cog):
         links.append(("All Downloads", "https://www.python.org/downloads/"))
         phase = cycle_phase(cycle) if cycle else "security"
         colour = {"bugfix": ACTIVE_COLOUR, "security": SECURITY_COLOUR, "end-of-life": EOL_COLOUR}.get(phase, PYTHON_COLOUR)
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(download_items, version, cycle, release_url, [label for label, _ in links[:-1]]),
@@ -2403,7 +2403,7 @@ class Python(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def python_countdown(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Count down to the next milestone of the upcoming Python release."""
-        return await self.deliver(ctx, self.countdown_view(ctx))
+        return await self.send_python_view(ctx, self.countdown_view(ctx))
 
     async def countdown_view(self, ctx: commands.Context[Bot]) -> PythonView:
         peps = await self.get_peps_index()
@@ -2429,7 +2429,7 @@ class Python(commands.Cog):
             msg = f"Could not read the schedule from PEP {number}."
             raise PythonError(msg)
 
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(countdown_items, series, number, milestones),
@@ -2452,7 +2452,7 @@ class Python(commands.Cog):
         target: str = commands.parameter(description="A dotted standard-library name (e.g. `asyncio.run`, `collections.Counter`)."),
     ) -> discord.Message:
         """Link the CPython source (with line numbers) of a standard-library object."""
-        return await self.deliver(ctx, self.retrieve_source_details(ctx, target))
+        return await self.send_python_view(ctx, self.retrieve_source_details(ctx, target))
 
     async def retrieve_source_details(self, ctx: commands.Context[Bot], raw: str) -> PythonView:
         cleaned = raw.strip().strip("`").removesuffix("()")
@@ -2461,7 +2461,7 @@ class Python(commands.Cog):
             raise PythonError(msg)
         info = await asyncio.to_thread(inspect_source, cleaned)
         top = quote(cleaned.split(".", 1)[0], safe="")
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(source_items, info),
@@ -2484,14 +2484,14 @@ class Python(commands.Cog):
         topic: str | None = commands.parameter(default=None, description="The pitfall (e.g. `mutable-default`). Leave empty to list them all."),
     ) -> discord.Message:
         """Show a classic Python pitfall with the fix."""
-        return await self.deliver(ctx, self.gotcha_view(ctx, topic))
+        return await self.send_python_view(ctx, self.python_gotcha_view(ctx, topic))
 
-    async def gotcha_view(self, ctx: commands.Context[Bot], topic: str | None) -> PythonView:
+    async def python_gotcha_view(self, ctx: commands.Context[Bot], topic: str | None) -> PythonView:
         if not topic or not topic.strip():
             entries = [(g.key, g.title) for g in GOTCHAS_DB]
-            return self.single(ctx, Page(partial(topic_list_items, "Python Gotchas", "python gotcha", entries), colour=SECURITY_COLOUR))
-        info = await self.find_curated(GOTCHAS_DB, topic, "gotcha")
-        return self.single(
+            return self.build_python_page_view(ctx, Page(partial(topic_list_items, "Python Gotchas", "python gotcha", entries), colour=SECURITY_COLOUR))
+        info = await self.python_find_curated(GOTCHAS_DB, topic, "gotcha")
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(gotcha_items, info),
@@ -2514,14 +2514,14 @@ class Python(commands.Cog):
         topic: str | None = commands.parameter(default=None, description="The recipe (e.g. `flatten`, `dedupe`). Leave empty to list them all."),
     ) -> discord.Message:
         """Show an idiomatic Python recipe."""
-        return await self.deliver(ctx, self.idiom_view(ctx, topic))
+        return await self.send_python_view(ctx, self.python_idiom_view(ctx, topic))
 
-    async def idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> PythonView:
+    async def python_idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> PythonView:
         if not topic or not topic.strip():
             entries = [(i.key, i.title) for i in IDIOMS_DB]
-            return self.single(ctx, Page(partial(topic_list_items, "Python Idioms", "python idiom", entries), colour=ACTIVE_COLOUR))
-        info = await self.find_curated(IDIOMS_DB, topic, "idiom")
-        return self.single(
+            return self.build_python_page_view(ctx, Page(partial(topic_list_items, "Python Idioms", "python idiom", entries), colour=ACTIVE_COLOUR))
+        info = await self.python_find_curated(IDIOMS_DB, topic, "idiom")
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(idiom_items, info),
@@ -2547,15 +2547,15 @@ class Python(commands.Cog):
         ),
     ) -> discord.Message:
         """Cheat sheet for Python's typing features."""
-        return await self.deliver(ctx, self.typing_view(ctx, topic))
+        return await self.send_python_view(ctx, self.typing_view(ctx, topic))
 
     async def typing_view(self, ctx: commands.Context[Bot], topic: str | None) -> PythonView:
         if not topic or not topic.strip():
             entries = [(t.key, t.title) for t in TYPING_DB]
-            return self.single(ctx, Page(partial(topic_list_items, "Python Typing", "python typing", entries)))
-        info = await self.find_curated(TYPING_DB, topic, "typing topic")
+            return self.build_python_page_view(ctx, Page(partial(topic_list_items, "Python Typing", "python typing", entries)))
+        info = await self.python_find_curated(TYPING_DB, topic, "typing topic")
         doc_url = f"{PYTHON_DOCS_URL}/{info.doc}"
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(typing_items, info, doc_url),
@@ -2573,10 +2573,10 @@ class Python(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def python_zen(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show the Zen of Python."""
-        return await self.deliver(ctx, self.zen_view(ctx))
+        return await self.send_python_view(ctx, self.zen_view(ctx))
 
     async def zen_view(self, ctx: commands.Context[Bot]) -> PythonView:
-        return self.single(
+        return self.build_python_page_view(
             ctx,
             Page(
                 partial(zen_items),

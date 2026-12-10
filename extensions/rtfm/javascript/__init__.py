@@ -1269,7 +1269,7 @@ class JavaScript(commands.Cog):
         return message
 
     @staticmethod
-    def single(ctx: commands.Context[Bot], page: Page) -> JavaScriptView:
+    def build_javascript_page_view(ctx: commands.Context[Bot], page: Page) -> JavaScriptView:
         return JavaScriptView(ctx.author, [page])
 
     @commands.group(
@@ -1332,7 +1332,7 @@ class JavaScript(commands.Cog):
                 (str(p.get("id") or p.get("name") or "?").removeprefix("proposal-"), f"{p.get('name')} (Stage {p.get('stage')})")
                 for p in filtered[:18]
             ]
-            return self.single(
+            return self.build_javascript_page_view(
                 ctx,
                 Page(
                     partial(topic_list_items, f"TC39 Stage {wanted_stage} Proposals", "js tc39", entries),
@@ -1377,7 +1377,7 @@ class JavaScript(commands.Cog):
         if valid_url(spec_url) and spec_url != prop_url:
             links.insert(0, ("Specification Text", spec_url))
 
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(tc39_items, selected, abstract),
@@ -1438,7 +1438,7 @@ class JavaScript(commands.Cog):
         else:
             signature, description, members = None, primary.summary or "*Documentation preview unavailable.*", []
 
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(mdn_doc_items, primary, signature, description, members, matches[1:6]),
@@ -1507,7 +1507,7 @@ class JavaScript(commands.Cog):
             ("Node.js API Index", f"{NODE_DOCS_URL}/index.html"),
         ]
 
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(stdlib_items, cleaned, doc_url, curated, synopsis, exports, source_url, stability),
@@ -1597,7 +1597,7 @@ class JavaScript(commands.Cog):
             proto_chain = JS_STANDARD_ERRORS.get(canonical, (f"`Object` \N{RIGHTWARDS ARROW} `Error` \N{RIGHTWARDS ARROW} `{info.name}`", ""))[0]
             anchor = getattr(info, "anchor", None) or info.name
             doc_url = f"{MDN_JS_URL}/Reference/Global_Objects/{anchor}"
-            return self.single(
+            return self.build_javascript_page_view(
                 ctx,
                 Page(
                     partial(error_items, info, proto_chain, doc_url),
@@ -1625,7 +1625,7 @@ class JavaScript(commands.Cog):
             example=f"try {{\n  // operation that may throw {found_key}\n}} catch (err) {{\n  if (err instanceof {found_key}) {{\n    console.error(err.message);\n  }}\n}}",
         )
         doc_url = f"{MDN_JS_URL}/Reference/Global_Objects/{found_key}"
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(error_items, dynamic_info, proto_chain, doc_url),
@@ -1673,7 +1673,7 @@ class JavaScript(commands.Cog):
             selected = alias_map[match[0]]
 
         doc_url = f"{MDN_JS_URL}/Reference/Operators/{selected.anchor}" if getattr(selected, "anchor", None) else f"{MDN_JS_URL}/Reference/Operators"
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(operator_items, selected, doc_url),
@@ -1737,7 +1737,7 @@ class JavaScript(commands.Cog):
         doc_summary = curated.summary if curated and curated.summary else (scraped_desc or f"Standard JavaScript built-in `{canonical}`.")
         methods = list(curated.methods) if curated and getattr(curated, "methods", None) else scraped_members
 
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(builtin_items, canonical, kind, final_sig, doc_summary, methods, doc_url),
@@ -1787,7 +1787,7 @@ class JavaScript(commands.Cog):
                 raise JavaScriptError(msg)
             selected = alias_map[match[0]]
 
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(complexity_items, selected),
@@ -1833,7 +1833,7 @@ class JavaScript(commands.Cog):
             raise JavaScriptError(msg)
         return latest, cycle
 
-    async def find_curated(self, items: Sequence[Any], query: str, noun: str) -> Any:
+    async def javascript_find_curated(self, items: Sequence[Any], query: str, noun: str) -> Any:
         names = curated_names(items)
         cleaned = normalise_key(query)
         item = names.get(cleaned)
@@ -1904,7 +1904,7 @@ class JavaScript(commands.Cog):
         cache_key = cleaned.casefold()
         if cache_key in self._glossary_cache:
             entry = self._glossary_cache[cache_key]
-            return self.single(
+            return self.build_javascript_page_view(
                 ctx,
                 Page(
                     partial(glossary_items, entry),
@@ -1943,7 +1943,7 @@ class JavaScript(commands.Cog):
             )
 
         self._glossary_cache[cache_key] = entry
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(glossary_items, entry),
@@ -1987,7 +1987,7 @@ class JavaScript(commands.Cog):
         )
         is_contextual = name in JS_CONTEXTUAL_KEYWORDS and name not in JS_HARD_KEYWORDS
         doc_url = info.doc if info.doc.startswith("http") else f"{MDN_JS_URL}/{info.doc.lstrip('/')}"
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(keyword_items, name, info, contextual=is_contextual, doc_url=doc_url),
@@ -2026,7 +2026,7 @@ class JavaScript(commands.Cog):
         related = [op for op in OPERATORS_DB if info.name in str(getattr(op, "dunder", "") or getattr(op, "behavior", ""))]
         see_also = ", ".join(f"`js operator {op.symbol}`" for op in related[:3]) or None
         doc_url = info.doc if info.doc.startswith("http") else f"{MDN_JS_URL}/{info.doc.lstrip('/')}"
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(symbol_items, info, doc_url, see_also),
@@ -2159,7 +2159,7 @@ class JavaScript(commands.Cog):
             api_json = await self.optional_json(json_url)
             if isinstance(api_json, dict):
                 label, notes = await asyncio.to_thread(find_node_symbol_history, api_json, member_q)
-                return self.single(
+                return self.build_javascript_page_view(
                     ctx,
                     Page(
                         partial(since_items, label, "Node.js API", doc_url, notes),
@@ -2178,7 +2178,7 @@ class JavaScript(commands.Cog):
         primary = matches[0]
         html = await self.optional_text(primary.url)
         notes = await asyncio.to_thread(extract_mdn_compat_notes, html) if html else []
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(since_items, primary.title, primary.role_label, primary.url, notes),
@@ -2236,7 +2236,7 @@ class JavaScript(commands.Cog):
 
         ver_data = data["versions"][resolved_ver]
         page_url = f"{NPM_PACKAGE_URL}/{name}"
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(npm_items, data, resolved_ver),
@@ -2331,7 +2331,7 @@ class JavaScript(commands.Cog):
             "maintenance-lts": SECURITY_COLOUR,
             "end-of-life": EOL_COLOUR,
         }.get(phase, JS_COLOUR)
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(download_items, version, cycle, release_url, [label for label, _ in links[:-1]]),
@@ -2362,7 +2362,7 @@ class JavaScript(commands.Cog):
             msg = "Could not parse any milestones from the Node.js release schedule."
             raise JavaScriptError(msg)
 
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(countdown_items, milestones),
@@ -2447,7 +2447,7 @@ class JavaScript(commands.Cog):
             preview=preview,
             url=url,
         )
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(source_items, info),
@@ -2478,9 +2478,9 @@ class JavaScript(commands.Cog):
     async def show_java_script_gotchas(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(g.key, g.title) for g in GOTCHAS_DB]
-            return self.single(ctx, Page(partial(topic_list_items, "JavaScript Gotchas", "js gotcha", entries), colour=SECURITY_COLOUR))
-        info = await self.find_curated(GOTCHAS_DB, topic, "gotcha")
-        return self.single(
+            return self.build_javascript_page_view(ctx, Page(partial(topic_list_items, "JavaScript Gotchas", "js gotcha", entries), colour=SECURITY_COLOUR))
+        info = await self.javascript_find_curated(GOTCHAS_DB, topic, "gotcha")
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(gotcha_items, info),
@@ -2510,9 +2510,9 @@ class JavaScript(commands.Cog):
     async def retrieve_js_idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(i.key, i.title) for i in IDIOMS_DB]
-            return self.single(ctx, Page(partial(topic_list_items, "JavaScript Idioms", "js idiom", entries), colour=ACTIVE_COLOUR))
-        info = await self.find_curated(IDIOMS_DB, topic, "idiom")
-        return self.single(
+            return self.build_javascript_page_view(ctx, Page(partial(topic_list_items, "JavaScript Idioms", "js idiom", entries), colour=ACTIVE_COLOUR))
+        info = await self.javascript_find_curated(IDIOMS_DB, topic, "idiom")
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(idiom_items, info),
@@ -2543,10 +2543,10 @@ class JavaScript(commands.Cog):
     async def get_type_script_typing_info(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(t.key, t.title) for t in TYPING_DB]
-            return self.single(ctx, Page(partial(topic_list_items, "TypeScript & JSDoc Typing", "js typing", entries), colour=TS_BLUE))
-        info = await self.find_curated(TYPING_DB, topic, "typing topic")
+            return self.build_javascript_page_view(ctx, Page(partial(topic_list_items, "TypeScript & JSDoc Typing", "js typing", entries), colour=TS_BLUE))
+        info = await self.javascript_find_curated(TYPING_DB, topic, "typing topic")
         doc_url = info.doc if info.doc.startswith("http") else f"https://www.typescriptlang.org/docs/{info.doc.lstrip('/')}"
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(typing_items, info, doc_url),
@@ -2568,7 +2568,7 @@ class JavaScript(commands.Cog):
         return await self.dispatch_view(ctx, self.show_tc39_guidelines(ctx))
 
     async def show_tc39_guidelines(self, ctx: commands.Context[Bot]) -> JavaScriptView:
-        return self.single(
+        return self.build_javascript_page_view(
             ctx,
             Page(
                 partial(zen_items),

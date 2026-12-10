@@ -726,7 +726,7 @@ class GitHub(commands.Cog):
         except GitHubError:
             return None
 
-    async def deliver(self, ctx: commands.Context[Bot], producer: Awaitable[GitHubView]) -> discord.Message:
+    async def send_github_view(self, ctx: commands.Context[Bot], producer: Awaitable[GitHubView]) -> discord.Message:
         """Await the view, then send it. Any :class:`GitHubError` becomes an error notice instead."""
         none = discord.AllowedMentions.none()
         async with ctx.typing():
@@ -740,7 +740,7 @@ class GitHub(commands.Cog):
         return message
 
     @staticmethod
-    def single(ctx: commands.Context[Bot], page: Page) -> GitHubView:
+    def build_github_page_view(ctx: commands.Context[Bot], page: Page) -> GitHubView:
         return GitHubView(ctx.author, [page])
 
     @commands.group(
@@ -762,7 +762,7 @@ class GitHub(commands.Cog):
         username: str = commands.parameter(description="The GitHub username to fetch information for."),
     ) -> discord.Message:
         """Fetches a user's or organisation's GitHub profile."""
-        return await self.deliver(ctx, self.user_view(ctx, username))
+        return await self.send_github_view(ctx, self.user_view(ctx, username))
 
     async def user_view(self, ctx: commands.Context[Bot], username: str) -> GitHubView:
         username = username.strip().lstrip("@")
@@ -783,7 +783,7 @@ class GitHub(commands.Cog):
         links = [("Repositories", f"{data['html_url']}?tab=repositories")]
         if data.get("public_gists"):
             links.append(("Gists", f"https://gist.github.com/{quoted}"))
-        return self.single(ctx, Page(partial(user_items, data, repos), url=data["html_url"], label="Open profile", links=links))
+        return self.build_github_page_view(ctx, Page(partial(user_items, data, repos), url=data["html_url"], label="Open profile", links=links))
 
     @github_group.command(
         name="repository",
@@ -794,7 +794,7 @@ class GitHub(commands.Cog):
         """Fetches a repositories' GitHub information.
         The repository should look like `user/reponame` or `user reponame`.
         """
-        return await self.deliver(ctx, self.repository_view(ctx, repository))
+        return await self.send_github_view(ctx, self.repository_view(ctx, repository))
 
     async def repository_view(self, ctx: commands.Context[Bot], repository: tuple[str, ...]) -> GitHubView:
         repo = parse_repo("/".join(repository))
@@ -815,7 +815,7 @@ class GitHub(commands.Cog):
         homepage = data.get("homepage") or ""
         if homepage:
             links.append(("Homepage", homepage if homepage.startswith("http") else f"https://{homepage}"))
-        return self.single(ctx, Page(partial(repository_items, data, languages), url=data["html_url"], label="Open repository", links=links))
+        return self.build_github_page_view(ctx, Page(partial(repository_items, data, languages), url=data["html_url"], label="Open repository", links=links))
 
     @github_group.command(name="issue", aliases=["issues", "i"], extras={"examples": ["github issue python/cpython 1234"]})
     async def github_issue(
@@ -827,7 +827,7 @@ class GitHub(commands.Cog):
         number: int = commands.parameter(converter=NumberConverter, description="The issue number."),
     ) -> discord.Message:
         """Shows the details of an issue."""
-        return await self.deliver(ctx, self.issue_view(ctx, repo, number))
+        return await self.send_github_view(ctx, self.issue_view(ctx, repo, number))
 
     async def issue_view(self, ctx: commands.Context[Bot], repo: RepoRef, number: int) -> GitHubView:
         data = await self.request(f"/repos/{repo.path}/issues/{number}", missing=f"Issue #{number} was not found in `{repo.full_name}`.")
@@ -835,7 +835,7 @@ class GitHub(commands.Cog):
             return await self.pull_request_view(ctx, repo, number)
 
         _, colour, _ = issue_state(data)
-        return self.single(
+        return self.build_github_page_view(
             ctx, Page(partial(issue_items, repo, data), url=data["html_url"], label="Open issue", colour=colour, links=[("Repository", repo.url)])
         )
 
@@ -849,14 +849,14 @@ class GitHub(commands.Cog):
         number: int = commands.parameter(converter=NumberConverter, description="The pull request number."),
     ) -> discord.Message:
         """Shows the details of a pull request."""
-        return await self.deliver(ctx, self.pull_request_view(ctx, repo, number))
+        return await self.send_github_view(ctx, self.pull_request_view(ctx, repo, number))
 
     async def pull_request_view(self, ctx: commands.Context[Bot], repo: RepoRef, number: int) -> GitHubView:
         data = await self.request(f"/repos/{repo.path}/pulls/{number}", missing=f"Pull request #{number} was not found in `{repo.full_name}`.")
         checks = await self.optional(f"/repos/{repo.path}/commits/{data['head']['sha']}/check-runs", params={"per_page": 100})
 
         _, colour, _ = pr_state(data)
-        return self.single(
+        return self.build_github_page_view(
             ctx,
             Page(
                 partial(pull_request_items, repo, data, checks),
@@ -881,7 +881,7 @@ class GitHub(commands.Cog):
         branch: str | None = commands.parameter(default=None, description="A branch, tag or commit to start from. Defaults to the default branch."),
     ) -> discord.Message:
         """Displays the most recent commits of a repository."""
-        return await self.deliver(ctx, self.commits_view(ctx, repo, branch))
+        return await self.send_github_view(ctx, self.commits_view(ctx, repo, branch))
 
     async def commits_view(self, ctx: commands.Context[Bot], repo: RepoRef, branch: str | None) -> GitHubView:
         params: dict[str, Any] = {"per_page": COMMITS_PER_PAGE * 4}
@@ -909,7 +909,7 @@ class GitHub(commands.Cog):
         ),
     ) -> discord.Message:
         """Shows the most recent releases, with their notes and downloads."""
-        return await self.deliver(ctx, self.releases_view(ctx, repo))
+        return await self.send_github_view(ctx, self.releases_view(ctx, repo))
 
     async def releases_view(self, ctx: commands.Context[Bot], repo: RepoRef) -> GitHubView:
         releases = await self.request(
@@ -943,7 +943,7 @@ class GitHub(commands.Cog):
         head: str = commands.parameter(description="The branch, tag or commit to compare against the base. Use `user:branch` for forks."),
     ) -> discord.Message:
         """Compares two branches, tags or commits."""
-        return await self.deliver(ctx, self.compare_view(ctx, repo, base, head))
+        return await self.send_github_view(ctx, self.compare_view(ctx, repo, base, head))
 
     async def compare_view(self, ctx: commands.Context[Bot], repo: RepoRef, base: str, head: str) -> GitHubView:
         data = await self.request(
@@ -956,7 +956,7 @@ class GitHub(commands.Cog):
             colour = CLOSED_COLOUR
         else:
             colour = OPEN_COLOUR
-        return self.single(ctx, Page(partial(compare_items, repo, base, head, data), url=data["html_url"], label="Open comparison", colour=colour))
+        return self.build_github_page_view(ctx, Page(partial(compare_items, repo, base, head, data), url=data["html_url"], label="Open comparison", colour=colour))
 
     @github_group.command(name="topics", aliases=["topic"], extras={"examples": ["github topics python/cpython"]})
     async def github_topics(
@@ -965,11 +965,11 @@ class GitHub(commands.Cog):
         repo: RepoRef = commands.parameter(converter=RepoConverter, description="The repository, as `owner/name` or a link."),  # noqa: B008
     ) -> discord.Message:
         """Shows the topics of a repository."""
-        return await self.deliver(ctx, self.topics_view(ctx, repo))
+        return await self.send_github_view(ctx, self.topics_view(ctx, repo))
 
     async def topics_view(self, ctx: commands.Context[Bot], repo: RepoRef) -> GitHubView:
         data = await self.request(f"/repos/{repo.path}", missing=f"The repository `{repo.full_name}` was not found.")
-        return self.single(ctx, Page(partial(topics_items, repo, data), url=data["html_url"], label="Open repository"))
+        return self.build_github_page_view(ctx, Page(partial(topics_items, repo, data), url=data["html_url"], label="Open repository"))
 
     @github_group.command(name="contributors", aliases=["contributor", "contrib"], extras={"examples": ["github contributors python/cpython"]})
     async def github_contributors(
@@ -978,7 +978,7 @@ class GitHub(commands.Cog):
         repo: RepoRef = commands.parameter(converter=RepoConverter, description="The repository, as `owner/name` or a link."),  # noqa: B008
     ) -> discord.Message:
         """Lists the top contributors of a repository."""
-        return await self.deliver(ctx, self.contributors_view(ctx, repo))
+        return await self.send_github_view(ctx, self.contributors_view(ctx, repo))
 
     async def contributors_view(self, ctx: commands.Context[Bot], repo: RepoRef) -> GitHubView:
         rows = await self.request(
@@ -989,7 +989,7 @@ class GitHub(commands.Cog):
         if not rows:
             msg = f"`{repo.full_name}` has no contributors yet."
             raise GitHubError(msg)
-        return self.single(ctx, Page(partial(contributors_items, repo, rows), url=f"{repo.url}/graphs/contributors", label="Open contributors"))
+        return self.build_github_page_view(ctx, Page(partial(contributors_items, repo, rows), url=f"{repo.url}/graphs/contributors", label="Open contributors"))
 
     @github_group.command(name="gist", aliases=["g"], extras={"examples": ["github gist 0123456789abcdef0123456789abcdef"]})
     async def github_gist(
@@ -998,7 +998,7 @@ class GitHub(commands.Cog):
         gist: str = commands.parameter(converter=GistConverter, description="The gist ID, or a link to the gist."),
     ) -> discord.Message:
         """Displays a public gist and a preview of each of its files."""
-        return await self.deliver(ctx, self.gist_view(ctx, gist))
+        return await self.send_github_view(ctx, self.gist_view(ctx, gist))
 
     async def gist_view(self, ctx: commands.Context[Bot], gist: str) -> GitHubView:
         data = await self.request(f"/gists/{quote(gist, safe='')}", missing="That gist was not found. It may have been deleted.")

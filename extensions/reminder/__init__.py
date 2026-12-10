@@ -536,7 +536,7 @@ class Reminder(commands.Cog):
 
         await interaction.response.send_modal(ReminderModal(heading="New reminder", on_save=save, when_text=when_text))
 
-    async def deliver(self, metadata: ReminderMetadata) -> None:
+    async def send_reminder_notification(self, metadata: ReminderMetadata) -> None:
         user_id = metadata["user_id"]
         content = f"<@{user_id}>, here's your reminder: {metadata['reminder_text']}"
         view = ReminderView(cog=self, metadata=metadata, author_id=user_id)
@@ -576,7 +576,7 @@ class Reminder(commands.Cog):
     async def on_reminder_timer_complete(self, *, metadata: ReminderMetadata) -> None:
         await self.bot.wait_until_ready()
         await self.schedule_next_occurrence(metadata)
-        await self.deliver(metadata)
+        await self.send_reminder_notification(metadata)
 
     @commands.group(
         name="timezone",

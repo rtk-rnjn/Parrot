@@ -512,7 +512,7 @@ class RustConceptView(BaseLayoutView):
         self.add_item(container)
 
 
-class Rust(commands.Cog):
+class Rust(commands.Cog, command_attrs={"hidden": True}):
     """Rust documentation search, Rust Book references, and a compact concept guide."""
 
     help_emoji = "\N{CRAB}"
@@ -699,11 +699,11 @@ class Rust(commands.Cog):
             return
         lines = []
         for lint in lints:
-            name = self.safe_external(lint.name, 100)
-            group = self.safe_external(lint.group, 40)
-            description = self.safe_external(lint.description or "No description provided.", 240)
+            name = self.docs.safe_external(lint.name, 100)
+            group = self.docs.safe_external(lint.group, 40)
+            description = self.docs.safe_external(lint.description or "No description provided.", 240)
             lines.append(f"• [`{name}`]({lint.docs_url}) · {group}\n  {description}")
-        await self.reply_text(ctx, "Clippy lints", "\n\n".join(lines), footer="Live index: rust-clippy/master/lints.json")
+        await self.docs.reply_text(ctx, "Clippy lints", "\n\n".join(lines), footer="Live index: rust-clippy/master/lints.json")
 
     @rust.command(name="keyword", aliases=["kw"], extras={"examples": ["rust keyword async", "rust keyword gen"]})
     async def rust_keyword(self, ctx: commands.Context[Bot], *, query: str) -> None:
@@ -718,24 +718,24 @@ class Rust(commands.Cog):
             await ctx.reply(view=NoticeLayout.info("No Rust keyword matched that query.", title="Rust keywords"))
             return
         keyword, description, url = result
-        body = f"**`{keyword}`**\n{self.safe_external(description, 1200)}\n\n[Open Rust Reference]({url})"
-        await self.reply_text(ctx, "Rust keyword", body)
+        body = f"**`{keyword}`**\n{self.docs.safe_external(description, 1200)}\n\n[Open Rust Reference]({url})"
+        await self.docs.reply_text(ctx, "Rust keyword", body)
 
     @rust.command(name="syntax", aliases=["operator", "symbol"], extras={"examples": ["rust syntax ?", "rust syntax =>", "rust syntax lifetime"]})
     async def rust_syntax(self, ctx: commands.Context[Bot], *, query: str) -> None:
         """Explain a Rust operator or syntax symbol from the curated reference."""
-        entry: RustReference | None = self.exact_match(query, SYNTAX)
+        entry: RustReference | None = self.docs.exact_match(query, SYNTAX)
         if entry is None:
             available = ", ".join(f"`{item.key}`" for item in SYNTAX)
             await ctx.reply(view=NoticeLayout.info(f"Try one of these symbols: {available}", title="Rust syntax"))
             return
         body = f"{entry.summary}\n\n```rust\n{entry.example}\n```\n[Open Rust Reference]({entry.url})"
-        await self.reply_text(ctx, f"Rust syntax: {entry.title}", body)
+        await self.docs.reply_text(ctx, f"Rust syntax: {entry.title}", body)
 
     @rust.command(name="gotcha", aliases=["pitfall"], extras={"examples": ["rust gotcha String vs str", "rust gotcha hashmap order"]})
     async def rust_gotcha(self, ctx: commands.Context[Bot], *, topic: str) -> None:
         """Show a common Rust pitfall and a safer pattern."""
-        entry = self.exact_match(topic, GOTCHAS)
+        entry = self.docs.exact_match(topic, GOTCHAS)
         if entry is None:
             await ctx.reply(
                 view=NoticeLayout.info("Try `String vs str`, `unwrap`, `indexing`, `HashMap order`, or `Vec remove`.", title="Rust gotchas")
@@ -744,24 +744,24 @@ class Rust(commands.Cog):
         body = (
             f"{entry.summary}\n\n**Common trap**\n```rust\n{entry.bad}\n```\n**Safer pattern**\n```rust\n{entry.good}\n```\n[Read more]({entry.url})"
         )
-        await self.reply_text(ctx, entry.title, body)
+        await self.docs.reply_text(ctx, entry.title, body)
 
     @rust.command(name="idiom", aliases=["pattern"], extras={"examples": ["rust idiom entry api", "rust idiom newtype"]})
     async def rust_idiom(self, ctx: commands.Context[Bot], *, topic: str) -> None:
         """Show an idiomatic Rust pattern with a compact example."""
-        entry = self.exact_match(topic, IDIOMS)
+        entry = self.docs.exact_match(topic, IDIOMS)
         if entry is None:
             await ctx.reply(view=NoticeLayout.info("Try `?`, `Entry API`, `slices`, `iterators`, `newtype`, or `Cow`.", title="Rust idioms"))
             return
         body = f"{entry.summary}\n\n```rust\n{entry.good}\n```\n[Read more]({entry.url})"
-        await self.reply_text(ctx, entry.title, body)
+        await self.docs.reply_text(ctx, entry.title, body)
 
     @rust.command(name="complexity", aliases=["big-o", "collections"], extras={"examples": ["rust complexity HashMap", "rust complexity VecDeque"]})
     async def rust_complexity(self, ctx: commands.Context[Bot], *, collection: str | None = None) -> None:
         """Show time-complexity notes for common Rust collections."""
         if collection is None:
             lines = "\n".join(f"• `{name}` — {details[0]}" for name, details in COLLECTION_COMPLEXITY.items())
-            await self.reply_text(ctx, "Rust collection complexity", lines, footer="Use `rust complexity <collection>` for details.")
+            await self.docs.reply_text(ctx, "Rust collection complexity", lines, footer="Use `rust complexity <collection>` for details.")
             return
         normalized = collection.casefold().removeprefix("std::collections::").removeprefix("std::")
         match = process.extractOne(normalized, list(COLLECTION_COMPLEXITY), scorer=fuzz.WRatio)
@@ -771,14 +771,14 @@ class Rust(commands.Cog):
             )
             return
         name, complexity, url = COLLECTION_COMPLEXITY[match[0]]
-        await self.reply_text(ctx, f"{name} complexity", f"{complexity}\n\n[Open standard-library docs]({url})")
+        await self.docs.reply_text(ctx, f"{name} complexity", f"{complexity}\n\n[Open standard-library docs]({url})")
 
     @rust.command(name="edition", aliases=["editions"], extras={"examples": ["rust edition", "rust edition 2024"]})
     async def rust_edition(self, ctx: commands.Context[Bot], edition: str | None = None) -> None:
         """Summarize Rust editions and link their edition guides."""
         if edition is None:
             lines = "\n".join(f"• **{year}** — {summary}" for year, (summary, _url) in EDITION_SUMMARIES.items())
-            await self.reply_text(ctx, "Rust editions", lines, footer="Editions can coexist within a Cargo dependency graph.")
+            await self.docs.reply_text(ctx, "Rust editions", lines, footer="Editions can coexist within a Cargo dependency graph.")
             return
         year = edition.strip().removeprefix("Rust ")
         matched = next((candidate for candidate in EDITION_SUMMARIES if candidate.casefold() == year.casefold()), None)
@@ -786,7 +786,7 @@ class Rust(commands.Cog):
             await ctx.reply(view=NoticeLayout.info("Known Rust editions: 2015, 2018, 2021, 2024.", title="Rust editions"))
             return
         summary, url = EDITION_SUMMARIES[matched]
-        await self.reply_text(ctx, f"Rust {matched} edition", f"{summary}\n\n[Open edition guide]({url})")
+        await self.docs.reply_text(ctx, f"Rust {matched} edition", f"{summary}\n\n[Open edition guide]({url})")
 
     @rust.command(name="crate", aliases=["crates"], extras={"examples": ["rust crate serde", "rust crate tokio 1.40.0"]})
     async def rust_crate(self, ctx: commands.Context[Bot], name: str, version: str | None = None) -> None:
@@ -797,18 +797,18 @@ class Rust(commands.Cog):
             except RustLiveError as error:
                 await ctx.reply(view=NoticeLayout.error(str(error), title="crates.io"))
                 return
-        dependencies = ", ".join(f"`{self.safe_external(dep, 70)}`" for dep in crate.dependencies[:12]) or "none"
-        keywords = ", ".join(f"`{self.safe_external(word, 40)}`" for word in crate.keywords[:10]) or "none"
+        dependencies = ", ".join(f"`{self.docs.safe_external(dep, 70)}`" for dep in crate.dependencies[:12]) or "none"
+        keywords = ", ".join(f"`{self.docs.safe_external(word, 40)}`" for word in crate.keywords[:10]) or "none"
         docs = (
             f"[docs.rs]({crate.documentation})"
             if crate.documentation.startswith("https://docs.rs/")
             else f"[docs.rs](https://docs.rs/{quote(crate.name, safe='')})"
         )
         lines = [
-            f"**Version:** `{self.safe_external(crate.version, 40)}`",
-            f"**Description:** {self.safe_external(crate.description, 400)}",
-            f"**License:** {self.safe_external(crate.license, 80) if crate.license else 'not listed'}",
-            f"**Minimum Rust:** `{self.safe_external(crate.rust_version, 40)}`" if crate.rust_version else "**Minimum Rust:** not specified",
+            f"**Version:** `{self.docs.safe_external(crate.version, 40)}`",
+            f"**Description:** {self.docs.safe_external(crate.description, 400)}",
+            f"**License:** {self.docs.safe_external(crate.license, 80) if crate.license else 'not listed'}",
+            f"**Minimum Rust:** `{self.docs.safe_external(crate.rust_version, 40)}`" if crate.rust_version else "**Minimum Rust:** not specified",
             f"**Downloads:** {crate.downloads:,} total" + (f" · {crate.recent_downloads:,} in the last 90 days" if crate.recent_downloads else ""),
             f"**Dependencies:** {dependencies}",
             f"**Keywords:** {keywords}",
@@ -816,7 +816,7 @@ class Rust(commands.Cog):
         ]
         if crate.repository and crate.repository.startswith("https://"):
             lines.append(f"**Repository:** {crate.repository}")
-        await self.reply_text(ctx, f"Crate: {self.safe_external(crate.name, 100)}", "\n".join(lines))
+        await self.docs.reply_text(ctx, f"Crate: {self.docs.safe_external(crate.name, 100)}", "\n".join(lines))
 
     @rust.command(name="audit", aliases=["advisories", "security"], extras={"examples": ["rust audit tokio", "rust audit openssl 0.10.64"]})
     async def rust_audit(self, ctx: commands.Context[Bot], crate: str, version: str | None = None) -> None:
@@ -828,21 +828,25 @@ class Rust(commands.Cog):
                 await ctx.reply(view=NoticeLayout.error(str(error), title="Rust security advisories"))
                 return
         if not advisories:
-            target = f"`{self.safe_external(crate, 80)}@{self.safe_external(version, 40)}`" if version else f"`{self.safe_external(crate, 80)}`"
-            await self.reply_text(
+            target = (
+                f"`{self.docs.safe_external(crate, 80)}@{self.docs.safe_external(version, 40)}`"
+                if version
+                else f"`{self.docs.safe_external(crate, 80)}`"
+            )
+            await self.docs.reply_text(
                 ctx, "Rust security advisories", f"OSV returned no matching advisories for {target}. This only reports OSV's current data."
             )
             return
         lines = []
         for advisory in advisories[:10]:
-            aliases = f" · {', '.join(self.safe_external(alias, 40) for alias in advisory.aliases[:4])}" if advisory.aliases else ""
-            versions = f"\n  Affected: {self.safe_external(', '.join(advisory.affected_versions), 180)}" if advisory.affected_versions else ""
+            aliases = f" · {', '.join(self.docs.safe_external(alias, 40) for alias in advisory.aliases[:4])}" if advisory.aliases else ""
+            versions = f"\n  Affected: {self.docs.safe_external(', '.join(advisory.affected_versions), 180)}" if advisory.affected_versions else ""
             lines.append(
-                f"• [{self.safe_external(advisory.identifier, 80)}]({advisory.url}){aliases}\n  {self.safe_external(advisory.summary, 240)}{versions}"
+                f"• [{self.docs.safe_external(advisory.identifier, 80)}]({advisory.url}){aliases}\n  {self.docs.safe_external(advisory.summary, 240)}{versions}"
             )
-        await self.reply_text(
+        await self.docs.reply_text(
             ctx,
-            f"Advisories for {self.safe_external(crate, 80)}",
+            f"Advisories for {self.docs.safe_external(crate, 80)}",
             "\n\n".join(lines),
             footer="Source: OSV.dev · Results are advisories associated with this crate/version.",
         )
@@ -859,13 +863,15 @@ class Rust(commands.Cog):
         if advisory is None:
             await ctx.reply(view=NoticeLayout.info("No OSV record matched that identifier.", title="Rust vulnerability lookup"))
             return
-        aliases = ", ".join(f"`{self.safe_external(alias, 60)}`" for alias in advisory.aliases) or "none"
-        details = self.safe_external(advisory.details or advisory.summary, 1600)
+        aliases = ", ".join(f"`{self.docs.safe_external(alias, 60)}`" for alias in advisory.aliases) or "none"
+        details = self.docs.safe_external(advisory.details or advisory.summary, 1600)
         affected = (
-            f"\n\n**Affected versions:** {self.safe_external(', '.join(advisory.affected_versions), 400)}" if advisory.affected_versions else ""
+            f"\n\n**Affected versions:** {self.docs.safe_external(', '.join(advisory.affected_versions), 400)}" if advisory.affected_versions else ""
         )
-        body = f"{self.safe_external(advisory.summary, 400)}\n\n{details}{affected}\n\n**Aliases:** {aliases}\n[Open OSV advisory]({advisory.url})"
-        await self.reply_text(ctx, self.safe_external(advisory.identifier, 100), body)
+        body = (
+            f"{self.docs.safe_external(advisory.summary, 400)}\n\n{details}{affected}\n\n**Aliases:** {aliases}\n[Open OSV advisory]({advisory.url})"
+        )
+        await self.docs.reply_text(ctx, self.docs.safe_external(advisory.identifier, 100), body)
 
     @rust.command(name="rfc", aliases=["rfcs"], extras={"examples": ["rust rfc async await", "rust rfc 3338"]})
     async def rust_rfc(self, ctx: commands.Context[Bot], *, query: str) -> None:
@@ -883,8 +889,8 @@ class Rust(commands.Cog):
         if not rfcs:
             await ctx.reply(view=NoticeLayout.info("No RFC matched that query.", title="Rust RFCs"))
             return
-        lines = [f"• [RFC {rfc.number:04d}: {self.safe_external(rfc.title, 140)}]({rfc.url})" for rfc in rfcs]
-        await self.reply_text(
+        lines = [f"• [RFC {rfc.number:04d}: {self.docs.safe_external(rfc.title, 140)}]({rfc.url})" for rfc in rfcs]
+        await self.docs.reply_text(
             ctx, "Rust RFCs", "\n".join(lines), footer="RFCs are design proposals; an accepted RFC does not guarantee implementation."
         )
 
@@ -902,11 +908,11 @@ class Rust(commands.Cog):
         links = []
         if notes:
             links.append(f"[Release notes]({notes})")
-        links.extend(f"[{self.safe_external(target, 80)}]({url})" for target, url in release.components)
+        links.extend(f"[{self.docs.safe_external(target, 80)}]({url})" for target, url in release.components)
         if links:
             body += "\n\n**Downloads and notes**\n" + "\n".join(f"• {link}" for link in links[:5])
         body += f"\n\n[All release notes]({RUST_RELEASES})"
-        await self.reply_text(ctx, "Rust stable release", body, footer="Version and date read from the live Rust channel manifest.")
+        await self.docs.reply_text(ctx, "Rust stable release", body, footer="Version and date read from the live Rust channel manifest.")
 
     @rust.command(name="countdown", aliases=["next-release", "schedule"], extras={"examples": ["rust countdown"]})
     async def rust_countdown(self, ctx: commands.Context[Bot]) -> None:
@@ -924,7 +930,7 @@ class Rust(commands.Cog):
             f"Next release-train date estimate: **{upcoming.isoformat()}** ({days} days from today).\n\n"
             "Rust targets a six-week stable cadence; release managers can adjust dates."
         )
-        await self.reply_text(ctx, "Rust release countdown", body, footer="Estimate derived from the live stable manifest and 42-day cadence.")
+        await self.docs.reply_text(ctx, "Rust release countdown", body, footer="Estimate derived from the live stable manifest and 42-day cadence.")
 
     @rust.command(name="changelog", aliases=["release-notes", "changes"], extras={"examples": ["rust changelog", "rust changelog 1.84.0"]})
     async def rust_changelog(self, ctx: commands.Context[Bot], version: str | None = None) -> None:
@@ -945,7 +951,9 @@ class Rust(commands.Cog):
             )
             return
         url, excerpt = result
-        await self.reply_text(ctx, f"Rust {chosen} release notes", f"{self.safe_external(excerpt, 3600)}\n\n[Read the full announcement]({url})")
+        await self.docs.reply_text(
+            ctx, f"Rust {chosen} release notes", f"{self.docs.safe_external(excerpt, 3600)}\n\n[Read the full announcement]({url})"
+        )
 
     @rust.command(name="download", aliases=["install"], extras={"examples": ["rust download", "rust download 1.85.0"]})
     async def rust_download(self, ctx: commands.Context[Bot], version: str | None = None) -> None:
@@ -957,8 +965,8 @@ class Rust(commands.Cog):
                 await ctx.reply(view=NoticeLayout.error(str(error), title="Rust downloads"))
                 return
         links = (
-            "\n".join(f"• [`{self.safe_external(target, 80)}`]({url})" for target, url in release.components)
+            "\n".join(f"• [`{self.docs.safe_external(target, 80)}`]({url})" for target, url in release.components)
             or "No common-host archive links were listed."
         )
         body = f"**Rust {release.version}**\n\n```sh\nrustup toolchain install {release.version}\n```\n{links}\n\n[All targets and components](https://rust-lang.org/tools/install)"
-        await self.reply_text(ctx, "Rust downloads", body, footer=f"Manifest release date: {release.released.isoformat()}")
+        await self.docs.reply_text(ctx, "Rust downloads", body, footer=f"Manifest release date: {release.released.isoformat()}")

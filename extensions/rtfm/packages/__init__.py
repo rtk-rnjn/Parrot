@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import random
 from functools import partial
 from typing import TYPE_CHECKING, Annotated
 
@@ -9,6 +10,7 @@ from discord.ext import commands
 
 from core.utils import NoticeLayout, truncate
 
+from .catalog import PackageCatalogs
 from .cocoapods import CocoaPodsRegistry
 from .conda import CondaRegistry
 from .constants import MAX_VERSIONS, VERSIONS_PER_PAGE
@@ -37,6 +39,8 @@ from .ecosystem import (
 from .go import GoRegistry
 from .hex import HexRegistry
 from .homebrew import HomebrewRegistry
+from .manager_cli import MutationAttempt, parse_manager_command
+from .manager_docs import MANAGERS, TLDR_WEB, ManagerDocs, PackageManager, resolve_manager
 from .maven import MavenRegistry
 from .npm import NpmRegistry
 from .nuget import NuGetRegistry
@@ -69,13 +73,15 @@ __all__ = ("Packages",)
 
 
 class Packages(commands.Cog, name="Packages"):
-    """Look up, compare and search packages across PyPI, npm, crates.io, Go, Packagist, RubyGems, NuGet, pub.dev, Hex.pm, Maven, Homebrew, Docker Hub, CocoaPods, Conda and Swift Package Index."""
+    """Look up software packages across registries and browse package manager command references."""
 
     help_emoji = "\N{PACKAGE}"
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
         fetch = Fetcher(bot.http_session)
+        self.manager_docs = ManagerDocs(fetch)
+        self.package_catalog = PackageCatalogs(fetch)
         self.registries: dict[Ecosystem, Registry] = {
             PYPI: PyPIRegistry(fetch),
             NPM: NpmRegistry(fetch),
@@ -106,6 +112,180 @@ class Packages(commands.Cog, name="Packages"):
         message = await ctx.reply(view=view, allowed_mentions=none)
         view.message = message
         return message
+
+    async def manager_info(self, ctx: commands.Context[Bot], name: str) -> discord.Message:
+        try:
+            manager = resolve_manager(name)
+        except RegistryError as error:
+            return await ctx.reply(view=NoticeLayout.error(str(error), title="Package managers"), allowed_mentions=discord.AllowedMentions.none())
+
+        embed = discord.Embed(
+            title=manager.label,
+            url=manager.docs_url,
+            description=manager.summary,
+            colour=ctx.author.colour,
+        )
+        embed.add_field(name="Platforms", value=manager.platforms, inline=False)
+        embed.add_field(name="Official documentation", value=f"[Open {manager.label} docs]({manager.docs_url})", inline=False)
+        embed.add_field(
+            name="Command examples",
+            value=(
+                f"`pm search {manager.key} install` for syntax; `pm exec {manager.key} search ripgrep` for package lookup"
+                + ("; use `pm exec pacman-msys2 -Ss ripgrep` to search Windows MSYS2" if manager.key == "pacman" else "")
+            ),
+            inline=False,
+        )
+        return await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+    async def manager_search(self, ctx: commands.Context[Bot], name: str, query: str) -> discord.Message:
+        try:
+            manager = resolve_manager(name)
+            async with ctx.typing():
+                summary, examples = await self.manager_docs.search(manager, query)
+        except RegistryError as error:
+            return await ctx.reply(view=NoticeLayout.error(str(error), title="Package manager docs"), allowed_mentions=discord.AllowedMentions.none())
+
+        embed = discord.Embed(
+            title=f"{manager.label} command reference",
+            url=manager.docs_url,
+            description=f"{summary}\n**Platforms:** {manager.platforms}\n**Search:** `{query}`",
+            colour=ctx.author.colour,
+        )
+        for example in examples:
+            commands_text = "\n".join(f"`{command.replace('`', '')}`" for command in example.commands)
+            embed.add_field(name=truncate(example.title, 256), value=truncate(commands_text, 700), inline=False)
+        source_links = dict.fromkeys(
+            (example.path for example in examples),
+        )
+        references = [f"[tldr {path.rsplit('/', 1)[-1]}]({TLDR_WEB.format(path=path)})" for path in source_links]
+        references.append(f"[official docs]({manager.docs_url})")
+        embed.add_field(name="References", value=" · ".join(references), inline=False)
+        return await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+    async def manager_exec(self, ctx: commands.Context[Bot], name: str, raw_command: str) -> discord.Message:
+        none = discord.AllowedMentions.none()
+        if any(char in raw_command for char in (";", "|", "&", ">", "<", "$", "`", "\n", "\r")):
+            msg = "`pm exec` accepts one package manager operation and package name; shell operators are not accepted."
+            return await ctx.reply(view=NoticeLayout.error(msg, title="Package lookup"), allowed_mentions=none)
+
+        try:
+            manager = resolve_manager(name)
+            try:
+                operation, query = parse_manager_command(manager.key, raw_command)
+            except MutationAttempt as attempt:
+                return await self.manager_exec_prank(ctx, manager, attempt.operation)
+
+            async with ctx.typing():
+                source_key = "pacman-msys2" if manager.key == "pacman" and name.casefold() in {"pacman-msys2", "pacman-windows", "msys2"} else None
+                catalog = await self.package_catalog.search(manager, query, source_key=source_key)
+            hits = catalog.hits
+            if operation == "info":
+                hits = [hit for hit in hits if hit.name.casefold() == query.casefold()]
+                if not hits:
+                    msg = f"No exact package named `{query}` was found in {catalog.repo_label}. Try `pm exec {manager.key} search {query}`."
+                    raise RegistryError(msg)
+                hits = hits[:1]
+            elif not hits:
+                msg = f"No package names in {catalog.repo_label} matched `{query}`."
+                raise RegistryError(msg)
+        except RegistryError as error:
+            return await ctx.reply(view=NoticeLayout.error(str(error), title="Package lookup"), allowed_mentions=none)
+
+        embed = discord.Embed(
+            title=f"{discord.utils.escape_markdown(manager.label)} {operation}: {discord.utils.escape_markdown(query)}",
+            url=catalog.source_url,
+            description=(
+                f"Remote package catalog: **{catalog.repo_label}**. Results come from an online snapshot/store, "
+                "not your machine's configured repositories."
+            ),
+            colour=ctx.author.colour,
+        )
+        for hit in hits:
+            value = f"Version: `{hit.version or 'unknown'}`"
+            if hit.description:
+                value += f"\n{truncate(discord.utils.escape_markdown(hit.description), 500)}"
+            value += f"\n[Package details]({hit.url})"
+            embed.add_field(name=truncate(discord.utils.escape_markdown(hit.name), 256), value=value, inline=False)
+        if operation == "search":
+            embed.set_footer(text=f"Showing {len(hits)} of {catalog.total} results returned · use `pm exec {name} info <exact-name>` for details")
+        else:
+            embed.set_footer(text="Remote metadata only · this does not inspect an installed system")
+        return await ctx.reply(embed=embed, allowed_mentions=none)
+
+    async def manager_exec_prank(self, ctx: commands.Context[Bot], manager: PackageManager, operation: str) -> discord.Message:
+        """Playfully simulate a blocked write command without executing it."""
+        action = {
+            "add": "adding packages",
+            "autoremove": "cleaning up packages",
+            "build": "building a package",
+            "clean": "cleaning the package cache",
+            "configure": "configuring packages",
+            "delete": "deleting packages",
+            "dist-upgrade": "performing a distribution upgrade",
+            "downgrade": "downgrading packages",
+            "fetch": "fetching packages",
+            "full-upgrade": "performing a full upgrade",
+            "install": "installing a package",
+            "purge": "purging packages",
+            "refresh": "refreshing package metadata",
+            "reinstall": "reinstalling a package",
+            "remove": "removing a package",
+            "selfupdate": "updating the package manager",
+            "sync": "syncing package databases",
+            "uninstall": "uninstalling a package",
+            "update": "updating package metadata",
+            "upgrade": "upgrading packages",
+        }.get(operation, "changing packages")
+        progress_lines = random.sample(
+            (
+                "Checking the pretend repositories…",
+                "Resolving dependencies by asking nicely…",
+                "Consulting the package gnomes…",
+                "Downloading 0 bytes at an impressive speed…",
+                "Negotiating with a progress bar…",
+                "Searching for `common-sense` in the dependency tree…",
+            ),
+            k=3,
+        )
+        stages = ("░░░░░░░░░░", "███░░░░░░░", "██████░░░░", "██████████")
+        embed = discord.Embed(
+            title="Pretend mode: package operation",
+            description=f"Simulating **{action}** with {manager.label}.\n`{stages[0]}` 0%",
+            colour=ctx.author.colour,
+        )
+        embed.set_footer(text="This is a joke animation. No command has run.")
+        message = await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+        for index, status in enumerate(progress_lines, start=1):
+            await asyncio.sleep(0.45)
+            percent = index * 100 // len(progress_lines)
+            embed.description = f"Simulating **{action}** with {manager.label}.\n`{stages[index]}` {percent}%\n{status}"
+            await message.edit(embed=embed)
+
+        success = random.choice((True, False))
+        if success:
+            result = random.choice(
+                (
+                    "Success! Your system gained one imaginary package and zero actual files.",
+                    "Done! It is now installed in the alternate timeline where I have root access.",
+                    "Package added to PATH. The PATH is a metaphor.",
+                    "Installed successfully. Please enjoy your complimentary imaginary dependency.",
+                )
+            )
+        else:
+            result = random.choice(
+                (
+                    "Failed: dependency `motivation` could not be resolved.",
+                    "Error 418: this bot is a teapot, not a terminal.",
+                    "Failed after checking 0 repositories and 100% of my imagination.",
+                    "Could not resolve `what-is-love`. The package manager has excellent taste in music.",
+                )
+            )
+
+        await asyncio.sleep(0.45)
+        embed.description = f"{result}\n\nJust kidding: `pm exec` never runs install, remove, or upgrade commands. Nothing on your system changed."
+        embed.set_footer(text="Only the punchline was installed.")
+        return await message.edit(embed=embed)
 
     @staticmethod
     def single(ctx: commands.Context[Bot], page: Page) -> PackageView:
@@ -864,7 +1044,7 @@ class Packages(commands.Cog, name="Packages"):
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def package(self, ctx: commands.Context[Bot]) -> discord.Message | None:
-        """Look up, compare and search packages across PyPI, npm, crates.io, Go, Packagist, RubyGems, NuGet, pub.dev, Hex.pm, Maven, Homebrew, Docker Hub, CocoaPods, Conda and Swift Package Index."""
+        """Look up packages in supported registries; use `pm` for package manager command docs."""
         return await ctx.send_help(ctx.command)
 
     @package.command(
@@ -1000,3 +1180,92 @@ class Packages(commands.Cog, name="Packages"):
 
         result = await self.registries[eco].search(query)
         return self.single(ctx, Page(partial(search_items, eco, query, result), url=None, colour=eco.colour))
+
+    @commands.group(
+        name="pm",
+        aliases=["pkgmanager", "packagemanager"],
+        invoke_without_command=True,
+        extras={"examples": ["pm apt", "pm info winget", "pm search brew install", "pm exec apt search ripgrep"]},
+    )
+    async def package_manager(
+        self,
+        ctx: commands.Context[Bot],
+        manager: str | None = commands.parameter(default=None, description="Package manager to look up; use `pm list` to browse supported names."),
+    ) -> discord.Message | None:
+        """Show manager info, command usage, and read-only package catalog lookups."""
+        if manager is None:
+            return await ctx.send_help(ctx.command)
+        return await self.manager_info(ctx, manager)
+
+    @package_manager.command(name="list", aliases=["all", "managers"], extras={"examples": ["pm list"]})
+    async def package_manager_list(self, ctx: commands.Context[Bot]) -> discord.Message:
+        """Lists supported Linux, macOS, Windows, and cross-platform package managers."""
+        embed = discord.Embed(title="Package managers", colour=ctx.author.colour)
+        groups = (
+            (
+                "Linux / BSD",
+                ("apt", "dpkg", "dnf", "yum", "pacman", "zypper", "apk", "emerge", "xbps", "pkg", "pkgtool", "slackpkg", "urpmi", "eopkg"),
+            ),
+            ("macOS", ("brew", "port", "fink")),
+            ("Windows", ("choco", "winget", "scoop", "pacman")),
+            ("Cross-platform / specialized", ("nix", "guix", "brew", "flatpak", "snap", "pkgsrc", "spack")),
+        )
+        for title, keys in groups:
+            entries = [manager for manager in MANAGERS if manager.key in keys]
+            embed.add_field(name=title, value=" · ".join(f"`{manager.key}`" for manager in entries), inline=False)
+        embed.set_footer(text="Use `pm <name>` for info, `pm search <name> <topic>` for docs, or `pm exec <name> search <package>` for catalog lookup.")
+        return await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+    @package_manager.command(name="info", aliases=["about", "show"], extras={"examples": ["pm info apt", "pm info nix", "pm info pkgsrc"]})
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def package_manager_info(
+        self,
+        ctx: commands.Context[Bot],
+        manager: str = commands.parameter(description="The package manager name. Use `pm list` to browse supported names."),
+    ) -> discord.Message:
+        """Shows what a package manager does, its supported platforms, and its official docs."""
+        return await self.manager_info(ctx, manager)
+
+    @package_manager.command(
+        name="search",
+        aliases=["find", "command", "lookup"],
+        extras={"examples": ["pm search apt install", "pm search brew search", "pm search winget upgrade", "pm search pacman sync"]},
+    )
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def package_manager_search(
+        self,
+        ctx: commands.Context[Bot],
+        manager: str = commands.parameter(description="The package manager name. Use `pm list` to browse supported names."),
+        *,
+        query: str = commands.parameter(description="A command, subcommand, or task such as install, update, search, or remove."),
+    ) -> discord.Message:
+        """Finds command syntax and example usage for a package manager."""
+        query = " ".join(query.split()).replace("`", "")
+        if not query or len(query) > MAX_QUERY_LENGTH:
+            msg = "The command search must be between 1 and 100 characters."
+            return await ctx.reply(view=NoticeLayout.error(msg, title="Package manager docs"), allowed_mentions=discord.AllowedMentions.none())
+        return await self.manager_search(ctx, manager, query)
+
+    @package_manager.command(
+        name="exec",
+        extras={
+            "examples": [
+                "pm exec apt search ripgrep",
+                "pm exec dnf search firefox",
+                "pm exec pacman -Ss firefox",
+                "pm exec pacman-msys2 -Ss firefox",
+                "pm exec brew info wget",
+                "pm exec winget show Git.Git",
+            ]
+        },
+    )
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def package_manager_exec(
+        self,
+        ctx: commands.Context[Bot],
+        manager: str = commands.parameter(description="The package manager name. Use `pm list` to browse supported names."),
+        *,
+        command: str = commands.parameter(description="A read-only command such as `search firefox` or `info ripgrep`."),
+    ) -> discord.Message:
+        """Emulates read-only package searches against remote catalogs; it does not run a shell command."""
+        return await self.manager_exec(ctx, manager, command)

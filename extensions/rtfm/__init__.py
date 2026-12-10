@@ -58,7 +58,15 @@ MAX_LINES_COUNT = 2
 MAX_MATCHES_COUNT = 15
 
 if TYPE_CHECKING:
+    from typing import Protocol
+
     from core import Bot
+
+    class CogProtocol(Protocol):
+        def __init__(self, bot: Bot) -> None: ...
+        async def cog_load(self) -> None: ...
+        async def cog_unload(self) -> None: ...
+
 
 try:
     import re2
@@ -72,7 +80,7 @@ EMBED_FIELD_LIMIT = 1024
 MIN_TUTORIAL_SCORE = 50
 DISCORD_MESSAGE_LIMIT = 2000
 
-DEPENDENCIES: list[type[commands.Cog]] = [
+DEPENDENCIES: list[type[CogProtocol]] = [
     CodingStats,
     Packages,
     GitHub,
@@ -110,7 +118,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
 
     def __init__(self, bot: Bot) -> None:
         for Cog in DEPENDENCIES:
-            Cog.__init__(self, bot)  # pyright: ignore[reportCallIssue]
+            Cog.__init__(self, bot)
 
         self.bot = bot
         self.algos = sorted([h for h in hashlib.algorithms_available if h.islower()])

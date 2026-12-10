@@ -22,15 +22,13 @@ from bs4 import BeautifulSoup, Tag
 from bs4.element import NavigableString
 from markdownify import MarkdownConverter
 
+if TYPE_CHECKING:
+    from collections.abc import Awaitable
+
 MAX_RENDER_PAGE_COUNT_N_LIMIT = 4
 MAX_DOCCONVERTER_CONVERT_HN_N_LIMIT = 3
 MAX_CELLS_COUNT = 3
 MAX_PARTS_COUNT = 2
-
-if TYPE_CHECKING:
-    from collections.abc import Awaitable
-
-log = logging.getLogger(__name__)
 
 HTTP_OK = 200
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=60, sock_connect=10)
@@ -58,6 +56,8 @@ BOILERPLATE = (
     "nav, aside, footer, button, form, input, select, [role=navigation], [aria-label=breadcrumb], .breadcrumb, .header-anchor, .hash-link, .edit-link"
 )
 MARK = "\x01"
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)

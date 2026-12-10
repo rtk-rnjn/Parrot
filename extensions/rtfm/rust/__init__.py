@@ -18,9 +18,9 @@ from rapidfuzz import fuzz, process
 
 from core.utils import BaseLayoutView, NoticeLayout, truncate
 
-from ..docs import paginate_text
 from ..docs.references import DetailInfo, Entry, PageSite, detail_rust, fetch, load_rust, render_page
 from ..docs.syntax import load_mdbook
+from ..docs.views import paginate_text
 from .knowledge import KNOWLEDGE, RustConcept
 from .knowledge.references import COLLECTION_COMPLEXITY, EDITION_SUMMARIES, GOTCHAS, IDIOMS, SYNTAX, RustReference
 from .live import (

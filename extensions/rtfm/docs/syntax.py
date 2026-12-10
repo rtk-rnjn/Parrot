@@ -17,7 +17,6 @@ from bs4 import Tag
 from bs4.element import Comment, NavigableString
 from discord.ext import commands
 
-from . import ResultsView, parse_sphinx
 from .references import (
     CPP_ORIGIN,
     HEADERS,
@@ -37,6 +36,7 @@ from .references import (
     unique_name,
 )
 from .search import SiteIndex, tokens
+from .views import ResultsView, parse_sphinx
 
 MIN_SHARES_WORD_LEN_N_LIMIT = 3
 

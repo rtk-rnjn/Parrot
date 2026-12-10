@@ -68,7 +68,7 @@ async def fetch_news(*, topic: str | None, session: aiohttp.ClientSession) -> li
 
     try:
         response = await session.get(f"{NEWS_API_URL}/{endpoint}", params=params, headers={"X-Api-Key": NEWS_API_KEY or ""})
-        data = await response.json(content_type=None)
+        data = await response.json(content_type=None, loads=discord.utils._from_json)
         status = response.status
     except (aiohttp.ClientError, TimeoutError) as exc:
         msg = "Bot couldn't reach the news service. Please try again later."

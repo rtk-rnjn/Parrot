@@ -210,7 +210,7 @@ class SupercellClient:
                 ) as response,
             ):
                 status = response.status
-                payload = await response.json(content_type=None)
+                payload = await response.json(content_type=None, loads=discord.utils._from_json)
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             message = f"{self.game.name} API did not respond. Try again shortly."
             raise Unavailable(message) from error

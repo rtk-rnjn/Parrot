@@ -1208,7 +1208,7 @@ class JavaScript(commands.Cog):
             if response.status >= HTTP_BAD_REQUEST_STATUS:
                 msg = f"Upstream server returned HTTP {response.status}."
                 raise JavaScriptError(msg)
-            return await response.json(content_type=None)
+            return await response.json(content_type=None, loads=discord.utils._from_json)
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not fetch data from JavaScript servers right now. Try again in a moment."
             raise JavaScriptError(msg) from error
@@ -1865,7 +1865,7 @@ class JavaScript(commands.Cog):
             if response.status >= HTTP_BAD_REQUEST_STATUS:
                 msg = f"NVD returned HTTP {response.status}."
                 raise JavaScriptError(msg)
-            data = await response.json(content_type=None)
+            data = await response.json(content_type=None, loads=discord.utils._from_json)
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not reach the National Vulnerability Database right now. Try again in a moment."
             raise JavaScriptError(msg) from error

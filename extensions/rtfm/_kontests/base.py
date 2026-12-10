@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 import aiohttp
+import discord
 from bs4 import BeautifulSoup
 
 if TYPE_CHECKING:
@@ -60,7 +61,7 @@ class Platform:
 async def get_json(session: aiohttp.ClientSession, url: str, headers: dict[str, str] | None = None) -> object:
     async with session.get(url, headers={**HEADERS, **(headers or {})}, timeout=REQUEST_TIMEOUT) as resp:
         resp.raise_for_status()
-        return await resp.json(content_type=None)
+        return await resp.json(content_type=None, loads=discord.utils._from_json)
 
 
 async def get_text(session: aiohttp.ClientSession, url: str) -> str:

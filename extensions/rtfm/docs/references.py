@@ -15,7 +15,7 @@ from collections import OrderedDict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
-from urllib.parse import quote, unquote, urljoin
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import aiohttp
 from bs4 import BeautifulSoup, Tag
@@ -43,6 +43,7 @@ MAX_SIGNATURE = 800
 MAX_DECLARATIONS = 4
 MAX_PARAGRAPHS = 4
 SUBINDEX_CONCURRENCY = 4
+RUST_SOURCE_PREFIX_PARTS = 2
 
 HEADERS = {}
 
@@ -87,6 +88,8 @@ class DetailInfo:
     sections: dict[str, str]  # ordered: Overview first
     version: str | None
     language: str = "py"  # code fence used for the signature
+    source_url: str | None = None
+    stability: str | None = None
 
 
 _shared: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
@@ -381,12 +384,21 @@ def unique_name(entries: Entries, name: str, qualifier: str | None) -> str:
     return f"{name} ({index})"
 
 
-def detail(title: str, *, role: str | None, signature: str | None, sections: dict[str, str], language: str) -> DetailInfo:
+def detail(
+    title: str,
+    *,
+    role: str | None,
+    signature: str | None,
+    sections: dict[str, str],
+    language: str,
+    source_url: str | None = None,
+    stability: str | None = None,
+) -> DetailInfo:
     """Section pickers hold at most 25 options and 100-character labels, so cap both."""
     cleaned = {name[:MAX_SECTION_TITLE]: clip(body) for name, body in list(sections.items())[:MAX_SECTIONS] if body and body.strip()}
     if not cleaned:
         cleaned["Overview"] = "*No description on the page.*"
-    return DetailInfo(title, role, clip(signature, MAX_SIGNATURE) if signature else None, cleaned, None, language)
+    return DetailInfo(title, role, clip(signature, MAX_SIGNATURE) if signature else None, cleaned, None, language, source_url, stability)
 
 
 SITEMAP_LOC = re.compile(r"<loc>\s*(.*?)\s*</loc>")
@@ -625,13 +637,61 @@ async def detail_rust(session: aiohttp.ClientSession, entry: Entry) -> DetailInf
     declaration = page.select_one("pre.rust.item-decl")
     block = page.select_one(".top-doc .docblock") or page.select_one(".docblock")
     sections = _docblock_sections(block, entry.url) if block is not None else {}
+    for group in page.select("section.impl-items, section.impl, section.methods, section.variants, section.fields"):
+        group_title = group.find(["h2", "h3"])
+        title = " ".join(group_title.get_text(" ", strip=True).split()) if group_title is not None else "Members"
+        members: list[str] = []
+        for member in group.select("section.method, section.variant, section.structfield, section.associatedconstant, section.associatedtype"):
+            member_heading = member.find(["h3", "h4"])
+            if member_heading is None:
+                continue
+            name = " ".join(member_heading.get_text(" ", strip=True).split())
+            summary = member.select_one(".docblock p")
+            description = " ".join(summary.get_text(" ", strip=True).split()) if summary is not None else ""
+            signature = member.select_one("pre.rust.item-decl")
+            line = f"**`{name}`**"
+            if signature is not None:
+                line += f"\n```rust\n{signature.get_text().strip()}\n```"
+            if description:
+                line += f"\n{description}"
+            members.append(line)
+        if members:
+            sections[title or "Members"] = "\n\n".join(members[:25])
+
+    stability_tag = page.select_one(".stab, .item-info .since, .item-info .stab")
+    stability = " ".join(stability_tag.get_text(" ", strip=True).split()) if stability_tag is not None else None
+    source_anchor = page.select_one("a.src[href], a.source[href]")
+    source_url = rust_source_github_url(entry.url, attr(source_anchor, "href")) if source_anchor is not None else None
     return detail(
         heading.get_text(" ", strip=True) if heading else entry.url,
         role=entry.role,
         signature=declaration.get_text().strip() if declaration else None,
         sections=sections,
         language="rust",
+        source_url=source_url,
+        stability=stability,
     )
+
+
+def rust_source_github_url(page_url: str, source_href: str) -> str | None:
+    """Map rustdoc's HTML source mirror URL to the corresponding Rust repository line."""
+    if not source_href:
+        return None
+    source_url = urljoin(page_url, source_href)
+    parsed = urlsplit(source_url)
+    if parsed.scheme != "https" or parsed.netloc != "doc.rust-lang.org":
+        return None
+    path = unquote(parsed.path)
+    marker = "/src/"
+    if marker not in path:
+        return None
+    source_path = path.split(marker, 1)[1].removesuffix(".html")
+    parts = source_path.split("/", 1)
+    if len(parts) == RUST_SOURCE_PREFIX_PARTS and parts[0] in {"std", "core", "alloc", "proc_macro", "test"}:
+        source_path = f"library/{parts[0]}/src/{parts[1]}"
+    line_match = re.match(r"#(?:L)?(\d+)", parsed.fragment)
+    fragment = f"#L{line_match[1]}" if line_match else ""
+    return f"https://github.com/rust-lang/rust/blob/master/{source_path}{fragment}"
 
 
 async def load_postgres(session: aiohttp.ClientSession, base: str) -> Entries | None:

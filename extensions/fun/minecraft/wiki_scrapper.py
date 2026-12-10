@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, unquote, urljoin, urlparse
 
 import aiohttp
+import discord
 from bs4 import BeautifulSoup, FeatureNotFound, Tag
 from bs4.element import Comment, NavigableString
 
@@ -504,6 +505,11 @@ class WikiParser:
         imgs, seen = [], set()
         for img in root.select("img"):
             src = img.get("src") or img.get("data-src")
+            if not src:
+                continue
+
+            src = str(src)
+
             if not src or src.startswith("data:"):
                 continue
             full = urljoin(self.base_url + "/", src)
@@ -511,7 +517,12 @@ class WikiParser:
                 continue
             seen.add(full)
             imgs.append(
-                {"src": full, "alt": (img.get("alt") or "").strip(), "width": str(img.get("width") or ""), "height": str(img.get("height") or "")}
+                {
+                    "src": full,
+                    "alt": (img.get("alt") or "").strip(),
+                    "width": str(img.get("width") or ""),
+                    "height": str(img.get("height") or ""),
+                }
             )
         return imgs
 
@@ -608,7 +619,7 @@ class WikiClient:
                     continue
 
                 r.raise_for_status()
-                data = await r.json(content_type=None)
+                data = await r.json(content_type=None, loads=discord.utils._from_json)
             except (TimeoutError, aiohttp.ClientError) as exc:
                 last_exc = exc
                 await asyncio.sleep(1.0 * (attempt + 1))

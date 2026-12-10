@@ -247,7 +247,7 @@ class NasaClient:
         if response.status in (401, 403):
             return "NASA rejected the API key."
         try:
-            data = await response.json(content_type=None)
+            data = await response.json(content_type=None, loads=discord.utils._from_json)
         except aiohttp.ClientError, ValueError:
             data = None
         if isinstance(data, dict):

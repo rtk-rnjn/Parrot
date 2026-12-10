@@ -696,7 +696,7 @@ class GitHub(commands.Cog):
             remaining = response.headers.get("X-RateLimit-Remaining")
             reset = response.headers.get("X-RateLimit-Reset")
             try:
-                body = await response.json(content_type=None)
+                body = await response.json(content_type=None, loads=discord.utils._from_json)
             except aiohttp.ContentTypeError, ValueError:
                 body = None
         except (TimeoutError, aiohttp.ClientError) as error:

@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import aiohttp
+import discord
 from discord.ext import commands
 
 MIN_SYNTHESIZE_MINUTELY_NEXT_POP_THRESHOLD = 0.35
@@ -586,7 +587,7 @@ class WeatherClient:
         try:
             async with self._gate, self.bot.http_session.get(f"{BASE}{path}", params={**params, "appid": token}, timeout=TIMEOUT) as response:
                 status = response.status
-                payload = await response.json(content_type=None)
+                payload = await response.json(content_type=None, loads=discord.utils._from_json)
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             message = "OpenWeather did not respond. Try again shortly."
             raise Unavailable(message) from error

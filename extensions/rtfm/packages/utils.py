@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import abc
 import asyncio
-import json
 import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
@@ -17,12 +16,12 @@ from core.utils import BaseLayoutView, code, dated, file_size, parse_time, safe,
 from .constants import DEFAULT_HEADERS, DEPENDENCY_BUDGET, DOT, GROUP_BUDGET, MAX_GROUPS, MAX_RESPONSE, SEARCH_LIMIT, TIMEOUT, VERSION_PATTERN
 from .ecosystem import COCOAPODS, HEX, MAVEN, PACKAGIST, PYPI, SWIFT
 
+if TYPE_CHECKING:
+    from .ecosystem import Ecosystem
+
 HTTP_TOO_MANY_REQUESTS_STATUS = 429
 HTTP_BAD_REQUEST_STATUS = 400
 MAX_DEPENDENCY_ITEMS_REMAINING_LIMIT = 80
-
-if TYPE_CHECKING:
-    from .ecosystem import Ecosystem
 
 
 class RegistryError(Exception):
@@ -243,7 +242,7 @@ class Fetcher:
     async def json(self, url: str, *, source: str, missing: str, **kwargs: Any) -> Any:
         raw = await self.raw(url, source=source, missing=missing, **kwargs)
         try:
-            return await asyncio.to_thread(json.loads, raw)
+            return await asyncio.to_thread(discord.utils._from_json, raw)
         except ValueError as error:
             msg = f"{source} sent a response that could not be read."
             raise RegistryError(msg) from error

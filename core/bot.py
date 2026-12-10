@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, override
 
 import cachetools
 import discord
@@ -43,7 +43,7 @@ from .config import (
     SPOTIFY_CLIENT_ID,
     SPOTIFY_CLIENT_SECRET,
 )
-from .help import Help as BotHelp
+from .help import Help
 from .session import create_session
 from .utils import AsyncTimerDispatcher, ConfirmationLayout, DatabaseManager, DisambiguatorView, PastebinClient
 
@@ -102,7 +102,7 @@ class Bot(commands.Bot):
             max_messages=2**9 if LIMITED_MEMORY else 2**11,
             owner_ids={int(OWNER_ID)} if OWNER_ID else None,
             enable_debug_events=not LIMITED_MEMORY,
-            help_command=BotHelp(),
+            help_command=Help(),
             **kwargs,
         )
         self._BotBase__cogs = commands.core._CaseInsensitiveDict()
@@ -420,8 +420,8 @@ class Bot(commands.Bot):
     def started_at(self) -> datetime:
         """Return the datetime when the bot was started."""
         if self._started_at is None:
-            message = "Bot has not started yet."
-            raise RuntimeError(message)
+            self._started_at = discord.utils.utcnow()
+
         return self._started_at
 
     @property
@@ -433,18 +433,17 @@ class Bot(commands.Bot):
     def http_session(self) -> aiohttp.ClientSession:
         """Return the aiohttp ClientSession used by the bot."""
         if self._http_session is None or self._http_session.closed:
-            message = "HTTP session is not set or has been closed."
-            raise RuntimeError(message)
+            self._http_session, self.http_stats = create_session()
 
         return self._http_session
 
     @property
-    def pastebin_client(self) -> PastebinClient:
+    def pastebin_client(self) -> PastebinClient | None:
         """Return the PastebinClient instance used by the bot."""
         if self._pastebin_client is None and PASTEBIN_API_KEY is not None:
             self._pastebin_client = PastebinClient(dev_key=PASTEBIN_API_KEY)
 
-        return cast(PastebinClient, self._pastebin_client)
+        return self._pastebin_client
 
     async def disambiguate[T](
         self,

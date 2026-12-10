@@ -1113,7 +1113,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             r = await self.session.request(method, url, params=params)
             status, data = r.status, None
             if status in ok and kind == "json":
-                data = await r.json(content_type=None)
+                data = await r.json(content_type=None, loads=discord.utils._from_json)
             elif status in ok and kind == "text":
                 data = await r.text()
         except TimeoutError:

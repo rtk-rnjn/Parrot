@@ -334,7 +334,7 @@ class CodingStats(commands.Cog):
             if resp.status != HTTP_OK_STATUS:
                 msg = f"LeetCode returned HTTP {resp.status}."
                 raise LookupFailed(msg)
-            payload = await resp.json(content_type=None)
+            payload = await resp.json(content_type=None, loads=discord.utils._from_json)
         except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
             msg = "I couldn't reach LeetCode right now."
             raise LookupFailed(msg) from exc
@@ -402,7 +402,7 @@ class CodingStats(commands.Cog):
                 await asyncio.sleep(wait)
             try:
                 resp = await self.bot.http_session.get(f"{CF_API}/{method}", params=params, headers={"User-Agent": USER_AGENT}, timeout=HTTP_TIMEOUT)
-                payload = await resp.json(content_type=None)  # error replies are JSON too (HTTP 400)
+                payload = await resp.json(content_type=None, loads=discord.utils._from_json)
             except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
                 msg = "I couldn't reach Codeforces right now."
                 raise LookupFailed(msg) from exc

@@ -1680,7 +1680,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     )
                     if resp.status != HTTP_OK_STATUS:
                         continue
-                    data = await resp.json(content_type=None)
+                    data = await resp.json(content_type=None, loads=discord.utils._from_json)
                     answers = data.get("Answer", [])
                     if answers:
                         values = [f"`{ans.get('data')}` (TTL {ans.get('TTL')}s)" for ans in answers[:10]]

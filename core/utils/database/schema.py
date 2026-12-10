@@ -133,7 +133,8 @@ def obj(
         schema["description"] = description
     schema["properties"] = properties
     schema["additionalProperties"] = False
-    if required := [key for key in properties if key not in optional]:
+    required = [key for key in properties if key not in optional]
+    if required:
         schema["required"] = required
     return schema
 

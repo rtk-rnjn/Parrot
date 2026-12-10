@@ -102,35 +102,38 @@ def render_giveaway_embed(giveaway: Mapping[str, Any], *, entries: int, role_id:
     """The public giveaway embed. ``preview=True`` is used by the builder before anything is posted."""
     status = giveaway_status(giveaway)
     mode = giveaway.get("entry_mode", "reaction")
+    ended = status != "running"
 
     if status == "cancelled":
         how, colour = "This giveaway was cancelled.", discord.Colour.red()
     elif status == "ended":
         how, colour = "This giveaway has ended.", discord.Colour.dark_grey()
     elif mode == "reaction":
-        how, colour = f"React with {GIVEAWAY_EMOJI} to enter!", discord.Colour.blurple()
+        how, colour = f"React with {GIVEAWAY_EMOJI} to participate!", discord.Colour.blurple()
     else:
-        how, colour = f"Press **{GIVEAWAY_EMOJI} Join** to enter.\n-# Changed your mind? Press it again to leave.", discord.Colour.blurple()
+        how = f"Press **{GIVEAWAY_EMOJI} Join** to participate!\n-# Changed your mind? Press it again to leave."
+        colour = discord.Colour.blurple()
 
-    embed = (
-        discord.Embed(title=f"{GIVEAWAY_EMOJI} {shorten(giveaway['prize'], 200)}", description=how, colour=colour)
-        .add_field(name="Winners", value=str(giveaway["winners"]))
-        .add_field(name="Entries", value=f"{entries:,}")
-        .add_field(name="Hosted by", value=f"<@{giveaway['host_id']}>")
-    )
-
-    ended = status != "running"
     when = (giveaway.get("ended_at") or giveaway["ends_at"]) if ended else giveaway["ends_at"]
-    embed.add_field(name="Ended" if ended else "Ends", value=f"{discord.utils.format_dt(when, 'R')}\n{discord.utils.format_dt(when, 'f')}")
-    if role_id is not None and not ended:
-        embed.add_field(name="Requires", value=f"<@&{role_id}>")
-    if status == "ended":
-        winners = giveaway.get("winner_ids") or []
-        embed.add_field(name="Winner(s)", value=mention_list(winners) or "No eligible entrants.", inline=False)
 
-    if preview:
-        return embed.set_footer(text="Preview \N{MIDDLE DOT} this is how members will see it")
-    return embed.set_footer(text=f"Giveaway code: {giveaway['_id']}")
+    lines = [
+        how,
+        f"{'Ended' if ended else 'Time Remaining'}: {discord.utils.format_dt(when, 'R')}",
+        f"Hosted by: <@{giveaway['host_id']}>",
+        f"Entries: {entries:,}",
+    ]
+    if role_id is not None and not ended:
+        lines.append(f"Requires: <@&{role_id}>")
+    if status == "ended":
+        winner_ids = giveaway.get("winner_ids") or []
+        lines.append(f"Winner(s): {mention_list(winner_ids) or 'No eligible entrants.'}")
+    lines.append("-# Preview \N{MIDDLE DOT} this is how members will see it" if preview else f"-# Giveaway code: {giveaway['_id']}")
+
+    count = giveaway["winners"]
+    embed = discord.Embed(title=shorten(giveaway["prize"], 200), description="\n".join(lines), colour=colour)
+    embed.set_footer(text=f"{count} winner{'' if count == 1 else 's'} | {'Ended' if ended else 'Ends'}")
+    embed.timestamp = when
+    return embed
 
 
 def render_info_embed(giveaway: GiveawayModel, *, entries: int) -> discord.Embed:
@@ -488,7 +491,7 @@ class GiveawayBuilder(OwnedView):
         self._sync()
         return problems
 
-    def _preview(self) -> dict[str, Any]:
+    def _preview(self):
         assert self.prize is not None
         assert self.ends_at is not None
         return {
@@ -683,7 +686,8 @@ class Giveaway(commands.Cog):
         """
         database = self.bot.database
         member = guild.get_member(host.id)
-        if problem := self.channel_problem(channel, member):
+        problem = self.channel_problem(channel, member)
+        if problem:
             raise GiveawayError(problem)
         if await database.count_running_giveaways(guild.id) >= MAX_RUNNING_PER_GUILD:
             msg = f"This server already has {MAX_RUNNING_PER_GUILD} running giveaways. End or cancel one first."
@@ -804,7 +808,7 @@ class Giveaway(commands.Cog):
         if member is None:
             try:
                 member = await guild.fetch_member(user_id)
-            except discord.HTTPException:  # includes NotFound: they left the server
+            except discord.HTTPException:
                 return False
         if member.bot:
             return False
@@ -852,7 +856,7 @@ class Giveaway(commands.Cog):
                 await message.reply(text, allowed_mentions=allowed, mention_author=False)
                 return
         except discord.HTTPException:
-            pass  # the message vanished meanwhile, fall back to a plain post
+            pass
         try:
             await channel.send(text, allowed_mentions=allowed)
         except discord.HTTPException:
@@ -1095,7 +1099,7 @@ class Giveaway(commands.Cog):
             return
 
         try:
-            await message.add_reaction(GIVEAWAY_EMOJI)  # first, so a missing permission does not leave a record behind
+            await message.add_reaction(GIVEAWAY_EMOJI)
         except discord.HTTPException:
             await ctx.reply("I could not add the reaction to that message. I need **Add Reactions** and **Read Message History** there.")
             return
@@ -1165,7 +1169,6 @@ class Giveaway(commands.Cog):
             return
         assert ctx.guild is not None
         text = await self.reroll_now(ctx.guild, giveaway["_id"], count)
-        # The public announcement is the confirmation; only report problems / the summary privately-ish here.
         await ctx.reply(text, allowed_mentions=NO_MENTIONS, delete_after=15)
 
     @giveaway.command(name="list")
@@ -1257,7 +1260,6 @@ class Giveaway(commands.Cog):
             await ctx.reply("Requirement removed. Anyone can enter.")
         else:
             await ctx.reply(f"Entering now requires <@&{role_id}>. It applies to every running giveaway.", allowed_mentions=NO_MENTIONS)
-            # Running giveaways display the requirement, so refresh them (coalesced, one edit each).
             for giveaway in await database.get_giveaways(guild_id=ctx.guild.id, ended=False, include_entrants=False):
                 self.request_refresh(giveaway["_id"])
 

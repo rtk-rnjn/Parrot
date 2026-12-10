@@ -24,7 +24,14 @@ class SuggestionPage(Page):
         return [
             self.status([("Suggestion channel", channel_text(self.guild, self.channel_id))]),
             self.text("-# Clear the selection below to stop collecting suggestions."),
-            self.row(self.channel_select("Suggestion channel\N{HORIZONTAL ELLIPSIS}", self.set_channel, current=self.channel_id)),
+            self.row(
+                self.channel_select(
+                    "Suggestion channel\N{HORIZONTAL ELLIPSIS}",
+                    self.set_channel,
+                    current=self.channel_id,
+                    channel_types=(discord.ChannelType.text, discord.ChannelType.forum, discord.ChannelType.news, discord.ChannelType.voice),
+                )
+            ),
         ]
 
     async def set_channel(self, interaction: Interaction, channel_ids: list[int]) -> None:

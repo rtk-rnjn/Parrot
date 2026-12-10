@@ -72,8 +72,8 @@ def create_session() -> tuple[ClientSession, HTTPStats]:
 
     if repository is not None and email is not None:
         user_agent = f"{bot_name}/{version} ({repository}; {email})"
-    elif (custom_user_agent := os.getenv("BOT_USER_AGENT")) is not None:
-        user_agent = custom_user_agent
+    elif os.getenv("BOT_USER_AGENT") is not None:
+        user_agent: str = os.getenv("BOT_USER_AGENT")  # pyright: ignore[reportAssignmentType]
     else:
         user_agent = f"{bot_name}/{version} (Discord bot)"
 

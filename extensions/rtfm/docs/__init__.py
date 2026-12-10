@@ -306,8 +306,8 @@ def paginate_text(text: str, size: int = PAGE_SIZE) -> list[str]:
     pages: list[str] = []
     buf: list[str] = []
     used = 0
-    fresh = True  # buf holds nothing but a re-opened fence header
-    lang: str | None = None  # language of the currently open fence
+    fresh = True
+    lang: str | None = None
 
     def flush() -> None:
         nonlocal buf, used, fresh
@@ -321,7 +321,7 @@ def paginate_text(text: str, size: int = PAGE_SIZE) -> list[str]:
 
     chunk = size - 200
     for raw in text.splitlines():
-        for start in range(0, max(len(raw), 1), chunk):  # hard-split absurdly long lines
+        for start in range(0, max(len(raw), 1), chunk):
             line = raw[start : start + chunk]
             fence = FENCE.match(line)
             closing = fence is not None and lang is not None
@@ -569,7 +569,7 @@ class OwnedView(discord.ui.LayoutView):
         super().__init__(timeout=timeout)
         self.author_id = author_id
         self.message: discord.Message | None = None
-        self._live: list[discord.ui.Item] = []  # interactive items of the current render
+        self._live: list[discord.ui.Item] = []
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id == self.author_id:
@@ -581,7 +581,7 @@ class OwnedView(discord.ui.LayoutView):
         for item in self._live:
             item.disabled = True  # type: ignore[assignment]
         if self.message is not None:
-            with contextlib.suppress(discord.HTTPException):  # NotFound, Unknown Webhook, etc.
+            with contextlib.suppress(discord.HTTPException):
                 await self.message.edit(view=self)
 
     def button(self, label: str, callback, *, disabled: bool = False) -> discord.ui.Button:
@@ -772,15 +772,15 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
             return query
         query = re.sub(r"^(?:discord\.(?:ext\.)?)?(?:commands\.)?", "", query)
         lowered = query.lower()
-        for attr in dir(discord.abc.Messageable):  # point at abc.Messageable.* properly
-            if attr[0] != "_" and attr == lowered:
-                return f"abc.Messageable.{attr}"
+        for messageable_attribute in dir(discord.abc.Messageable):  # point at abc.Messageable.* properly
+            if messageable_attribute[0] != "_" and messageable_attribute == lowered:
+                return f"abc.Messageable.{messageable_attribute}"
         return query
 
     @commands.command(name="rtfd", aliases=["rtfm", "docs"], extras={"examples": ["rtfd discord commands.Command", "rtfd python asyncio TaskGroup"]})
     async def rtfd(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         site: str | None = commands.parameter(description="Which documentation to search", default=None),
         *,
         query: str | None = commands.parameter(description="What to look for", default=None),

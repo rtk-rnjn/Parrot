@@ -2,6 +2,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .extra import (
+    COMPLEXITY_DB,
+    EDITIONS_DB,
+    GOTCHAS_DB,
+    IDIOMS_DB,
+    PRIMITIVE_TYPES,
+    SYNTAX_DB,
+    ComplexityInfo,
+    EditionInfo,
+    GotchaInfo,
+    IdiomInfo,
+    SyntaxInfo,
+    all_keywords,
+    keyword_kind,
+)
+from .references import COLLECTION_COMPLEXITY, EDITION_SUMMARIES, GOTCHAS, IDIOMS, SYNTAX, RustReference, RustTip
+
 
 @dataclass(frozen=True, slots=True)
 class RustConcept:
@@ -956,4 +973,27 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
 )
 
 
-__all__ = ("KNOWLEDGE", "RustConcept")
+__all__ = (
+    "COLLECTION_COMPLEXITY",
+    "COMPLEXITY_DB",
+    "EDITIONS_DB",
+    "EDITION_SUMMARIES",
+    "GOTCHAS",
+    "GOTCHAS_DB",
+    "IDIOMS",
+    "IDIOMS_DB",
+    "KNOWLEDGE",
+    "PRIMITIVE_TYPES",
+    "SYNTAX",
+    "SYNTAX_DB",
+    "ComplexityInfo",
+    "EditionInfo",
+    "GotchaInfo",
+    "IdiomInfo",
+    "RustConcept",
+    "RustReference",
+    "RustTip",
+    "SyntaxInfo",
+    "all_keywords",
+    "keyword_kind",
+)

@@ -38,6 +38,8 @@ class PubRegistry(Registry):
             self.package(name),
             self.attempt(self.fetch.json(f"{self.base}/packages/{quote(name, safe='')}/score", source="pub.dev", missing="")),
         )
+        score = score or {}
+
         latest = data.get("latest") or {}
         pubspec = latest.get("pubspec") or {}
         versions = data.get("versions") or []

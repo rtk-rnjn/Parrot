@@ -7,8 +7,10 @@ import functools
 import logging
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from types import CoroutineType
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 import aiohttp
@@ -52,8 +54,8 @@ log = logging.getLogger(__name__)
 
 HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 NAV_WORDS = frozenset({"Next", "Prev", "Previous", "Up", "Home", "Contents", "Index"})
-NUMBERING = re.compile(r"^\d+(?:\.\d+)*\.?\s+")  # "14.11. The switch Statement"
-TOC_SCRIPT = re.compile(r"innerHTML\s*=\s*'(.*?)';", re.S)  # mdBook keeps its table of contents in a script
+NUMBERING = re.compile(r"^\d+(?:\.\d+)*\.?\s+")
+TOC_SCRIPT = re.compile(r"innerHTML\s*=\s*'(.*?)';", re.S)
 STOPWORDS = frozenset({"a", "an", "the", "of", "in", "to", "and", "or", "how", "do", "i", "is", "what", "with", "use", "using"})
 MAX_SNIPPET = 160
 WEB_RESULTS = 8
@@ -73,7 +75,7 @@ type Loader = Callable[[aiohttp.ClientSession], Awaitable[Entries | None]]
 class Extractor:
     """Where a source keeps a page's content and what to strip from it before rendering."""
 
-    root: str  # selectors in order of preference; the innermost wrapper first so headings stay direct children
+    root: str
     junk: str = ""
 
     def find_root(self, page: BeautifulSoup) -> Tag:
@@ -98,7 +100,7 @@ EXTRACTORS: dict[str, Extractor] = {
 class Language:
     aliases: tuple[str, ...]
     sources: tuple[Loader, ...]
-    domains: tuple[str, ...]  # documentation hosts that web results from are listed first
+    domains: tuple[str, ...]
 
 
 async def load_sphinx_areas(session: aiohttp.ClientSession, base: str, areas: dict[str, str]) -> Entries | None:
@@ -344,9 +346,9 @@ def part_of(target: Tag) -> tuple[str | None, list[PageElement]]:
         heading = target.find(HEADINGS)
         title = clean_heading(heading) if heading is not None else None
         if heading is not None:
-            heading.decompose()  # the picker shows the title; do not repeat it in the body
+            heading.decompose()
         return title, list(target.children)
-    level = int(target.name[1])  # a heading on a flat page: everything up to the next one of its level or above
+    level = int(target.name[1])
     nodes: list[PageElement] = []
     for sibling in target.next_siblings:
         if isinstance(sibling, Tag) and sibling.name in HEADINGS and int(sibling.name[1]) <= level:
@@ -399,14 +401,14 @@ def render_page(data: bytes, url: str, anchor: str, extractor: Extractor, role: 
         for junk in root.select(extractor.junk):
             junk.decompose()
     target = locate(root, anchor) if anchor else None
-    if target is None:  # a Sphinx page is one top-level section: open it so its subsections become picker entries
+    if target is None:
         children = [child for child in root.children if isinstance(child, Tag)]
         tops = [child for child in children if is_section(child)]
         if len(tops) == 1 and not any(child.get_text(strip=True) for child in children if child is not tops[0]):
             target = tops[0]
     title, nodes = part_of(target) if target is not None else (None, list(root.children))
     leading, sections = split_sections(nodes, url)
-    if title is None and leading is None:  # cppreference and the Java tutorials keep the title outside the content
+    if title is None and leading is None:
         heading = page.find("h1") or page.title
         leading = clean_heading(heading) if heading is not None else None
     return detail(title or leading or url, role=role, signature=None, sections=sections, language="text")
@@ -465,19 +467,42 @@ def relevant(query: str, matches: list[tuple[str, Entry]]) -> bool:
 class SyntaxResults(ResultsView):
     """Curated results with a way out to the web when they are not enough."""
 
-    def __init__(self, cog: Syntax, site: str, matches: list[tuple[str, Entry]], author_id: int, footer: str, *, language: str, topic: str) -> None:
-        self.syntax, self.language, self.topic = cog, language, topic
-        super().__init__(cog, site, matches, author_id, footer)
+    def __init__(
+        self,
+        site: str,
+        matches: list[tuple[str, Entry]],
+        author_id: int,
+        footer: str,
+        *,
+        language: str,
+        topic: str,
+        fetch_entry_callback: Callable[..., CoroutineType[Any, Any, DetailInfo | None]],
+        webview_callback: Callable[..., CoroutineType[Any, Any, ResultsView | None]],
+    ) -> None:
+        self.language, self.topic = language, topic
+
+        self.fetch_entry_callback = fetch_entry_callback
+        self.webview_callback = webview_callback
+        super().__init__(site, matches, author_id, footer, fetch_details_callback=fetch_entry_callback)
 
     def actions(self) -> list[discord.ui.Item]:
         return [self.button("Search the web", self.on_web)]
 
     def rebuild(self) -> ResultsView:
-        return SyntaxResults(self.syntax, self.site, self.matches, self.author_id, self.footer, language=self.language, topic=self.topic)
+        return SyntaxResults(
+            self.site,
+            self.matches,
+            self.author_id,
+            self.footer,
+            language=self.language,
+            topic=self.topic,
+            fetch_entry_callback=self.fetch_details_callback,
+            webview_callback=self.webview_callback,
+        )
 
     async def on_web(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
-        view = await self.syntax.__web_view(self.language, self.topic, interaction.user)
+        view = await self.webview_callback(self.language, self.topic, interaction.user)
         if view is None:
             await interaction.followup.send("Bot found nothing on the web either.", ephemeral=True)
             return
@@ -506,7 +531,7 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
                 log.info("%s syntax: %s", name, index.describe())
             return self.__site_index_map.get(name)
 
-    async def __get_detail(self, site: str, entry: Entry) -> DetailInfo | None:
+    async def __fetch_entry_detail(self, site: str, entry: Entry) -> DetailInfo | None:
         if entry.detail == "mdn":
             return await detail_mdn(self.bot.http_session, entry)
         extractor = EXTRACTORS.get(entry.detail or "")
@@ -524,7 +549,7 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
         if not matches:
             return None
         footer = f"Requested by {requester} \N{MIDDLE DOT} web results from DuckDuckGo"
-        return ResultsView(self, f"{language} syntax", matches, requester.id, footer)
+        return ResultsView(f"{language} syntax", matches, requester.id, footer, fetch_details_callback=self.__fetch_entry_detail)
 
     @commands.command(name="syntax", aliases=["lang", "howto"], extras={"examples": ["syntax rust match", "syntax python comprehension"]})
     async def syntax(
@@ -554,7 +579,16 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
                 matches = await index.search_async(topic)
             if name is not None and index is not None and relevant(topic, matches):
                 footer = f"Requested by {ctx.author} \N{MIDDLE DOT} {index.describe()}"
-                view: ResultsView | None = SyntaxResults(self, f"{name} syntax", matches, ctx.author.id, footer, language=name, topic=topic)
+                view: ResultsView | None = SyntaxResults(
+                    f"{name} syntax",
+                    matches,
+                    ctx.author.id,
+                    footer,
+                    language=name,
+                    topic=topic,
+                    fetch_entry_callback=self.__fetch_entry_detail,
+                    webview_callback=self.__web_view,
+                )
             else:
                 view = await self.__web_view(name or language.lower(), topic, ctx.author)
         if view is None:

@@ -13,6 +13,7 @@ import platform
 import re
 import sys
 import textwrap
+from types import CoroutineType
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlsplit
 
@@ -31,8 +32,6 @@ from .sites import SITES, DocSite
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
-
-    from . import Docs
 
 
 log = logging.getLogger(__name__)
@@ -591,14 +590,16 @@ class OwnedView(discord.ui.LayoutView):
 class ResultsView(OwnedView):
     def __init__(
         self,
-        cog: Docs,
         site: str,
         matches: list[tuple[str, Entry]],
         author_id: int,
         footer: str,
+        *,
+        fetch_details_callback: Callable[..., CoroutineType[Any, Any, DetailInfo | None]],
     ) -> None:
         super().__init__(author_id)
-        self.cog, self.site, self.matches, self.footer = cog, site, matches, footer
+        self.site, self.matches, self.footer = site, matches, footer
+        self.fetch_details_callback = fetch_details_callback
         self.render()
 
     def actions(self) -> list[discord.ui.Item]:
@@ -607,7 +608,7 @@ class ResultsView(OwnedView):
 
     def rebuild(self) -> ResultsView:
         """A fresh copy of this view, for coming back from a detail page."""
-        return ResultsView(self.cog, self.site, self.matches, self.author_id, self.footer)
+        return ResultsView(self.site, self.matches, self.author_id, self.footer, fetch_details_callback=self.fetch_details_callback)
 
     def render(self) -> None:
         self.clear_items()

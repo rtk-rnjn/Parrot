@@ -47,7 +47,7 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
 
             return self.documentations_indexes.get(name)
 
-    async def fetch_entry_detail(self, site: str, entry: Entry) -> DetailInfo | None:
+    async def __fetch_entry_detail(self, site: str, entry: Entry) -> DetailInfo | None:
         if entry.qualname and (SITES[site].packages or site == "python"):
             info = await asyncio.to_thread(build_detail, site, entry.qualname, entry.role)
             if info is not None:
@@ -65,7 +65,7 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
             return query
         query = re.sub(r"^(?:discord\.(?:ext\.)?)?(?:commands\.)?", "", query)
         lowered = query.lower()
-        for messageable_attribute in dir(discord.abc.Messageable):  # point at abc.Messageable.* properly
+        for messageable_attribute in dir(discord.abc.Messageable):
             if messageable_attribute[0] != "_" and messageable_attribute == lowered:
                 return f"abc.Messageable.{messageable_attribute}"
         return query
@@ -104,5 +104,5 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
             return
 
         footer = f"Requested by {ctx.author} \N{MIDDLE DOT} {index.describe()}"
-        view = ResultsView(self, name, matches, ctx.author.id, footer)
+        view = ResultsView(name, matches, ctx.author.id, footer, fetch_details_callback=self.__fetch_entry_detail)
         view.message = await ctx.send(view=view)

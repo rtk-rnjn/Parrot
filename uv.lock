@@ -1788,6 +1788,9 @@ source = { virtual = "." }
 dependencies = [
     { name = "akinator" },
     { name = "arrow" },
+    { name = "autopep8" },
+    { name = "bandit", extra = ["sarif"] },
+    { name = "black" },
     { name = "cachetools" },
     { name = "chess" },
     { name = "colorama" },
@@ -1795,8 +1798,12 @@ dependencies = [
     { name = "discord-py", extra = ["speed", "voice"] },
     { name = "docstring-parser" },
     { name = "english-words" },
+    { name = "flake8" },
+    { name = "flake8-bandit" },
+    { name = "google-re2" },
     { name = "humanfriendly" },
     { name = "humanize" },
+    { name = "isort" },
     { name = "itsdangerous" },
     { name = "jinja2" },
     { name = "jishaku", extra = ["procinfo"] },
@@ -1812,34 +1819,19 @@ dependencies = [
     { name = "pillow" },
     { name = "pomice" },
     { name = "pygit2" },
+    { name = "pylint" },
     { name = "pymongo" },
+    { name = "pyright" },
     { name = "python-dotenv" },
     { name = "python-frontmatter" },
     { name = "qrcode", extra = ["pil"] },
     { name = "rapidfuzz" },
     { name = "redis", extra = ["hiredis"] },
+    { name = "ruff" },
     { name = "sympy" },
     { name = "uvloop", marker = "sys_platform != 'win32'" },
     { name = "watchfiles" },
     { name = "wikipedia-api" },
-]
-
-[package.optional-dependencies]
-re2 = [
-    { name = "google-re2" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "autopep8" },
-    { name = "bandit", extra = ["sarif"] },
-    { name = "black" },
-    { name = "flake8" },
-    { name = "flake8-bandit" },
-    { name = "isort" },
-    { name = "pylint" },
-    { name = "pyright" },
-    { name = "ruff" },
     { name = "yapf" },
 ]
 
@@ -1847,6 +1839,9 @@ dev = [
 requires-dist = [
     { name = "akinator" },
     { name = "arrow" },
+    { name = "autopep8" },
+    { name = "bandit", extras = ["sarif"] },
+    { name = "black" },
     { name = "cachetools" },
     { name = "chess" },
     { name = "colorama" },
@@ -1854,9 +1849,12 @@ requires-dist = [
     { name = "discord-py", extras = ["speed", "voice"] },
     { name = "docstring-parser" },
     { name = "english-words" },
-    { name = "google-re2", marker = "extra == 're2'" },
+    { name = "flake8" },
+    { name = "flake8-bandit" },
+    { name = "google-re2" },
     { name = "humanfriendly" },
     { name = "humanize" },
+    { name = "isort" },
     { name = "itsdangerous" },
     { name = "jinja2" },
     { name = "jishaku", extras = ["procinfo"] },
@@ -1872,30 +1870,19 @@ requires-dist = [
     { name = "pillow" },
     { name = "pomice" },
     { name = "pygit2" },
+    { name = "pylint" },
     { name = "pymongo" },
+    { name = "pyright" },
     { name = "python-dotenv" },
     { name = "python-frontmatter" },
     { name = "qrcode", extras = ["pil"] },
     { name = "rapidfuzz" },
     { name = "redis", extras = ["hiredis"] },
+    { name = "ruff" },
     { name = "sympy" },
     { name = "uvloop", marker = "sys_platform != 'win32'" },
     { name = "watchfiles" },
     { name = "wikipedia-api" },
-]
-provides-extras = ["re2"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "autopep8" },
-    { name = "bandit", extras = ["sarif"] },
-    { name = "black" },
-    { name = "flake8" },
-    { name = "flake8-bandit" },
-    { name = "isort" },
-    { name = "pylint" },
-    { name = "pyright" },
-    { name = "ruff" },
     { name = "yapf" },
 ]
 

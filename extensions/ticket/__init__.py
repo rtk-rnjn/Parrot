@@ -43,7 +43,7 @@ class TicketCreateView(discord.ui.View):
         )
 
 
-class Ticket(commands.Cog):
+class Ticket(commands.Cog, command_attrs={"hidden": True}):
     """Support tickets opened as private threads from a panel message."""
 
     help_emoji = "\N{TICKET}"

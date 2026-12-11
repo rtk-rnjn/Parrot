@@ -29,15 +29,15 @@ __all__ = ("Starboard",)
 DEFAULT_EMOJI = "\N{WHITE MEDIUM STAR}"
 DEFAULT_THRESHOLD = 3
 ENTRY_COLOUR = 0xFFAC33
-ALLOW_BOT_MESSAGES = False  # not in your config schema; flip to True to let bot messages in
+ALLOW_BOT_MESSAGES = False
 
-FLUSH_INTERVAL = 5  # seconds between flushes
-MAX_PER_FLUSH = 20  # messages handled per flush (keeps us far from rate limits)
-SETTINGS_TTL = 30.0  # seconds the assembled settings stay in memory
-USER_SCAN_LIMIT = 500  # max reactors listed when a message first reaches the board
+FLUSH_INTERVAL = 5
+MAX_PER_FLUSH = 20
+SETTINGS_TTL = 30.0
+USER_SCAN_LIMIT = 500
 SYNC_LIMIT = 200
 EXPORT_LIMIT = 5000
-MAX_CONTENT = 2000  # a message may carry at most 4000 characters of text in total
+MAX_CONTENT = 2000
 NO_MENTIONS = discord.AllowedMentions.none()
 MEDALS = ("\N{FIRST PLACE MEDAL}", "\N{SECOND PLACE MEDAL}", "\N{THIRD PLACE MEDAL}")
 DOT = " \N{MIDDLE DOT} "
@@ -134,7 +134,7 @@ class Job:
     rebuild: bool = False  # recount from the live reactions instead of trusting the stored users
 
 
-class Starboard(commands.Cog):
+class Starboard(commands.Cog, command_attrs={"hidden": True}):
     """Collect starred messages in a dedicated channel."""
 
     help_category = "Starboard"

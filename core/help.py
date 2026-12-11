@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import difflib
 import inspect
 import itertools
 import os
@@ -15,6 +14,7 @@ import discord
 import pygit2
 from discord.ext import commands
 from dotenv import load_dotenv
+from rapidfuzz import fuzz, process
 from yarl import URL
 
 from .utils import BaseLayoutView, NoticeLayout, human_join, truncate
@@ -779,11 +779,20 @@ class Help(commands.HelpCommand):
         bot = self.context.bot
         names = [command.qualified_name for command in bot.walk_commands() if not is_hidden(command)]
         names += [category_name(cog) for cog in bot.cogs.values() if any(not command.hidden for command in cog.get_commands())]
-        matches = difflib.get_close_matches(query.casefold(), {name.casefold(): name for name in names}, n=SUGGESTION_COUNT)
+
+        matches = process.extract(
+            query,
+            dict.fromkeys(names),
+            processor=str.casefold,
+            scorer=fuzz.WRatio,
+            limit=SUGGESTION_COUNT,
+            score_cutoff=60,
+        )
         if not matches:
             return ""
-        lookup = {name.casefold(): name for name in names}
-        return "\nDid you mean " + human_join([f"`{self.context.clean_prefix}help {lookup[match]}`" for match in matches]) + "?"
+
+        prefix = self.context.clean_prefix
+        return "\nDid you mean " + human_join([f"`{prefix}help {name}`" for name, _score, _idx in matches]) + "?"
 
     async def command_not_found(self, string: str) -> str:
         return f"No command or category called **{discord.utils.escape_markdown(string)}**.{self.suggestions(string)}"

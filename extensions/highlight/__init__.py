@@ -281,7 +281,7 @@ class HighlightHub(BaseLayoutView):
         await interaction.response.send_message(view=UnblockUsersView(self, interaction.user, self.blocked[:MAX_BLOCKED]), ephemeral=True)
 
 
-class Highlights(commands.Cog):
+class Highlights(commands.Cog, command_attrs={"hidden": True}):
     """Get a message from Bot when someone posts one of your trigger words."""
 
     help_emoji = "\N{BELL}"

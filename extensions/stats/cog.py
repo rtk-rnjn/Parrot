@@ -74,7 +74,7 @@ def resolve_database(bot: Bot, cfg: StatsConfig) -> AsyncDatabase:
     return client[cfg.database_name]
 
 
-class StatisticsCog(commands.Cog, name="Statistics"):
+class Statistics(commands.Cog, command_attrs={"hidden": True}):
     """Server statistics: messages, voice time and command usage."""
 
     help_emoji = "\N{BAR CHART}"

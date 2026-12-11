@@ -1,10 +1,3 @@
-"""Shared infrastructure for the card games.
-
-A game is an async loop (``CardGame.play``). Human turns await :meth:`CardGame.decide`, which shows
-controls in a private "My Hand" panel; bots answer through the ``ai`` callback after a short delay.
-Card faces come from ``blackjack_table.card_store``, the only place that imports ``ImageStore``.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -26,7 +19,7 @@ from core.utils.formats import truncate
 from core.utils.views import NoticeLayout
 from extensions.supercell.render import font
 
-from .blackjack_table import BACK, GOLD, KINDS, _felt, _sprite, card_store, card_url
+from .blackjack_table import BACK, GOLD, KINDS, _felt, _sprite, card_url
 
 MAX_AFK_TURNS = 2
 
@@ -532,7 +525,7 @@ class HandPanel(discord.ui.LayoutView):
 
         if spec.cards:
             codes = sorted(set(spec.cards) | {BACK})
-            fetched = await card_store(game.bot).many([card_url(code) for code in codes])
+            fetched = await game.bot.image_store.many([card_url(code) for code in codes])
             png = await asyncio.to_thread(
                 render_hand,
                 spec.cards,
@@ -691,7 +684,7 @@ class CardGame:
 
         view = self.table_view()
         codes = sorted(codes_needed(view))
-        fetched = await card_store(self.bot).many([card_url(code) for code in codes])
+        fetched = await self.bot.image_store.many([card_url(code) for code in codes])
         png = await asyncio.to_thread(render_table, view, dict(zip(codes, fetched, strict=True)))
 
         self._frame += 1

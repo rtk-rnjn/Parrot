@@ -21,7 +21,7 @@ MEDIUM_MESSAGE_LIMIT = 50
 LONG_MESSAGE_LIMIT = 100
 
 
-class Leveling(commands.Cog):
+class Leveling(commands.Cog, command_attrs={"hidden": True}):
     """Award message XP with persistence."""
 
     help_emoji = "\N{CHART WITH UPWARDS TREND}"

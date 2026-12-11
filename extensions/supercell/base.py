@@ -13,7 +13,7 @@ from core.utils.formats import truncate
 from core.utils.paginator import PaginationLayout
 from core.utils.views import MAX_TEXT_LENGTH, BaseLayoutView, NoticeLayout
 
-from .api import Game, ImageStore, NotFound, SupercellClient, SupercellError, enc
+from .api import Game, NotFound, SupercellClient, SupercellError, enc
 
 MIN_NAME_STRIP_LENGTH = 3
 
@@ -120,7 +120,7 @@ class Supercell(commands.Cog):
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
         self.api = SupercellClient(bot, self.game)
-        self.images = ImageStore(bot)
+        self.images = self.bot.image_store
 
     async def resolve_tag(self, ctx: commands.Context[Bot], tag: str | None, user: discord.User | discord.Member | None) -> str:
         if tag is not None:

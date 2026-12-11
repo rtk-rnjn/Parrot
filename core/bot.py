@@ -45,7 +45,7 @@ from .config import (
 )
 from .help import Help
 from .session import create_session
-from .utils import AsyncTimerDispatcher, ConfirmationLayout, DatabaseManager, DisambiguatorView, PastebinClient
+from .utils import AsyncTimerDispatcher, ConfirmationLayout, DatabaseManager, DisambiguatorView, ImageStore, PastebinClient
 
 if TYPE_CHECKING:
     from extensions.reminder import Reminder
@@ -109,6 +109,7 @@ class Bot(commands.Bot):
 
         self.database = DatabaseManager(self)
         self.event_scheduler = AsyncTimerDispatcher(self)
+        self.image_store = ImageStore(self)
 
         self._started_at: datetime | None = None
 

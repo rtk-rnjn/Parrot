@@ -10,15 +10,12 @@ __lazy_modules__ = {"PIL"}
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from extensions.supercell.api import IMAGE_DIRECTORY, ImageStore
 from extensions.supercell.render import font
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from core import Bot
-
-__all__ = ("BACK", "HandView", "Kind", "card_store", "card_url", "render_table")
+__all__ = ("BACK", "HandView", "Kind", "card_url", "render_table")
 
 type Kind = Literal["dark", "good", "bad", "gold", "neutral", "info", "chip"]
 type RGBA = tuple[int, int, int, int]
@@ -77,15 +74,6 @@ class _Placed:
 
 def card_url(code: str) -> str:
     return CARD_URL.format(code)
-
-
-def card_store(bot: Bot) -> ImageStore:
-    """One shared card image cache per bot."""
-    store = getattr(bot, "_card_image_store", None)
-    if store is None:
-        store = ImageStore(bot, capacity=64, directory=IMAGE_DIRECTORY.parent / "cards")
-        bot._card_image_store = store  # pyright: ignore[reportAttributeAccessIssue]
-    return store
 
 
 @cache

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import colorsys
-import difflib
 import functools
 import html
 import io
@@ -24,6 +23,7 @@ import discord
 from colorama import Fore
 from discord.ext import commands
 from discord.ext.commands import Context
+from rapidfuzz.distance import Indel
 from rapidfuzz.process import extractOne as rf_extract_one
 
 __lazy_modules__ = {"PIL"}
@@ -1186,7 +1186,7 @@ class Fun(commands.Cog, ColorHandler):
 
                 answer = message.content.strip()
 
-                similarity = difflib.SequenceMatcher(None, answer.casefold(), correct_answer.casefold()).ratio()
+                similarity = Indel.normalized_similarity(answer.casefold(), correct_answer.casefold())
 
                 if similarity >= SIMILARITY_THRESHOLD:
                     score_board[user] += 10

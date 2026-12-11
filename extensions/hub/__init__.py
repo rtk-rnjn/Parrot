@@ -19,10 +19,10 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 
-PANEL_TIMEOUT = 300  # seconds of inactivity before the panel switches itself off
-MAX_PICK = 10  # users per permit/block selection
-USER_LIMITS = (0, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 50, 99)  # 0 means unlimited
-BITRATES = (32, 64, 96, 128, 256, 384)  # kbps, trimmed to what the server's boost level allows
+PANEL_TIMEOUT = 300
+MAX_PICK = 10
+USER_LIMITS = (0, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 50, 99)
+BITRATES = (32, 64, 96, 128, 256, 384)
 
 type Handler = Callable[[discord.Member], Awaitable["NoticeLayout | None"]]
 
@@ -478,7 +478,7 @@ class HubPanel(discord.ui.LayoutView):
         return None
 
 
-class Hub(commands.Cog):
+class Hub(commands.Cog, command_attrs={"hidden": True}):
     """Join-to-create voice channels with an owner control panel."""
 
     help_emoji = "\N{SPEAKER WITH THREE SOUND WAVES}"

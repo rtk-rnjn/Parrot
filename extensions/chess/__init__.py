@@ -17,7 +17,6 @@ from core.utils.formats import safe_text
 from core.utils.paginator import PaginationLayout
 from core.utils.views import NoticeLayout
 from extensions.supercell import render
-from extensions.supercell.api import IMAGE_DIRECTORY, ImageStore
 from extensions.supercell.base import NO_MENTIONS, Page, TabbedLayout
 
 if TYPE_CHECKING:
@@ -197,7 +196,7 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
         self.api = ChessClient(bot)
-        self.images = ImageStore(bot, directory=IMAGE_DIRECTORY.parent / "chesscom")
+        self.images = self.bot.image_store
 
     async def resolve_username(self, ctx: commands.Context[Bot], username: str | None, user: discord.User | None) -> str:
         if username:

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import asyncio
-import difflib
 import re
 from typing import TYPE_CHECKING, Annotated, Literal
 
 import discord
 from discord.ext import commands
+from rapidfuzz import fuzz, process
 
 from core.utils.formats import safe_text
 from core.utils.views import NoticeLayout
@@ -108,7 +108,8 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
             by_name = {b["name"].casefold(): b for b in brawlers}
             needle = name.casefold()
             matched_brawler = by_name.get(needle) or next((b for key, b in by_name.items() if needle in key), None)
-            close = difflib.get_close_matches(needle, by_name, n=1, cutoff=0.5)
+            close_matches = process.extractOne(needle, list(by_name), scorer=fuzz.ratio, score_cutoff=50)
+            close = [close_matches[0]] if close_matches else []
             if matched_brawler is None and close:
                 matched_brawler = by_name[close[0]]
             if matched_brawler is None:

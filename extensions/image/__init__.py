@@ -253,7 +253,7 @@ class ImageCogBase:
         await self._send_image(ctx, enc, title, display, stem=name)
 
 
-class Image(ImageCogBase, commands.Cog):
+class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     """Avatar effects, procedural art, animations, cards, utilities, and avatar compositions."""
 
     help_emoji = "\N{FRAME WITH PICTURE}\N{VARIATION SELECTOR-16}"

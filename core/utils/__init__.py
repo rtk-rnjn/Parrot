@@ -45,6 +45,7 @@ from .formats import (
     valid_url,
     when,
 )
+from .image_store import ImageStore
 from .limited_memory import is_limited_memory
 from .paginator import PaginationLayout, PaginationView
 from .pastebin_client import PastebinClient
@@ -74,6 +75,7 @@ __all__ = (
     "FutureTime",
     "HumanDate",
     "HumanTime",
+    "ImageStore",
     "NoticeLayout",
     "PaginationLayout",
     "PaginationView",

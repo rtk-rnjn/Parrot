@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 import logging
 import os
 import re
-from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, urlencode
 
@@ -27,7 +24,6 @@ __all__ = (
     "CLASH_ROYALE",
     "Forbidden",
     "Game",
-    "ImageStore",
     "InvalidTag",
     "NotFound",
     "SupercellClient",
@@ -45,8 +41,6 @@ TAG_ALPHABET = "0289PYLQGRJCUV"
 _TAG_RE = re.compile(rf"[{TAG_ALPHABET}]{{3,15}}")
 STALE_TTL = 86_400
 _TIMEOUT = aiohttp.ClientTimeout(total=15)
-IMAGE_DIRECTORY = Path(__file__).resolve().parents[2] / ".cache" / "supercell"
-
 HTTP_OK = 200
 
 
@@ -240,55 +234,3 @@ class SupercellClient:
             case _:
                 message = f"{self.game.name} API returned an unexpected error ({status})."
                 raise Unavailable(message)
-
-
-def _read(path: Path) -> bytes | None:
-    try:
-        return path.read_bytes()
-    except FileNotFoundError:
-        return None
-
-
-class ImageStore:
-    """Two-level image cache: in-memory LRU backed by files on disk."""
-
-    def __init__(self, bot: Bot, *, capacity: int = 256, directory: Path = IMAGE_DIRECTORY) -> None:
-        self.bot = bot
-        self.capacity = capacity
-        self.directory = directory
-        self.directory.mkdir(parents=True, exist_ok=True)
-        self._memory: OrderedDict[str, bytes] = OrderedDict()
-
-    async def get(self, url: str | None) -> bytes | None:
-        if not url:
-            return None
-
-        cached = self._memory.get(url)
-        if cached is not None:
-            self._memory.move_to_end(url)
-            return cached
-
-        path = self.directory / f"{hashlib.sha1(url.encode(), usedforsecurity=False).hexdigest()}.img"
-        data = await asyncio.to_thread(_read, path)
-        if data is None:
-            data = await self._download(url)
-            if data is None:
-                return None
-            await asyncio.to_thread(path.write_bytes, data)
-
-        self._memory[url] = data
-        if len(self._memory) > self.capacity:
-            self._memory.popitem(last=False)
-        return data
-
-    async def many(self, urls: list[str | None]) -> list[bytes | None]:
-        return list(await asyncio.gather(*(self.get(url) for url in urls)))
-
-    async def _download(self, url: str) -> bytes | None:
-        try:
-            response = await self.bot.http_session.get(url, timeout=_TIMEOUT)
-            if response.status != HTTP_OK:
-                return None
-            return await response.read()
-        except TimeoutError, aiohttp.ClientError:
-            return None

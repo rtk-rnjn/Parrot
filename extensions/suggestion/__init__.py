@@ -170,7 +170,7 @@ class DiscussView(discord.ui.View):
         await interaction.followup.send(f"Discussion: {thread.mention}", ephemeral=True)
 
 
-class Suggestion(commands.Cog):
+class Suggestion(commands.Cog, command_attrs={"hidden": True}):
     """Community suggestions kept entirely in Discord: embeds, reactions, threads and forum tags."""
 
     def __init__(self, bot: Bot) -> None:

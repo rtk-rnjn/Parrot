@@ -14,12 +14,11 @@ if TYPE_CHECKING:
 
     from .references import Entries, Entry
 
-# A results message holds 4 + 3n components; Discord allows 40, so 12 would be the ceiling.
 MAX_RESULTS = 10
-CANDIDATES = 60  # big indexes have many equal fuzzy scores; re-rank a wide pool, not just the first few
+CANDIDATES = 60
 SCORE_CUTOFF = 55
 
-SEPARATORS = re.compile(r"[.:/\\\s()<>,\[\]_?!-]+")  # `try-with-resources` and `push_back` are three and two words
+SEPARATORS = re.compile(r"[.:/\\\s()<>,\[\]_?!-]+")
 
 
 def tokens(name: str) -> str:

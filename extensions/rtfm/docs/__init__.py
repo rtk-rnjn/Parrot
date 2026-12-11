@@ -16,11 +16,11 @@ from .search import Index
 from .sites import SITES
 from .views import ALIASES, DETAILS, ResultsView, build_detail, build_index
 
-MIN_ONE_LINE_COUNT = 90
-MIN_PARTS_COUNT = 2
-
 if TYPE_CHECKING:
     from core import Bot
+
+MIN_ONE_LINE_COUNT = 90
+MIN_PARTS_COUNT = 2
 
 log = logging.getLogger(__name__)
 
@@ -30,21 +30,24 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
-        self.__document_indexes: dict[str, Index] = {}
+        self.documentations_indexes: dict[str, Index] = {}
         self.__resource_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     async def __load_site(self, name: str, *, force: bool = False) -> Index | None:
-        if not force and name in self.__document_indexes:
-            return self.__document_indexes[name]
-        async with self.__resource_locks[name]:
-            if not force and name in self.__document_indexes:  # someone else finished first
-                return self.__document_indexes[name]
-            index = await build_index(self.bot.http_session, name, SITES[name])
-            if index is not None:  # on failure keep the old index
-                self.__document_indexes[name] = index
-            return self.__document_indexes.get(name)
+        if not force and name in self.documentations_indexes:
+            return self.documentations_indexes[name]
 
-    async def __get_detail(self, site: str, entry: Entry) -> DetailInfo | None:
+        async with self.__resource_locks[name]:
+            if not force and name in self.documentations_indexes:
+                return self.documentations_indexes[name]
+
+            index = await build_index(self.bot.http_session, name, SITES[name])
+            if index is not None:
+                self.documentations_indexes[name] = index
+
+            return self.documentations_indexes.get(name)
+
+    async def fetch_entry_detail(self, site: str, entry: Entry) -> DetailInfo | None:
         if entry.qualname and (SITES[site].packages or site == "python"):
             info = await asyncio.to_thread(build_detail, site, entry.qualname, entry.role)
             if info is not None:

@@ -1198,7 +1198,11 @@ class JavaScript(commands.Cog):
             raise JavaScriptError(msg) from error
 
     async def __fetch_json(
-        self, url: str, *, params: dict[str, Any] | None = None, missing: str = "Requested JavaScript resource was not found.",
+        self,
+        url: str,
+        *,
+        params: dict[str, Any] | None = None,
+        missing: str = "Requested JavaScript resource was not found.",
     ) -> Any:
         headers = {"Accept": "application/json"}
         try:

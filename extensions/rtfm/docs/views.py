@@ -13,7 +13,7 @@ import platform
 import re
 import sys
 import textwrap
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlsplit
 
 import aiohttp
@@ -29,11 +29,10 @@ from .references import PAGE_SITES, DetailInfo, Entries, Entry, fetch, search_ho
 from .search import Index, LiveIndex, SiteIndex
 from .sites import SITES, DocSite
 
-MIN_ONE_LINE_COUNT = 90
-MIN_PARTS_COUNT = 2
-
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
+
+    from . import Docs
 
 
 log = logging.getLogger(__name__)
@@ -45,6 +44,9 @@ except NameError:
 
 HTTP_OK = 200
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
+
+MIN_ONE_LINE_COUNT = 90
+MIN_PARTS_COUNT = 2
 
 # Components V2 allows ~4000 characters of text per message in total, so keep
 # the header + one page comfortably under that.
@@ -586,14 +588,10 @@ class OwnedView(discord.ui.LayoutView):
         return btn
 
 
-class DetailSource(Protocol):
-    async def get_detail(self, site: str, entry: Entry) -> DetailInfo | None: ...
-
-
 class ResultsView(OwnedView):
     def __init__(
         self,
-        cog: DetailSource,
+        cog: Docs,
         site: str,
         matches: list[tuple[str, Entry]],
         author_id: int,
@@ -634,7 +632,7 @@ class ResultsView(OwnedView):
 
     async def show_details(self, entry: Entry, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
-        info = await self.cog.get_detail(self.site, entry)
+        info = await self.cog.fetch_entry_detail(self.site, entry)
         if info is None:
             with contextlib.suppress(discord.HTTPException):
                 await interaction.followup.send("Bot could not load details for that entry. Use the link instead.", ephemeral=True)
@@ -645,7 +643,6 @@ class ResultsView(OwnedView):
         try:
             await interaction.edit_original_response(view=view)
         except discord.NotFound:
-            # token invalid: fall back to editing the message directly
             if interaction.message is not None:
                 await interaction.message.edit(view=view)
 

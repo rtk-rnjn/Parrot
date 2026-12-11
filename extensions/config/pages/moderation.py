@@ -2,15 +2,7 @@ from __future__ import annotations
 
 import discord
 
-from .base import (
-    NOT_SET,
-    Interaction,
-    NoticeLevel,
-    Page,
-    channel_text,
-    role_text,
-    role_warning,
-)
+from .base import NOT_SET, Interaction, NoticeLevel, Page, channel_text, role_text, role_warning
 
 __all__ = ("ModerationPage",)
 

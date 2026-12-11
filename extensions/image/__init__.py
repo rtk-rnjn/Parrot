@@ -11,26 +11,9 @@ import discord
 from discord.ext import commands
 
 from .utils.image_animation import render_animated_effect
-from .utils.image_ascii import (
-    ascii_from_bytes,
-    braille_from_bytes,
-    colored_ascii_from_bytes,
-    emoji_mosaic_from_bytes,
-)
-from .utils.image_cards import (
-    CARD_STYLES,
-    render_card_template,
-    render_compare,
-    render_profile_card,
-    render_ship,
-)
-from .utils.image_effects import (
-    EFFECT_REGISTRY,
-    process_effect_chain,
-    process_image_bytes,
-    render_before_after,
-    render_contact_sheet,
-)
+from .utils.image_ascii import ascii_from_bytes, braille_from_bytes, colored_ascii_from_bytes, emoji_mosaic_from_bytes
+from .utils.image_cards import CARD_STYLES, render_card_template, render_compare, render_profile_card, render_ship
+from .utils.image_effects import EFFECT_REGISTRY, process_effect_chain, process_image_bytes, render_before_after, render_contact_sheet
 from .utils.image_generator import (
     GENERATORS,
     palette_wallpaper_from_bytes,
@@ -61,15 +44,7 @@ from .utils.image_utils import (
     speed_gif_bytes,
     stack_images_bytes,
 )
-from .utils.image_validators import (
-    MAX_DOWNLOAD_BYTES,
-    ImageValidationError,
-    clamp_float,
-    clamp_int,
-    inspect_image,
-    parse_color_list,
-    parse_hex_color,
-)
+from .utils.image_validators import MAX_DOWNLOAD_BYTES, ImageValidationError, clamp_float, clamp_int, inspect_image, parse_color_list, parse_hex_color
 
 MAX_IMAGECOG_SURPRISE_CMD_RNG_RANDOM_THRESHOLD = 0.35
 
@@ -297,10 +272,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         ctx: commands.Context[Bot],
         pixel_size: commands.Range[int, 2, 128] = commands.parameter(description="Block size in pixels (2-128)", default=8),  # noqa: B008
         *,
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Pixelate an avatar or image."""
         size = _num("pixel_size", pixel_size)
@@ -318,10 +293,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def glitch(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
         intensity: commands.Range[float, 0.0, 1.0] = commands.parameter(description="0.0 (subtle) to 1.0 (heavy)", default=0.5),  # noqa: B008
         seed: int | None = commands.parameter(description="Reuse a seed to reproduce a result", default=None),
     ) -> None:
@@ -342,10 +317,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         *,
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Invert colours (transparency is kept)."""
         await self._run_effect(ctx, member, "invert", "Invert", {}, {})
@@ -356,10 +331,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         *,
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Convert an avatar to grayscale."""
         await self._run_effect(ctx, member, "grayscale", "Grayscale", {}, {})
@@ -369,10 +344,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def posterize(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
         levels: commands.Range[int, 2, 32] = commands.parameter(description="Levels per colour channel (2-32)", default=4),  # noqa: B008
     ) -> None:
         """Reduces the number of colour intensity levels in an image, creating a simplified, flat-colour appearance similar to printed posters and pop art.
@@ -387,10 +362,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def duotone(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
         shadow_color: str = commands.parameter(description="Dark colour, e.g. #140a3c", default="#140a3c"),
         highlight_color: str = commands.parameter(description="Light colour, e.g. #ffc850", default="#ffc850"),
     ) -> None:
@@ -414,10 +389,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def mirror(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
         mode: Literal["left", "right", "top", "bottom", "quad"] = commands.parameter(description="Which half to mirror", default="left"),
     ) -> None:
         """Create a mirrored composition."""
@@ -428,10 +403,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def spin(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
         angle: commands.Range[float, -360.0, 360.0] = commands.parameter(description="Counter-clockwise degrees (-360 to 360)", default=90.0),  # noqa: B008
     ) -> None:
         """Rotate an avatar with transparent padding."""
@@ -819,10 +794,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         kind: Literal["checkerboard", "waves", "concentric", "tiles"] = commands.parameter(description="Pattern type", default="checkerboard"),
-        cell_size: commands.Range[int, 4, 256] = commands.parameter(
+        cell_size: commands.Range[int, 4, 256] = commands.parameter(  # noqa: B008
             description="Cell / wavelength / ring width in pixels (4-256)",
             default=64,
-        ),  # noqa: B008
+        ),
         colors: str | None = commands.parameter(description="Optional palette", default=None),
         width: commands.Range[int, 16, 2048] = commands.parameter(description="Pixels (16-2048)", default=768),  # noqa: B008
         height: commands.Range[int, 16, 2048] = commands.parameter(description="Pixels (16-2048)", default=768),  # noqa: B008
@@ -853,10 +828,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         style: Literal["neon", "plasma", "geometric", "rainbow", "gold"] = commands.parameter(description="Frame style", default="neon"),
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Whose avatar to use (default: you)",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
         seed: int | None = commands.parameter(
             description="Reuse a seed to reproduce plasma / geometric backgrounds",
             default=None,
@@ -2266,10 +2241,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         member_a: discord.Member = commands.parameter(description="First member to compare"),  # noqa: B008
-        member_b: discord.Member = commands.parameter(
+        member_b: discord.Member = commands.parameter(  # noqa: B008
             description="Second member to compare",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Place two avatars side-by-side in a VS matchup card."""
         await ctx.typing()
@@ -2436,10 +2411,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             description="Border ring or full translucent overlay",
             default="ring",
         ),
-        opacity: commands.Range[float, 0.1, 0.9] = commands.parameter(
+        opacity: commands.Range[float, 0.1, 0.9] = commands.parameter(  # noqa: B008
             description="Ring thickness or overlay opacity (0.1-0.9)",
             default=0.45,
-        ),  # noqa: B008
+        ),
         *,
         member: discord.Member | None = None,
     ) -> None:

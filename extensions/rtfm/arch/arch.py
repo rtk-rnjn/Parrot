@@ -14,13 +14,7 @@ import cachetools
 import orjson
 from lxml import etree
 from lxml import html as lxml_html
-from tenacity import (
-    AsyncRetrying,
-    before_sleep_log,
-    retry_if_exception_type,
-    stop_after_attempt,
-    wait_exponential,
-)
+from tenacity import AsyncRetrying, before_sleep_log, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 __all__ = (
     "AURPackage",

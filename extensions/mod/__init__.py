@@ -1600,10 +1600,10 @@ class Mod(commands.Cog, name="Moderation"):
     async def warnings_list(
         self,
         ctx: commands.Context[Bot],
-        user: discord.User | None = commands.parameter(
+        user: discord.User | None = commands.parameter(  # noqa: B008
             description="The user to show warnings for (defaults to you).",
             default=None,
-        ),  # noqa: B008
+        ),
     ) -> discord.Message:
         """Show the warnings of a user, newest first, including expired ones.
 

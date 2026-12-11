@@ -76,10 +76,10 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
             default=None,
             description="A player tag to look up. If omitted, your linked account will be used.",
         ),
-        user: discord.User = commands.parameter(
+        user: discord.User = commands.parameter(  # noqa: B008
             default=lambda ctx: ctx.author,
             description="Show the linked account of this member.",
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Show a Clash Royale player profile."""
         if ctx.invoked_subcommand is None:
@@ -108,10 +108,10 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str | None, Tag] = commands.parameter(description="A clan tag to look up.", default=None),
-        user: discord.User = commands.parameter(
+        user: discord.User = commands.parameter(  # noqa: B008
             default=lambda ctx: ctx.author,
             description="Show the linked account of this member.",
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Show a clan, by tag or via a player's linked account."""
         async with ctx.typing():

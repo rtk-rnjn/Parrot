@@ -10,26 +10,12 @@ from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.mongo_client import AsyncMongoClient
 from redis.asyncio import Redis
 from redis.asyncio.client import PubSub
+from redis.asyncio.connection import BlockingConnectionPool
 
 from .cache_keys import RedisKeys
-from .guild import (
-    EVENT_NAMES,
-    SETTING_SECTIONS,
-    GuildSettingSection,
-    _GuildMixin,
-)
+from .guild import EVENT_NAMES, SETTING_SECTIONS, GuildSettingSection, _GuildMixin
 from .mixin import DatabaseMixin, IndexesMixin, SchemaMixin
-from .models import (
-    CommandConfig,
-    CustomCommand,
-    GiveawayEntry,
-    GuildConfiguration,
-    ModAction,
-    StarboardEntry,
-    Tag,
-    UserConfiguration,
-    UserViolation,
-)
+from .models import CommandConfig, CustomCommand, GiveawayEntry, GuildConfiguration, ModAction, StarboardEntry, Tag, UserConfiguration, UserViolation
 from .scam_links import _ScamLinksMixin
 from .user import _UserMixin
 
@@ -88,7 +74,7 @@ class DatabaseManager(
     def __init__(self, bot: Bot, /) -> None:
         self.bot = bot
 
-        self.redis_client = Redis(
+        pool = BlockingConnectionPool(
             host="localhost",
             port=6379,
             db=0,
@@ -100,6 +86,7 @@ class DatabaseManager(
             socket_timeout=1.0,
             health_check_interval=30,
         )
+        self.redis_client = Redis.from_pool(pool)
         self.__pub_sub_client: PubSub = self.redis_client.pubsub()
 
         # tz_aware=True returns timezone-aware datetimes.

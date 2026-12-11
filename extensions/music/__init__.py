@@ -16,13 +16,7 @@ from core.utils import plural
 
 from .models import PRESETS, LoopMode
 from .panel import MusicPanel, SearchView, Tab
-from .player import (
-    LavalinkPlayer,
-    LocalPlayer,
-    MusicPlayer,
-    SessionMixin,
-    VoteResult,
-)
+from .player import LavalinkPlayer, LocalPlayer, MusicPlayer, SessionMixin, VoteResult
 from .sources import Resolved, ResolveError, local_available, resolve
 from .ui import describe_song
 

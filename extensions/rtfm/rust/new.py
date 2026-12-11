@@ -20,15 +20,7 @@ from rapidfuzz import fuzz
 from rapidfuzz import utils as fuzz_utils
 from rapidfuzz.process import extract, extractOne
 
-from core.utils import (
-    BaseLayoutView,
-    NoticeLayout,
-    code,
-    dated,
-    safe,
-    truncate,
-    when,
-)
+from core.utils import BaseLayoutView, NoticeLayout, code, dated, safe, truncate, when
 
 from ..language_utils import collect, facts, header, pack, text, valid_url
 from .knowledge import (

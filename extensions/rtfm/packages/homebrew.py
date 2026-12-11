@@ -7,16 +7,7 @@ from core.utils import code
 
 from .constants import DOT, MAX_PACKUMENT, SEARCH_LIMIT
 from .ecosystem import HOMEBREW
-from .utils import (
-    DependencyList,
-    PackageInfo,
-    Registry,
-    RegistryError,
-    SearchHit,
-    SearchResult,
-    VersionEntry,
-    VersionList,
-)
+from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList
 
 
 class HomebrewRegistry(Registry):

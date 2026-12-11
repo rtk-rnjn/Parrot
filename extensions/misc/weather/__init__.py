@@ -12,19 +12,7 @@ from discord import ui
 from discord.ext import commands
 
 from . import render
-from .api import (
-    LANGUAGES,
-    MAP_LAYERS,
-    UNITS,
-    LocationNotFound,
-    Place,
-    Units,
-    WeatherClient,
-    WeatherError,
-    from_day_summary,
-    icon_url,
-    lunar_phase,
-)
+from .api import LANGUAGES, MAP_LAYERS, UNITS, LocationNotFound, Place, Units, WeatherClient, WeatherError, from_day_summary, icon_url, lunar_phase
 
 MIN_RAIN_OUTLOOK_OR_0_THRESHOLD = 0.01
 MAX_RAIN_OUTLOOK_OR_0_THRESHOLD = 0.01

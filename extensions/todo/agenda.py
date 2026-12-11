@@ -11,14 +11,7 @@ from typing import TYPE_CHECKING, Any, Self
 import discord
 from discord.ext import commands
 
-from core.utils import (
-    BaseLayoutView,
-    as_utc,
-    clip,
-    get_user_tz,
-    make_button,
-    make_select,
-)
+from core.utils import BaseLayoutView, as_utc, clip, get_user_tz, make_button, make_select
 from core.utils.database.models import TodoStatus
 
 if TYPE_CHECKING:

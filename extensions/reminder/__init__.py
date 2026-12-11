@@ -6,15 +6,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import partial
-from typing import (
-    TYPE_CHECKING,
-    Annotated,
-    Any,
-    NamedTuple,
-    NotRequired,
-    Self,
-    TypedDict,
-)
+from typing import TYPE_CHECKING, Annotated, Any, NamedTuple, NotRequired, Self, TypedDict
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 import discord
@@ -704,10 +696,10 @@ class Reminder(commands.Cog):
         self,
         ctx: commands.Context[Bot],
         *,
-        timezone: TimeZone | None = commands.parameter(
+        timezone: TimeZone | None = commands.parameter(  # noqa: B008
             default=None,
             description="The timezone to set. Leave empty to pick from a menu.",
-        ),  # noqa: B008
+        ),
     ) -> discord.Message:
         """Set your timezone.
 

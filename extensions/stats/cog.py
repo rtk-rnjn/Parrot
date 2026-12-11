@@ -380,10 +380,10 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     async def stats_messages(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Optional member to show message trends for",
             default=None,
-        ),  # noqa: B008
+        ),
         period: Annotated[Period, PeriodConverter] = commands.parameter(default=DEFAULT_PERIOD, description="7d, 30d or all"),  # noqa: B008
     ) -> None:
         """Show message volume over time for the server."""
@@ -405,10 +405,10 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     async def stats_commands(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(
+        member: discord.Member | None = commands.parameter(  # noqa: B008
             description="Optional member to show command usage for",
             default=None,
-        ),  # noqa: B008
+        ),
         period: Annotated[Period, PeriodConverter] = commands.parameter(default=DEFAULT_PERIOD, description="7d, 30d or all"),  # noqa: B008
     ) -> None:
         """Show how often bot commands are used in the server."""

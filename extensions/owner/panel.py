@@ -21,14 +21,7 @@ __lazy_modules__ = {"pomice"}
 import pomice
 
 from core.bot import LOADABLE_COGS
-from core.utils import (
-    BaseLayoutView,
-    CallbackButton,
-    CallbackStringSelect,
-    format_friendly_duration,
-    plural,
-    truncate,
-)
+from core.utils import BaseLayoutView, CallbackButton, CallbackStringSelect, format_friendly_duration, plural, truncate
 
 if TYPE_CHECKING:
     from core import Bot

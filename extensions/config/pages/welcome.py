@@ -8,17 +8,7 @@ from urllib.parse import urlparse
 
 import discord
 
-from .base import (
-    Interaction,
-    NoticeLevel,
-    Page,
-    PageModal,
-    channel_text,
-    preview,
-    role_text,
-    role_warning,
-    status_text,
-)
+from .base import Interaction, NoticeLevel, Page, PageModal, channel_text, preview, role_text, role_warning, status_text
 
 __all__ = ("WelcomePage",)
 

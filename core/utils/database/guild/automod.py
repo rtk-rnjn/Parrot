@@ -8,13 +8,7 @@ from pymongo.errors import DuplicateKeyError
 
 from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
-from ..models import (
-    AutomodConfig,
-    ConditionDict,
-    EffectDict,
-    RuleDict,
-    TriggerDict,
-)
+from ..models import AutomodConfig, ConditionDict, EffectDict, RuleDict, TriggerDict
 
 try:
     MISSING: Any = sentinel("MISSING")

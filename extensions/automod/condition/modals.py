@@ -9,15 +9,7 @@ from ..constants import MAX_SELECTION, MENTION_PREVIEW
 from ..parsing import format_duration
 from ..parsing import parse_duration as parse_time_duration
 from . import _CONFIG_TYPES as CONFIG_TYPES
-from . import (
-    CategoriesConfig,
-    ChannelsConfig,
-    ConditionConfig,
-    ConditionType,
-    DurationConfig,
-    NoConfig,
-    RolesConfig,
-)
+from . import CategoriesConfig, ChannelsConfig, ConditionConfig, ConditionType, DurationConfig, NoConfig, RolesConfig
 
 CONDITION_GROUP = {
     "members": [

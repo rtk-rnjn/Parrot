@@ -65,10 +65,10 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag] = commands.parameter(description="Player tag, e.g. #2PP.", default=None),
         *,
-        user: discord.User = commands.parameter(
+        user: discord.User = commands.parameter(  # noqa: B008
             description="Use this member's linked account.",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Show a Brawl Stars player profile."""
         async with ctx.typing():
@@ -96,10 +96,10 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag] = commands.parameter(description="Club tag, e.g. #2PP.", default=None),
-        user: discord.User = commands.parameter(
+        user: discord.User = commands.parameter(  # noqa: B008
             description="Show the club of this member's linked account.",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Show a club, by tag or via a player's linked account."""
         async with ctx.typing():

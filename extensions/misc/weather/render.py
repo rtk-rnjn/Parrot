@@ -1077,7 +1077,7 @@ def current_card(  # noqa: PLR0915
     return _png(img)
 
 
-def hourly_card(
+def hourly_card(  # noqa: PLR0915
     *,
     place: str,
     points: list[dict],
@@ -1085,7 +1085,7 @@ def hourly_card(
     units: Units,
     offset: int,
     step: int,
-) -> bytes:  # noqa: PLR0915
+) -> bytes:
     size = (1100, 660)
     weather = points[0]["weather"][0]
     hours = max(1, len(points) * step // 3600)

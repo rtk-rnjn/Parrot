@@ -9,18 +9,7 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from .card_core import (
-    RANK_ORDER,
-    ButtonSpec,
-    CardGame,
-    PromptSpec,
-    SeatView,
-    SelectSpec,
-    TableView,
-    label,
-    new_deck,
-    sort_hand,
-)
+from .card_core import RANK_ORDER, ButtonSpec, CardGame, PromptSpec, SeatView, SelectSpec, TableView, label, new_deck, sort_hand
 
 if TYPE_CHECKING:
     from .blackjack_table import Kind

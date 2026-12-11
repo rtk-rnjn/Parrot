@@ -45,14 +45,7 @@ from .config import (
 )
 from .help import Help
 from .session import create_session
-from .utils import (
-    AsyncTimerDispatcher,
-    ConfirmationLayout,
-    DatabaseManager,
-    DisambiguatorView,
-    ImageStore,
-    PastebinClient,
-)
+from .utils import AsyncTimerDispatcher, ConfirmationLayout, DatabaseManager, DisambiguatorView, ImageStore, PastebinClient
 
 if TYPE_CHECKING:
     from extensions.reminder import Reminder

@@ -784,10 +784,10 @@ class Fun(commands.Cog, ColorHandler):
     async def fun_animation_virus(
         self,
         ctx: Context[Bot],
-        user: discord.Member = commands.parameter(
+        user: discord.Member = commands.parameter(  # noqa: B008
             description="The user to infect.",
             default=commands.parameters.Author,
-        ),  # noqa: B008
+        ),
         virus: str = commands.parameter(description="The name of the virus to insert.", default="trojan"),
     ):
         """Insert a virus to yourself or someone else."""

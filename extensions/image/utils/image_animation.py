@@ -10,16 +10,7 @@ from PIL import Image, ImageDraw
 
 from .image_effects import glitch, hue_shift, pixelate, spin, swirl
 from .image_effects_basic import _sample_bilinear
-from .image_utils import (
-    EncodedImage,
-    Frame,
-    encode_animation,
-    from_array,
-    load_frames,
-    make_rng,
-    resize_rgba,
-    to_array,
-)
+from .image_utils import EncodedImage, Frame, encode_animation, from_array, load_frames, make_rng, resize_rgba, to_array
 from .image_validators import MAX_OUTPUT_FRAMES, clamp_int, validate_choice
 
 ANIMATION_KINDS = (

@@ -6,17 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .parser import (
-    LogoList,
-    LogoParser,
-    NumberToken,
-    SymbolToken,
-    Token,
-    VarToken,
-    WordToken,
-    _format_number,
-    tokenize_and_read,
-)
+from .parser import LogoList, LogoParser, NumberToken, SymbolToken, Token, VarToken, WordToken, _format_number, tokenize_and_read
 from .turtle import PolygonFillOp, Turtle, parse_color
 from .utils import (
     LogoRuntimeError,

@@ -9,12 +9,7 @@ import secrets
 import time
 from typing import Any
 
-from jinja2 import (
-    StrictUndefined,
-    TemplateSyntaxError,
-    nodes,
-    pass_eval_context,
-)
+from jinja2 import StrictUndefined, TemplateSyntaxError, nodes, pass_eval_context
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 from jinja2.visitor import NodeVisitor
 

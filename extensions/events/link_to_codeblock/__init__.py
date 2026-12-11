@@ -48,12 +48,7 @@ from .utils import (
     _strip_html,
     _ts,
 )
-from .views import (
-    CodeblockPublicView,
-    CVEPublicLayoutView,
-    IssuePublicLayoutView,
-    NewsPublicLayoutView,
-)
+from .views import CodeblockPublicView, CVEPublicLayoutView, IssuePublicLayoutView, NewsPublicLayoutView
 
 if TYPE_CHECKING:
     from core import Bot

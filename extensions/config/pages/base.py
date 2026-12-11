@@ -7,14 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 import discord
 
-from core.utils import (
-    CallbackButton,
-    CallbackChannelSelect,
-    CallbackMentionableSelect,
-    CallbackRoleSelect,
-    CallbackStringSelect,
-    truncate,
-)
+from core.utils import CallbackButton, CallbackChannelSelect, CallbackMentionableSelect, CallbackRoleSelect, CallbackStringSelect, truncate
 
 if TYPE_CHECKING:
     from core import Bot

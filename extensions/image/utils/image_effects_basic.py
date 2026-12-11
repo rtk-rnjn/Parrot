@@ -8,22 +8,8 @@ import numpy as np
 from PIL import Image
 
 from .image_kernels import sample_bilinear
-from .image_utils import (
-    from_array,
-    join_rgb_alpha,
-    make_rng,
-    resize_rgba,
-    to_array,
-    to_rgba,
-)
-from .image_validators import (
-    Color,
-    ImageValidationError,
-    clamp_float,
-    clamp_int,
-    parse_hex_color,
-    validate_choice,
-)
+from .image_utils import from_array, join_rgb_alpha, make_rng, resize_rgba, to_array, to_rgba
+from .image_validators import Color, ImageValidationError, clamp_float, clamp_int, parse_hex_color, validate_choice
 
 MAX_GLITCH_RNG_RANDOM_THRESHOLD = 0.5
 MIN_EDGE_PEAK_THRESHOLD = 1e-06

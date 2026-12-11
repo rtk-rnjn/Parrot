@@ -7,18 +7,7 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from .card_core import (
-    CardGame,
-    PromptSpec,
-    SeatView,
-    SelectSpec,
-    TableView,
-    label,
-    new_deck,
-    rank_of,
-    sort_hand,
-    suit_of,
-)
+from .card_core import CardGame, PromptSpec, SeatView, SelectSpec, TableView, label, new_deck, rank_of, sort_hand, suit_of
 
 if TYPE_CHECKING:
     from .card_core import Action, Seat

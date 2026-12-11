@@ -5,15 +5,7 @@ from typing import TYPE_CHECKING, ClassVar
 import discord
 from discord.ext import commands
 
-from .utils import (
-    DEFAULT_COLOR,
-    BaseView,
-    DiscordColor,
-    Player,
-    chunk,
-    double_wait,
-    wait_for_delete,
-)
+from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player, chunk, double_wait, wait_for_delete
 
 if TYPE_CHECKING:
     from core import Bot

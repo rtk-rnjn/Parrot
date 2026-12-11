@@ -8,18 +8,7 @@ from core.utils import code
 
 from .constants import SEARCH_LIMIT
 from .ecosystem import RUBYGEMS
-from .utils import (
-    DependencyList,
-    PackageInfo,
-    Registry,
-    RegistryError,
-    SearchHit,
-    SearchResult,
-    VersionEntry,
-    VersionList,
-    compact,
-    normalize_repo,
-)
+from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList, compact, normalize_repo
 
 
 class RubyGemsRegistry(Registry):

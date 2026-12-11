@@ -2,14 +2,7 @@ from __future__ import annotations
 
 import discord
 
-from .base import (
-    Interaction,
-    NoticeLevel,
-    Page,
-    PageModal,
-    channel_text,
-    status_text,
-)
+from .base import Interaction, NoticeLevel, Page, PageModal, channel_text, status_text
 
 __all__ = ("StarboardPage",)
 

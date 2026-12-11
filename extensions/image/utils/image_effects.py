@@ -9,19 +9,7 @@ __lazy_modules__ = {"numpy", "PIL"}
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
-from .image_effects_basic import (
-    _luminance,
-    _sample_bilinear,
-    duotone,
-    edge,
-    glitch,
-    grayscale,
-    invert,
-    mirror,
-    pixelate,
-    posterize,
-    spin,
-)
+from .image_effects_basic import _luminance, _sample_bilinear, duotone, edge, glitch, grayscale, invert, mirror, pixelate, posterize, spin
 from .image_effects_distortions import bulge as distortion_bulge
 from .image_effects_distortions import chromatic as distortion_chromatic
 from .image_effects_distortions import crt as distortion_crt

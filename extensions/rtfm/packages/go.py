@@ -9,27 +9,9 @@ from bs4 import BeautifulSoup
 
 from core.utils import code
 
-from .constants import (
-    DOT,
-    GO_MOD_DIRECTIVE,
-    GO_REQUIRE_BLOCK,
-    GO_REQUIRE_SINGLE,
-    SEARCH_LIMIT,
-    VERSIONS_PER_PAGE,
-)
+from .constants import DOT, GO_MOD_DIRECTIVE, GO_REQUIRE_BLOCK, GO_REQUIRE_SINGLE, SEARCH_LIMIT, VERSIONS_PER_PAGE
 from .ecosystem import GO
-from .utils import (
-    DependencyList,
-    PackageInfo,
-    Registry,
-    RegistryError,
-    SearchHit,
-    SearchResult,
-    VersionEntry,
-    VersionList,
-    prerelease,
-    version_key,
-)
+from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList, prerelease, version_key
 
 MAX_PARTS_COUNT = 2
 MAX_PARTS_COUNT_3 = 3

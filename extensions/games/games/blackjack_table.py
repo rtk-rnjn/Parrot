@@ -180,11 +180,11 @@ def _png(img: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def render_table(
+def render_table(  # noqa:PLR0915
     dealer: HandView,
     hands: Sequence[HandView],
     images: Mapping[str, bytes | None],
-) -> bytes:  # noqa: PLR0915
+) -> bytes:
     columns = 1 if len(hands) == 1 else 2
     card_h = 160 if columns == 1 else 118
     dealer_h = 150 if columns == 1 else 128

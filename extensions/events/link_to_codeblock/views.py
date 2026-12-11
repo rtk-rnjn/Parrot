@@ -5,17 +5,7 @@ import contextlib
 import discord
 
 from .models import CodeSnippet, CVERecord, IssueOrCommitData, SecurityNewsItem
-from .utils import (
-    BLUE,
-    DARK_RED,
-    DISCORD_MESSAGE_LIMIT,
-    ISSUE_PAGE_CHAR_LIMIT,
-    MAX_EMBEDS,
-    VIEW_TIMEOUT,
-    _cvss_Appearance,
-    _paginate_markdown,
-    _trim,
-)
+from .utils import BLUE, DARK_RED, DISCORD_MESSAGE_LIMIT, ISSUE_PAGE_CHAR_LIMIT, MAX_EMBEDS, VIEW_TIMEOUT, _cvss_Appearance, _paginate_markdown, _trim
 
 
 class EphemeralCodePaginator(discord.ui.View):

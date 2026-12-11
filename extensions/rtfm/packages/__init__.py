@@ -40,13 +40,7 @@ from .go import GoRegistry
 from .hex import HexRegistry
 from .homebrew import HomebrewRegistry
 from .manager_cli import MutationAttempt, parse_manager_command
-from .manager_docs import (
-    MANAGERS,
-    TLDR_WEB,
-    ManagerDocs,
-    PackageManager,
-    resolve_manager,
-)
+from .manager_docs import MANAGERS, TLDR_WEB, ManagerDocs, PackageManager, resolve_manager
 from .maven import MavenRegistry
 from .npm import NpmRegistry
 from .nuget import NuGetRegistry

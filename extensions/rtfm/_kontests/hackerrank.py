@@ -4,15 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
-from .base import (
-    Contest,
-    Platform,
-    get_json,
-    one_line,
-    parse_each,
-    plain_text,
-    utc,
-)
+from .base import Contest, Platform, get_json, one_line, parse_each, plain_text, utc
 
 if TYPE_CHECKING:
     import aiohttp

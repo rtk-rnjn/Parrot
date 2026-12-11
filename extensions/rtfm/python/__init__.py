@@ -27,15 +27,7 @@ from bs4 import BeautifulSoup, Tag
 from discord.ext import commands
 from rapidfuzz.process import extractOne
 
-from core.utils import (
-    BaseLayoutView,
-    NoticeLayout,
-    code,
-    dated,
-    safe,
-    truncate,
-    when,
-)
+from core.utils import BaseLayoutView, NoticeLayout, code, dated, safe, truncate, when
 
 from ..language_utils import collect, facts, header, pack, text, valid_url
 from ..utils import SphinxEntry, parse_sphinx_inventory
@@ -82,15 +74,7 @@ if TYPE_CHECKING:
 
     from core import Bot
 
-    from .knowledge import (
-        ComplexityInfo,
-        DunderInfo,
-        GotchaInfo,
-        IdiomInfo,
-        OperatorInfo,
-        StdlibMeta,
-        TypingInfo,
-    )
+    from .knowledge import ComplexityInfo, DunderInfo, GotchaInfo, IdiomInfo, OperatorInfo, StdlibMeta, TypingInfo
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
 

@@ -4,11 +4,7 @@ from typing import Protocol
 
 import discord
 
-from ..constants import (
-    MAX_SLOWMODE_SECONDS,
-    MAX_TIMEOUT_SECONDS,
-    MENTION_PREVIEW,
-)
+from ..constants import MAX_SLOWMODE_SECONDS, MAX_TIMEOUT_SECONDS, MENTION_PREVIEW
 from ..parsing import format_duration
 from ..parsing import parse_duration as parse_time_duration
 from .effect import (

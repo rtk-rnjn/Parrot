@@ -7,12 +7,7 @@ from typing import Any
 
 import discord
 
-from .configs import (
-    CategoriesConfig,
-    ChannelsConfig,
-    DurationConfig,
-    RolesConfig,
-)
+from .configs import CategoriesConfig, ChannelsConfig, DurationConfig, RolesConfig
 from .enum import ConditionType as C
 
 type Handler = Callable[[Any, Subject], bool]

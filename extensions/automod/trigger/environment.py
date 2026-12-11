@@ -11,14 +11,7 @@ from discord.ext import commands
 
 from .configs import TimeWindowConfig
 from .enum import TriggerType as T
-from .utils import (
-    RATE_LIMITS,
-    Metric,
-    Scope,
-    link_hosts,
-    mentioned_ids,
-    normalize,
-)
+from .utils import RATE_LIMITS, Metric, Scope, link_hosts, mentioned_ids, normalize
 
 if TYPE_CHECKING:
     from core import Bot

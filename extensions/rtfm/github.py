@@ -15,15 +15,7 @@ import arrow
 import discord
 from discord.ext import commands
 
-from core.utils import (
-    BaseLayoutView,
-    NoticeLayout,
-    code,
-    file_size,
-    safe,
-    truncate,
-    valid_url,
-)
+from core.utils import BaseLayoutView, NoticeLayout, code, file_size, safe, truncate, valid_url
 
 MIN_REPOSITORY_ITEMS_SIZE_TOTAL_THRESHOLD = 0.001
 MAX_TOPICS_COUNT = 10
@@ -1223,10 +1215,10 @@ class GitHub(commands.Cog):
     async def github_topics(
         self,
         ctx: commands.Context[Bot],
-        repo: RepoRef = commands.parameter(
+        repo: RepoRef = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
-        ),  # noqa: B008
+        ),
     ) -> discord.Message:
         """Shows the topics of a repository."""
         return await self.__dispatch_github_view(ctx, self.__topics_view(ctx, repo))
@@ -1253,10 +1245,10 @@ class GitHub(commands.Cog):
     async def github_contributors(
         self,
         ctx: commands.Context[Bot],
-        repo: RepoRef = commands.parameter(
+        repo: RepoRef = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
-        ),  # noqa: B008
+        ),
     ) -> discord.Message:
         """Lists the top contributors of a repository."""
         return await self.__dispatch_github_view(ctx, self.__contributors_view(ctx, repo))

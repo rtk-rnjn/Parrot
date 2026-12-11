@@ -270,10 +270,10 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         username: Annotated[str | None, Username] = commands.parameter(description="chess.com username or profile link.", default=None),
-        user: discord.User = commands.parameter(
+        user: discord.User = commands.parameter(  # noqa: B008
             description="Use this member's linked account.",
             default=lambda ctx: ctx.author,
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Show a chess.com player profile."""
         async with ctx.typing():

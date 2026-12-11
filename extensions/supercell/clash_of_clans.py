@@ -10,15 +10,7 @@ from core.utils.formats import safe_text
 from core.utils.views import NoticeLayout
 
 from . import render
-from .api import (
-    CLASH_OF_CLANS,
-    Forbidden,
-    NotFound,
-    SupercellError,
-    Tag,
-    enc,
-    parse_time,
-)
+from .api import CLASH_OF_CLANS, Forbidden, NotFound, SupercellError, Tag, enc, parse_time
 from .base import Page
 from .base import Supercell as SupercellCog
 
@@ -70,10 +62,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag] | None = None,
-        user: discord.User = commands.parameter(
+        user: discord.User = commands.parameter(  # noqa: B008
             default=lambda ctx: ctx.author,
             description="Show the linked account of this member.",
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Show a Clash of Clans player profile."""
         async with ctx.typing():
@@ -115,10 +107,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag] | None = None,
-        user: discord.User = commands.parameter(
+        user: discord.User = commands.parameter(  # noqa: B008
             default=lambda ctx: ctx.author,
             description="Show the linked account of this member.",
-        ),  # noqa: B008
+        ),
     ) -> None:
         """Show a clan, by tag or via a player's linked account."""
         async with ctx.typing():

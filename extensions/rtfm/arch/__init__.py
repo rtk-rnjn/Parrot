@@ -10,13 +10,7 @@ from discord.ext import commands
 
 from core.utils import NoticeLayout, truncate
 
-from .arch import (
-    ArchScraper,
-    ArchScraperError,
-    AURPackage,
-    NotFoundError,
-    Package,
-)
+from .arch import ArchScraper, ArchScraperError, AURPackage, NotFoundError, Package
 
 if TYPE_CHECKING:
     from core import Bot

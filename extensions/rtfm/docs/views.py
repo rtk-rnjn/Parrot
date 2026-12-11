@@ -19,26 +19,14 @@ from urllib.parse import urljoin, urlsplit
 
 import aiohttp
 import discord
-from docstring_parser import (
-    DocstringDeprecated,
-    DocstringParam,
-    DocstringRaises,
-    DocstringReturns,
-)
+from docstring_parser import DocstringDeprecated, DocstringParam, DocstringRaises, DocstringReturns
 from docstring_parser import parse as parse_docstring
 
 from ..utils import parse_sphinx_inventory
 from .javadoc import JavaIndex, detail_javadoc
 from .references import DETAILS as REFERENCE_DETAILS
 from .references import LOADERS as REFERENCE_LOADERS
-from .references import (
-    PAGE_SITES,
-    DetailInfo,
-    Entries,
-    Entry,
-    fetch,
-    search_hoogle,
-)
+from .references import PAGE_SITES, DetailInfo, Entries, Entry, fetch, search_hoogle
 from .search import Index, LiveIndex, SiteIndex
 from .sites import SITES, DocSite
 

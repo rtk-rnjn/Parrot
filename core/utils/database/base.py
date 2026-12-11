@@ -4,17 +4,7 @@ from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.mongo_client import AsyncMongoClient
 from redis.asyncio import Redis
 
-from .models import (
-    CommandConfig,
-    CustomCommand,
-    GiveawayEntry,
-    GuildConfiguration,
-    ModAction,
-    StarboardEntry,
-    Tag,
-    UserConfiguration,
-    UserViolation,
-)
+from .models import CommandConfig, CustomCommand, GiveawayEntry, GuildConfiguration, ModAction, StarboardEntry, Tag, UserConfiguration, UserViolation
 
 
 class DatabaseMixin:

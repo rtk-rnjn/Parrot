@@ -11,7 +11,7 @@ import discord
 
 from core.utils.views import BaseLayoutView
 
-from .blackjack_table import BACK, HandView, card_store, card_url, render_table
+from .blackjack_table import BACK, HandView, card_url, render_table
 from .utils import DEFAULT_COLOR, DiscordColor
 
 if TYPE_CHECKING:
@@ -519,7 +519,7 @@ class Blackjack:
         hands = [self._hand_view(index, hand) for index, hand in enumerate(self.hands)]
 
         codes = sorted({code for view in (dealer, *hands) for code in view.cards} | ({BACK} if dealer.hidden_index is not None else set()))
-        fetched = await card_store(self.view.bot).many([card_url(code) for code in codes])
+        fetched = await self.view.bot.image_store.many([card_url(code) for code in codes])
         png = await asyncio.to_thread(render_table, dealer, hands, dict(zip(codes, fetched, strict=True)))
 
         self._frame += 1

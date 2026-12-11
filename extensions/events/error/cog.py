@@ -43,7 +43,11 @@ class CommandError(commands.Cog, command_attrs={"hidden": True}):
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
     async def _send_reply(self, ctx: Context, response: ErrorResponse) -> discord.Message:
-        embed = discord.Embed(title=response.title, description=response.description, color=discord.Color.red())
+        embed = discord.Embed(
+            title=response.title,
+            description=response.description,
+            color=discord.Color.red(),
+        )
         quote = random_quote()
         if response.media_url:
             embed.set_image(url=response.media_url)
@@ -53,7 +57,11 @@ class CommandError(commands.Cog, command_attrs={"hidden": True}):
     async def _cleanup(self, ctx: Context, msg: discord.Message, delete_after: float | None) -> None:
         """Remove our reply if the invoking message is deleted, or after `delete_after`."""
         try:
-            await self.bot.wait_for("message_delete", timeout=10, check=lambda m: m.id == ctx.message.id)
+            await self.bot.wait_for(
+                "message_delete",
+                timeout=10,
+                check=lambda m: m.id == ctx.message.id,
+            )
         except TimeoutError:
             if delete_after:
                 await msg.delete(delay=max(delete_after - 10, 0))

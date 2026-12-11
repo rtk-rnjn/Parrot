@@ -98,7 +98,13 @@ def mention_list(user_ids: Sequence[int], *, limit: int = MAX_WINNERS) -> str:
     return f"{shown} and {extra} more" if extra > 0 else shown
 
 
-def render_giveaway_embed(giveaway: Mapping[str, Any], *, entries: int, role_id: int | None = None, preview: bool = False) -> discord.Embed:
+def render_giveaway_embed(
+    giveaway: Mapping[str, Any],
+    *,
+    entries: int,
+    role_id: int | None = None,
+    preview: bool = False,
+) -> discord.Embed:
     """The public giveaway embed. ``preview=True`` is used by the builder before anything is posted."""
     status = giveaway_status(giveaway)
     mode = giveaway.get("entry_mode", "reaction")
@@ -109,7 +115,10 @@ def render_giveaway_embed(giveaway: Mapping[str, Any], *, entries: int, role_id:
     elif status == "ended":
         how, colour = "This giveaway has ended.", discord.Colour.dark_grey()
     elif mode == "reaction":
-        how, colour = f"React with {GIVEAWAY_EMOJI} to participate!", discord.Colour.blurple()
+        how, colour = (
+            f"React with {GIVEAWAY_EMOJI} to participate!",
+            discord.Colour.blurple(),
+        )
     else:
         how = f"Press **{GIVEAWAY_EMOJI} Join** to participate!\n-# Changed your mind? Press it again to leave."
         colour = discord.Colour.blurple()
@@ -130,7 +139,11 @@ def render_giveaway_embed(giveaway: Mapping[str, Any], *, entries: int, role_id:
     lines.append("-# Preview \N{MIDDLE DOT} this is how members will see it" if preview else f"-# Giveaway code: {giveaway['_id']}")
 
     count = giveaway["winners"]
-    embed = discord.Embed(title=shorten(giveaway["prize"], 200), description="\n".join(lines), colour=colour)
+    embed = discord.Embed(
+        title=shorten(giveaway["prize"], 200),
+        description="\n".join(lines),
+        colour=colour,
+    )
     embed.set_footer(text=f"{count} winner{'' if count == 1 else 's'} | {'Ended' if ended else 'Ends'}")
     embed.timestamp = when
     return embed
@@ -139,7 +152,11 @@ def render_giveaway_embed(giveaway: Mapping[str, Any], *, entries: int, role_id:
 def render_info_embed(giveaway: GiveawayModel, *, entries: int) -> discord.Embed:
     """The `giveaway info` embed."""
     status = giveaway_status(giveaway)
-    label = {"running": "\N{LARGE GREEN CIRCLE} Running", "ended": "\N{CHEQUERED FLAG} Ended", "cancelled": "\N{OCTAGONAL SIGN} Cancelled"}[status]
+    label = {
+        "running": "\N{LARGE GREEN CIRCLE} Running",
+        "ended": "\N{CHEQUERED FLAG} Ended",
+        "cancelled": "\N{OCTAGONAL SIGN} Cancelled",
+    }[status]
     when = (giveaway.get("ended_at") or giveaway["ends_at"]) if status != "running" else giveaway["ends_at"]
     mode = giveaway.get("entry_mode", "reaction")
 
@@ -147,18 +164,32 @@ def render_info_embed(giveaway: GiveawayModel, *, entries: int) -> discord.Embed
         discord.Embed(
             title=shorten(giveaway["prize"], 200),
             colour=discord.Colour.blurple(),
-            url=message_url(giveaway["guild_id"], giveaway["channel_id"], giveaway["message_id"]),
+            url=message_url(
+                giveaway["guild_id"],
+                giveaway["channel_id"],
+                giveaway["message_id"],
+            ),
         )
         .add_field(name="Status", value=label)
         .add_field(name="Hosted by", value=f"<@{giveaway['host_id']}>")
         .add_field(name="Winners", value=str(giveaway["winners"]))
-        .add_field(name="Ended" if status != "running" else "Ends", value=discord.utils.format_dt(when, "R"))
+        .add_field(
+            name="Ended" if status != "running" else "Ends",
+            value=discord.utils.format_dt(when, "R"),
+        )
         .add_field(name="Entries", value=f"{entries:,}")
-        .add_field(name="Entry", value="Button" if mode == "button" else f"Reaction {GIVEAWAY_EMOJI}")
+        .add_field(
+            name="Entry",
+            value="Button" if mode == "button" else f"Reaction {GIVEAWAY_EMOJI}",
+        )
         .add_field(name="Code", value=f"`{giveaway['_id']}`", inline=False)
     )
     if giveaway.get("winner_ids"):
-        embed.add_field(name="Winner(s)", value=mention_list(giveaway["winner_ids"]), inline=False)
+        embed.add_field(
+            name="Winner(s)",
+            value=mention_list(giveaway["winner_ids"]),
+            inline=False,
+        )
     footer = "Reactions are recounted when it ends." if mode == "reaction" and status == "running" else "Use the code with gw end / cancel / reroll."
     return embed.set_footer(text=footer)
 
@@ -174,7 +205,10 @@ class OwnedView(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id == self.owner_id:
             return True
-        await interaction.response.send_message("This menu belongs to someone else. Run the command yourself to get your own.", ephemeral=True)
+        await interaction.response.send_message(
+            "This menu belongs to someone else. Run the command yourself to get your own.",
+            ephemeral=True,
+        )
         return False
 
     def disable_all(self) -> None:
@@ -190,7 +224,12 @@ class OwnedView(discord.ui.View):
             elif self.message is not None:
                 await self.message.edit(view=self)
 
-    async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item[Any]) -> None:
+    async def on_error(
+        self,
+        interaction: discord.Interaction,
+        error: Exception,
+        item: discord.ui.Item[Any],
+    ) -> None:
         _log.error("Giveaway UI error in %s", type(self).__name__, exc_info=error)
         with contextlib.suppress(discord.HTTPException):
             text = "Something went wrong. Please try again."
@@ -228,8 +267,17 @@ async def ask_confirmation(interaction: discord.Interaction, text: str, *, confi
     return bool(view.value)
 
 
-class JoinButton(discord.ui.DynamicItem[discord.ui.Button], template=r"giveaway:enter:(?P<id>[0-9a-f]{24})"):
-    def __init__(self, giveaway_id: ObjectId | str, *, entries: int = 0, ended: bool = False) -> None:
+class JoinButton(
+    discord.ui.DynamicItem[discord.ui.Button],
+    template=r"giveaway:enter:(?P<id>[0-9a-f]{24})",
+):
+    def __init__(
+        self,
+        giveaway_id: ObjectId | str,
+        *,
+        entries: int = 0,
+        ended: bool = False,
+    ) -> None:
         self.giveaway_id = str(giveaway_id)
         super().__init__(
             discord.ui.Button(
@@ -242,18 +290,30 @@ class JoinButton(discord.ui.DynamicItem[discord.ui.Button], template=r"giveaway:
         )
 
     @classmethod
-    async def from_custom_id(cls, interaction: discord.Interaction, item: discord.ui.Button, match: re.Match[str], /) -> JoinButton:
+    async def from_custom_id(
+        cls,
+        interaction: discord.Interaction,
+        item: discord.ui.Button,
+        match: re.Match[str],
+        /,
+    ) -> JoinButton:
         return cls(match["id"])
 
     async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         cog: Giveaway | None = interaction.client.get_cog("Giveaway")  # type: ignore[assignment]
         if cog is None:
-            await interaction.response.send_message("Giveaways are temporarily unavailable. Please try again in a moment.", ephemeral=True)
+            await interaction.response.send_message(
+                "Giveaways are temporarily unavailable. Please try again in a moment.",
+                ephemeral=True,
+            )
             return
         await cog.handle_join(interaction, ObjectId(self.giveaway_id))
 
 
-class ParticipantsButton(discord.ui.DynamicItem[discord.ui.Button], template=r"giveaway:entrants:(?P<id>[0-9a-f]{24})"):
+class ParticipantsButton(
+    discord.ui.DynamicItem[discord.ui.Button],
+    template=r"giveaway:entrants:(?P<id>[0-9a-f]{24})",
+):
     def __init__(self, giveaway_id: ObjectId | str) -> None:
         self.giveaway_id = str(giveaway_id)
         super().__init__(
@@ -266,13 +326,22 @@ class ParticipantsButton(discord.ui.DynamicItem[discord.ui.Button], template=r"g
         )
 
     @classmethod
-    async def from_custom_id(cls, interaction: discord.Interaction, item: discord.ui.Button, match: re.Match[str], /) -> ParticipantsButton:
+    async def from_custom_id(
+        cls,
+        interaction: discord.Interaction,
+        item: discord.ui.Button,
+        match: re.Match[str],
+        /,
+    ) -> ParticipantsButton:
         return cls(match["id"])
 
     async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         cog: Giveaway | None = interaction.client.get_cog("Giveaway")  # type: ignore[assignment]
         if cog is None:
-            await interaction.response.send_message("Giveaways are temporarily unavailable. Please try again in a moment.", ephemeral=True)
+            await interaction.response.send_message(
+                "Giveaways are temporarily unavailable. Please try again in a moment.",
+                ephemeral=True,
+            )
             return
         await cog.show_participants(interaction, ObjectId(self.giveaway_id))
 
@@ -296,7 +365,11 @@ class LeaveView(OwnedView):
             if self.origin is not None:
                 await self.origin.edit_original_response(view=None)
 
-    @discord.ui.button(label="Leave giveaway", emoji="\N{DOOR}", style=discord.ButtonStyle.danger)
+    @discord.ui.button(
+        label="Leave giveaway",
+        emoji="\N{DOOR}",
+        style=discord.ButtonStyle.danger,
+    )
     async def leave(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         removed = await self.cog.bot.database.remove_giveaway_entrant(giveaway_id=self.giveaway_id, user_id=interaction.user.id)
         if removed:
@@ -347,11 +420,17 @@ class ParticipantsView(OwnedView):
         embed = await self.build()
         await interaction.response.edit_message(embed=embed, view=self)
 
-    @discord.ui.button(emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(
+        emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}",
+        style=discord.ButtonStyle.secondary,
+    )
     async def first(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self._go(interaction, 0)
 
-    @discord.ui.button(emoji="\N{BLACK LEFT-POINTING TRIANGLE}", style=discord.ButtonStyle.primary)
+    @discord.ui.button(
+        emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+        style=discord.ButtonStyle.primary,
+    )
     async def previous(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self._go(interaction, self.page - 1)
 
@@ -359,23 +438,40 @@ class ParticipantsView(OwnedView):
     async def indicator(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         """Display only."""
 
-    @discord.ui.button(emoji="\N{BLACK RIGHT-POINTING TRIANGLE}", style=discord.ButtonStyle.primary)
+    @discord.ui.button(
+        emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+        style=discord.ButtonStyle.primary,
+    )
     async def next(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self._go(interaction, self.page + 1)
 
-    @discord.ui.button(emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(
+        emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}",
+        style=discord.ButtonStyle.secondary,
+    )
     async def last(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self._go(interaction, self.pages - 1)
 
 
 class GiveawayPanel(OwnedView):
-    def __init__(self, cog: Giveaway, giveaway: GiveawayModel, *, owner_id: int, can_manage: bool) -> None:
+    def __init__(
+        self,
+        cog: Giveaway,
+        giveaway: GiveawayModel,
+        *,
+        owner_id: int,
+        can_manage: bool,
+    ) -> None:
         super().__init__(owner_id, timeout=180.0)
         self.cog = cog
         self.giveaway = giveaway
         self.can_manage = can_manage
 
-        allowed = {"running": (self.end_now, self.cancel), "ended": (self.reroll,), "cancelled": ()}[giveaway_status(giveaway)]
+        allowed = {
+            "running": (self.end_now, self.cancel),
+            "ended": (self.reroll,),
+            "cancelled": (),
+        }[giveaway_status(giveaway)]
         for button in (self.end_now, self.cancel, self.reroll):
             if not can_manage or button not in allowed:
                 self.remove_item(button)
@@ -388,34 +484,66 @@ class GiveawayPanel(OwnedView):
         panel = GiveawayPanel(self.cog, fresh, owner_id=self.owner_id, can_manage=self.can_manage)
         panel.message = self.message
         with contextlib.suppress(discord.HTTPException):
-            await self.message.edit(embed=render_info_embed(fresh, entries=len(fresh["entrants"])), view=panel, allowed_mentions=NO_MENTIONS)
+            await self.message.edit(
+                embed=render_info_embed(fresh, entries=len(fresh["entrants"])),
+                view=panel,
+                allowed_mentions=NO_MENTIONS,
+            )
         self.stop()
 
-    @discord.ui.button(label="Participants", emoji=PARTICIPANTS_EMOJI, style=discord.ButtonStyle.secondary)
+    @discord.ui.button(
+        label="Participants",
+        emoji=PARTICIPANTS_EMOJI,
+        style=discord.ButtonStyle.secondary,
+    )
     async def participants(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self.cog.show_participants(interaction, self.giveaway["_id"])
 
-    @discord.ui.button(label="End now", emoji="\N{CHEQUERED FLAG}", style=discord.ButtonStyle.success)
+    @discord.ui.button(
+        label="End now",
+        emoji="\N{CHEQUERED FLAG}",
+        style=discord.ButtonStyle.success,
+    )
     async def end_now(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        if not await ask_confirmation(interaction, "End this giveaway now and draw the winners?", confirm_label="End and draw"):
+        if not await ask_confirmation(
+            interaction,
+            "End this giveaway now and draw the winners?",
+            confirm_label="End and draw",
+        ):
             return
         assert interaction.guild is not None
         text = await self.cog.end_now(interaction.guild, self.giveaway)
         await interaction.edit_original_response(content=text, view=None)
         await self.refresh()
 
-    @discord.ui.button(label="Cancel", emoji="\N{OCTAGONAL SIGN}", style=discord.ButtonStyle.danger)
+    @discord.ui.button(
+        label="Cancel",
+        emoji="\N{OCTAGONAL SIGN}",
+        style=discord.ButtonStyle.danger,
+    )
     async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        if not await ask_confirmation(interaction, "Cancel this giveaway? **No winners will be drawn.**", confirm_label="Cancel giveaway"):
+        if not await ask_confirmation(
+            interaction,
+            "Cancel this giveaway? **No winners will be drawn.**",
+            confirm_label="Cancel giveaway",
+        ):
             return
         assert interaction.guild is not None
         text = await self.cog.cancel_now(interaction.guild, self.giveaway)
         await interaction.edit_original_response(content=text, view=None)
         await self.refresh()
 
-    @discord.ui.button(label="Reroll", emoji="\N{TWISTED RIGHTWARDS ARROWS}", style=discord.ButtonStyle.primary)
+    @discord.ui.button(
+        label="Reroll",
+        emoji="\N{TWISTED RIGHTWARDS ARROWS}",
+        style=discord.ButtonStyle.primary,
+    )
     async def reroll(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        if not await ask_confirmation(interaction, "Draw **1 new winner** and announce it publicly?", confirm_label="Reroll"):
+        if not await ask_confirmation(
+            interaction,
+            "Draw **1 new winner** and announce it publicly?",
+            confirm_label="Reroll",
+        ):
             return
         assert interaction.guild is not None
         text = await self.cog.reroll_now(interaction.guild, self.giveaway["_id"], 1)
@@ -429,20 +557,49 @@ class DetailsModal(discord.ui.Modal, title="Giveaway details"):
     def __init__(self, builder: GiveawayBuilder) -> None:
         super().__init__(timeout=300.0)
         self.builder = builder
-        self.prize = discord.ui.TextInput(placeholder="e.g. Discord Nitro, a $20 gift card", default=builder.prize_text or None, max_length=PRIZE_MAX)
-        self.duration = discord.ui.TextInput(
-            placeholder="30m, 2h, 1d, 1w, 1h30m \N{HORIZONTAL ELLIPSIS}", default=builder.duration_text or None, max_length=30
+        self.prize = discord.ui.TextInput(
+            placeholder="e.g. Discord Nitro, a $20 gift card",
+            default=builder.prize_text or None,
+            max_length=PRIZE_MAX,
         )
-        self.winners = discord.ui.TextInput(placeholder=f"1 to {MAX_WINNERS}", default=builder.winners_text, max_length=2)
-        self.add_item(discord.ui.Label(text="Prize", description="What are you giving away?", component=self.prize))
-        self.add_item(discord.ui.Label(text="Duration", description="From launch. Between 10 seconds and 90 days.", component=self.duration))
+        self.duration = discord.ui.TextInput(
+            placeholder="30m, 2h, 1d, 1w, 1h30m \N{HORIZONTAL ELLIPSIS}",
+            default=builder.duration_text or None,
+            max_length=30,
+        )
+        self.winners = discord.ui.TextInput(
+            placeholder=f"1 to {MAX_WINNERS}",
+            default=builder.winners_text,
+            max_length=2,
+        )
+        self.add_item(
+            discord.ui.Label(
+                text="Prize",
+                description="What are you giving away?",
+                component=self.prize,
+            )
+        )
+        self.add_item(
+            discord.ui.Label(
+                text="Duration",
+                description="From launch. Between 10 seconds and 90 days.",
+                component=self.duration,
+            )
+        )
         self.add_item(discord.ui.Label(text="Winners", component=self.winners))
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        problems = await self.builder.apply(prize=self.prize.value, duration=self.duration.value, winners=self.winners.value)
+        problems = await self.builder.apply(
+            prize=self.prize.value,
+            duration=self.duration.value,
+            winners=self.winners.value,
+        )
         await interaction.response.edit_message(embeds=self.builder.embeds(), view=self.builder)
         if problems:
-            await interaction.followup.send("\n".join(f"\N{WARNING SIGN} {problem}" for problem in problems), ephemeral=True)
+            await interaction.followup.send(
+                "\n".join(f"\N{WARNING SIGN} {problem}" for problem in problems),
+                ephemeral=True,
+            )
 
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
         _log.error("Giveaway modal error", exc_info=error)
@@ -451,7 +608,14 @@ class DetailsModal(discord.ui.Modal, title="Giveaway details"):
 
 
 class GiveawayBuilder(OwnedView):
-    def __init__(self, cog: Giveaway, ctx: commands.Context[Bot], *, channel: discord.TextChannel | None, role_id: int | None) -> None:
+    def __init__(
+        self,
+        cog: Giveaway,
+        ctx: commands.Context[Bot],
+        *,
+        channel: discord.TextChannel | None,
+        role_id: int | None,
+    ) -> None:
         super().__init__(ctx.author.id, timeout=BUILDER_TIMEOUT)
         assert ctx.guild is not None
         self.ctx = ctx
@@ -477,11 +641,20 @@ class GiveawayBuilder(OwnedView):
     def _sync(self) -> None:
         self.launch.disabled = not self.ready
         if self.channel is not None:
-            self.pick_channel.default_values = [discord.SelectDefaultValue(id=self.channel.id, type=discord.SelectDefaultValueType.channel)]
+            self.pick_channel.default_values = [
+                discord.SelectDefaultValue(
+                    id=self.channel.id,
+                    type=discord.SelectDefaultValueType.channel,
+                )
+            ]
 
     async def apply(self, *, prize: str, duration: str, winners: str) -> list[str]:
         """Validate the modal input, store what is valid and return human-readable problems."""
-        self.prize_text, self.duration_text, self.winners_text = prize.strip(), duration.strip(), winners.strip() or "1"
+        self.prize_text, self.duration_text, self.winners_text = (
+            prize.strip(),
+            duration.strip(),
+            winners.strip() or "1",
+        )
         problems: list[str] = []
         self.prize = clean_prize(self.prize_text)
         humantime = await FutureTime.convert(self.ctx, self.duration_text)
@@ -515,14 +688,30 @@ class GiveawayBuilder(OwnedView):
                 colour=discord.Colour.blurple(),
             )
             .add_field(name="Prize", value=line(self.prize))
-            .add_field(name="End time", value=line(humanize.naturaltime(self.ends_at) if self.ends_at else None))
+            .add_field(
+                name="End time",
+                value=line(humanize.naturaltime(self.ends_at) if self.ends_at else None),
+            )
             .add_field(name="Winners", value=str(self.winners))
-            .add_field(name="Channel", value=self.channel.mention if self.channel else "*pick one below*")
-            .add_field(name="Requirement", value=f"<@&{self.role_id}>" if self.role_id else "Anyone can enter")
+            .add_field(
+                name="Channel",
+                value=self.channel.mention if self.channel else "*pick one below*",
+            )
+            .add_field(
+                name="Requirement",
+                value=f"<@&{self.role_id}>" if self.role_id else "Anyone can enter",
+            )
         )
         embeds = [setup]
         if self.prize and self.ends_at:
-            embeds.append(render_giveaway_embed(self._preview(), entries=0, role_id=self.role_id, preview=True))
+            embeds.append(
+                render_giveaway_embed(
+                    self._preview(),
+                    entries=0,
+                    role_id=self.role_id,
+                    preview=True,
+                )
+            )
         return embeds
 
     @discord.ui.select(
@@ -547,11 +736,22 @@ class GiveawayBuilder(OwnedView):
         self._sync()
         await interaction.response.edit_message(embeds=self.embeds(), view=self)
 
-    @discord.ui.button(label="Edit details", emoji="\N{PENCIL}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.primary, row=1)
+    @discord.ui.button(
+        label="Edit details",
+        emoji="\N{PENCIL}\N{VARIATION SELECTOR-16}",
+        style=discord.ButtonStyle.primary,
+        row=1,
+    )
     async def edit_details(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.send_modal(DetailsModal(self))
 
-    @discord.ui.button(label="Launch", emoji="\N{ROCKET}", style=discord.ButtonStyle.success, row=1, disabled=True)
+    @discord.ui.button(
+        label="Launch",
+        emoji="\N{ROCKET}",
+        style=discord.ButtonStyle.success,
+        row=1,
+        disabled=True,
+    )
     async def launch(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         if not self.ready:  # defensive: the button is disabled until ready
             await interaction.response.send_message("Set the prize and duration first.", ephemeral=True)
@@ -588,7 +788,11 @@ class GiveawayBuilder(OwnedView):
     async def close(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.stop()
         await interaction.response.edit_message(
-            embed=discord.Embed(description="Builder closed. Nothing was posted.", colour=discord.Colour.dark_grey()), view=None
+            embed=discord.Embed(
+                description="Builder closed. Nothing was posted.",
+                colour=discord.Colour.dark_grey(),
+            ),
+            view=None,
         )
 
 
@@ -597,7 +801,11 @@ class QuickStartFlags(commands.FlagConverter, prefix="--", delimiter=" ", case_i
 
     prize: str = commands.flag(aliases=["p"], description="What is being given away")
     duration: FutureTime = commands.flag(aliases=["time", "d"], description="30m, 2h, 1d, 1h30m ...")
-    winners: int = commands.flag(aliases=["w"], default=1, description=f"How many winners (1-{MAX_WINNERS})")
+    winners: int = commands.flag(
+        aliases=["w"],
+        default=1,
+        description=f"How many winners (1-{MAX_WINNERS})",
+    )
     channel: discord.TextChannel | None = commands.flag(aliases=["c"], default=None, description="Where to post it")
 
 
@@ -637,10 +845,15 @@ class Giveaway(commands.Cog):
                 task.add_done_callback(self._tasks.discard)
                 continue
 
-            timers = await self.bot.event_scheduler.search(event_name="giveaway", metadata_filter={"giveaway_id": str(giveaway["_id"])})
+            timers = await self.bot.event_scheduler.search(
+                event_name="giveaway",
+                metadata_filter={"giveaway_id": str(giveaway["_id"])},
+            )
             if not timers:
                 await self.bot.event_scheduler.create_timer(
-                    event_name="giveaway", expires_at=giveaway["ends_at"], metadata={"giveaway_id": str(giveaway["_id"])}
+                    event_name="giveaway",
+                    expires_at=giveaway["ends_at"],
+                    metadata={"giveaway_id": str(giveaway["_id"])},
                 )
 
     async def cog_unload(self) -> None:
@@ -718,9 +931,15 @@ class Giveaway(commands.Cog):
                 raise RuntimeError(msg)
 
             await message.edit(
-                content=None, embed=render_giveaway_embed(giveaway, entries=0, role_id=role_id), view=entry_view(giveaway_id, entries=0)
+                content=None,
+                embed=render_giveaway_embed(giveaway, entries=0, role_id=role_id),
+                view=entry_view(giveaway_id, entries=0),
             )
-            await self.bot.event_scheduler.create_timer(event_name="giveaway", expires_at=ends_at, metadata={"giveaway_id": str(giveaway_id)})
+            await self.bot.event_scheduler.create_timer(
+                event_name="giveaway",
+                expires_at=ends_at,
+                metadata={"giveaway_id": str(giveaway_id)},
+            )
         except Exception:
             if giveaway_id is not None:
                 await database.end_giveaway(giveaway_id, cancelled=True)
@@ -731,7 +950,10 @@ class Giveaway(commands.Cog):
 
     def request_refresh(self, giveaway_id: ObjectId) -> None:
         if giveaway_id not in self._refreshes:
-            self._refreshes[giveaway_id] = asyncio.create_task(self._refresh_later(giveaway_id), name=f"giveaway-refresh:{giveaway_id}")
+            self._refreshes[giveaway_id] = asyncio.create_task(
+                self._refresh_later(giveaway_id),
+                name=f"giveaway-refresh:{giveaway_id}",
+            )
 
     async def _refresh_later(self, giveaway_id: ObjectId) -> None:
         try:
@@ -778,18 +1000,27 @@ class Giveaway(commands.Cog):
         role_id = await database.get_giveaway_role_id(giveaway["guild_id"])
         user = interaction.user
         if role_id is not None and not (isinstance(user, discord.Member) and user.get_role(role_id)):
-            await interaction.response.send_message(f"You need the <@&{role_id}> role to enter.", ephemeral=True, allowed_mentions=NO_MENTIONS)
+            await interaction.response.send_message(
+                f"You need the <@&{role_id}> role to enter.",
+                ephemeral=True,
+                allowed_mentions=NO_MENTIONS,
+            )
             return
 
         if await database.add_giveaway_entrant(giveaway_id=giveaway_id, user_id=user.id):
             self.request_refresh(giveaway_id)
             await interaction.response.send_message(
-                f"{GIVEAWAY_EMOJI} You are in. Good luck!\n-# Press Join again if you want to leave.", ephemeral=True
+                f"{GIVEAWAY_EMOJI} You are in. Good luck!\n-# Press Join again if you want to leave.",
+                ephemeral=True,
             )
             return
 
         view = LeaveView(self, giveaway_id, user.id)
-        await interaction.response.send_message("You are already entered in this giveaway.", view=view, ephemeral=True)
+        await interaction.response.send_message(
+            "You are already entered in this giveaway.",
+            view=view,
+            ephemeral=True,
+        )
         view.origin = interaction
 
     async def show_participants(self, interaction: discord.Interaction, giveaway_id: ObjectId) -> None:
@@ -814,7 +1045,14 @@ class Giveaway(commands.Cog):
             return False
         return role_id is None or member.get_role(role_id) is not None
 
-    async def _draw(self, guild: discord.Guild, giveaway: GiveawayModel, count: int, *, exclude: set[int] | None = None) -> list[int]:
+    async def _draw(
+        self,
+        guild: discord.Guild,
+        giveaway: GiveawayModel,
+        count: int,
+        *,
+        exclude: set[int] | None = None,
+    ) -> list[int]:
         """Shuffle the entrants and take the first ``count`` who are still eligible (checked lazily, so few API calls)."""
         role_id = await self.bot.database.get_giveaway_role_id(guild.id)
         pool = [user_id for user_id in giveaway["entrants"] if user_id not in (exclude or set())]
@@ -836,13 +1074,23 @@ class Giveaway(commands.Cog):
             return None
 
     async def _sync_reaction_entrants(self, giveaway: GiveawayModel, message: discord.Message) -> None:
-        reaction = next((reaction for reaction in message.reactions if str(reaction.emoji) == GIVEAWAY_EMOJI), None)
+        reaction = next(
+            (reaction for reaction in message.reactions if str(reaction.emoji) == GIVEAWAY_EMOJI),
+            None,
+        )
         entrants = [user.id async for user in reaction.users() if not user.bot] if reaction else []
         await self.bot.database.set_giveaway_entrants(giveaway["_id"], entrants)
         giveaway["entrants"] = entrants
 
     @staticmethod
-    async def _announce(channel: Any, message: discord.Message | None, giveaway: GiveawayModel, winners: list[int], *, reroll: bool = False) -> None:
+    async def _announce(
+        channel: Any,
+        message: discord.Message | None,
+        giveaway: GiveawayModel,
+        winners: list[int],
+        *,
+        reroll: bool = False,
+    ) -> None:
         """Reply to the giveaway. Only the winners can be pinged, whatever the (user supplied) prize contains."""
         prize = discord.utils.escape_mentions(giveaway["prize"])
         if winners:
@@ -850,7 +1098,11 @@ class Giveaway(commands.Cog):
         else:
             text = f"The giveaway for **{prize}** ended with no eligible entrants."
 
-        allowed = discord.AllowedMentions(everyone=False, roles=False, users=[discord.Object(id=user_id) for user_id in winners])
+        allowed = discord.AllowedMentions(
+            everyone=False,
+            roles=False,
+            users=[discord.Object(id=user_id) for user_id in winners],
+        )
         try:
             if message is not None:
                 await message.reply(text, allowed_mentions=allowed, mention_author=False)
@@ -893,7 +1145,10 @@ class Giveaway(commands.Cog):
         if ended is None:
             return "That giveaway has already ended."
 
-        await self.bot.event_scheduler.delete(event_name="giveaway", metadata_filter={"giveaway_id": str(giveaway["_id"])})
+        await self.bot.event_scheduler.delete(
+            event_name="giveaway",
+            metadata_filter={"giveaway_id": str(giveaway["_id"])},
+        )
         await self._finish_giveaway(ended)
 
         return "Giveaway ended. The winners have been drawn."
@@ -903,7 +1158,10 @@ class Giveaway(commands.Cog):
         if cancelled is None:
             return "That giveaway has already ended."
 
-        await self.bot.event_scheduler.delete(event_name="giveaway", metadata_filter={"giveaway_id": str(giveaway["_id"])})
+        await self.bot.event_scheduler.delete(
+            event_name="giveaway",
+            metadata_filter={"giveaway_id": str(giveaway["_id"])},
+        )
         await self._update_message(cancelled)
 
         return "Giveaway cancelled. No winners were drawn."
@@ -927,10 +1185,22 @@ class Giveaway(commands.Cog):
         giveaway["winner_ids"] = [*previous, *new]
         await self.bot.database.set_giveaway_winners(giveaway["_id"], giveaway["winner_ids"])
         await self._update_message(giveaway)
-        await self._announce(channel, await self._fetch_message(channel, giveaway["message_id"]), giveaway, new, reroll=True)
+        await self._announce(
+            channel,
+            await self._fetch_message(channel, giveaway["message_id"]),
+            giveaway,
+            new,
+            reroll=True,
+        )
         return f"Rerolled: {mention_list(new)}"
 
-    async def _find(self, ctx: commands.Context[Bot], text: str, *, include_entrants: bool = True) -> GiveawayModel | None:
+    async def _find(
+        self,
+        ctx: commands.Context[Bot],
+        text: str,
+        *,
+        include_entrants: bool = True,
+    ) -> GiveawayModel | None:
         """Resolve a giveaway code, a message ID or a message link (scoped to this server)."""
         assert ctx.guild is not None
         database = self.bot.database
@@ -998,7 +1268,10 @@ class Giveaway(commands.Cog):
     @giveaway.command(name="start", aliases=["quick", "s"])
     @commands.has_guild_permissions(manage_guild=True)
     async def start_giveaway(
-        self, ctx: commands.Context[Bot], *, options: str = commands.parameter(default="", description="See the examples")
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        options: str = commands.parameter(default="", description="See the examples"),
     ) -> None:
         """Start a giveaway in one line.
 
@@ -1017,7 +1290,10 @@ class Giveaway(commands.Cog):
         try:
             spec = await self._parse_quick_start(ctx, options)
         except (ValueError, commands.UserInputError) as exc:
-            await ctx.reply(f"\N{WARNING SIGN} {exc}\n\n{self._quick_usage(ctx)}", allowed_mentions=NO_MENTIONS)
+            await ctx.reply(
+                f"\N{WARNING SIGN} {exc}\n\n{self._quick_usage(ctx)}",
+                allowed_mentions=NO_MENTIONS,
+            )
             return
 
         channel = spec.channel or await self._default_channel(ctx)
@@ -1040,7 +1316,10 @@ class Giveaway(commands.Cog):
 
         where = "" if channel.id == ctx.channel.id else f" in {channel.mention}"
         ends = discord.utils.format_dt(spec.ends_at, "R")
-        await ctx.reply(f"Giveaway started{where}, it ends {ends}. {message.jump_url}", delete_after=20)
+        await ctx.reply(
+            f"Giveaway started{where}, it ends {ends}. {message.jump_url}",
+            delete_after=20,
+        )
 
     async def _parse_quick_start(self, ctx: commands.Context[Bot], text: str) -> QuickSpec:
         text = text.strip()
@@ -1051,7 +1330,12 @@ class Giveaway(commands.Cog):
         try:
             flags = await QuickStartFlags.convert(ctx, text)
 
-            return QuickSpec(clean_prize(flags.prize), flags.duration.dt, parse_winners(str(flags.winners)), flags.channel)
+            return QuickSpec(
+                clean_prize(flags.prize),
+                flags.duration.dt,
+                parse_winners(str(flags.winners)),
+                flags.channel,
+            )
         except commands.FlagError as e:
             parts = text.split(maxsplit=2)
             required_number_of_args = 3
@@ -1115,13 +1399,22 @@ class Giveaway(commands.Cog):
             ends_at=ends_at,
             entry_mode="reaction",
         )
-        await self.bot.event_scheduler.create_timer(event_name="giveaway", expires_at=ends_at, metadata={"giveaway_id": str(result.inserted_id)})
-        await ctx.reply(f"Your message is now a giveaway and ends {discord.utils.format_dt(ends_at, 'R')}.", delete_after=15)
+        await self.bot.event_scheduler.create_timer(
+            event_name="giveaway",
+            expires_at=ends_at,
+            metadata={"giveaway_id": str(result.inserted_id)},
+        )
+        await ctx.reply(
+            f"Your message is now a giveaway and ends {discord.utils.format_dt(ends_at, 'R')}.",
+            delete_after=15,
+        )
 
     @giveaway.command(name="end")
     @commands.has_guild_permissions(manage_guild=True)
     async def end_giveaway(
-        self, ctx: commands.Context[Bot], giveaway_id: str = commands.parameter(description="Giveaway code, message ID or message link")
+        self,
+        ctx: commands.Context[Bot],
+        giveaway_id: str = commands.parameter(description="Giveaway code, message ID or message link"),
     ) -> None:
         """End a giveaway right now and draw the winners.
 
@@ -1137,7 +1430,9 @@ class Giveaway(commands.Cog):
     @giveaway.command(name="cancel")
     @commands.has_guild_permissions(manage_guild=True)
     async def cancel_giveaway(
-        self, ctx: commands.Context[Bot], giveaway_id: str = commands.parameter(description="Giveaway code, message ID or message link")
+        self,
+        ctx: commands.Context[Bot],
+        giveaway_id: str = commands.parameter(description="Giveaway code, message ID or message link"),
     ) -> None:
         """Cancel a giveaway without drawing winners.
 
@@ -1189,7 +1484,11 @@ class Giveaway(commands.Cog):
             f"-# {item['winners']} winner(s){DOT}{item['entry_count']:,} entries{DOT}ends {discord.utils.format_dt(item['ends_at'], 'R')}{DOT}`{item['_id']}`"
             for item in giveaways[:LIST_LIMIT]
         ]
-        embed = discord.Embed(title=f"{GIVEAWAY_EMOJI} Running giveaways", description="\n".join(lines), colour=discord.Colour.blurple())
+        embed = discord.Embed(
+            title=f"{GIVEAWAY_EMOJI} Running giveaways",
+            description="\n".join(lines),
+            colour=discord.Colour.blurple(),
+        )
         if len(giveaways) > LIST_LIMIT:
             embed.set_footer(text=f"Showing {LIST_LIMIT} of {len(giveaways)}")
         await ctx.reply(embed=embed, allowed_mentions=NO_MENTIONS)
@@ -1212,7 +1511,11 @@ class Giveaway(commands.Cog):
 
         can_manage = isinstance(ctx.author, discord.Member) and ctx.author.guild_permissions.manage_guild
         view = GiveawayPanel(self, giveaway, owner_id=ctx.author.id, can_manage=can_manage)
-        view.message = await ctx.reply(embed=render_info_embed(giveaway, entries=len(giveaway["entrants"])), view=view, allowed_mentions=NO_MENTIONS)
+        view.message = await ctx.reply(
+            embed=render_info_embed(giveaway, entries=len(giveaway["entrants"])),
+            view=view,
+            allowed_mentions=NO_MENTIONS,
+        )
 
     @giveaway.command(name="participants", aliases=["entrants", "who"])
     async def giveaway_participants(
@@ -1249,7 +1552,10 @@ class Giveaway(commands.Cog):
 
         if role is None:
             current = await database.get_giveaway_role_id(ctx.guild.id)
-            await ctx.reply(f"Entering requires <@&{current}>." if current else "Anyone can enter.", allowed_mentions=NO_MENTIONS)
+            await ctx.reply(
+                f"Entering requires <@&{current}>." if current else "Anyone can enter.",
+                allowed_mentions=NO_MENTIONS,
+            )
             return
 
         role_id = None if isinstance(role, str) else role.id
@@ -1259,7 +1565,10 @@ class Giveaway(commands.Cog):
         elif role_id is None:
             await ctx.reply("Requirement removed. Anyone can enter.")
         else:
-            await ctx.reply(f"Entering now requires <@&{role_id}>. It applies to every running giveaway.", allowed_mentions=NO_MENTIONS)
+            await ctx.reply(
+                f"Entering now requires <@&{role_id}>. It applies to every running giveaway.",
+                allowed_mentions=NO_MENTIONS,
+            )
             for giveaway in await database.get_giveaways(guild_id=ctx.guild.id, ended=False, include_entrants=False):
                 self.request_refresh(giveaway["_id"])
 

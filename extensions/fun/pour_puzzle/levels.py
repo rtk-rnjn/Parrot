@@ -14,7 +14,15 @@ levels = {
     2: [[o, o], [b, b, b], [o, o, b]],
     3: [[g, o, b, b], [o, b, o, o], [b, g, g, g], [], []],
     4: [[g, o, g, o], [b, g, b, b], [b, o, o, g], [], []],
-    5: [[r, b, o, o], [b, g, g, y], [g, g, r, o], [y, r, r, y], [b, y, o, b], [], []],
+    5: [
+        [r, b, o, o],
+        [b, g, g, y],
+        [g, g, r, o],
+        [y, r, r, y],
+        [b, y, o, b],
+        [],
+        [],
+    ],
     6: [
         [b, y, y, pi],
         [b, pu, pu, o],

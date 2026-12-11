@@ -56,7 +56,14 @@ COMPLEXITY_DB: tuple[ComplexityInfo, ...] = (
     ComplexityInfo(
         key="dict",
         title="CPython `dict` (Compact Open-Addressed Hash Table)",
-        aliases=("dict", "dictionary", "hashmap", "hash table", "mapping", "counter"),
+        aliases=(
+            "dict",
+            "dictionary",
+            "hashmap",
+            "hash table",
+            "mapping",
+            "counter",
+        ),
         category="Built-in Data Structure",
         best="O(1) lookup / insert / delete",
         average="O(1) lookup / insert / delete",
@@ -164,7 +171,14 @@ COMPLEXITY_DB: tuple[ComplexityInfo, ...] = (
     ComplexityInfo(
         key="timsort",
         title="Timsort / Powersort (`list.sort` & `sorted`)",
-        aliases=("sort", "sorted", "timsort", "powersort", "sorting", "mergesort"),
+        aliases=(
+            "sort",
+            "sorted",
+            "timsort",
+            "powersort",
+            "sorting",
+            "mergesort",
+        ),
         category="Sorting Algorithm",
         best="O(n) (already or mostly sorted data)",
         average="O(n log n)",
@@ -210,7 +224,13 @@ COMPLEXITY_DB: tuple[ComplexityInfo, ...] = (
     ComplexityInfo(
         key="binary-search",
         title="Binary Search (`bisect`)",
-        aliases=("bisect", "binary search", "bsearch", "bisect_left", "bisect_right"),
+        aliases=(
+            "bisect",
+            "binary search",
+            "bsearch",
+            "bisect_left",
+            "bisect_right",
+        ),
         category="Searching Algorithm",
         best="O(1)",
         average="O(log n)",
@@ -235,7 +255,13 @@ COMPLEXITY_DB: tuple[ComplexityInfo, ...] = (
     ComplexityInfo(
         key="bfs",
         title="Breadth-First Search (BFS) & Depth-First Search (DFS)",
-        aliases=("bfs", "dfs", "breadth-first search", "depth-first search", "graph traversal"),
+        aliases=(
+            "bfs",
+            "dfs",
+            "breadth-first search",
+            "depth-first search",
+            "graph traversal",
+        ),
         category="Graph Algorithm",
         best="O(V + E)",
         average="O(V + E)",
@@ -328,7 +354,14 @@ COMPLEXITY_DB: tuple[ComplexityInfo, ...] = (
     ComplexityInfo(
         key="big-o",
         title="Big-O Complexity Classes Cheat Sheet",
-        aliases=("big-o", "bigo", "overview", "cheatsheet", "time complexity", "asymptotic"),
+        aliases=(
+            "big-o",
+            "bigo",
+            "overview",
+            "cheatsheet",
+            "time complexity",
+            "asymptotic",
+        ),
         category="Asymptotic Reference",
         best="O(1) Constant",
         average="O(log n) -> O(n) -> O(n log n)",

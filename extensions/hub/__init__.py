@@ -144,17 +144,26 @@ class HubPanel(discord.ui.LayoutView):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         owner_id = await self.cog.db.get_hub_channel_owner_id(guild_id=self.channel.guild.id, channel_id=self.channel.id)
         if owner_id is None:
-            await interaction.response.send_message(view=NoticeLayout.warning("This channel no longer exists."), ephemeral=True)
+            await interaction.response.send_message(
+                view=NoticeLayout.warning("This channel no longer exists."),
+                ephemeral=True,
+            )
             await self.close("This channel no longer exists.")
             return False
         if interaction.user.id != owner_id:
             await interaction.response.send_message(
-                view=NoticeLayout.error(f"Only the channel owner (<@{owner_id}>) can use this panel."), ephemeral=True
+                view=NoticeLayout.error(f"Only the channel owner (<@{owner_id}>) can use this panel."),
+                ephemeral=True,
             )
             return False
         return True
 
-    async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item) -> None:
+    async def on_error(
+        self,
+        interaction: discord.Interaction,
+        error: Exception,
+        item: discord.ui.Item,
+    ) -> None:
         _log.exception("Hub panel error on %r", item, exc_info=error)
 
     async def run(self, interaction: discord.Interaction, handler: Handler) -> None:
@@ -163,7 +172,10 @@ class HubPanel(discord.ui.LayoutView):
             await interaction.response.send_message(view=NoticeLayout.info("This panel is closed."), ephemeral=True)
             return
         if self._lock.locked():
-            await interaction.response.send_message(view=NoticeLayout.info("Still busy with your last change. Give it a second."), ephemeral=True)
+            await interaction.response.send_message(
+                view=NoticeLayout.info("Still busy with your last change. Give it a second."),
+                ephemeral=True,
+            )
             return
 
         note: NoticeLayout | None = None
@@ -206,9 +218,17 @@ class HubPanel(discord.ui.LayoutView):
         self,
         custom_id: str,
         placeholder: str,
-        handler: Callable[[discord.Member, list[discord.Member]], Awaitable[NoticeLayout | None]],
+        handler: Callable[
+            [discord.Member, list[discord.Member]],
+            Awaitable[NoticeLayout | None],
+        ],
     ) -> discord.ui.ActionRow:
-        select: discord.ui.UserSelect = discord.ui.UserSelect(custom_id=custom_id, placeholder=placeholder, min_values=1, max_values=MAX_PICK)
+        select: discord.ui.UserSelect = discord.ui.UserSelect(
+            custom_id=custom_id,
+            placeholder=placeholder,
+            min_values=1,
+            max_values=MAX_PICK,
+        )
 
         async def callback(interaction: discord.Interaction) -> None:
             users = [user for user in select.values if isinstance(user, discord.Member)]
@@ -241,7 +261,11 @@ class HubPanel(discord.ui.LayoutView):
             Tab.members: self._members_tab,
             Tab.settings: self._settings_tab,
         }
-        children = [*builders[self.tab](), discord.ui.Separator(), self._tab_row()]
+        children = [
+            *builders[self.tab](),
+            discord.ui.Separator(),
+            self._tab_row(),
+        ]
         self.add_item(discord.ui.Container(*children, accent_colour=discord.Colour.blurple()))
 
     def _tab_row(self) -> discord.ui.ActionRow:
@@ -281,7 +305,11 @@ class HubPanel(discord.ui.LayoutView):
         async def open_rename(interaction: discord.Interaction) -> None:
             await interaction.response.send_modal(RenameModal(self))
 
-        rename: discord.ui.Button = discord.ui.Button(custom_id="hub:rename", label="Rename", emoji="\N{PENCIL}\N{VARIATION SELECTOR-16}")
+        rename: discord.ui.Button = discord.ui.Button(
+            custom_id="hub:rename",
+            label="Rename",
+            emoji="\N{PENCIL}\N{VARIATION SELECTOR-16}",
+        )
         rename.callback = open_rename
 
         return [
@@ -318,9 +346,20 @@ class HubPanel(discord.ui.LayoutView):
         return [
             discord.ui.TextDisplay(text),
             discord.ui.TextDisplay("-# Permitted people can join even when the channel is private. Blocking also removes them if they are inside."),
-            self._user_select("hub:permit", "Permit people\N{HORIZONTAL ELLIPSIS}", self.permit),
+            self._user_select(
+                "hub:permit",
+                "Permit people\N{HORIZONTAL ELLIPSIS}",
+                self.permit,
+            ),
             self._user_select("hub:block", "Block people\N{HORIZONTAL ELLIPSIS}", self.block),
-            discord.ui.ActionRow(self._button("hub:reset", self.reset_guests, label="Clear permit and block lists", emoji="\N{BROOM}")),
+            discord.ui.ActionRow(
+                self._button(
+                    "hub:reset",
+                    self.reset_guests,
+                    label="Clear permit and block lists",
+                    emoji="\N{BROOM}",
+                )
+            ),
         ]
 
     def _members_tab(self) -> list[discord.ui.Item]:
@@ -335,22 +374,44 @@ class HubPanel(discord.ui.LayoutView):
             return children
 
         options = [discord.SelectOption(label=m.display_name[:100], value=str(m.id)) for m in others[:25]]
-        children.append(self._text_select("hub:kick", "Remove someone from the channel\N{HORIZONTAL ELLIPSIS}", options, self.kick))
+        children.append(
+            self._text_select(
+                "hub:kick",
+                "Remove someone from the channel\N{HORIZONTAL ELLIPSIS}",
+                options,
+                self.kick,
+            )
+        )
 
         humans = [option for option, member in zip(options, others[:25], strict=True) if not member.bot]
         if humans:
-            children.append(self._text_select("hub:transfer", "Give ownership to\N{HORIZONTAL ELLIPSIS}", humans, self.transfer))
+            children.append(
+                self._text_select(
+                    "hub:transfer",
+                    "Give ownership to\N{HORIZONTAL ELLIPSIS}",
+                    humans,
+                    self.transfer,
+                )
+            )
         return children
 
     def _settings_tab(self) -> list[discord.ui.Item]:
         channel = self.channel
         limit_options = [
-            discord.SelectOption(label="Unlimited" if value == 0 else f"{value} people", value=str(value), default=value == channel.user_limit)
+            discord.SelectOption(
+                label="Unlimited" if value == 0 else f"{value} people",
+                value=str(value),
+                default=value == channel.user_limit,
+            )
             for value in USER_LIMITS
         ]
         ceiling = channel.guild.bitrate_limit // 1000
         bitrate_options = [
-            discord.SelectOption(label=f"{value} kbps", value=str(value), default=value == channel.bitrate // 1000)
+            discord.SelectOption(
+                label=f"{value} kbps",
+                value=str(value),
+                default=value == channel.bitrate // 1000,
+            )
             for value in BITRATES
             if value <= ceiling
         ]
@@ -358,7 +419,12 @@ class HubPanel(discord.ui.LayoutView):
         children: list[discord.ui.Item] = [
             discord.ui.TextDisplay("## Settings"),
             self._text_select("hub:limit", "User limit", limit_options, self.set_limit),
-            self._text_select("hub:bitrate", "Audio quality", bitrate_options, self.set_bitrate),
+            self._text_select(
+                "hub:bitrate",
+                "Audio quality",
+                bitrate_options,
+                self.set_bitrate,
+            ),
         ]
 
         if self.confirm_delete:
@@ -391,42 +457,71 @@ class HubPanel(discord.ui.LayoutView):
 
     async def rename(self, member: discord.Member, name: str) -> NoticeLayout | None:
         self.channel = await self.channel.edit(name=name, reason=f"Renamed by owner {member} ({member.id})") or self.channel
-        return NoticeLayout.info("Renamed.", footer="Discord only allows two renames every ten minutes.")
+        return NoticeLayout.info(
+            "Renamed.",
+            footer="Discord only allows two renames every ten minutes.",
+        )
 
     async def toggle_public(self, member: discord.Member) -> NoticeLayout | None:
         overwrite = self.channel.overwrites_for(self.channel.guild.default_role)
         overwrite.connect = not self.is_public
-        await self.channel.set_permissions(self.channel.guild.default_role, overwrite=overwrite, reason=f"Access changed by {member}")
+        await self.channel.set_permissions(
+            self.channel.guild.default_role,
+            overwrite=overwrite,
+            reason=f"Access changed by {member}",
+        )
         return None
 
     async def toggle_hidden(self, member: discord.Member) -> NoticeLayout | None:
         overwrite = self.channel.overwrites_for(self.channel.guild.default_role)
         overwrite.view_channel = bool(self.is_hidden)
-        await self.channel.set_permissions(self.channel.guild.default_role, overwrite=overwrite, reason=f"Visibility changed by {member}")
+        await self.channel.set_permissions(
+            self.channel.guild.default_role,
+            overwrite=overwrite,
+            reason=f"Visibility changed by {member}",
+        )
         return None
 
     async def permit(self, member: discord.Member, users: list[discord.Member]) -> NoticeLayout | None:
         targets = [user for user in users if not user.bot and user.id != self.owner.id]
         for user in targets:
-            await self.channel.set_permissions(user, overwrite=guest_overwrite(), reason=f"Permitted by {member}")
+            await self.channel.set_permissions(
+                user,
+                overwrite=guest_overwrite(),
+                reason=f"Permitted by {member}",
+            )
         return (
-            NoticeLayout.info(f"Permitted {', '.join(u.display_name for u in targets)}.", footer="They can now join the channel.")
+            NoticeLayout.info(
+                f"Permitted {', '.join(u.display_name for u in targets)}.",
+                footer="They can now join the channel.",
+            )
             if targets
-            else NoticeLayout.warning("Pick people other than yourself and bots.", footer="You cannot permit yourself or bots.")
+            else NoticeLayout.warning(
+                "Pick people other than yourself and bots.",
+                footer="You cannot permit yourself or bots.",
+            )
         )
 
     async def block(self, member: discord.Member, users: list[discord.Member]) -> NoticeLayout | None:
         targets = [user for user in users if not user.bot and user.id != self.owner.id]
         for user in targets:
             await self.channel.set_permissions(
-                user, overwrite=discord.PermissionOverwrite(connect=False, view_channel=False), reason=f"Blocked by {member}"
+                user,
+                overwrite=discord.PermissionOverwrite(connect=False, view_channel=False),
+                reason=f"Blocked by {member}",
             )
             if user.voice is not None and user.voice.channel == self.channel:
                 await user.move_to(None, reason=f"Blocked by channel owner {member}")
         return (
-            NoticeLayout.info(f"Blocked {', '.join(u.display_name for u in targets)}.", footer="They can no longer join the channel.")
+            NoticeLayout.info(
+                f"Blocked {', '.join(u.display_name for u in targets)}.",
+                footer="They can no longer join the channel.",
+            )
             if targets
-            else NoticeLayout.warning("Pick people other than yourself and bots.", footer="You cannot block yourself or bots.")
+            else NoticeLayout.warning(
+                "Pick people other than yourself and bots.",
+                footer="You cannot block yourself or bots.",
+            )
         )
 
     async def reset_guests(self, member: discord.Member) -> NoticeLayout | None:
@@ -450,10 +545,14 @@ class HubPanel(discord.ui.LayoutView):
     async def transfer(self, member: discord.Member, value: str) -> NoticeLayout | None:
         target = discord.utils.get(self.channel.members, id=int(value))
         if target is None or target.bot:
-            return NoticeLayout.warning("They need to be in the channel to receive ownership.", footer="You cannot transfer ownership to a bot.")
+            return NoticeLayout.warning(
+                "They need to be in the channel to receive ownership.",
+                footer="You cannot transfer ownership to a bot.",
+            )
         await self.cog.transfer_ownership(self.channel, member, target)
         return NoticeLayout.info(
-            f"{target.mention} now owns this channel. This panel is theirs now.", footer="The previous owner no longer has control."
+            f"{target.mention} now owns this channel. This panel is theirs now.",
+            footer="The previous owner no longer has control.",
         )
 
     async def set_limit(self, member: discord.Member, value: str) -> NoticeLayout | None:
@@ -558,13 +657,30 @@ class Hub(commands.Cog, command_attrs={"hidden": True}):
             await panel.refresh()
         await ctx.reply(view=NoticeLayout.info(f"You now own {channel.mention}. Run the `hub` command to open its panel."))
 
-    async def transfer_ownership(self, channel: discord.VoiceChannel, old_owner: discord.Member | None, new_owner: discord.Member) -> None:
+    async def transfer_ownership(
+        self,
+        channel: discord.VoiceChannel,
+        old_owner: discord.Member | None,
+        new_owner: discord.Member,
+    ) -> None:
         """Move ownership in the database first (the source of truth), then the permissions to match."""
-        await self.db.set_hub_channel_owner_id(guild_id=channel.guild.id, channel_id=channel.id, owner_id=new_owner.id)
+        await self.db.set_hub_channel_owner_id(
+            guild_id=channel.guild.id,
+            channel_id=channel.id,
+            owner_id=new_owner.id,
+        )
 
-        await channel.set_permissions(new_owner, overwrite=owner_overwrite(), reason=f"Ownership transferred to {new_owner}")
+        await channel.set_permissions(
+            new_owner,
+            overwrite=owner_overwrite(),
+            reason=f"Ownership transferred to {new_owner}",
+        )
         if old_owner is not None:
-            await channel.set_permissions(old_owner, overwrite=guest_overwrite(), reason="Ownership transferred away")
+            await channel.set_permissions(
+                old_owner,
+                overwrite=guest_overwrite(),
+                reason="Ownership transferred away",
+            )
 
         panel = self.panels.get(channel.id)
         if panel is not None:
@@ -586,7 +702,12 @@ class Hub(commands.Cog, command_attrs={"hidden": True}):
         return None
 
     @commands.Cog.listener()
-    async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState) -> None:
+    async def on_voice_state_update(
+        self,
+        member: discord.Member,
+        before: discord.VoiceState,
+        after: discord.VoiceState,
+    ) -> None:
         if before.channel == after.channel:
             return
 
@@ -603,7 +724,11 @@ class Hub(commands.Cog, command_attrs={"hidden": True}):
         if before.channel is not None and before.channel.id != hub_id:
             await self._delete_if_empty(before.channel)
 
-    async def _create_personal_channel(self, member: discord.Member, hub_channel: discord.VoiceChannel | discord.StageChannel) -> None:
+    async def _create_personal_channel(
+        self,
+        member: discord.Member,
+        hub_channel: discord.VoiceChannel | discord.StageChannel,
+    ) -> None:
         guild = member.guild
         if member.id in self._creating:
             return
@@ -614,12 +739,19 @@ class Hub(commands.Cog, command_attrs={"hidden": True}):
             existing = await self._owned_channel(member)
             if existing is not None:
                 with contextlib.suppress(discord.HTTPException):
-                    await member.move_to(existing, reason="Returning member to their existing temporary channel")
+                    await member.move_to(
+                        existing,
+                        reason="Returning member to their existing temporary channel",
+                    )
                 return
 
             me = guild.me
             if me is None or not me.guild_permissions.manage_channels:
-                _log.warning("Bot does not have Manage Channels in guild %s (%s)", guild.name, guild.id)
+                _log.warning(
+                    "Bot does not have Manage Channels in guild %s (%s)",
+                    guild.name,
+                    guild.id,
+                )
                 return
 
             overwrites = {
@@ -634,13 +766,20 @@ class Hub(commands.Cog, command_attrs={"hidden": True}):
                     reason=f"Join-to-create channel for {member} ({member.id})",
                 )
             except discord.Forbidden, discord.HTTPException:
-                _log.exception("Failed to create personal channel for %s in guild %s", member, guild.id)
+                _log.exception(
+                    "Failed to create personal channel for %s in guild %s",
+                    member,
+                    guild.id,
+                )
                 return
 
             await self.db.set_hub_channel_owner_id(guild_id=guild.id, channel_id=channel.id, owner_id=member.id)
 
             try:
-                await member.move_to(channel, reason=f"Moved {member} into their new join-to-create channel")
+                await member.move_to(
+                    channel,
+                    reason=f"Moved {member} into their new join-to-create channel",
+                )
             except discord.HTTPException:
                 _log.exception("Failed to move %s into channel %s", member, channel.id)
                 await self._delete_if_empty(channel)  # do not leave an orphan behind
@@ -659,9 +798,17 @@ class Hub(commands.Cog, command_attrs={"hidden": True}):
         if owner_id is None:
             return  # not one of ours
 
-        await self.delete_channel(channel, reason=f"Join-to-create channel became empty (owner ID: {owner_id})")
+        await self.delete_channel(
+            channel,
+            reason=f"Join-to-create channel became empty (owner ID: {owner_id})",
+        )
 
-    async def delete_channel(self, channel: discord.VoiceChannel | discord.StageChannel, *, reason: str) -> None:
+    async def delete_channel(
+        self,
+        channel: discord.VoiceChannel | discord.StageChannel,
+        *,
+        reason: str,
+    ) -> None:
         """Forget the channel and delete it. The database row goes first so a failed delete cannot leave a ghost."""
         guild = channel.guild
         await self.db.remove_hub_channel_owner_id(guild_id=guild.id, channel_id=channel.id)
@@ -675,7 +822,11 @@ class Hub(commands.Cog, command_attrs={"hidden": True}):
         except discord.NotFound:
             pass  # already gone
         except discord.HTTPException:
-            _log.exception("Failed to delete temporary channel %s in guild %s", channel.id, guild.id)
+            _log.exception(
+                "Failed to delete temporary channel %s in guild %s",
+                channel.id,
+                guild.id,
+            )
 
 
 async def setup(bot: Bot) -> None:

@@ -2,7 +2,14 @@ from __future__ import annotations
 
 import discord
 
-from .base import Interaction, NoticeLevel, Page, PageModal, channel_text, status_text
+from .base import (
+    Interaction,
+    NoticeLevel,
+    Page,
+    PageModal,
+    channel_text,
+    status_text,
+)
 
 __all__ = ("StarboardPage",)
 
@@ -52,7 +59,11 @@ class StarboardModal(PageModal):
         )
 
         self.add_item(
-            discord.ui.Label(text="Reactions needed", description=f"Between {MIN_THRESHOLD} and {MAX_THRESHOLD}.", component=self.threshold_input)
+            discord.ui.Label(
+                text="Reactions needed",
+                description=f"Between {MIN_THRESHOLD} and {MAX_THRESHOLD}.",
+                component=self.threshold_input,
+            )
         )
         self.add_item(
             discord.ui.Label(
@@ -90,13 +101,19 @@ class StarboardModal(PageModal):
             threshold = 0
         if not MIN_THRESHOLD <= threshold <= MAX_THRESHOLD:
             await self.page.commit(
-                interaction, f"Reactions needed must be a whole number between {MIN_THRESHOLD} and {MAX_THRESHOLD}.", level=NoticeLevel.ERROR
+                interaction,
+                f"Reactions needed must be a whole number between {MIN_THRESHOLD} and {MAX_THRESHOLD}.",
+                level=NoticeLevel.ERROR,
             )
             return
 
         emoji = parse_emoji(self.emoji_input.value)
         if emoji is None:
-            await self.page.commit(interaction, "That does not look like a single emoji.", level=NoticeLevel.ERROR)
+            await self.page.commit(
+                interaction,
+                "That does not look like a single emoji.",
+                level=NoticeLevel.ERROR,
+            )
             return
 
         try:
@@ -112,7 +129,10 @@ class StarboardModal(PageModal):
             allow_nsfw=self.allow_nsfw_input.value,
             max_age_days=max_days_age,
         )
-        await self.page.commit(interaction, f"Messages now need {threshold} {emoji} reaction{'' if threshold == 1 else 's'} to reach the starboard.")
+        await self.page.commit(
+            interaction,
+            f"Messages now need {threshold} {emoji} reaction{'' if threshold == 1 else 's'} to reach the starboard.",
+        )
 
 
 class StarboardPage(Page):
@@ -152,64 +172,126 @@ class StarboardPage(Page):
             self.status(
                 [
                     ("Status", status_text(self.enabled)),
-                    ("Starboard channel", channel_text(self.guild, self.channel_id)),
-                    ("Reactions needed", f"{threshold}" if threshold else "*Not set*"),
+                    (
+                        "Starboard channel",
+                        channel_text(self.guild, self.channel_id),
+                    ),
+                    (
+                        "Reactions needed",
+                        f"{threshold}" if threshold else "*Not set*",
+                    ),
                     ("Reaction emoji", starboard.get("emoji") or "*Not set*"),
-                    ("Allow self-star", "Yes" if starboard.get("self_star") else "No"),
-                    ("Allow NSFW", "Yes" if starboard.get("allow_nsfw") else "No"),
-                    ("Max age (days)", str(starboard.get("max_age_days")) if starboard.get("max_age_days") is not None else "*Not set*"),
+                    (
+                        "Allow self-star",
+                        "Yes" if starboard.get("self_star") else "No",
+                    ),
+                    (
+                        "Allow NSFW",
+                        "Yes" if starboard.get("allow_nsfw") else "No",
+                    ),
+                    (
+                        "Max age (days)",
+                        str(starboard.get("max_age_days")) if starboard.get("max_age_days") is not None else "*Not set*",
+                    ),
                 ]
             ),
             self.row(
                 self.toggle(self.enabled, self.set_enabled),
                 self.button(
-                    "Edit threshold & emoji\N{HORIZONTAL ELLIPSIS}", self.open_rules_modal, style=discord.ButtonStyle.primary, emoji="\N{PENCIL}"
+                    "Edit threshold & emoji\N{HORIZONTAL ELLIPSIS}",
+                    self.open_rules_modal,
+                    style=discord.ButtonStyle.primary,
+                    emoji="\N{PENCIL}",
                 ),
                 self.reset_button(),
             ),
-            self.row(self.channel_select("Starboard channel\N{HORIZONTAL ELLIPSIS}", self.set_channel, current=self.channel_id)),
             self.row(
-                self.channels_select(
-                    "Ignored channels\N{HORIZONTAL ELLIPSIS}", self.set_ignored_channels, current=starboard.get("ignored_channels") or []
+                self.channel_select(
+                    "Starboard channel\N{HORIZONTAL ELLIPSIS}",
+                    self.set_channel,
+                    current=self.channel_id,
                 )
             ),
-            self.row(self.roles_select("Ignored roles\N{HORIZONTAL ELLIPSIS}", self.set_ignored_roles, current=starboard.get("ignored_roles") or [])),
             self.row(
-                self.mentionables_select("Ignored users\N{HORIZONTAL ELLIPSIS}", self.set_ignored_users, current=starboard.get("ignored_users") or [])
+                self.channels_select(
+                    "Ignored channels\N{HORIZONTAL ELLIPSIS}",
+                    self.set_ignored_channels,
+                    current=starboard.get("ignored_channels") or [],
+                )
+            ),
+            self.row(
+                self.roles_select(
+                    "Ignored roles\N{HORIZONTAL ELLIPSIS}",
+                    self.set_ignored_roles,
+                    current=starboard.get("ignored_roles") or [],
+                )
+            ),
+            self.row(
+                self.mentionables_select(
+                    "Ignored users\N{HORIZONTAL ELLIPSIS}",
+                    self.set_ignored_users,
+                    current=starboard.get("ignored_users") or [],
+                )
             ),
         ]
 
     async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
         if enabled and self.channel_id is None:
-            await self.commit(interaction, "Pick a starboard channel first, then enable it.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                "Pick a starboard channel first, then enable it.",
+                level=NoticeLevel.ERROR,
+            )
             return
         await self.db.edit_starboard_config(guild_id=self.guild.id, enabled=enabled)
-        await self.commit(interaction, "Starboard enabled." if enabled else "Starboard disabled.")
+        await self.commit(
+            interaction,
+            "Starboard enabled." if enabled else "Starboard disabled.",
+        )
 
     async def set_channel(self, interaction: Interaction, channel_ids: list[int]) -> None:
         channel_id = channel_ids[0] if channel_ids else None
         if channel_id is None:
             await self.db.edit_starboard_config(guild_id=self.guild.id, enabled=False, channel_id=None)
-            await self.commit(interaction, "Starboard channel cleared and the starboard disabled.")
+            await self.commit(
+                interaction,
+                "Starboard channel cleared and the starboard disabled.",
+            )
             return
 
         await self.db.edit_starboard_config(guild_id=self.guild.id, channel_id=channel_id)
         hint = "" if self.enabled else " Press Enable to start collecting."
-        await self.commit(interaction, f"Starboard posts will go to {channel_text(self.guild, channel_id)}.{hint}")
+        await self.commit(
+            interaction,
+            f"Starboard posts will go to {channel_text(self.guild, channel_id)}.{hint}",
+        )
 
     async def open_rules_modal(self, interaction: Interaction) -> None:
         await interaction.response.send_modal(StarboardModal(self))
 
     async def set_ignored_channels(self, interaction: Interaction, channel_ids: list[int]) -> None:
         await self.db.edit_starboard_config(guild_id=self.guild.id, ignored_channels=channel_ids)
-        await self.commit(interaction, f"Starboard will ignore {len(channel_ids)} channel{'' if len(channel_ids) == 1 else 's'}.")
+        await self.commit(
+            interaction,
+            f"Starboard will ignore {len(channel_ids)} channel{'' if len(channel_ids) == 1 else 's'}.",
+        )
 
     async def set_ignored_roles(self, interaction: Interaction, roles: list[discord.Role]) -> None:
         role_ids = [role.id for role in roles]
         await self.db.edit_starboard_config(guild_id=self.guild.id, ignored_roles=role_ids)
-        await self.commit(interaction, f"Starboard will ignore {len(role_ids)} role{'' if len(role_ids) == 1 else 's'}.")
+        await self.commit(
+            interaction,
+            f"Starboard will ignore {len(role_ids)} role{'' if len(role_ids) == 1 else 's'}.",
+        )
 
-    async def set_ignored_users(self, interaction: Interaction, mentionables: list[discord.abc.Snowflake]) -> None:
+    async def set_ignored_users(
+        self,
+        interaction: Interaction,
+        mentionables: list[discord.abc.Snowflake],
+    ) -> None:
         user_ids = [mentionable.id for mentionable in mentionables]
         await self.db.edit_starboard_config(guild_id=self.guild.id, ignored_users=user_ids)
-        await self.commit(interaction, f"Starboard will ignore {len(user_ids)} user{'' if len(user_ids) == 1 else 's'}.")
+        await self.commit(
+            interaction,
+            f"Starboard will ignore {len(user_ids)} user{'' if len(user_ids) == 1 else 's'}.",
+        )

@@ -24,7 +24,11 @@ class Config(commands.Cog, name="Server Settings", command_attrs={"hidden": True
         self.bot = bot
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
-    @commands.group(name="config", aliases=["settings", "configure", "configurations"], invoke_without_command=True)
+    @commands.group(
+        name="config",
+        aliases=["settings", "configure", "configurations"],
+        invoke_without_command=True,
+    )
     @commands.guild_only()
     @commands.has_permissions(administrator=True)
     async def config(self, ctx: commands.Context[Bot]) -> discord.Message | None:

@@ -10,7 +10,17 @@ __lazy_modules__ = {"PIL"}
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-__all__ = ("BRAWL_STARS", "CLASH_OF_CLANS", "CLASH_ROYALE", "Bar", "DeckSlot", "Theme", "bars_card", "deck_card", "profile_card")
+__all__ = (
+    "BRAWL_STARS",
+    "CLASH_OF_CLANS",
+    "CLASH_ROYALE",
+    "Bar",
+    "DeckSlot",
+    "Theme",
+    "bars_card",
+    "deck_card",
+    "profile_card",
+)
 
 type Colour = tuple[int, int, int, int]
 type Box = tuple[int, int, int, int]
@@ -102,7 +112,15 @@ def _text(
     fill: Colour = WHITE,
     anchor: str = "la",
 ) -> None:
-    draw.text(xy, value, font=font(size), fill=fill, anchor=anchor, stroke_width=max(1, size // 14), stroke_fill=OUTLINE)
+    draw.text(
+        xy,
+        value,
+        font=font(size),
+        fill=fill,
+        anchor=anchor,
+        stroke_width=max(1, size // 14),
+        stroke_fill=OUTLINE,
+    )
 
 
 def _clip(draw: ImageDraw.ImageDraw, value: str, size: int, width: int) -> str:
@@ -150,26 +168,60 @@ def profile_card(
     text_x = PAD + 24
     art = _load(portrait, (130, 130))
     if art is not None:
-        img.alpha_composite(art, (PAD + 16 + (130 - art.width) // 2, PAD + 12 + (130 - art.height) // 2))
+        img.alpha_composite(
+            art,
+            (
+                PAD + 16 + (130 - art.width) // 2,
+                PAD + 12 + (130 - art.height) // 2,
+            ),
+        )
         text_x = PAD + 170
 
     pill_font = font(26)
     pill_w = int(draw.textlength(level, font=pill_font)) + 36
     pill = (W - PAD - 20 - pill_w, PAD + 14, W - PAD - 20, PAD + 58)
     draw.rounded_rectangle(pill, 22, fill=theme.accent)
-    draw.text(((pill[0] + pill[2]) // 2, (pill[1] + pill[3]) // 2), level, font=pill_font, fill=(45, 28, 0, 255), anchor="mm")
+    draw.text(
+        ((pill[0] + pill[2]) // 2, (pill[1] + pill[3]) // 2),
+        level,
+        font=pill_font,
+        fill=(45, 28, 0, 255),
+        anchor="mm",
+    )
 
-    _text(draw, (text_x, PAD + 8), _clip(draw, name, 44, pill[0] - text_x - 16), 44)
+    _text(
+        draw,
+        (text_x, PAD + 8),
+        _clip(draw, name, 44, pill[0] - text_x - 16),
+        44,
+    )
     draw.text((text_x, PAD + 68), tag, font=font(24), fill=MUTED)
-    draw.text((text_x, PAD + 104), _clip(draw, line, 24, W - PAD - 24 - text_x), font=font(24), fill=WHITE)
+    draw.text(
+        (text_x, PAD + 104),
+        _clip(draw, line, 24, W - PAD - 24 - text_x),
+        font=font(24),
+        fill=WHITE,
+    )
 
     for index, (label, value) in enumerate(stats):
         row, column = divmod(index, columns)
         x = PAD + column * (tile_w + GAP)
         y = grid_top + row * (TILE_H + GAP)
         _panel(img, (x, y, x + tile_w, y + TILE_H))
-        draw.text((x + tile_w // 2, y + 14), label.upper(), font=font(16), fill=MUTED, anchor="ma")
-        _text(draw, (x + tile_w // 2, y + 40), _clip(draw, value, 32, tile_w - 20), 32, anchor="ma")
+        draw.text(
+            (x + tile_w // 2, y + 14),
+            label.upper(),
+            font=font(16),
+            fill=MUTED,
+            anchor="ma",
+        )
+        _text(
+            draw,
+            (x + tile_w // 2, y + 40),
+            _clip(draw, value, 32, tile_w - 20),
+            32,
+            anchor="ma",
+        )
 
     if strip:
         _panel(img, (PAD, strip_top, W - PAD, strip_top + STRIP_H))
@@ -181,7 +233,10 @@ def profile_card(
             if sprite is not None:
                 img.alpha_composite(
                     sprite,
-                    (x + (strip_size[0] - sprite.width) // 2, strip_top + (STRIP_H - sprite.height) // 2),
+                    (
+                        x + (strip_size[0] - sprite.width) // 2,
+                        strip_top + (STRIP_H - sprite.height) // 2,
+                    ),
                 )
             x += strip_size[0] + spacing
 
@@ -189,7 +244,14 @@ def profile_card(
     return _png(img)
 
 
-def deck_card(theme: Theme, *, title: str, subtitle: str, slots: Sequence[DeckSlot], footer: str) -> bytes:
+def deck_card(
+    theme: Theme,
+    *,
+    title: str,
+    subtitle: str,
+    slots: Sequence[DeckSlot],
+    footer: str,
+) -> bytes:
     columns, cell_w, cell_h, top = 4, 190, 255, 120
     rows = -(-len(slots) // columns)
     width = 2 * PAD + columns * cell_w + (columns - 1) * GAP
@@ -207,13 +269,36 @@ def deck_card(theme: Theme, *, title: str, subtitle: str, slots: Sequence[DeckSl
         _panel(img, (x, y, x + cell_w, y + cell_h))
         sprite = _load(slot.image, (cell_w - 30, 185))
         if sprite is not None:
-            img.alpha_composite(sprite, (x + (cell_w - sprite.width) // 2, y + 16 + (185 - sprite.height) // 2))
+            img.alpha_composite(
+                sprite,
+                (
+                    x + (cell_w - sprite.width) // 2,
+                    y + 16 + (185 - sprite.height) // 2,
+                ),
+            )
         if slot.elixir is not None:
-            draw.ellipse((x + 8, y + 8, x + 52, y + 52), fill=(196, 64, 224, 255), outline=WHITE, width=3)
+            draw.ellipse(
+                (x + 8, y + 8, x + 52, y + 52),
+                fill=(196, 64, 224, 255),
+                outline=WHITE,
+                width=3,
+            )
             _text(draw, (x + 30, y + 30), str(slot.elixir), 26, anchor="mm")
-        _text(draw, (x + cell_w // 2, y + cell_h - 28), slot.label, 26, anchor="mm")
+        _text(
+            draw,
+            (x + cell_w // 2, y + cell_h - 28),
+            slot.label,
+            26,
+            anchor="mm",
+        )
 
-    draw.text((width - PAD, height - 30), footer, font=font(15), fill=MUTED, anchor="rm")
+    draw.text(
+        (width - PAD, height - 30),
+        footer,
+        font=font(15),
+        fill=MUTED,
+        anchor="rm",
+    )
     return _png(img)
 
 
@@ -236,11 +321,26 @@ def bars_card(theme: Theme, *, title: str, subtitle: str, bars: Sequence[Bar], f
         ratio = min(1.0, bar.value / bar.maximum) if bar.maximum else 0.0
         colour = GREEN if bar.maximum and bar.value >= bar.maximum else theme.accent
 
-        draw.text((x, y), _clip(draw, bar.label, 22, col_w - 110), font=font(22), fill=WHITE)
-        draw.text((x + col_w, y), f"{bar.value}/{bar.maximum}", font=font(22), fill=MUTED, anchor="ra")
+        draw.text(
+            (x, y),
+            _clip(draw, bar.label, 22, col_w - 110),
+            font=font(22),
+            fill=WHITE,
+        )
+        draw.text(
+            (x + col_w, y),
+            f"{bar.value}/{bar.maximum}",
+            font=font(22),
+            fill=MUTED,
+            anchor="ra",
+        )
         draw.rounded_rectangle((x, y + 32, x + col_w, y + 46), 7, fill=(0, 0, 0, 140))
         if ratio > 0:
-            draw.rounded_rectangle((x, y + 32, x + max(14, int(col_w * ratio)), y + 46), 7, fill=colour)
+            draw.rounded_rectangle(
+                (x, y + 32, x + max(14, int(col_w * ratio)), y + 46),
+                7,
+                fill=colour,
+            )
 
     draw.text((W - PAD, height - 30), footer, font=font(15), fill=MUTED, anchor="rm")
     return _png(img)

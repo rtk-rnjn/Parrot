@@ -174,7 +174,13 @@ class SokobanGame:
         return position in self.blocks
 
     def save_state(self) -> None:
-        self.history.append(GameState(player=self.player, blocks=frozenset(self.blocks), moves=self.moves))
+        self.history.append(
+            GameState(
+                player=self.player,
+                blocks=frozenset(self.blocks),
+                moves=self.moves,
+            )
+        )
 
     def move(self, direction: Direction) -> bool:  # noqa: PLR0911
         """Attempt to move the player.
@@ -292,7 +298,10 @@ class SokobanGameView(discord.ui.View):
         if interaction.user.id == self.user.id:
             return True
 
-        await interaction.response.send_message(f"Only **{self.user}** can control this Sokoban game.", ephemeral=True)
+        await interaction.response.send_message(
+            f"Only **{self.user}** can control this Sokoban game.",
+            ephemeral=True,
+        )
 
         return False
 
@@ -337,12 +346,20 @@ class SokobanGameView(discord.ui.View):
         self.game.move(direction)
         await self.update_game(interaction)
 
-    @discord.ui.button(label="\N{ANTICLOCKWISE TOP SEMICIRCLE ARROW}", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(
+        label="\N{ANTICLOCKWISE TOP SEMICIRCLE ARROW}",
+        style=discord.ButtonStyle.secondary,
+        row=0,
+    )
     async def undo_button(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.game.undo()
         await interaction.response.edit_message(embed=self.make_embed(), view=self)
 
-    @discord.ui.button(emoji="\N{UPWARDS BLACK ARROW}", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(
+        emoji="\N{UPWARDS BLACK ARROW}",
+        style=discord.ButtonStyle.secondary,
+        row=0,
+    )
     async def up(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self.perform_move(interaction, Direction.UP)
 
@@ -352,15 +369,27 @@ class SokobanGameView(discord.ui.View):
 
         await interaction.response.edit_message(content="Sokoban game closed.", embed=None, view=None)
 
-    @discord.ui.button(emoji="\N{LEFTWARDS BLACK ARROW}", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(
+        emoji="\N{LEFTWARDS BLACK ARROW}",
+        style=discord.ButtonStyle.secondary,
+        row=1,
+    )
     async def left(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self.perform_move(interaction, Direction.LEFT)
 
-    @discord.ui.button(emoji="\N{DOWNWARDS BLACK ARROW}", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(
+        emoji="\N{DOWNWARDS BLACK ARROW}",
+        style=discord.ButtonStyle.secondary,
+        row=1,
+    )
     async def down(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self.perform_move(interaction, Direction.DOWN)
 
-    @discord.ui.button(emoji="\N{BLACK RIGHTWARDS ARROW}", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(
+        emoji="\N{BLACK RIGHTWARDS ARROW}",
+        style=discord.ButtonStyle.secondary,
+        row=1,
+    )
     async def right(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await self.perform_move(interaction, Direction.RIGHT)
 

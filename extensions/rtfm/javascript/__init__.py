@@ -15,7 +15,15 @@ from bs4 import BeautifulSoup, Tag
 from discord.ext import commands
 from rapidfuzz.process import extractOne
 
-from core.utils import BaseLayoutView, NoticeLayout, code, dated, safe, truncate, when
+from core.utils import (
+    BaseLayoutView,
+    NoticeLayout,
+    code,
+    dated,
+    safe,
+    truncate,
+    when,
+)
 
 from ..language_utils import collect, facts, header, pack, text, valid_url
 from .constants import (
@@ -77,7 +85,15 @@ if TYPE_CHECKING:
 
     from core import Bot
 
-    from .knowledge import ComplexityInfo, GotchaInfo, IdiomInfo, OperatorInfo, StdlibMeta, SymbolInfo, TypingInfo
+    from .knowledge import (
+        ComplexityInfo,
+        GotchaInfo,
+        IdiomInfo,
+        OperatorInfo,
+        StdlibMeta,
+        SymbolInfo,
+        TypingInfo,
+    )
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
 
@@ -247,7 +263,13 @@ class Page:
 class JavaScriptView(BaseLayoutView):
     """A single container with the page content, optional Previous/Next buttons and link buttons."""
 
-    def __init__(self, author: discord.User | discord.Member, pages: Sequence[Page], *, timeout: float = 180) -> None:
+    def __init__(
+        self,
+        author: discord.User | discord.Member,
+        pages: Sequence[Page],
+        *,
+        timeout: float = 180,
+    ) -> None:
         super().__init__(author, timeout=timeout)
         self.pages = list(pages)
         self.index = 0
@@ -266,9 +288,22 @@ class JavaScriptView(BaseLayoutView):
         if len(self.pages) > 1:
             rows.append(
                 discord.ui.ActionRow(
-                    self._nav_button("Previous", -1, "\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.index == 0),
-                    discord.ui.Button(label=f"{self.index + 1} / {len(self.pages)}", disabled=True),
-                    self._nav_button("Next", 1, "\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.index >= len(self.pages) - 1),
+                    self._nav_button(
+                        "Previous",
+                        -1,
+                        "\N{BLACK LEFT-POINTING TRIANGLE}",
+                        disabled=self.index == 0,
+                    ),
+                    discord.ui.Button(
+                        label=f"{self.index + 1} / {len(self.pages)}",
+                        disabled=True,
+                    ),
+                    self._nav_button(
+                        "Next",
+                        1,
+                        "\N{BLACK RIGHT-POINTING TRIANGLE}",
+                        disabled=self.index >= len(self.pages) - 1,
+                    ),
                 )
             )
 
@@ -337,7 +372,16 @@ def extract_proposal_abstract(html: str) -> str | None:
         if not line or len(line) < MIN_LINE_COUNT:
             continue
         low = line.casefold()
-        if low.startswith(("stage:", "champion:", "champions:", "author:", "authors:", "status:")):
+        if low.startswith(
+            (
+                "stage:",
+                "champion:",
+                "champions:",
+                "author:",
+                "authors:",
+                "status:",
+            )
+        ):
             continue
         paragraphs.append(line)
         total += len(line)
@@ -364,7 +408,10 @@ def extract_mdn_doc_section(html: str) -> tuple[str | None, str, list[str]]:
     paragraphs: list[str] = []
     intro_scope = root.select_one("div.section-content") or root
     for p in intro_scope.find_all("p", recursive=True)[:6]:
-        if p.find_parent(["div", "aside"], class_=re.compile(r"notecard|callout| warning|deprecated")):
+        if p.find_parent(
+            ["div", "aside"],
+            class_=re.compile(r"notecard|callout| warning|deprecated"),
+        ):
             continue
         line = " ".join(p.get_text(" ").split()).strip()
         if line and len(line) > MAX_LINE_COUNT:
@@ -379,7 +426,11 @@ def extract_mdn_doc_section(html: str) -> tuple[str | None, str, list[str]]:
             members.append(label)
 
     body = "\n\n".join(paragraphs) if paragraphs else "*Open the MDN documentation link below to read the full specification.*"
-    return signature, truncate(discord.utils.escape_mentions(body), 1100), members[:22]
+    return (
+        signature,
+        truncate(discord.utils.escape_mentions(body), 1100),
+        members[:22],
+    )
 
 
 def parse_mdn_search_results(data: dict[str, Any], *, js_only: bool = True) -> list[MdnEntry]:
@@ -538,11 +589,22 @@ def extract_mdn_compat_notes(html: str) -> list[tuple[str, str]]:
     if baseline:
         summary_text = clean_text(baseline.find("summary") or baseline)
         if summary_text:
-            notes.insert(0, ("added", truncate(discord.utils.escape_mentions(summary_text), 260)))
+            notes.insert(
+                0,
+                (
+                    "added",
+                    truncate(discord.utils.escape_mentions(summary_text), 260),
+                ),
+            )
 
     spec_links = [clean_text(a) for a in root.select("section#specifications a, table.standard-table a") if clean_text(a)]
     if spec_links:
-        notes.append(("changed", f"Specification: {truncate(', '.join(dict.fromkeys(spec_links[:3])), 260)}"))
+        notes.append(
+            (
+                "changed",
+                f"Specification: {truncate(', '.join(dict.fromkeys(spec_links[:3])), 260)}",
+            )
+        )
 
     return notes[:8]
 
@@ -598,7 +660,10 @@ def tc39_items(proposal: dict[str, Any], abstract: str | None) -> list[discord.u
         ("Author(s)", authors_str or None),
         ("Champion(s)", champions_str or None),
         ("Last Presented", safe(str(presented), 40) if presented else None),
-        ("Has Specification", "`Yes`" if proposal.get("has_specification") or proposal.get("spec") else None),
+        (
+            "Has Specification",
+            "`Yes`" if proposal.get("has_specification") or proposal.get("spec") else None,
+        ),
         ("Test262 Suite", "`Available`" if proposal.get("tests") else None),
     )
     return collect(top, discord.ui.Separator(), text(body), discord.ui.Separator(), details)
@@ -657,7 +722,10 @@ def stdlib_items(
         ("ESM Import", f"`import * as {name} from 'node:{name}';`"),
         ("CommonJS", f"`const {name} = require('node:{name}');`"),
         ("Stability", stability),
-        ("Node.js Source", f"[`{source_label}`]({source_url})" if source_url else None),
+        (
+            "Node.js Source",
+            f"[`{source_label}`]({source_url})" if source_url else None,
+        ),
     )
     return collect(
         top,
@@ -742,7 +810,10 @@ def operator_items(info: OperatorInfo, doc_url: str) -> list[discord.ui.Item]:
         ("Precedence", info.precedence),
         ("Coercion / Protocol", f"`{behavior}`" if behavior else None),
         ("Reflect / Spec Hook", f"`{spec_hook}`" if spec_hook else None),
-        ("Aliases", ", ".join(f"`{a}`" for a in info.aliases[:6]) if info.aliases else None),
+        (
+            "Aliases",
+            ", ".join(f"`{a}`" for a in info.aliases[:6]) if info.aliases else None,
+        ),
     )
     return collect(
         top,
@@ -803,7 +874,12 @@ def complexity_items(info: ComplexityInfo) -> list[discord.ui.Item]:
 
 def cycle_phase(cycle: dict[str, Any]) -> str:
     today = today_iso()
-    released, eol, support, lts = cycle.get("releaseDate"), cycle.get("eol"), cycle.get("support"), cycle.get("lts")
+    released, eol, support, lts = (
+        cycle.get("releaseDate"),
+        cycle.get("eol"),
+        cycle.get("support"),
+        cycle.get("lts"),
+    )
     if isinstance(released, str) and released > today:
         return "prerelease"
     if isinstance(eol, str) and eol <= today:
@@ -839,15 +915,25 @@ def keyword_items(name: str, info: KeywordInfo, *, contextual: bool, doc_url: st
         discord.ui.Separator(),
         text(f"**Example**\n```js\n{info.example}\n```"),
         facts(
-            ("Introduced", f"{info.since}" if info.since else "ES1 / Standard ECMAScript"),
-            ("Grammar category", "Contextual / Strict-mode identifier" if contextual else "Lexical reserved keyword"),
+            (
+                "Introduced",
+                f"{info.since}" if info.since else "ES1 / Standard ECMAScript",
+            ),
+            (
+                "Grammar category",
+                "Contextual / Strict-mode identifier" if contextual else "Lexical reserved keyword",
+            ),
         ),
     )
 
 
 def symbol_items(info: SymbolInfo, doc_url: str, see_also: str | None) -> list[discord.ui.Item]:
     return collect(
-        header(f"[`{info.name}`]({doc_url})", f"ECMAScript Protocol / Well-Known Symbol{DOT}{info.group}", info.summary),
+        header(
+            f"[`{info.name}`]({doc_url})",
+            f"ECMAScript Protocol / Well-Known Symbol{DOT}{info.group}",
+            info.summary,
+        ),
         discord.ui.Separator(),
         facts(
             ("Property Key / Signature", f"`{info.signature}`"),
@@ -863,10 +949,17 @@ def symbol_items(info: SymbolInfo, doc_url: str, see_also: str | None) -> list[d
 def whatsnew_highlight_items(wn: WhatsNew, url: str) -> list[discord.ui.Item]:
     listing = "\n".join(f"\N{BULLET} {line}" for line in wn.highlights) or "*See page 2 or open the specification link below for finished proposals.*"
     return collect(
-        header(f"[{safe(wn.title, 90)}]({url})", f"ECMAScript Release Highlights{DOT}{wn.edition}"),
+        header(
+            f"[{safe(wn.title, 90)}]({url})",
+            f"ECMAScript Release Highlights{DOT}{wn.edition}",
+        ),
         discord.ui.Separator(),
         text(listing),
-        facts(("Standard", "`ECMA-262`"), ("Ratification Year", f"`{wn.year}`"), ("Finished Proposals", f"`{len(wn.proposals)}` in TC39 dataset")),
+        facts(
+            ("Standard", "`ECMA-262`"),
+            ("Ratification Year", f"`{wn.year}`"),
+            ("Finished Proposals", f"`{len(wn.proposals)}` in TC39 dataset"),
+        ),
     )
 
 
@@ -876,7 +969,10 @@ def whatsnew_detail_items(wn: WhatsNew, url: str) -> list[discord.ui.Item]:
         for name, prop_url, authors in wn.proposals[:14]
     ]
     return collect(
-        header(f"{wn.edition}: Stage 4 Finished Proposals", f"TC39 Proposals included in {wn.edition}"),
+        header(
+            f"{wn.edition}: Stage 4 Finished Proposals",
+            f"TC39 Proposals included in {wn.edition}",
+        ),
         discord.ui.Separator(),
         text("\n".join(lines) if lines else "*No individual proposal records listed for this edition.*"),
     )
@@ -888,7 +984,10 @@ def since_items(title: str, subtitle: str, url: str, notes: list[tuple[str, str]
     else:
         lines = "*No specific version-added or deprecation callouts were found on this page; it has likely been part of standard ECMAScript since ES5/ES6.*"
     return collect(
-        header(f"[`{title}`]({url})", f"Compatibility & Version History{DOT}{subtitle}"),
+        header(
+            f"[`{title}`]({url})",
+            f"Compatibility & Version History{DOT}{subtitle}",
+        ),
         discord.ui.Separator(),
         text(lines),
     )
@@ -961,26 +1060,42 @@ def npm_items(data: dict[str, Any], version: str) -> list[discord.ui.Item]:
     size_str = f"`{unpacked / 1024:.1f} KB`" if isinstance(unpacked, (int, float)) else None
 
     raw_license = ver_data.get("license") or data.get("license")
-    license_str = safe(raw_license.get("type") if isinstance(raw_license, dict) else str(raw_license or ""), 60) or None
+    license_str = (
+        safe(
+            raw_license.get("type") if isinstance(raw_license, dict) else str(raw_license or ""),
+            60,
+        )
+        or None
+    )
 
     warnings: list[str] = []
     if ver_data.get("deprecated"):
         warnings.append(f"\N{WARNING SIGN} **Deprecated**: {safe(str(ver_data.get('deprecated')), 160)}")
 
     return collect(
-        header(f"[{name}]({page_url})", f"npm Registry{DOT}v{safe(version, 40)}", safe(ver_data.get("description") or data.get("description"), 220)),
+        header(
+            f"[{name}]({page_url})",
+            f"npm Registry{DOT}v{safe(version, 40)}",
+            safe(ver_data.get("description") or data.get("description"), 220),
+        ),
         discord.ui.Separator(),
         text("\n".join(warnings)) if warnings else None,
         facts(
             ("Version", f"`{safe(version, 40)}`"),
             ("Published", dated(released)),
-            ("Node Engine", f"`{safe(str(node_engine), 40)}`" if node_engine else None),
+            (
+                "Node Engine",
+                f"`{safe(str(node_engine), 40)}`" if node_engine else None,
+            ),
             ("Module Format", f"`{module_kind}`"),
             ("TypeScript", "`Bundled (.d.ts)`" if has_types else None),
             ("License", license_str),
             ("Maintainer", npm_Author(data, ver_data)),
             ("Unpacked Size", size_str),
-            ("Dependencies", f"{len(deps)}: {pack(deps[:10], 400)}" if deps else "0 (zero dependencies)"),
+            (
+                "Dependencies",
+                f"{len(deps)}: {pack(deps[:10], 400)}" if deps else "0 (zero dependencies)",
+            ),
         ),
         discord.ui.Separator(),
         text(f"**Install**\n```sh\nnpm install {name}\npnpm add {name}\nbun add {name}\n```"),
@@ -1010,7 +1125,12 @@ def cve_items(label: str, chunk: Sequence[CveRecord], number: int, pages: int, t
     )
 
 
-def download_items(version: str, cycle: dict[str, Any] | None, release_url: str, found: Sequence[str]) -> list[discord.ui.Item]:
+def download_items(
+    version: str,
+    cycle: dict[str, Any] | None,
+    release_url: str,
+    found: Sequence[str],
+) -> list[discord.ui.Item]:
     phase = cycle_phase(cycle) if cycle else "unknown"
     notes = {
         "active-lts": "Active LTS branch: recommended for most production deployments.",
@@ -1029,16 +1149,27 @@ def download_items(version: str, cycle: dict[str, Any] | None, release_url: str,
         discord.ui.Separator(),
         facts(
             ("Series", series_label),
-            ("Series released", dated(cycle.get("releaseDate")) if cycle else None),
-            ("End of life", dated(cycle.get("eol")) if cycle and isinstance(cycle.get("eol"), str) else None),
-            ("Available builds", ", ".join(found) if found else "see the distribution directory"),
+            (
+                "Series released",
+                dated(cycle.get("releaseDate")) if cycle else None,
+            ),
+            (
+                "End of life",
+                dated(cycle.get("eol")) if cycle and isinstance(cycle.get("eol"), str) else None,
+            ),
+            (
+                "Available builds",
+                ", ".join(found) if found else "see the distribution directory",
+            ),
         ),
         text(notes.get(phase, "")) if notes.get(phase) else None,
         text(f"-# Version managers: `fnm use {version}`{DOT}`nvm install {version}`{DOT}`volta install node@{version}`"),
     )
 
 
-def countdown_items(milestones: Sequence[tuple[str, str, str]]) -> list[discord.ui.Item]:
+def countdown_items(
+    milestones: Sequence[tuple[str, str, str]],
+) -> list[discord.ui.Item]:
     today = today_iso()
     upcoming = [m for m in milestones if m[1] >= today]
 
@@ -1051,7 +1182,10 @@ def countdown_items(milestones: Sequence[tuple[str, str, str]]) -> list[discord.
         else "**No upcoming milestones** are listed in the schedule."
     )
     return collect(
-        header("JavaScript & Node.js Release Countdown", "Node.js Release WG & TC39 Annual Schedule"),
+        header(
+            "JavaScript & Node.js Release Countdown",
+            "Node.js Release WG & TC39 Annual Schedule",
+        ),
         discord.ui.Separator(),
         text(nxt),
         discord.ui.Separator() if len(upcoming) > 1 else None,
@@ -1062,12 +1196,19 @@ def countdown_items(milestones: Sequence[tuple[str, str, str]]) -> list[discord.
 
 def source_items(info: SourceInfo) -> list[discord.ui.Item]:
     return collect(
-        header(f"[`{info.name}`]({info.url})", f"Node.js Core Source{DOT}{info.kind}", safe(info.doc, 260)),
+        header(
+            f"[`{info.name}`]({info.url})",
+            f"Node.js Core Source{DOT}{info.kind}",
+            safe(info.doc, 260),
+        ),
         discord.ui.Separator(),
         text(f"```js\n{info.signature}\n```") if info.signature else None,
         facts(
             ("File", f"`{info.relative_path}`"),
-            ("Lines", f"`{info.start}\N{EN DASH}{info.end}` ({info.end - info.start + 1} lines)"),
+            (
+                "Lines",
+                f"`{info.start}\N{EN DASH}{info.end}` ({info.end - info.start + 1} lines)",
+            ),
             ("Repository", "`nodejs/node` (`main`)"),
         ),
         text(f"**Preview**\n```js\n{info.preview}\n```"),
@@ -1086,7 +1227,11 @@ def gotcha_items(info: GotchaInfo) -> list[discord.ui.Item]:
 
 def idiom_items(info: IdiomInfo) -> list[discord.ui.Item]:
     return collect(
-        header(info.title, f"JavaScript Idiom{DOT}{info.since}+" if info.since else "JavaScript Idiom", info.summary),
+        header(
+            info.title,
+            f"JavaScript Idiom{DOT}{info.since}+" if info.since else "JavaScript Idiom",
+            info.summary,
+        ),
         discord.ui.Separator(),
         text(f"```js\n{info.example}\n```"),
         facts(("Note", info.notes or None)),
@@ -1096,7 +1241,9 @@ def idiom_items(info: IdiomInfo) -> list[discord.ui.Item]:
 def typing_items(info: TypingInfo, doc_url: str) -> list[discord.ui.Item]:
     return collect(
         header(
-            f"[{info.title}]({doc_url})", f"TypeScript / JSDoc Typing{DOT}{info.since}+" if info.since else "TypeScript / JSDoc Typing", info.summary
+            f"[{info.title}]({doc_url})",
+            f"TypeScript / JSDoc Typing{DOT}{info.since}+" if info.since else "TypeScript / JSDoc Typing",
+            info.summary,
         ),
         discord.ui.Separator(),
         text(f"```ts\n{info.example}\n```"),
@@ -1115,14 +1262,22 @@ def topic_list_items(title: str, command: str, entries: Sequence[tuple[str, str]
 def zen_items() -> list[discord.ui.Item]:
     lines = "\n".join(f"\N{BULLET} {line}" for line in JS_LAWS_LINES)
     return collect(
-        header("The Laws & Principles of JavaScript", f"{len(JS_LAWS_LINES)} aphorisms{DOT}TC39, Brendan Eich & Atwood's Law"),
+        header(
+            "The Laws & Principles of JavaScript",
+            f"{len(JS_LAWS_LINES)} aphorisms{DOT}TC39, Brendan Eich & Atwood's Law",
+        ),
         discord.ui.Separator(),
         text(lines),
     )
 
 
 def cvss_of(metrics: dict[str, Any]) -> tuple[float | None, str | None]:
-    for key in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
+    for key in (
+        "cvssMetricV40",
+        "cvssMetricV31",
+        "cvssMetricV30",
+        "cvssMetricV2",
+    ):
         entries = metrics.get(key) or []
         if not entries:
             continue
@@ -1141,7 +1296,10 @@ def parse_nvd(data: dict[str, Any]) -> list[CveRecord]:
         cve_id = cve.get("id")
         if not isinstance(cve_id, str):
             continue
-        summary = next((d.get("value", "") for d in cve.get("descriptions") or [] if d.get("lang") == "en"), "")
+        summary = next(
+            (d.get("value", "") for d in cve.get("descriptions") or [] if d.get("lang") == "en"),
+            "",
+        )
         score, severity = cvss_of(cve.get("metrics") or {})
         records.append(CveRecord(cve_id, summary, cve.get("published"), score, severity))
     records.sort(key=lambda r: r.published or "", reverse=True)
@@ -1184,7 +1342,12 @@ class JavaScript(commands.Cog):
         self.__cycles_cache: tuple[float, list[dict[str, Any]]] | None = None
         self.__glossary_cache: dict[str, GlossaryTerm] = {}
 
-    async def __fetch_bytes(self, url: str, *, missing: str = "JavaScript documentation could not find that.") -> bytes:
+    async def __fetch_bytes(
+        self,
+        url: str,
+        *,
+        missing: str = "JavaScript documentation could not find that.",
+    ) -> bytes:
         try:
             response = await self.bot.http_session.get(url, timeout=REQUEST_TIMEOUT)
             if response.status == HTTP_NOT_FOUND_STATUS:
@@ -1238,7 +1401,10 @@ class JavaScript(commands.Cog):
                 return self.__tc39_cache[1]
             data = await self.__optional_json(TC39_PROPOSALS_URL)
             if not isinstance(data, list):
-                data = await self.__fetch_json(TC39_PROPOSALS_FALLBACK_URL, missing="Could not load the TC39 proposals dataset.")
+                data = await self.__fetch_json(
+                    TC39_PROPOSALS_FALLBACK_URL,
+                    missing="Could not load the TC39 proposals dataset.",
+                )
             if not isinstance(data, list) or not data:
                 msg = "Received an unexpected TC39 proposals payload."
                 raise JavaScriptError(msg)
@@ -1266,7 +1432,10 @@ class JavaScript(commands.Cog):
             try:
                 view = await producer
             except JavaScriptError as error:
-                return await ctx.reply(view=NoticeLayout.error(str(error), title="JavaScript"), allowed_mentions=none)
+                return await ctx.reply(
+                    view=NoticeLayout.error(str(error), title="JavaScript"),
+                    allowed_mentions=none,
+                )
 
         message = await ctx.reply(view=view, allowed_mentions=none)
         view.message = message
@@ -1294,7 +1463,14 @@ class JavaScript(commands.Cog):
     @commands.command(
         name="tc39",
         aliases=["esproposal", "tc39proposals"],
-        extras={"examples": ["tc39 temporal", "tc39 signals", "tc39 decorators", "tc39 iterator helpers"]},
+        extras={
+            "examples": [
+                "tc39 temporal",
+                "tc39 signals",
+                "tc39 decorators",
+                "tc39 iterator helpers",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def tc39_command(
@@ -1309,7 +1485,13 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="tc39",
         aliases=["proposal", "proposals", "pep"],
-        extras={"examples": ["js tc39 temporal", "js tc39 pattern matching", "js proposal decorators"]},
+        extras={
+            "examples": [
+                "js tc39 temporal",
+                "js tc39 pattern matching",
+                "js proposal decorators",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_tc39(
@@ -1333,13 +1515,21 @@ class JavaScript(commands.Cog):
                 msg = f"No TC39 proposals found at Stage {wanted_stage}."
                 raise JavaScriptError(msg)
             entries = [
-                (str(p.get("id") or p.get("name") or "?").removeprefix("proposal-"), f"{p.get('name')} (Stage {p.get('stage')})")
+                (
+                    str(p.get("id") or p.get("name") or "?").removeprefix("proposal-"),
+                    f"{p.get('name')} (Stage {p.get('stage')})",
+                )
                 for p in filtered[:18]
             ]
             return self.__build_javascript_page_view(
                 ctx,
                 Page(
-                    partial(topic_list_items, f"TC39 Stage {wanted_stage} Proposals", "js tc39", entries),
+                    partial(
+                        topic_list_items,
+                        f"TC39 Stage {wanted_stage} Proposals",
+                        "js tc39",
+                        entries,
+                    ),
                     url=TC39_REPO_URL,
                     label="TC39 Proposals Repo",
                     colour=TC39_STAGE_COLOURS.get(wanted_stage, JS_COLOUR),
@@ -1377,7 +1567,10 @@ class JavaScript(commands.Cog):
 
         stage_str = str(selected.get("stage", "?"))
         colour = TC39_STAGE_COLOURS.get(stage_str, JS_COLOUR)
-        links = [("All TC39 Proposals", TC39_REPO_URL), ("ECMA-262 Spec", ECMA262_URL)]
+        links = [
+            ("All TC39 Proposals", TC39_REPO_URL),
+            ("ECMA-262 Spec", ECMA262_URL),
+        ]
         if valid_url(spec_url) and spec_url != prop_url:
             links.insert(0, ("Specification Text", spec_url))
 
@@ -1395,7 +1588,13 @@ class JavaScript(commands.Cog):
     @commands.command(
         name="mdn",
         aliases=["jsdoc", "jsdocs"],
-        extras={"examples": ["mdn Array.prototype.map", "mdn Promise.allSettled", "mdn structuredClone"]},
+        extras={
+            "examples": [
+                "mdn Array.prototype.map",
+                "mdn Promise.allSettled",
+                "mdn structuredClone",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def mdn_command(
@@ -1410,7 +1609,13 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="doc",
         aliases=["docs", "mdn", "jsdoc"],
-        extras={"examples": ["js doc Array.prototype.flatMap", "js doc Object.groupBy", "js doc AbortController"]},
+        extras={
+            "examples": [
+                "js doc Array.prototype.flatMap",
+                "js doc Object.groupBy",
+                "js doc AbortController",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_doc(
@@ -1440,12 +1645,23 @@ class JavaScript(commands.Cog):
             if description.startswith("*Open") and primary.summary:
                 description = primary.summary
         else:
-            signature, description, members = None, primary.summary or "*Documentation preview unavailable.*", []
+            signature, description, members = (
+                None,
+                primary.summary or "*Documentation preview unavailable.*",
+                [],
+            )
 
         return self.__build_javascript_page_view(
             ctx,
             Page(
-                partial(mdn_doc_items, primary, signature, description, members, matches[1:6]),
+                partial(
+                    mdn_doc_items,
+                    primary,
+                    signature,
+                    description,
+                    members,
+                    matches[1:6],
+                ),
                 url=primary.url,
                 label="Open on MDN Web Docs",
                 links=[("JS Reference", f"{MDN_JS_URL}/Reference")],
@@ -1455,7 +1671,13 @@ class JavaScript(commands.Cog):
     @commands.command(
         name="nodelib",
         aliases=["nodeapi"],
-        extras={"examples": ["nodelib fs", "nodelib crypto", "nodelib worker_threads"]},
+        extras={
+            "examples": [
+                "nodelib fs",
+                "nodelib crypto",
+                "nodelib worker_threads",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def nodelib_command(
@@ -1514,7 +1736,16 @@ class JavaScript(commands.Cog):
         return self.__build_javascript_page_view(
             ctx,
             Page(
-                partial(stdlib_items, cleaned, doc_url, curated, synopsis, exports, source_url, stability),
+                partial(
+                    stdlib_items,
+                    cleaned,
+                    doc_url,
+                    curated,
+                    synopsis,
+                    exports,
+                    source_url,
+                    stability,
+                ),
                 url=doc_url,
                 label=f"Open node:{cleaned} Docs",
                 colour=NODE_GREEN,
@@ -1556,7 +1787,10 @@ class JavaScript(commands.Cog):
                     url=NODE_RELEASES_URL,
                     label="Node.js Releases",
                     colour=ACTIVE_COLOUR,
-                    links=[("Downloads", "https://nodejs.org/en/download"), ("endoflife.date", "https://endoflife.date/nodejs")],
+                    links=[
+                        ("Downloads", "https://nodejs.org/en/download"),
+                        ("endoflife.date", "https://endoflife.date/nodejs"),
+                    ],
                 )
             )
         if eol_list:
@@ -1574,7 +1808,14 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="error",
         aliases=["exception", "exc", "err", "errors"],
-        extras={"examples": ["js error TypeError", "js error ReferenceError", "js error SyntaxError", "js error AggregateError"]},
+        extras={
+            "examples": [
+                "js error TypeError",
+                "js error ReferenceError",
+                "js error SyntaxError",
+                "js error AggregateError",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_error(
@@ -1598,7 +1839,13 @@ class JavaScript(commands.Cog):
 
         if canonical is not None:
             info = ERRORS_DB[canonical]
-            proto_chain = JS_STANDARD_ERRORS.get(canonical, (f"`Object` \N{RIGHTWARDS ARROW} `Error` \N{RIGHTWARDS ARROW} `{info.name}`", ""))[0]
+            proto_chain = JS_STANDARD_ERRORS.get(
+                canonical,
+                (
+                    f"`Object` \N{RIGHTWARDS ARROW} `Error` \N{RIGHTWARDS ARROW} `{info.name}`",
+                    "",
+                ),
+            )[0]
             anchor = getattr(info, "anchor", None) or info.name
             doc_url = f"{MDN_JS_URL}/Reference/Global_Objects/{anchor}"
             return self.__build_javascript_page_view(
@@ -1643,7 +1890,14 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="operator",
         aliases=["op", "operators", "ops"],
-        extras={"examples": ["js operator ??", "js operator ?.", "js operator ===", "js operator ..."]},
+        extras={
+            "examples": [
+                "js operator ??",
+                "js operator ?.",
+                "js operator ===",
+                "js operator ...",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_operator(
@@ -1683,14 +1937,26 @@ class JavaScript(commands.Cog):
                 partial(operator_items, selected, doc_url),
                 url=doc_url,
                 label="MDN Operators Reference",
-                links=[("Operator Precedence", f"{MDN_JS_URL}/Reference/Operators/Operator_precedence")],
+                links=[
+                    (
+                        "Operator Precedence",
+                        f"{MDN_JS_URL}/Reference/Operators/Operator_precedence",
+                    )
+                ],
             ),
         )
 
     @javascript.command(
         name="builtin",
         aliases=["builtins", "global", "globals", "bi", "func"],
-        extras={"examples": ["js builtin Promise", "js builtin Array", "js builtin Map", "js builtin structuredClone"]},
+        extras={
+            "examples": [
+                "js builtin Promise",
+                "js builtin Array",
+                "js builtin Map",
+                "js builtin structuredClone",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_builtin(
@@ -1729,13 +1995,25 @@ class JavaScript(commands.Cog):
         kind = curated.category if curated else (std_meta[0] if std_meta else "Standard Built-in Object")
         sig = curated.signature if curated else (std_meta[1] if std_meta else None)
 
-        is_web_global = canonical in {"structuredClone", "fetch", "queueMicrotask", "setTimeout", "setInterval", "atob", "btoa"}
+        is_web_global = canonical in {
+            "structuredClone",
+            "fetch",
+            "queueMicrotask",
+            "setTimeout",
+            "setInterval",
+            "atob",
+            "btoa",
+        }
         doc_url = f"{MDN_BASE_URL}/en-US/docs/Web/API/{canonical}" if is_web_global else f"{MDN_JS_URL}/Reference/Global_Objects/{canonical}"
 
         html = await self.__optional_text(doc_url)
         scraped_sig, scraped_desc, scraped_members = (None, "", [])
         if html:
-            scraped_sig, scraped_desc, scraped_members = await asyncio.to_thread(extract_mdn_doc_section, html)
+            (
+                scraped_sig,
+                scraped_desc,
+                scraped_members,
+            ) = await asyncio.to_thread(extract_mdn_doc_section, html)
 
         final_sig = sig or scraped_sig
         doc_summary = curated.summary if curated and curated.summary else (scraped_desc or f"Standard JavaScript built-in `{canonical}`.")
@@ -1744,17 +2022,37 @@ class JavaScript(commands.Cog):
         return self.__build_javascript_page_view(
             ctx,
             Page(
-                partial(builtin_items, canonical, kind, final_sig, doc_summary, methods, doc_url),
+                partial(
+                    builtin_items,
+                    canonical,
+                    kind,
+                    final_sig,
+                    doc_summary,
+                    methods,
+                    doc_url,
+                ),
                 url=doc_url,
                 label="MDN Built-ins Reference",
-                links=[("All Standard Built-ins", f"{MDN_JS_URL}/Reference/Global_Objects")],
+                links=[
+                    (
+                        "All Standard Built-ins",
+                        f"{MDN_JS_URL}/Reference/Global_Objects",
+                    )
+                ],
             ),
         )
 
     @javascript.command(
         name="complexity",
         aliases=["bigo", "timecomplexity", "alg", "algorithm", "v8"],
-        extras={"examples": ["js complexity array", "js complexity map", "js complexity set", "js complexity object"]},
+        extras={
+            "examples": [
+                "js complexity array",
+                "js complexity map",
+                "js complexity set",
+                "js complexity object",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_complexity(
@@ -1798,7 +2096,12 @@ class JavaScript(commands.Cog):
                 url=f"{MDN_JS_URL}/Guide/Indexed_collections",
                 label="MDN Collections Guide",
                 colour=JS_COLOUR,
-                links=[("Keyed Collections (Map/Set)", f"{MDN_JS_URL}/Guide/Keyed_collections")],
+                links=[
+                    (
+                        "Keyed Collections (Map/Set)",
+                        f"{MDN_JS_URL}/Guide/Keyed_collections",
+                    )
+                ],
             ),
         )
 
@@ -1891,7 +2194,14 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="glossary",
         aliases=["gloss", "term", "define"],
-        extras={"examples": ["js glossary closure", "js glossary hoisting", "js glossary truthy", "js glossary event loop"]},
+        extras={
+            "examples": [
+                "js glossary closure",
+                "js glossary hoisting",
+                "js glossary truthy",
+                "js glossary event loop",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_glossary(
@@ -1942,7 +2252,10 @@ class JavaScript(commands.Cog):
         else:
             entry = GlossaryTerm(
                 term=title_fallback,
-                definition=truncate(discord.utils.escape_mentions(str(chosen.get("summary") or "")), 1100),
+                definition=truncate(
+                    discord.utils.escape_mentions(str(chosen.get("summary") or "")),
+                    1100,
+                ),
                 url=full_url,
             )
 
@@ -1960,7 +2273,14 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="keyword",
         aliases=["kw", "kwd", "keywords"],
-        extras={"examples": ["js keyword const", "js keyword async", "js keyword yield", "js keyword using"]},
+        extras={
+            "examples": [
+                "js keyword const",
+                "js keyword async",
+                "js keyword yield",
+                "js keyword using",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_keyword(
@@ -1994,17 +2314,35 @@ class JavaScript(commands.Cog):
         return self.__build_javascript_page_view(
             ctx,
             Page(
-                partial(keyword_items, name, info, contextual=is_contextual, doc_url=doc_url),
+                partial(
+                    keyword_items,
+                    name,
+                    info,
+                    contextual=is_contextual,
+                    doc_url=doc_url,
+                ),
                 url=doc_url,
                 label="MDN Lexical Grammar",
-                links=[("All Keywords", f"{MDN_JS_URL}/Reference/Lexical_grammar#keywords")],
+                links=[
+                    (
+                        "All Keywords",
+                        f"{MDN_JS_URL}/Reference/Lexical_grammar#keywords",
+                    )
+                ],
             ),
         )
 
     @javascript.command(
         name="symbol",
         aliases=["wellknown", "protocol", "dunder", "magic", "symbols"],
-        extras={"examples": ["js symbol iterator", "js symbol Symbol.toPrimitive", "js symbol dispose", "js symbol asyncIterator"]},
+        extras={
+            "examples": [
+                "js symbol iterator",
+                "js symbol Symbol.toPrimitive",
+                "js symbol dispose",
+                "js symbol asyncIterator",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_symbol(
@@ -2036,21 +2374,34 @@ class JavaScript(commands.Cog):
                 partial(symbol_items, info, doc_url, see_also),
                 url=doc_url,
                 label="MDN Symbol Reference",
-                links=[("Well-Known Symbols", f"{MDN_JS_URL}/Reference/Global_Objects/Symbol#well-known_symbols")],
+                links=[
+                    (
+                        "Well-Known Symbols",
+                        f"{MDN_JS_URL}/Reference/Global_Objects/Symbol#well-known_symbols",
+                    )
+                ],
             ),
         )
 
     @javascript.command(
         name="whatsnew",
         aliases=["new", "wn", "whats-new", "edition"],
-        extras={"examples": ["js whatsnew", "js whatsnew ES2025", "js whatsnew ES2024", "js whatsnew ES2022"]},
+        extras={
+            "examples": [
+                "js whatsnew",
+                "js whatsnew ES2025",
+                "js whatsnew ES2024",
+                "js whatsnew ES2022",
+            ]
+        },
     )
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def js_whatsnew(
         self,
         ctx: commands.Context[Bot],
         edition: str | None = commands.parameter(
-            default=None, description="The ECMAScript edition (e.g. `ES2025`, `ES2024`, `ES2022`). Defaults to the newest."
+            default=None,
+            description="The ECMAScript edition (e.g. `ES2025`, `ES2024`, `ES2022`). Defaults to the newest.",
         ),
     ) -> discord.Message:
         """Show the headline features and Stage 4 proposals of an ECMAScript release."""
@@ -2110,7 +2461,10 @@ class JavaScript(commands.Cog):
             proposals=tuple(edition_proposals),
         )
         spec_url = f"{TC39_REPO_URL}/blob/main/finished-proposals.md"
-        links = [("Finished TC39 Proposals", spec_url), ("ECMA-262 Specification", ECMA262_URL)]
+        links = [
+            ("Finished TC39 Proposals", spec_url),
+            ("ECMA-262 Specification", ECMA262_URL),
+        ]
         pages = [
             Page(
                 partial(whatsnew_highlight_items, wn, spec_url),
@@ -2135,7 +2489,14 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="since",
         aliases=["added", "changed", "history", "compat", "baseline"],
-        extras={"examples": ["js since fs.readFile", "js since Array.prototype.at", "js since Object.groupBy", "js since test"]},
+        extras={
+            "examples": [
+                "js since fs.readFile",
+                "js since Array.prototype.at",
+                "js since Object.groupBy",
+                "js since test",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_since(
@@ -2170,7 +2531,12 @@ class JavaScript(commands.Cog):
                         url=doc_url,
                         label="Open on nodejs.org",
                         colour=NODE_GREEN,
-                        links=[("Node.js Changelog", "https://github.com/nodejs/node/blob/main/CHANGELOG.md")],
+                        links=[
+                            (
+                                "Node.js Changelog",
+                                "https://github.com/nodejs/node/blob/main/CHANGELOG.md",
+                            )
+                        ],
                     ),
                 )
 
@@ -2185,25 +2551,46 @@ class JavaScript(commands.Cog):
         return self.__build_javascript_page_view(
             ctx,
             Page(
-                partial(since_items, primary.title, primary.role_label, primary.url, notes),
+                partial(
+                    since_items,
+                    primary.title,
+                    primary.role_label,
+                    primary.url,
+                    notes,
+                ),
                 url=f"{primary.url}#browser_compatibility",
                 label="Browser & Runtime Compatibility",
                 colour=JS_COLOUR,
-                links=[("Can I use...", f"https://caniuse.com/?search={quote(cleaned, safe='')}")],
+                links=[
+                    (
+                        "Can I use...",
+                        f"https://caniuse.com/?search={quote(cleaned, safe='')}",
+                    )
+                ],
             ),
         )
 
     @javascript.command(
         name="npm",
         aliases=["pkg", "package", "pnpm", "yarn", "bun"],
-        extras={"examples": ["js npm typescript", "js npm discord.js", "js npm zod 3.23.8", "js npm @types/node"]},
+        extras={
+            "examples": [
+                "js npm typescript",
+                "js npm discord.js",
+                "js npm zod 3.23.8",
+                "js npm @types/node",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_npm(
         self,
         ctx: commands.Context[Bot],
         package: str = commands.parameter(description="The npm package name (e.g. `typescript`, `discord.js`, `@types/node`)."),
-        version: str | None = commands.parameter(default=None, description="A specific version. Defaults to `latest`."),
+        version: str | None = commands.parameter(
+            default=None,
+            description="A specific version. Defaults to `latest`.",
+        ),
     ) -> discord.Message:
         """Look up a package on the npm registry."""
         return await self.__javascript_dispatch_view(ctx, self.__fetch_npm_package_view(ctx, package, version))
@@ -2247,21 +2634,33 @@ class JavaScript(commands.Cog):
                 url=page_url,
                 label="Open on npmjs.com",
                 colour=JS_COLOUR,
-                links=npm_links(data, ver_data if isinstance(ver_data, dict) else {}, page_url),
+                links=npm_links(
+                    data,
+                    ver_data if isinstance(ver_data, dict) else {},
+                    page_url,
+                ),
             ),
         )
 
     @javascript.command(
         name="cve",
         aliases=["vuln", "security", "vulns"],
-        extras={"examples": ["js cve", "js cve 22", "js cve 20.11.0", "js cve CVE-2024-22019"]},
+        extras={
+            "examples": [
+                "js cve",
+                "js cve 22",
+                "js cve 20.11.0",
+                "js cve CVE-2024-22019",
+            ]
+        },
     )
     @commands.cooldown(1, 15, commands.BucketType.user)
     async def js_cve(
         self,
         ctx: commands.Context[Bot],
         target: str | None = commands.parameter(
-            default=None, description="A Node.js version (`22`, `20.11.0`) or a CVE id. Defaults to the newest LTS release."
+            default=None,
+            description="A Node.js version (`22`, `20.11.0`) or a CVE id. Defaults to the newest LTS release.",
         ),
     ) -> discord.Message:
         """List known CVEs affecting a Node.js release, or look up one CVE."""
@@ -2277,13 +2676,22 @@ class JavaScript(commands.Cog):
             version, _ = await self.__resolve_release(cleaned or None)
             records = await self.__nvd_records(
                 f"node-cpe:{version}",
-                {"cpeName": f"cpe:2.3:a:nodejs:node.js:{version}:*:*:*:*:*:*:*", "resultsPerPage": 200},
+                {
+                    "cpeName": f"cpe:2.3:a:nodejs:node.js:{version}:*:*:*:*:*:*:*",
+                    "resultsPerPage": 200,
+                },
             )
             label = f"Node.js v{version}"
 
         chunks = [records[i : i + CVES_PER_PAGE] for i in range(0, len(records), CVES_PER_PAGE)] or [[]]
         severe = any(r.severity in {"CRITICAL", "HIGH"} for r in records)
-        links = [("NVD", "https://nvd.nist.gov/"), ("Node.js Security", "https://nodejs.org/en/learn/getting-started/security-best-practices")]
+        links = [
+            ("NVD", "https://nvd.nist.gov/"),
+            (
+                "Node.js Security",
+                "https://nodejs.org/en/learn/getting-started/security-best-practices",
+            ),
+        ]
         pages = [
             Page(
                 partial(cve_items, label, chunk, number, len(chunks), len(records)),
@@ -2306,7 +2714,8 @@ class JavaScript(commands.Cog):
         self,
         ctx: commands.Context[Bot],
         version: str | None = commands.parameter(
-            default=None, description="A Node.js series (`24`, `22`) or exact release (`22.15.0`). Defaults to Active LTS."
+            default=None,
+            description="A Node.js series (`24`, `22`) or exact release (`22.15.0`). Defaults to Active LTS.",
         ),
     ) -> discord.Message:
         """Link the official installers and binaries for a Node.js release."""
@@ -2321,7 +2730,10 @@ class JavaScript(commands.Cog):
             "Linux x64 (.tar.xz)": f"{NODE_DIST_URL}/v{version}/node-v{version}-linux-x64.tar.xz",
             "Source (.tar.gz)": f"{NODE_DIST_URL}/v{version}/node-v{version}.tar.gz",
         }
-        results = await asyncio.gather(self.__url_exists(release_url), *(self.__url_exists(u) for u in candidates.values()))
+        results = await asyncio.gather(
+            self.__url_exists(release_url),
+            *(self.__url_exists(u) for u in candidates.values()),
+        )
         if not results[0]:
             msg = f"nodejs.org has no distribution directory for Node.js v{version}."
             raise JavaScriptError(msg)
@@ -2338,7 +2750,13 @@ class JavaScript(commands.Cog):
         return self.__build_javascript_page_view(
             ctx,
             Page(
-                partial(download_items, version, cycle, release_url, [label for label, _ in links[:-1]]),
+                partial(
+                    download_items,
+                    version,
+                    cycle,
+                    release_url,
+                    [label for label, _ in links[:-1]],
+                ),
                 url=release_url,
                 label=f"Node.js v{version}",
                 colour=colour,
@@ -2357,7 +2775,10 @@ class JavaScript(commands.Cog):
         return await self.__javascript_dispatch_view(ctx, self.__fetch_node_release_schedule(ctx))
 
     async def __fetch_node_release_schedule(self, ctx: commands.Context[Bot]) -> JavaScriptView:
-        data = await self.__fetch_json(NODE_SCHEDULE_URL, missing="Could not load the Node.js Release schedule.")
+        data = await self.__fetch_json(
+            NODE_SCHEDULE_URL,
+            missing="Could not load the Node.js Release schedule.",
+        )
         if not isinstance(data, dict):
             msg = "Received an unexpected Node.js schedule payload."
             raise JavaScriptError(msg)
@@ -2373,14 +2794,24 @@ class JavaScript(commands.Cog):
                 url="https://github.com/nodejs/Release",
                 label="Node.js Release WG",
                 colour=JS_COLOUR,
-                links=[("TC39 Calendar", "https://tc39.es/"), ("Previous Releases", NODE_RELEASES_URL)],
+                links=[
+                    ("TC39 Calendar", "https://tc39.es/"),
+                    ("Previous Releases", NODE_RELEASES_URL),
+                ],
             ),
         )
 
     @javascript.command(
         name="source",
         aliases=["src", "code"],
-        extras={"examples": ["js source fs", "js source events.EventEmitter", "js source util.promisify", "js source path"]},
+        extras={
+            "examples": [
+                "js source fs",
+                "js source events.EventEmitter",
+                "js source util.promisify",
+                "js source path",
+            ]
+        },
     )
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def js_source(
@@ -2418,10 +2849,22 @@ class JavaScript(commands.Cog):
         signature: str | None = None
         if member_name:
             patterns = [
-                (re.compile(rf"^\s*(?:async\s+)?function\s+{re.escape(member_name)}\s*\("), "function"),
-                (re.compile(rf"^\s*class\s+{re.escape(member_name)}\b"), "class"),
-                (re.compile(rf"^\s*(?:const|let|var)\s+{re.escape(member_name)}\s*="), "binding"),
-                (re.compile(rf"\b{re.escape(member_name)}\s*\([^)]*\)\s*\{{"), "method"),
+                (
+                    re.compile(rf"^\s*(?:async\s+)?function\s+{re.escape(member_name)}\s*\("),
+                    "function",
+                ),
+                (
+                    re.compile(rf"^\s*class\s+{re.escape(member_name)}\b"),
+                    "class",
+                ),
+                (
+                    re.compile(rf"^\s*(?:const|let|var)\s+{re.escape(member_name)}\s*="),
+                    "binding",
+                ),
+                (
+                    re.compile(rf"\b{re.escape(member_name)}\s*\([^)]*\)\s*\{{"),
+                    "method",
+                ),
             ]
             for idx, line in enumerate(lines, start=1):
                 for regex, matched_kind in patterns:
@@ -2465,7 +2908,14 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="gotcha",
         aliases=["pitfall", "trap", "gotchas", "pitfalls", "wtf", "wtfjs"],
-        extras={"examples": ["js gotcha", "js gotcha equality", "js gotcha typeof-null", "js gotcha array-sort"]},
+        extras={
+            "examples": [
+                "js gotcha",
+                "js gotcha equality",
+                "js gotcha typeof-null",
+                "js gotcha array-sort",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_gotcha(
@@ -2473,7 +2923,8 @@ class JavaScript(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         topic: str | None = commands.parameter(
-            default=None, description="The pitfall (e.g. `equality`, `typeof-null`, `this`). Leave empty to list them all."
+            default=None,
+            description="The pitfall (e.g. `equality`, `typeof-null`, `this`). Leave empty to list them all.",
         ),
     ) -> discord.Message:
         """Show a classic JavaScript pitfall with the fix."""
@@ -2483,7 +2934,16 @@ class JavaScript(commands.Cog):
         if not topic or not topic.strip():
             entries = [(g.key, g.title) for g in GOTCHAS_DB]
             return self.__build_javascript_page_view(
-                ctx, Page(partial(topic_list_items, "JavaScript Gotchas", "js gotcha", entries), colour=SECURITY_COLOUR)
+                ctx,
+                Page(
+                    partial(
+                        topic_list_items,
+                        "JavaScript Gotchas",
+                        "js gotcha",
+                        entries,
+                    ),
+                    colour=SECURITY_COLOUR,
+                ),
             )
         info = await self.__javascript_find_curated(GOTCHAS_DB, topic, "gotcha")
         return self.__build_javascript_page_view(
@@ -2499,7 +2959,14 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="idiom",
         aliases=["recipe", "snippet", "howto", "idioms", "recipes"],
-        extras={"examples": ["js idiom", "js idiom dedupe", "js idiom group-by", "js idiom clone"]},
+        extras={
+            "examples": [
+                "js idiom",
+                "js idiom dedupe",
+                "js idiom group-by",
+                "js idiom clone",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_idiom(
@@ -2507,7 +2974,8 @@ class JavaScript(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         topic: str | None = commands.parameter(
-            default=None, description="The recipe (e.g. `dedupe`, `group-by`, `debounce`). Leave empty to list them all."
+            default=None,
+            description="The recipe (e.g. `dedupe`, `group-by`, `debounce`). Leave empty to list them all.",
         ),
     ) -> discord.Message:
         """Show an idiomatic modern JavaScript (ES6+) recipe."""
@@ -2517,7 +2985,16 @@ class JavaScript(commands.Cog):
         if not topic or not topic.strip():
             entries = [(i.key, i.title) for i in IDIOMS_DB]
             return self.__build_javascript_page_view(
-                ctx, Page(partial(topic_list_items, "JavaScript Idioms", "js idiom", entries), colour=ACTIVE_COLOUR)
+                ctx,
+                Page(
+                    partial(
+                        topic_list_items,
+                        "JavaScript Idioms",
+                        "js idiom",
+                        entries,
+                    ),
+                    colour=ACTIVE_COLOUR,
+                ),
             )
         info = await self.__javascript_find_curated(IDIOMS_DB, topic, "idiom")
         return self.__build_javascript_page_view(
@@ -2534,7 +3011,14 @@ class JavaScript(commands.Cog):
     @javascript.command(
         name="typing",
         aliases=["typescript", "ts", "types", "hint", "hints"],
-        extras={"examples": ["js typing", "js typing utility-types", "js typing satisfies", "js typing generics"]},
+        extras={
+            "examples": [
+                "js typing",
+                "js typing utility-types",
+                "js typing satisfies",
+                "js typing generics",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def js_typing(
@@ -2542,7 +3026,8 @@ class JavaScript(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         topic: str | None = commands.parameter(
-            default=None, description="The TypeScript or JSDoc feature (e.g. `satisfies`, `generics`, `Pick`). Leave empty to list them."
+            default=None,
+            description="The TypeScript or JSDoc feature (e.g. `satisfies`, `generics`, `Pick`). Leave empty to list them.",
         ),
     ) -> discord.Message:
         """Cheat sheet for TypeScript and JSDoc type annotations."""
@@ -2552,7 +3037,16 @@ class JavaScript(commands.Cog):
         if not topic or not topic.strip():
             entries = [(t.key, t.title) for t in TYPING_DB]
             return self.__build_javascript_page_view(
-                ctx, Page(partial(topic_list_items, "TypeScript & JSDoc Typing", "js typing", entries), colour=TS_BLUE)
+                ctx,
+                Page(
+                    partial(
+                        topic_list_items,
+                        "TypeScript & JSDoc Typing",
+                        "js typing",
+                        entries,
+                    ),
+                    colour=TS_BLUE,
+                ),
             )
         info = await self.__javascript_find_curated(TYPING_DB, topic, "typing topic")
         doc_url = info.doc if info.doc.startswith("http") else f"https://www.typescriptlang.org/docs/{info.doc.lstrip('/')}"
@@ -2563,7 +3057,12 @@ class JavaScript(commands.Cog):
                 url=doc_url,
                 label="TypeScript Handbook",
                 colour=TS_BLUE,
-                links=[("TS Cheat Sheets", "https://www.typescriptlang.org/cheatsheets/")],
+                links=[
+                    (
+                        "TS Cheat Sheets",
+                        "https://www.typescriptlang.org/cheatsheets/",
+                    )
+                ],
             ),
         )
 

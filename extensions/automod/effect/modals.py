@@ -4,7 +4,11 @@ from typing import Protocol
 
 import discord
 
-from ..constants import MAX_SLOWMODE_SECONDS, MAX_TIMEOUT_SECONDS, MENTION_PREVIEW
+from ..constants import (
+    MAX_SLOWMODE_SECONDS,
+    MAX_TIMEOUT_SECONDS,
+    MENTION_PREVIEW,
+)
 from ..parsing import format_duration
 from ..parsing import parse_duration as parse_time_duration
 from .effect import (
@@ -98,7 +102,12 @@ CHANNEL_TYPES = [
 
 
 class EffectCallback(Protocol):
-    async def __call__(self, interaction: discord.Interaction[discord.Client], effect: EffectType, config: EffectConfig) -> None: ...
+    async def __call__(
+        self,
+        interaction: discord.Interaction[discord.Client],
+        effect: EffectType,
+        config: EffectConfig,
+    ) -> None: ...
 
 
 class ConfigError(Exception):
@@ -134,7 +143,13 @@ def duration_text(seconds: int) -> str:
     return format_duration(seconds) if seconds else "permanent"
 
 
-def parse_int(field: discord.ui.TextInput, name: str, *, minimum: int = 1, maximum: int | None = None) -> int:
+def parse_int(
+    field: discord.ui.TextInput,
+    name: str,
+    *,
+    minimum: int = 1,
+    maximum: int | None = None,
+) -> int:
     try:
         value = int(field.value.strip())
     except ValueError:
@@ -178,7 +193,12 @@ def message_input(*, required: bool) -> discord.ui.TextInput:
 
 
 def duration_input(placeholder: str, *, required: bool = False, default: str | None = None) -> discord.ui.TextInput:
-    return discord.ui.TextInput(placeholder=placeholder, required=required, max_length=30, default=default)
+    return discord.ui.TextInput(
+        placeholder=placeholder,
+        required=required,
+        max_length=30,
+        default=default,
+    )
 
 
 def channel_select() -> discord.ui.ChannelSelect:
@@ -211,7 +231,12 @@ def describe(config: EffectConfig) -> str:  # noqa: PLR0911, PLR0912
                 parts.append(clip(message))
             return ", ".join(parts)
         case MuteConfig(duration_minutes=minutes, message=message) | TimeoutConfig(duration_minutes=minutes, message=message):
-            return ", ".join([duration_text(minutes * 60), *([clip(message)] if message else [])])
+            return ", ".join(
+                [
+                    duration_text(minutes * 60),
+                    *([clip(message)] if message else []),
+                ]
+            )
         case NicknameConfig(nickname=nickname):
             return clip(nickname) if nickname else "cleared"
         case DeleteMessagesConfig(count=count, max_age_seconds=age):
@@ -220,8 +245,16 @@ def describe(config: EffectConfig) -> str:  # noqa: PLR0911, PLR0912
             return (f"<@&{role_id}>" if role_id else "") + (f" for {format_duration(seconds)}" if seconds else "")
         case SlowmodeConfig(duration_seconds=seconds, ratelimit_seconds=rate):
             return f"{format_duration(rate)} per message, {duration_text(seconds)}"
-        case SendMessageConfig(message=message, delete_after_seconds=delete_after, ping_user=ping, channel_id=channel):
-            parts = [f"<#{channel}>" if channel else "same channel", clip(message)]
+        case SendMessageConfig(
+            message=message,
+            delete_after_seconds=delete_after,
+            ping_user=ping,
+            channel_id=channel,
+        ):
+            parts = [
+                f"<#{channel}>" if channel else "same channel",
+                clip(message),
+            ]
             if delete_after:
                 parts.append(f"deleted after {format_duration(delete_after)}")
             if ping:
@@ -264,7 +297,13 @@ class ViolationModal(ConfigModal):
     def __init__(self, effect: EffectType, callback: EffectCallback) -> None:
         super().__init__(effect, callback)
         self.name = discord.ui.TextInput(placeholder="Violation name", required=False, max_length=100)
-        self.add_item(labeled("Violation Name", self.name, description="Leave empty for the default violation."))
+        self.add_item(
+            labeled(
+                "Violation Name",
+                self.name,
+                description="Leave empty for the default violation.",
+            )
+        )
 
     def build_config(self) -> ViolationConfig:
         return ViolationConfig(name=optional(self.name.value))
@@ -274,7 +313,13 @@ class MessageModal(ConfigModal):
     def __init__(self, effect: EffectType, callback: EffectCallback) -> None:
         super().__init__(effect, callback)
         self.message = message_input(required=False)
-        self.add_item(labeled("Message", self.message, description="Sent to the user. Leave empty for none."))
+        self.add_item(
+            labeled(
+                "Message",
+                self.message,
+                description="Sent to the user. Leave empty for none.",
+            )
+        )
 
     def build_config(self) -> MessageConfig:
         return MessageConfig(message=optional(self.message.value))
@@ -289,8 +334,20 @@ class BanModal(ConfigModal):
             options=[discord.SelectOption(label="Don't delete any", value="0", default=True)]
             + [discord.SelectOption(label=f"{n} day{'s' if n > 1 else ''}", value=str(n)) for n in range(1, 8)]
         )
-        self.add_item(labeled("Duration", self.duration, description="Leave empty for a permanent ban."))
-        self.add_item(labeled("Message", self.message, description="Sent to the user. Leave empty for none."))
+        self.add_item(
+            labeled(
+                "Duration",
+                self.duration,
+                description="Leave empty for a permanent ban.",
+            )
+        )
+        self.add_item(
+            labeled(
+                "Message",
+                self.message,
+                description="Sent to the user. Leave empty for none.",
+            )
+        )
         self.add_item(labeled("Delete Message History", self.delete_days))
 
     def build_config(self) -> BanConfig:
@@ -313,7 +370,13 @@ class DurationMessageModal(ConfigModal):
         self.duration = duration_input("e.g. 30m, 12h, 7d", required=self.minimum > 0)
         self.message = message_input(required=False)
         self.add_item(labeled("Duration", self.duration, description=self.hint))
-        self.add_item(labeled("Message", self.message, description="Sent to the user. Leave empty for none."))
+        self.add_item(
+            labeled(
+                "Message",
+                self.message,
+                description="Sent to the user. Leave empty for none.",
+            )
+        )
 
     def build_config(self) -> MuteConfig | TimeoutConfig:
         seconds = parse_duration(
@@ -341,7 +404,13 @@ class NicknameModal(ConfigModal):
     def __init__(self, effect: EffectType, callback: EffectCallback) -> None:
         super().__init__(effect, callback)
         self.nickname = discord.ui.TextInput(placeholder="New nickname", required=False, max_length=32)
-        self.add_item(labeled("Nickname", self.nickname, description="Leave empty to clear the nickname."))
+        self.add_item(
+            labeled(
+                "Nickname",
+                self.nickname,
+                description="Leave empty to clear the nickname.",
+            )
+        )
 
     def build_config(self) -> NicknameConfig:
         return NicknameConfig(nickname=optional(self.nickname.value))
@@ -352,9 +421,25 @@ class DeleteMessagesModal(ConfigModal):
         super().__init__(effect, callback)
         defaults = DeleteMessagesConfig()
         self.count = discord.ui.TextInput(placeholder="1-100", default=str(defaults.count), max_length=3)
-        self.max_age = duration_input("e.g. 15s, 2m", required=True, default=format_duration(defaults.max_age_seconds))
-        self.add_item(labeled("Message Count", self.count, description="How many recent messages to remove."))
-        self.add_item(labeled("Max Age", self.max_age, description="Only messages newer than this. Bare number = seconds."))
+        self.max_age = duration_input(
+            "e.g. 15s, 2m",
+            required=True,
+            default=format_duration(defaults.max_age_seconds),
+        )
+        self.add_item(
+            labeled(
+                "Message Count",
+                self.count,
+                description="How many recent messages to remove.",
+            )
+        )
+        self.add_item(
+            labeled(
+                "Max Age",
+                self.max_age,
+                description="Only messages newer than this. Bare number = seconds.",
+            )
+        )
 
     def build_config(self) -> DeleteMessagesConfig:
         return DeleteMessagesConfig(
@@ -372,10 +457,20 @@ class DeleteMessagesModal(ConfigModal):
 class RoleModal(ConfigModal):
     def __init__(self, effect: EffectType, callback: EffectCallback) -> None:
         super().__init__(effect, callback)
-        self.role = discord.ui.RoleSelect(placeholder="Select a role\N{HORIZONTAL ELLIPSIS}", min_values=1, max_values=1)
+        self.role = discord.ui.RoleSelect(
+            placeholder="Select a role\N{HORIZONTAL ELLIPSIS}",
+            min_values=1,
+            max_values=1,
+        )
         self.duration = duration_input("e.g. 30m, 12h, 7d")
         self.add_item(labeled("Role", self.role))
-        self.add_item(labeled("Duration", self.duration, description="Leave empty to make it permanent."))
+        self.add_item(
+            labeled(
+                "Duration",
+                self.duration,
+                description="Leave empty to make it permanent.",
+            )
+        )
 
     def build_config(self) -> RoleConfig:
         return RoleConfig(
@@ -389,8 +484,20 @@ class SlowmodeModal(ConfigModal):
         super().__init__(effect, callback)
         self.ratelimit = duration_input("e.g. 10s, 1m", required=True)
         self.duration = duration_input("e.g. 5m, 1h")
-        self.add_item(labeled("Slowmode Delay", self.ratelimit, description="Time between messages. Max 6h."))
-        self.add_item(labeled("Duration", self.duration, description="How long slowmode stays on. Empty = until removed."))
+        self.add_item(
+            labeled(
+                "Slowmode Delay",
+                self.ratelimit,
+                description="Time between messages. Max 6h.",
+            )
+        )
+        self.add_item(
+            labeled(
+                "Duration",
+                self.duration,
+                description="How long slowmode stays on. Empty = until removed.",
+            )
+        )
 
     def build_config(self) -> SlowmodeConfig:
         return SlowmodeConfig(
@@ -415,7 +522,13 @@ class SendMessageModal(ConfigModal):
         self.ping_user = discord.ui.Checkbox()
         self.add_item(labeled("Message", self.message))
         self.add_item(labeled("Channel", self.channel, description="Where to send it."))
-        self.add_item(labeled("Delete After", self.delete_after, description="Leave empty to keep the message."))
+        self.add_item(
+            labeled(
+                "Delete After",
+                self.delete_after,
+                description="Leave empty to keep the message.",
+            )
+        )
         self.add_item(labeled("Ping the user", self.ping_user))
 
     def build_config(self) -> SendMessageConfig:

@@ -44,7 +44,12 @@ class Tags(commands.Cog):
         await view.start(ctx)
 
     @commands.group(name="tag")
-    async def tag(self, ctx: commands.Context[Bot], *, name: str = commands.parameter(description="The tag to show")) -> None:
+    async def tag(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        name: str = commands.parameter(description="The tag to show"),
+    ) -> None:
         """View a specific tag."""
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -93,7 +98,12 @@ class Tags(commands.Cog):
         await ctx.reply(f"Tag `{name}` created successfully.")
 
     @tag.command(name="delete", aliases=["remove", "rm", "del"])
-    async def delete_tag(self, ctx: commands.Context[Bot], *, name: str = commands.parameter(description="The tag to delete")) -> None:
+    async def delete_tag(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        name: str = commands.parameter(description="The tag to delete"),
+    ) -> None:
         """Delete a tag."""
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -123,7 +133,12 @@ class Tags(commands.Cog):
             await ctx.reply(f"No tag found with the name: `{name}`")
 
     @tag.command(name="raw")
-    async def raw_tag(self, ctx: commands.Context[Bot], *, name: str = commands.parameter(description="The tag to show")) -> None:
+    async def raw_tag(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        name: str = commands.parameter(description="The tag to show"),
+    ) -> None:
         """View a tag with mentions escaped."""
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -170,7 +185,10 @@ class Tags(commands.Cog):
 
     @tag.command(name="search")
     async def search_tags(
-        self, ctx: commands.Context[Bot], *, query: str = commands.parameter(description="Text to look for in tag names and aliases")
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        query: str = commands.parameter(description="Text to look for in tag names and aliases"),
     ) -> None:
         """Search tag names and aliases."""
         if TYPE_CHECKING:
@@ -183,13 +201,21 @@ class Tags(commands.Cog):
 
         embeds = [
             discord.Embed(title="Tag Search Results", description="\n".join(chunk))
-            for chunk in discord.utils.as_chunks([f"{index}. `{tag}`" for index, tag in enumerate(matches, start=1)], 10)
+            for chunk in discord.utils.as_chunks(
+                [f"{index}. `{tag}`" for index, tag in enumerate(matches, start=1)],
+                10,
+            )
         ]
         view = PaginationView(author=ctx.author, items=embeds)
         await view.start(ctx)
 
     @tag.command(name="count", aliases=["usage", "stats"])
-    async def tag_usage(self, ctx: commands.Context[Bot], *, name: str = commands.parameter(description="The tag to inspect")) -> None:
+    async def tag_usage(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        name: str = commands.parameter(description="The tag to inspect"),
+    ) -> None:
         """Show usage counts for a tag."""
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -233,7 +259,12 @@ class Tags(commands.Cog):
         await ctx.reply("\n".join(f"{index}. `{row['name']}`: **{row['count']}** uses" for index, row in enumerate(rows, start=1)))
 
     @tag.command(name="nsfw", aliases=["mark-nsfw"])
-    async def mark_tag_nsfw(self, ctx: commands.Context[Bot], *, name: str = commands.parameter(description="The tag to mark")) -> None:
+    async def mark_tag_nsfw(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        name: str = commands.parameter(description="The tag to mark"),
+    ) -> None:
         """Mark a tag as NSFW."""
         if TYPE_CHECKING:
             assert ctx.guild is not None

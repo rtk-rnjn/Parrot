@@ -28,7 +28,12 @@ FOOTER = "Brawl Stars \N{BULLET} Supercell API"
 MAX_POWER = 11
 CDN = "https://cdn.brawlify.com"
 
-ROLES = {"member": "Member", "senior": "Senior", "vicePresident": "Vice president", "president": "President"}
+ROLES = {
+    "member": "Member",
+    "senior": "Senior",
+    "vicePresident": "Vice president",
+    "president": "President",
+}
 CLUB_TYPES = {"open": "Open", "inviteOnly": "Invite only", "closed": "Closed"}
 RESULTS = {
     "victory": "\N{LARGE GREEN CIRCLE}",
@@ -60,7 +65,10 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag] = commands.parameter(description="Player tag, e.g. #2PP.", default=None),
         *,
-        user: discord.User = commands.parameter(description="Use this member's linked account.", default=lambda ctx: ctx.author),  # noqa: B008
+        user: discord.User = commands.parameter(
+            description="Use this member's linked account.",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
     ) -> None:
         """Show a Brawl Stars player profile."""
         async with ctx.typing():
@@ -88,7 +96,10 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag] = commands.parameter(description="Club tag, e.g. #2PP.", default=None),
-        user: discord.User = commands.parameter(description="Show the club of this member's linked account.", default=lambda ctx: ctx.author),  # noqa: B008
+        user: discord.User = commands.parameter(
+            description="Show the club of this member's linked account.",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
     ) -> None:
         """Show a club, by tag or via a player's linked account."""
         async with ctx.typing():
@@ -125,7 +136,12 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
                 f"**Star powers** {names(matched_brawler.get('starPowers', []))}",
             ]
         )
-        view = NoticeLayout(body, title=matched_brawler["name"].title(), colour=self.game.colour, thumbnail=_brawler_icon(matched_brawler["id"]))
+        view = NoticeLayout(
+            body,
+            title=matched_brawler["name"].title(),
+            colour=self.game.colour,
+            thumbnail=_brawler_icon(matched_brawler["id"]),
+        )
         await ctx.reply(view=view)
 
     @bs.command(name="events", aliases=["rotation"])
@@ -152,7 +168,10 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         kind: Literal["players", "clubs"] = commands.parameter(description="Show top players or clubs.", default="players"),
-        country: str = commands.parameter(description="Two-letter country code, e.g. IN, or global.", default="global"),
+        country: str = commands.parameter(
+            description="Two-letter country code, e.g. IN, or global.",
+            default="global",
+        ),
     ) -> None:
         """Show trophy rankings."""
         code = country.strip().lower()
@@ -207,7 +226,11 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
         }
 
     async def _overview(self, player: dict) -> Page:
-        brawlers = sorted(player.get("brawlers", []), key=lambda b: b.get("trophies", 0), reverse=True)
+        brawlers = sorted(
+            player.get("brawlers", []),
+            key=lambda b: b.get("trophies", 0),
+            reverse=True,
+        )
         icon_id = (player.get("icon") or {}).get("id")
         portrait_url = f"{CDN}/profile-icons/regular/{icon_id}.png" if icon_id else None
         portrait, *strip = await self.images.many([portrait_url, *(_brawler_icon(b["id"]) for b in brawlers[:8])])
@@ -221,8 +244,14 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
             ("Solo wins", _num(player, "soloVictories")),
             ("Duo wins", _num(player, "duoVictories")),
             ("Brawlers", str(count)),
-            ("Max power", str(sum(1 for b in brawlers if b.get("power", 0) >= MAX_POWER))),
-            ("Rank 30+", str(sum(1 for b in brawlers if b.get("rank", 0) >= MIN_BRAWLSTARS_OVERVIEW_RANK_0_LIMIT))),
+            (
+                "Max power",
+                str(sum(1 for b in brawlers if b.get("power", 0) >= MAX_POWER)),
+            ),
+            (
+                "Rank 30+",
+                str(sum(1 for b in brawlers if b.get("rank", 0) >= MIN_BRAWLSTARS_OVERVIEW_RANK_0_LIMIT)),
+            ),
             ("Top brawler", brawlers[0]["name"].title() if brawlers else "-"),
             ("Avg / brawler", f"{total // count:,}" if count else "-"),
             ("XP points", _num(player, "expPoints")),
@@ -247,13 +276,19 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
         return Page(text=await self.link_text(player["tag"]), image=image)
 
     async def _brawlers_page(self, player: dict) -> Page:
-        brawlers = sorted(player.get("brawlers", []), key=lambda b: b.get("trophies", 0), reverse=True)[:30]
+        brawlers = sorted(
+            player.get("brawlers", []),
+            key=lambda b: b.get("trophies", 0),
+            reverse=True,
+        )[:30]
         if not brawlers:
             return Page(text="No brawlers unlocked yet.")
 
         bars = [
             render.Bar(
-                f"{b['name'].title()} \N{MIDDLE DOT} R{b.get('rank', 1)} \N{MIDDLE DOT} {b.get('trophies', 0):,}", b.get("power", 1), MAX_POWER
+                f"{b['name'].title()} \N{MIDDLE DOT} R{b.get('rank', 1)} \N{MIDDLE DOT} {b.get('trophies', 0):,}",
+                b.get("power", 1),
+                MAX_POWER,
             )
             for b in brawlers
         ]
@@ -325,8 +360,14 @@ class BrawlStars(SupercellCog, command_attrs={"hidden": True}):
             ("Members", f"{len(members)}/30"),
             ("Type", CLUB_TYPES.get(club.get("type", ""), "-")),
             ("President", president),
-            ("Avg / member", f"{trophies // len(members):,}" if members else "-"),
-            ("Top member", f"{max(m.get('trophies', 0) for m in members):,}" if members else "-"),
+            (
+                "Avg / member",
+                f"{trophies // len(members):,}" if members else "-",
+            ),
+            (
+                "Top member",
+                f"{max(m.get('trophies', 0) for m in members):,}" if members else "-",
+            ),
             ("Badge", str(club.get("badgeId", "-"))),
         ]
         image = await asyncio.to_thread(

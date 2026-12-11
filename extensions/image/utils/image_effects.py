@@ -9,7 +9,19 @@ __lazy_modules__ = {"numpy", "PIL"}
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
-from .image_effects_basic import _luminance, _sample_bilinear, duotone, edge, glitch, grayscale, invert, mirror, pixelate, posterize, spin
+from .image_effects_basic import (
+    _luminance,
+    _sample_bilinear,
+    duotone,
+    edge,
+    glitch,
+    grayscale,
+    invert,
+    mirror,
+    pixelate,
+    posterize,
+    spin,
+)
 from .image_effects_distortions import bulge as distortion_bulge
 from .image_effects_distortions import chromatic as distortion_chromatic
 from .image_effects_distortions import crt as distortion_crt
@@ -128,7 +140,12 @@ def radial_blur(img: Image.Image, angle: float = 12.0) -> Image.Image:
     return from_array(acc / 9.0)
 
 
-def tilt_shift(img: Image.Image, focus_y: float = 0.5, dof: float = 0.25, radius: float = 10.0) -> Image.Image:
+def tilt_shift(
+    img: Image.Image,
+    focus_y: float = 0.5,
+    dof: float = 0.25,
+    radius: float = 10.0,
+) -> Image.Image:
     """Miniature tilt-shift effect keeping a horizontal band in sharp focus."""
     fy = clamp_float(focus_y, 0.0, 1.0, "focus_y")
     band = clamp_float(dof, 0.05, 0.6, "dof")
@@ -306,7 +323,10 @@ def halftone(img: Image.Image, dot_size: int = 8) -> Image.Image:
             radius = (1.0 - luma * 0.85) * (cell * 0.62)
             if radius >= MIN_HALFTONE_RADIUS_THRESHOLD:
                 cx, cy = x + cell / 2.0, y + cell / 2.0
-                draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill=(*avg_rgb, 255))
+                draw.ellipse(
+                    (cx - radius, cy - radius, cx + radius, cy + radius),
+                    fill=(*avg_rgb, 255),
+                )
     result = canvas.finish()
     result.putalpha(from_array(arr).getchannel("A"))
     return result
@@ -332,7 +352,11 @@ def dither(img: Image.Image, mode: str = "bayer", levels: int = 3) -> Image.Imag
     lv = clamp_int(levels, 2, 8, "levels")
     rgba = to_rgba(img)
     if mode == "floyd":
-        pal_img = rgba.convert("RGB").quantize(colors=lv**3, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
+        pal_img = rgba.convert("RGB").quantize(
+            colors=lv**3,
+            method=Image.Quantize.MEDIANCUT,
+            dither=Image.Dither.FLOYDSTEINBERG,
+        )
         out = pal_img.convert("RGBA")
         out.putalpha(rgba.getchannel("A"))
         return out
@@ -484,7 +508,11 @@ def neon_edges(img: Image.Image, glow: float = 2.0) -> Image.Image:
     neon = (hue_rgb * val[..., None] * 255.0).astype(np.uint8)
     base = join_rgb_alpha(neon, arr[..., 3])
     bloom = gaussian_blur(base, radius=3.5)
-    b_arr = np.clip(to_array(base)[..., :3].astype(np.int32) + to_array(bloom)[..., :3].astype(np.int32), 0, 255).astype(np.uint8)
+    b_arr = np.clip(
+        to_array(base)[..., :3].astype(np.int32) + to_array(bloom)[..., :3].astype(np.int32),
+        0,
+        255,
+    ).astype(np.uint8)
     return join_rgb_alpha(b_arr, arr[..., 3])
 
 
@@ -622,7 +650,10 @@ def jpeg_crush(img: Image.Image, quality: int = 6, passes: int = 3) -> Image.Ima
         buf.seek(0)
         rgb = Image.open(buf).convert("RGB")
         if i < p - 1 and min(w, h) > MIN_JPEG_CRUSH_W_H_LIMIT:
-            rgb = rgb.resize((max(16, w - i * 2), max(16, h - i * 2)), Image.Resampling.BILINEAR).resize((w, h), Image.Resampling.NEAREST)
+            rgb = rgb.resize(
+                (max(16, w - i * 2), max(16, h - i * 2)),
+                Image.Resampling.BILINEAR,
+            ).resize((w, h), Image.Resampling.NEAREST)
     out = rgb.convert("RGBA")
     out.putalpha(rgba.getchannel("A"))
     return out
@@ -632,12 +663,21 @@ def deep_fry(img: Image.Image, intensity: float = 0.7, seed: int | None = None) 
     """Meme deep-fry effect: extreme saturation, sharpening, contrast boost, noise, and JPEG crush."""
     k = clamp_float(intensity, 0.1, 1.0, "intensity")
     rng = make_rng(seed)
-    work = bcs(img, brightness=1.0 + 0.15 * k, contrast=1.0 + 1.8 * k, saturation=1.0 + 2.2 * k)
+    work = bcs(
+        img,
+        brightness=1.0 + 0.15 * k,
+        contrast=1.0 + 1.8 * k,
+        saturation=1.0 + 2.2 * k,
+    )
     rgba = to_rgba(work)
     sharp = rgba.convert("RGB").filter(ImageFilter.UnsharpMask(radius=2, percent=int(250 * k), threshold=1))
     arr = np.array(sharp, dtype=np.float32)
     arr += rng.normal(0.0, 14.0 * k, size=arr.shape)
-    return jpeg_crush(join_rgb_alpha(np.clip(arr, 0, 255).astype(np.uint8), to_array(rgba)[..., 3]), quality=max(2, int(14 * (1.1 - k))), passes=2)
+    return jpeg_crush(
+        join_rgb_alpha(np.clip(arr, 0, 255).astype(np.uint8), to_array(rgba)[..., 3]),
+        quality=max(2, int(14 * (1.1 - k))),
+        passes=2,
+    )
 
 
 def kaleidoscope(img: Image.Image, folds: int = 6, angle: float = 0.0) -> Image.Image:
@@ -684,7 +724,10 @@ def low_poly(img: Image.Image, points: int = 120, seed: int | None = None) -> Im
         for c in range(grid_n):
             jx = float(rng.uniform(-0.35, 0.35) * cell_w) if 0 < c < grid_n - 1 else 0.0
             jy = float(rng.uniform(-0.35, 0.35) * cell_h) if 0 < r < grid_n - 1 else 0.0
-            verts[r, c] = (np.clip(gx[c] + jx, 0, w - 1), np.clip(gy[r] + jy, 0, h - 1))
+            verts[r, c] = (
+                np.clip(gx[c] + jx, 0, w - 1),
+                np.clip(gy[r] + jy, 0, h - 1),
+            )
     canvas = AntialiasedCanvas((w, h), "RGBA", (0, 0, 0, 0))
     draw = canvas
     for r in range(grid_n - 1):
@@ -789,7 +832,15 @@ def bg_remove(img: Image.Image, tolerance: int = 42) -> Image.Image:
     tol = clamp_int(tolerance, 8, 140, "tolerance")
     arr = to_array(img)
     h, w = arr.shape[:2]
-    corners = np.array([arr[0, 0, :3], arr[0, w - 1, :3], arr[h - 1, 0, :3], arr[h - 1, w - 1, :3]], dtype=np.float32)
+    corners = np.array(
+        [
+            arr[0, 0, :3],
+            arr[0, w - 1, :3],
+            arr[h - 1, 0, :3],
+            arr[h - 1, w - 1, :3],
+        ],
+        dtype=np.float32,
+    )
     bg_color = np.median(corners, axis=0)
     dist = np.linalg.norm(arr[..., :3].astype(np.float32) - bg_color[None, None, :], axis=-1)
     alpha_scale = np.clip((dist - tol * 0.7) / max(tol * 0.5, 1.0), 0.0, 1.0)
@@ -885,7 +936,9 @@ def process_image_bytes(
     return encode_animation(result)
 
 
-def _parse_step_token(step_text: str) -> tuple[EffectFunc, tuple[object, ...], str]:
+def _parse_step_token(
+    step_text: str,
+) -> tuple[EffectFunc, tuple[object, ...], str]:
     tokens = step_text.strip().split()
     if not tokens:
         msg = "Empty effect step in chain."
@@ -1022,7 +1075,12 @@ def render_before_after(
         canvas = Image.new("RGBA", (w * 2 + gap * 3, h + header + gap), (20, 22, 28, 255))
         draw = ImageDraw.Draw(canvas)
         draw.text((gap + 6, 6), "Before", fill=(210, 215, 225, 255), font=font)
-        draw.text((w + gap * 2 + 6, 6), f"After ({effect})", fill=(115, 215, 255, 255), font=font)
+        draw.text(
+            (w + gap * 2 + 6, 6),
+            f"After ({effect})",
+            fill=(115, 215, 255, 255),
+            font=font,
+        )
         canvas.alpha_composite(before, (gap, header))
         canvas.alpha_composite(after, (w + gap * 2, header))
         return encode_image(canvas)

@@ -5,7 +5,13 @@ from typing import Any
 
 import discord
 
-__all__ = ("CallbackButton", "CallbackChannelSelect", "CallbackMentionableSelect", "CallbackRoleSelect", "CallbackStringSelect")
+__all__ = (
+    "CallbackButton",
+    "CallbackChannelSelect",
+    "CallbackMentionableSelect",
+    "CallbackRoleSelect",
+    "CallbackStringSelect",
+)
 
 type ButtonHandler = Callable[[discord.Interaction[Any]], Awaitable[None]]
 type ChannelHandler = Callable[[discord.Interaction[Any], list[int]], Awaitable[None]]

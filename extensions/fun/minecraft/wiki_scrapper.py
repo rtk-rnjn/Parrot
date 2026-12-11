@@ -66,7 +66,18 @@ SKIP_HEADINGS = {
 }
 
 # Elements that are never prose.
-NOISE_TAGS = {"script", "style", "noscript", "table", "figure", "svg", "audio", "video", "sup", "form"}
+NOISE_TAGS = {
+    "script",
+    "style",
+    "noscript",
+    "table",
+    "figure",
+    "svg",
+    "audio",
+    "video",
+    "sup",
+    "form",
+}
 NOISE_CLASSES = (
     "navbox",
     "notaninfobox",
@@ -244,7 +255,12 @@ class WikiParser:
 
     @staticmethod
     def clean_text(text: str) -> str:
-        text = re.sub(r"\[(?:edit|citation needed|\d+|[a-z]|แก้ไข|แก้)\]", "", text, flags=re.I)
+        text = re.sub(
+            r"\[(?:edit|citation needed|\d+|[a-z]|แก้ไข|แก้)\]",
+            "",
+            text,
+            flags=re.I,
+        )
         text = re.sub(r"[ \t\xa0\u200b]+", " ", text)
         text = re.sub(r" ?\n ?", "\n", text)
         text = re.sub(r"\n{3,}", "\n\n", text)
@@ -291,7 +307,10 @@ class WikiParser:
         core = inner.strip()
         if not core:
             return inner
-        lead, trail = inner[: len(inner) - len(inner.lstrip())], inner[len(inner.rstrip()) :]
+        lead, trail = (
+            inner[: len(inner) - len(inner.lstrip())],
+            inner[len(inner.rstrip()) :],
+        )
         return f"{lead}{marker}{core}{marker}{trail}"
 
     def inline_md(self, node: Tag, skip_lists: bool = True) -> str:
@@ -600,7 +619,13 @@ class WikiClient:
             self._last = time.monotonic()
 
     async def _api(self, params: dict[str, Any], *, ttl: float | None = None) -> Any:
-        params = {"format": "json", "formatversion": 2, "utf8": 1, "maxlag": self._maxlag, **params}
+        params = {
+            "format": "json",
+            "formatversion": 2,
+            "utf8": 1,
+            "maxlag": self._maxlag,
+            **params,
+        }
         key = tuple(sorted((k, str(v)) for k, v in params.items()))
         hit = self._cache.get(key)
         ttl = self._ttl if ttl is None else ttl
@@ -643,10 +668,25 @@ class WikiClient:
         """Prefix autocomplete (titles). Cached briefly; cheap enough for Discord autocomplete."""
         if not query.strip():
             return []
-        data = await self._api({"action": "opensearch", "search": query, "limit": min(limit, 25), "namespace": 0}, ttl=120)
+        data = await self._api(
+            {
+                "action": "opensearch",
+                "search": query,
+                "limit": min(limit, 25),
+                "namespace": 0,
+            },
+            ttl=120,
+        )
         return [str(t) for t in data[1]] if isinstance(data, list) and len(data) > 1 else []
 
-    async def search(self, query: str, *, limit: int = 10, offset: int = 0, namespace: str = "0") -> SearchPage:
+    async def search(
+        self,
+        query: str,
+        *,
+        limit: int = 10,
+        offset: int = 0,
+        namespace: str = "0",
+    ) -> SearchPage:
         data = await self._api(
             {
                 "action": "query",
@@ -689,7 +729,15 @@ class WikiClient:
         )
 
     async def random_title(self) -> str:
-        data = await self._api({"action": "query", "list": "random", "rnnamespace": 0, "rnlimit": 1}, ttl=0)
+        data = await self._api(
+            {
+                "action": "query",
+                "list": "random",
+                "rnnamespace": 0,
+                "rnlimit": 1,
+            },
+            ttl=0,
+        )
         try:
             return data["query"]["random"][0]["title"]
         except (KeyError, IndexError) as exc:
@@ -726,7 +774,7 @@ class WikiClient:
         )
         parsed, meta = await asyncio.gather(parse_coro, meta_coro, return_exceptions=True)
         if isinstance(parsed, BaseException):
-            raise parsed if isinstance(parsed, WikiError) else WikiError(str(parsed))
+            raise (parsed if isinstance(parsed, WikiError) else WikiError(str(parsed)))
         if "error" in parsed:
             if parsed["error"].get("code") in ("missingtitle", "invalidtitle"):
                 msg = f"No wiki page named “{title}”."

@@ -17,8 +17,17 @@ from ..models import TodoItem, TodoPriority, TodoStatus, UserConfiguration
 CACHE_TTL_SECONDS = 3600
 CACHE_FIELD = "data"
 
-STATUS_RANK = {TodoStatus.IN_PROGRESS: 0, TodoStatus.PENDING: 1, TodoStatus.COMPLETED: 2}
-PRIORITY_RANK = {TodoPriority.HIGH: 0, TodoPriority.MEDIUM: 1, TodoPriority.LOW: 2, TodoPriority.NONE: 3}
+STATUS_RANK = {
+    TodoStatus.IN_PROGRESS: 0,
+    TodoStatus.PENDING: 1,
+    TodoStatus.COMPLETED: 2,
+}
+PRIORITY_RANK = {
+    TodoPriority.HIGH: 0,
+    TodoPriority.MEDIUM: 1,
+    TodoPriority.LOW: 2,
+    TodoPriority.NONE: 3,
+}
 
 try:
     MISSING: Any = sentinel("MISSING")
@@ -106,7 +115,10 @@ class _UserTodoMixin(DatabaseMixin):
 
     async def _invalidate_todo_item(self, *, user_id: int, todo_item_id: ObjectId) -> None:
         await self.redis_client.delete(RedisKeys.USER_TODO_ITEM.format(user_id=user_id, todo_id=str(todo_item_id)))
-        await self.redis_client.srem(RedisKeys.USER_TODO_ITEM_IDS.format(user_id=user_id), str(todo_item_id))
+        await self.redis_client.srem(
+            RedisKeys.USER_TODO_ITEM_IDS.format(user_id=user_id),
+            str(todo_item_id),
+        )
 
     async def create_user_todo_item(
         self,
@@ -128,7 +140,11 @@ class _UserTodoMixin(DatabaseMixin):
             created_at=datetime.now(UTC),
             completed_at=None,
         )
-        document = {**todo_item, "status": str(status), "priority": str(priority)}
+        document = {
+            **todo_item,
+            "status": str(status),
+            "priority": str(priority),
+        }
         await self.users_collection.update_one({"_id": user_id}, {"$push": {"todo_items": document}}, upsert=True)
         return todo_item
 
@@ -200,7 +216,10 @@ class _UserTodoMixin(DatabaseMixin):
         if not completed:
             return []
 
-        await self.users_collection.update_one({"_id": user_id}, {"$pull": {"todo_items": {"status": str(TodoStatus.COMPLETED)}}})
+        await self.users_collection.update_one(
+            {"_id": user_id},
+            {"$pull": {"todo_items": {"status": str(TodoStatus.COMPLETED)}}},
+        )
         for item in completed:
             await self._invalidate_todo_item(user_id=user_id, todo_item_id=item["id"])
         return completed

@@ -27,7 +27,13 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-_REJECTED = (commands.CheckFailure, commands.UserInputError, commands.DisabledCommand, commands.CommandOnCooldown, commands.MaxConcurrencyReached)
+_REJECTED = (
+    commands.CheckFailure,
+    commands.UserInputError,
+    commands.DisabledCommand,
+    commands.CommandOnCooldown,
+    commands.MaxConcurrencyReached,
+)
 _COUNTED_TYPES = (discord.MessageType.default, discord.MessageType.reply)
 
 
@@ -88,7 +94,11 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
         self.pipeline: EventPipeline | None = None
         self.repo = StatsRepository(self.db, self.cols)
         self.tracker = VoiceTracker()
-        self.charts = charts.ChartService(self.cfg.max_concurrent_renders, self.cfg.chart_cache_size, self.cfg.chart_cache_ttl_seconds)
+        self.charts = charts.ChartService(
+            self.cfg.max_concurrent_renders,
+            self.cfg.chart_cache_size,
+            self.cfg.chart_cache_ttl_seconds,
+        )
 
         self._accepting = False  # event intake gate (False before load / after unload)
         self._voice_ready = False  # voice listeners wait for recovery
@@ -131,7 +141,10 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     async def cog_command_error(self, ctx: commands.Context, error: commands.CommandError) -> None:
         # Only our own period errors are handled here; everything else flows to the bot's handler.
         if isinstance(error, InvalidPeriod):
-            await ctx.send(view=notice_view(str(error), title="Invalid period"), allowed_mentions=NO_MENTIONS)
+            await ctx.send(
+                view=notice_view(str(error), title="Invalid period"),
+                allowed_mentions=NO_MENTIONS,
+            )
 
     def _enqueue(self, event) -> None:
         if self._accepting and self.pipeline is not None:
@@ -182,7 +195,11 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
         for i in range(0, len(touched), 1000):
             try:
                 await self.db[self.cols.voice_sessions].update_many(
-                    {"session_id": {"$in": touched[i : i + 1000]}, "state": "active"}, {"$set": {"last_seen_at": now}}
+                    {
+                        "session_id": {"$in": touched[i : i + 1000]},
+                        "state": "active",
+                    },
+                    {"$set": {"last_seen_at": now}},
                 )
             except Exception:
                 log.warning("could not persist voice heartbeat", exc_info=True)
@@ -192,7 +209,14 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
             await self.bot.wait_until_ready()
             ids = [str(g.id) for g in self.bot.guilds]
             for i in range(0, len(ids), 500):
-                rows = await StatsRepository._rows(self.db[self.cols.voice_sessions].find({"state": "active", "guild_id": {"$in": ids[i : i + 500]}}))
+                rows = await StatsRepository._rows(
+                    self.db[self.cols.voice_sessions].find(
+                        {
+                            "state": "active",
+                            "guild_id": {"$in": ids[i : i + 500]},
+                        }
+                    )
+                )
                 for r in rows:
                     self.tracker.adopt(
                         ActiveSession(
@@ -206,7 +230,10 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
                     )
             self._voice_ready = True
             await self.reconcile_voice()
-            log.info("voice recovery complete (%d sessions restored)", len(self.tracker))
+            log.info(
+                "voice recovery complete (%d sessions restored)",
+                len(self.tracker),
+            )
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -233,7 +260,12 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
         )
 
     @commands.Cog.listener()
-    async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState) -> None:
+    async def on_voice_state_update(
+        self,
+        member: discord.Member,
+        before: discord.VoiceState,
+        after: discord.VoiceState,
+    ) -> None:
         if not (self.cfg.track_voice and self._voice_ready and self._accepting):
             return
         if member.bot and not self.cfg.include_bots:
@@ -303,9 +335,18 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
                 report = await provider.build(tab, period)
         except Exception:
             log.exception("stats command failed")
-            await ctx.send(view=notice_view("Bot could not load those statistics right now. Try again shortly."), allowed_mentions=NO_MENTIONS)
+            await ctx.send(
+                view=notice_view("Bot could not load those statistics right now. Try again shortly."),
+                allowed_mentions=NO_MENTIONS,
+            )
             return
-        view = StatsView(provider, invoker_id=ctx.author.id, tab=tab, period=period, timeout=self.cfg.view_timeout_seconds)
+        view = StatsView(
+            provider,
+            invoker_id=ctx.author.id,
+            tab=tab,
+            period=period,
+            timeout=self.cfg.view_timeout_seconds,
+        )
         view.set_report(report)
         file = report.file()
         kwargs: dict[str, Any] = {"file": file} if file else {}
@@ -314,7 +355,13 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     def _activity(self, ctx: commands.Context[Bot], **kw) -> ActivityProvider:
         assert ctx.guild is not None
 
-        return ActivityProvider(ctx.guild, self.repo, self.charts, leaderboard_size=self.cfg.leaderboard_size, **kw)
+        return ActivityProvider(
+            ctx.guild,
+            self.repo,
+            self.charts,
+            leaderboard_size=self.cfg.leaderboard_size,
+            **kw,
+        )
 
     @commands.group(
         name="stats",
@@ -333,7 +380,10 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     async def stats_messages(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(description="Optional member to show message trends for", default=None),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Optional member to show message trends for",
+            default=None,
+        ),  # noqa: B008
         period: Annotated[Period, PeriodConverter] = commands.parameter(default=DEFAULT_PERIOD, description="7d, 30d or all"),  # noqa: B008
     ) -> None:
         """Show message volume over time for the server."""
@@ -355,7 +405,10 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     async def stats_commands(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(description="Optional member to show command usage for", default=None),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Optional member to show command usage for",
+            default=None,
+        ),  # noqa: B008
         period: Annotated[Period, PeriodConverter] = commands.parameter(default=DEFAULT_PERIOD, description="7d, 30d or all"),  # noqa: B008
     ) -> None:
         """Show how often bot commands are used in the server."""
@@ -387,14 +440,24 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
         if getattr(channel, "guild", None) != ctx.guild:
             msg = "That channel is not in this server."
             raise commands.BadArgument(msg)
-        await self._present(ctx, self._activity(ctx, channel_id=channel.id, subject="#" + channel.name), "messages", period)
+        await self._present(
+            ctx,
+            self._activity(ctx, channel_id=channel.id, subject="#" + channel.name),
+            "messages",
+            period,
+        )
 
-    @stats.command(name="leaderboard", aliases=["top", "lb"], brief="Top members / channels / commands")
+    @stats.command(
+        name="leaderboard",
+        aliases=["top", "lb"],
+        brief="Top members / channels / commands",
+    )
     async def stats_leaderboard(
         self,
         ctx: commands.Context[Bot],
         category: Literal["messages", "voice", "channels", "commands"] = commands.parameter(
-            default="messages", description="messages, voice, channels or commands"
+            default="messages",
+            description="messages, voice, channels or commands",
         ),
         period: Annotated[Period, PeriodConverter] = commands.parameter(default=DEFAULT_PERIOD, description="7d, 30d or all"),  # noqa: B008
         page: int = commands.parameter(default=1, description="The page of the leaderboard to show"),
@@ -403,10 +466,20 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
         if TYPE_CHECKING:
             assert ctx.guild is not None
 
-        provider = LeaderboardProvider(ctx.guild, self.repo, self.charts, page=max(0, page - 1), leaderboard_size=self.cfg.leaderboard_size)
+        provider = LeaderboardProvider(
+            ctx.guild,
+            self.repo,
+            self.charts,
+            page=max(0, page - 1),
+            leaderboard_size=self.cfg.leaderboard_size,
+        )
         await self._present(ctx, provider, category, period)
 
-    @stats.command(name="commandleaderboard", aliases=["cmdtop"], brief="Most-used commands")
+    @stats.command(
+        name="commandleaderboard",
+        aliases=["cmdtop"],
+        brief="Most-used commands",
+    )
     async def stats_commandleaderboard(
         self,
         ctx: commands.Context[Bot],
@@ -416,7 +489,12 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
         if TYPE_CHECKING:
             assert ctx.guild is not None
 
-        provider = LeaderboardProvider(ctx.guild, self.repo, self.charts, leaderboard_size=self.cfg.leaderboard_size)
+        provider = LeaderboardProvider(
+            ctx.guild,
+            self.repo,
+            self.charts,
+            leaderboard_size=self.cfg.leaderboard_size,
+        )
         await self._present(ctx, provider, "commands", period)
 
     @stats.command(name="refresh", hidden=True)
@@ -424,7 +502,10 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     async def stats_refresh(self, ctx: commands.Context[Bot]) -> None:
         """Flush buffered statistics to the database immediately."""
         if self.pipeline is None:
-            await ctx.send(view=notice_view("The statistics pipeline is not running."), allowed_mentions=NO_MENTIONS)
+            await ctx.send(
+                view=notice_view("The statistics pipeline is not running."),
+                allowed_mentions=NO_MENTIONS,
+            )
             return
 
         flushed = await self.pipeline.flush()
@@ -437,4 +518,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
             f"- `voice_sessions_tracked`: {len(self.tracker)}",
             f"- `chart_cache`: {self.charts.hits} hits / {self.charts.misses} misses",
         ]
-        await ctx.send(view=notice_view("\n".join(lines), title="Statistics pipeline"), allowed_mentions=NO_MENTIONS)
+        await ctx.send(
+            view=notice_view("\n".join(lines), title="Statistics pipeline"),
+            allowed_mentions=NO_MENTIONS,
+        )

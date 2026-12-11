@@ -37,7 +37,6 @@ type _Point = tuple[_Coordinate, _Coordinate]
 type _PointSequence = Sequence[_Point]
 type _FlatCoordinates = Sequence[_Coordinate]
 type _DrawCoordinates = _PointSequence | _FlatCoordinates
-type _ColorValue = int | str | tuple[int, int, int] | tuple[int, int, int, int]
 
 
 def make_rng(seed: int | None) -> np.random.Generator:
@@ -123,7 +122,11 @@ def join_rgb_alpha(rgb: np.ndarray, alpha: np.ndarray) -> Image.Image:
     return from_array(np.concatenate([rgb, alpha[..., None]], axis=2))
 
 
-def resize_rgba(img: Image.Image, size: tuple[int, int], resample: Image.Resampling = _LANCZOS) -> Image.Image:
+def resize_rgba(
+    img: Image.Image,
+    size: tuple[int, int],
+    resample: Image.Resampling = _LANCZOS,
+) -> Image.Image:
     """Resize with **premultiplied alpha** so transparent edges do not bleed dark."""
     width, height = int(size[0]), int(size[1])
     if width < 1 or height < 1:
@@ -135,13 +138,23 @@ def resize_rgba(img: Image.Image, size: tuple[int, int], resample: Image.Resampl
     return rgba.convert("RGBa").resize((width, height), resample).convert("RGBA")
 
 
-class AntialiasedCanvas:
+class AntialiasedCanvas[ColorValue: int | str | tuple[int, int, int] | tuple[int, int, int, int]]:
     """Draw vector primitives at higher resolution and downsample for smooth edges."""
 
-    def __init__(self, size: tuple[int, int], mode: str, background: _ColorValue, scale: int = 2) -> None:
+    def __init__(
+        self,
+        size: tuple[int, int],
+        mode: str,
+        background: ColorValue,
+        scale: int = 2,
+    ) -> None:
         self.size = (int(size[0]), int(size[1]))
         self.scale = max(2, int(scale))
-        self.image = Image.new(mode, (self.size[0] * self.scale, self.size[1] * self.scale), background)
+        self.image = Image.new(
+            mode,
+            (self.size[0] * self.scale, self.size[1] * self.scale),
+            background,
+        )
         self._draw = ImageDraw.Draw(self.image)
 
     @overload
@@ -157,14 +170,18 @@ class AntialiasedCanvas:
         flat_coords = cast(_FlatCoordinates, coords)
         return tuple(value * self.scale for value in flat_coords)
 
-    def line(self, coords: _DrawCoordinates, fill: _ColorValue, width: int = 1) -> None:
-        self._draw.line(self._coords(coords), fill=fill, width=max(1, round(width * self.scale)))
+    def line(self, coords: _DrawCoordinates, fill: ColorValue, width: int = 1) -> None:
+        self._draw.line(
+            self._coords(coords),
+            fill=fill,
+            width=max(1, round(width * self.scale)),
+        )
 
     def ellipse(
         self,
         coords: tuple[_Coordinate, _Coordinate, _Coordinate, _Coordinate],
-        fill: _ColorValue | None = None,
-        outline: _ColorValue | None = None,
+        fill: ColorValue | None = None,
+        outline: ColorValue | None = None,
         width: int = 1,
     ) -> None:
         self._draw.ellipse(
@@ -177,8 +194,8 @@ class AntialiasedCanvas:
     def rectangle(
         self,
         coords: tuple[_Coordinate, _Coordinate, _Coordinate, _Coordinate],
-        fill: _ColorValue | None = None,
-        outline: _ColorValue | None = None,
+        fill: ColorValue | None = None,
+        outline: ColorValue | None = None,
         width: int = 1,
     ) -> None:
         self._draw.rectangle(
@@ -191,8 +208,8 @@ class AntialiasedCanvas:
     def polygon(
         self,
         coords: _PointSequence,
-        fill: _ColorValue | None = None,
-        outline: _ColorValue | None = None,
+        fill: ColorValue | None = None,
+        outline: ColorValue | None = None,
     ) -> None:
         self._draw.polygon(self._coords(coords), fill=fill, outline=outline)
 
@@ -201,7 +218,7 @@ class AntialiasedCanvas:
         coords: tuple[_Coordinate, _Coordinate, _Coordinate, _Coordinate],
         start: float,
         end: float,
-        fill: _ColorValue,
+        fill: ColorValue,
         width: int = 1,
     ) -> None:
         self._draw.arc(
@@ -217,8 +234,8 @@ class AntialiasedCanvas:
         bounding_circle: tuple[_Coordinate, _Coordinate, _Coordinate],
         n_sides: int,
         rotation: float = 0.0,
-        fill: _ColorValue | None = None,
-        outline: _ColorValue | None = None,
+        fill: ColorValue | None = None,
+        outline: ColorValue | None = None,
         width: int = 1,
     ) -> None:
         self._draw.regular_polygon(
@@ -243,7 +260,10 @@ def fit_within(img: Image.Image, max_dim: int = MAX_WORKING_DIMENSION) -> Image.
     if longest <= max_dim:
         return rgba
     scale = max_dim / longest
-    new_size = (max(1, round(rgba.width * scale)), max(1, round(rgba.height * scale)))
+    new_size = (
+        max(1, round(rgba.width * scale)),
+        max(1, round(rgba.height * scale)),
+    )
     return resize_rgba(rgba, new_size)
 
 
@@ -320,7 +340,13 @@ def extract_dominant_palette(img: Image.Image, count: int = 6) -> list[Color]:
     for _, idx in counts[:count]:
         base = idx * 3
         if base + 2 < len(raw_palette):
-            result.append((int(raw_palette[base]), int(raw_palette[base + 1]), int(raw_palette[base + 2])))
+            result.append(
+                (
+                    int(raw_palette[base]),
+                    int(raw_palette[base + 1]),
+                    int(raw_palette[base + 2]),
+                )
+            )
     while len(result) < count:
         result.append(result[-1] if result else (128, 128, 128))
     return result
@@ -383,7 +409,13 @@ def load_frames(
                 if op is not None:
                     frame = frame.transpose(op)
                 frames.append(Frame(fit_within(frame, max_dim), max(20, min(duration, 2000))))
-    except (OSError, SyntaxError, ValueError, EOFError, Image.DecompressionBombError) as exc:
+    except (
+        OSError,
+        SyntaxError,
+        ValueError,
+        EOFError,
+        Image.DecompressionBombError,
+    ) as exc:
         msg = "The image appears to be corrupt or truncated."
         raise ImageValidationError(msg) from exc
     if not frames:
@@ -516,7 +548,13 @@ def crop_image_bytes(
     anchor: str = "center",
 ) -> EncodedImage:
     """Crop an image to a target aspect ratio (`1:1`, `16:9`, `4:3`, `9:16`, `3:4`)."""
-    ratios = {"1:1": (1, 1), "16:9": (16, 9), "4:3": (4, 3), "9:16": (9, 16), "3:4": (3, 4)}
+    ratios = {
+        "1:1": (1, 1),
+        "16:9": (16, 9),
+        "4:3": (4, 3),
+        "9:16": (9, 16),
+        "3:4": (3, 4),
+    }
     aspect = validate_choice(aspect, tuple(ratios.keys()), "aspect")
     anchor = validate_choice(anchor, ("center", "top", "bottom", "left", "right"), "anchor")
     rw, rh = ratios[aspect]
@@ -576,7 +614,10 @@ def speed_gif_bytes(data: bytes, factor: float = 2.0) -> EncodedImage:
     mult = clamp_float(factor, 0.25, 4.0, "factor")
     frames = load_frames(data, max_frames=MAX_OUTPUT_FRAMES)
     if len(frames) == 1:
-        frames = [Frame(frames[0].image, int(100 / mult)), Frame(frames[0].image, int(100 / mult))]
+        frames = [
+            Frame(frames[0].image, int(100 / mult)),
+            Frame(frames[0].image, int(100 / mult)),
+        ]
     else:
         frames = [Frame(f.image, max(20, min(2000, round(f.duration_ms / mult)))) for f in frames]
     return encode_animation(frames)
@@ -600,7 +641,12 @@ def extract_frames_sheet(data: bytes, max_cols: int = 6) -> EncodedImage:
         r, c = divmod(idx, cols)
         x = pad + c * (fw + pad)
         y = pad + r * (fh + header_h + pad)
-        draw.text((x + 2, y + 2), f"#{idx + 1} ({frame.duration_ms}ms)", fill=(210, 215, 225, 255), font=font)
+        draw.text(
+            (x + 2, y + 2),
+            f"#{idx + 1} ({frame.duration_ms}ms)",
+            fill=(210, 215, 225, 255),
+            font=font,
+        )
         canvas.alpha_composite(frame.image, dest=(x, y + header_h))
     return encode_image(fit_within(canvas, MAX_OUTPUT_DIMENSION))
 

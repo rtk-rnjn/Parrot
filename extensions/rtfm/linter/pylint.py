@@ -14,8 +14,14 @@ class PyLintConverter(commands.FlagConverter, case_insensitive=True, delimiter="
         description="Only show messages with the given confidence level.",
         default="high",
     )
-    disable: str | None = commands.flag(description="A comma-separated list of message IDs to disable.", default=None)
-    enable: str | None = commands.flag(description="A comma-separated list of message IDs to enable.", default=None)
+    disable: str | None = commands.flag(
+        description="A comma-separated list of message IDs to disable.",
+        default=None,
+    )
+    enable: str | None = commands.flag(
+        description="A comma-separated list of message IDs to enable.",
+        default=None,
+    )
 
 
 def validate_pylint_code(code: str) -> list[str]:

@@ -5,7 +5,15 @@ from __future__ import annotations
 import datetime
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, cast
 
-from .base import Contest, Platform, get_json, one_line, parse_each, plain_text, utc
+from .base import (
+    Contest,
+    Platform,
+    get_json,
+    one_line,
+    parse_each,
+    plain_text,
+    utc,
+)
 
 if TYPE_CHECKING:
     import aiohttp
@@ -66,4 +74,10 @@ async def fetch(session: aiohttp.ClientSession) -> list[Contest]:
     return parse_each(data.get("result", []), parse, "codeforces")
 
 
-PLATFORM = Platform(key="codeforces", name="Codeforces", url="https://codeforces.com/contests", colour=0x1F8ACB, fetch=fetch)
+PLATFORM = Platform(
+    key="codeforces",
+    name="Codeforces",
+    url="https://codeforces.com/contests",
+    colour=0x1F8ACB,
+    fetch=fetch,
+)

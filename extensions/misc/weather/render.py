@@ -84,7 +84,24 @@ DISCORD_ORANGE: RGB = (242, 126, 53)
 DISCORD_RED: RGB = (242, 63, 67)
 DISCORD_PURPLE: RGB = (138, 100, 246)
 
-COMPASS = ("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
+COMPASS = (
+    "N",
+    "NNE",
+    "NE",
+    "ENE",
+    "E",
+    "ESE",
+    "SE",
+    "SSE",
+    "S",
+    "SSW",
+    "SW",
+    "WSW",
+    "W",
+    "WNW",
+    "NW",
+    "NNW",
+)
 
 AQI_COLOURS: dict[int, RGB] = {
     1: DISCORD_GREEN,
@@ -251,20 +268,43 @@ class Layer:
         cv2.polylines(self.rgb, [arr], False, colour, thickness, cv2.LINE_AA, 4)
         cv2.polylines(self.cov, [arr], False, 255, thickness, cv2.LINE_AA, 4)
 
-    def circle(self, centre: tuple[float, float], radius: float, colour: RGB, thickness: int = -1) -> None:
+    def circle(
+        self,
+        centre: tuple[float, float],
+        radius: float,
+        colour: RGB,
+        thickness: int = -1,
+    ) -> None:
         c, r = (int(centre[0] * 16), int(centre[1] * 16)), int(radius * 16)
         cv2.circle(self.rgb, c, r, colour, thickness, cv2.LINE_AA, 4)
         cv2.circle(self.cov, c, r, 255, thickness, cv2.LINE_AA, 4)
 
-    def arc(self, centre: tuple[float, float], axes: tuple[float, float], start: float, end: float, colour: RGB, thickness: int) -> None:
-        c, a = (int(centre[0] * 16), int(centre[1] * 16)), (int(axes[0] * 16), int(axes[1] * 16))
+    def arc(
+        self,
+        centre: tuple[float, float],
+        axes: tuple[float, float],
+        start: float,
+        end: float,
+        colour: RGB,
+        thickness: int,
+    ) -> None:
+        c, a = (
+            (int(centre[0] * 16), int(centre[1] * 16)),
+            (int(axes[0] * 16), int(axes[1] * 16)),
+        )
         cv2.ellipse(self.rgb, c, a, 0, start, end, colour, thickness, cv2.LINE_AA, 4)
         cv2.ellipse(self.cov, c, a, 0, start, end, 255, thickness, cv2.LINE_AA, 4)
 
     def image(self, opacity: float = 1.0, blur: float = 0) -> Image.Image:
-        rgb, cov = self.rgb.astype(np.float32), self.cov.astype(np.float32) / 255
+        rgb, cov = (
+            self.rgb.astype(np.float32),
+            self.cov.astype(np.float32) / 255,
+        )
         if blur:
-            rgb, cov = cv2.GaussianBlur(rgb, (0, 0), blur), cv2.GaussianBlur(cov, (0, 0), blur)
+            rgb, cov = (
+                cv2.GaussianBlur(rgb, (0, 0), blur),
+                cv2.GaussianBlur(cov, (0, 0), blur),
+            )
         colour = np.clip(rgb / np.maximum(cov[..., None], 1e-3), 0, 255)
         return Image.fromarray(np.dstack([colour, cov * 255 * opacity]).astype(np.uint8))
 
@@ -274,12 +314,23 @@ def smooth(points: Sequence[tuple[float, float]], samples: int = 14) -> list[tup
     for (x0, y0), (x1, y1) in itertools.pairwise(points):
         for i in range(samples):
             t = i / samples
-            out.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * (1 - math.cos(math.pi * t)) / 2))
+            out.append(
+                (
+                    x0 + (x1 - x0) * t,
+                    y0 + (y1 - y0) * (1 - math.cos(math.pi * t)) / 2,
+                )
+            )
     out.append(points[-1])
     return out
 
 
-def area_fill(size: tuple[int, int], points: Sequence[tuple[float, float]], bottom: int, colour: RGB, strength: float = 0.28) -> Image.Image:
+def area_fill(
+    size: tuple[int, int],
+    points: Sequence[tuple[float, float]],
+    bottom: int,
+    colour: RGB,
+    strength: float = 0.28,
+) -> Image.Image:
     w, h = size
     mask = np.zeros((h, w), np.uint8)
     polygon = np.vstack([np.array(points), [[points[-1][0], bottom], [points[0][0], bottom]]]).astype(np.int32)
@@ -319,7 +370,13 @@ def glass(
         x0, y0, x1, y1 = box
         overlay = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
         odraw = ImageDraw.Draw(overlay, "RGBA")
-        odraw.rounded_rectangle((0, 0, x1 - x0 - 1, y1 - y0 - 1), radius, fill=tint, outline=border, width=1)
+        odraw.rounded_rectangle(
+            (0, 0, x1 - x0 - 1, y1 - y0 - 1),
+            radius,
+            fill=tint,
+            outline=border,
+            width=1,
+        )
         img.alpha_composite(overlay, (x0, y0))
     else:
         draw = ImageDraw.Draw(img, "RGBA")
@@ -339,7 +396,13 @@ def put(
 ) -> None:
     face = font(size, bold)
     if shadow:
-        draw.text((xy[0], xy[1] + 1), value, font=face, fill=(0, 0, 0, 120), anchor=anchor)
+        draw.text(
+            (xy[0], xy[1] + 1),
+            value,
+            font=face,
+            fill=(0, 0, 0, 120),
+            anchor=anchor,
+        )
     draw.text(xy, value, font=face, fill=fill, anchor=anchor)
 
 
@@ -363,7 +426,13 @@ def fit_put(
     draw.text(xy, text, font=font(cur, bold), fill=fill, anchor=anchor)
 
 
-def clip_text(draw: ImageDraw.ImageDraw, value: str, size: int, width: int, bold: bool = False) -> str:
+def clip_text(
+    draw: ImageDraw.ImageDraw,
+    value: str,
+    size: int,
+    width: int,
+    bold: bool = False,
+) -> str:
     face = font(size, bold)
     if draw.textlength(value, font=face) <= width:
         return value
@@ -384,7 +453,13 @@ def wrap(draw: ImageDraw.ImageDraw, value: str, size: int, width: int) -> list[s
     return [*lines, line] if line else lines
 
 
-def paste_icon(img: Image.Image, data: bytes | None, centre: tuple[int, int], size: int, accent: RGB | None = None) -> None:
+def paste_icon(
+    img: Image.Image,
+    data: bytes | None,
+    centre: tuple[int, int],
+    size: int,
+    accent: RGB | None = None,
+) -> None:
     if not data:
         return
     try:
@@ -405,7 +480,13 @@ def paste_icon(img: Image.Image, data: bytes | None, centre: tuple[int, int], si
     img.alpha_composite(icon, (x, y))
 
 
-def compass(img: Image.Image, centre: tuple[int, int], radius: int, deg: float | None, accent: RGB = BLURPLE) -> None:
+def compass(
+    img: Image.Image,
+    centre: tuple[int, int],
+    radius: int,
+    deg: float | None,
+    accent: RGB = BLURPLE,
+) -> None:
     layer = Layer(img.size)
     layer.circle(centre, radius, TRACK_RGB, -1)
     layer.circle(centre, radius, (72, 76, 84), 2)
@@ -416,7 +497,10 @@ def compass(img: Image.Image, centre: tuple[int, int], radius: int, deg: float |
         a = math.radians(angle)
         col = (*accent, 255) if label == "N" else MUTED
         draw.text(
-            (centre[0] + (radius - 7) * math.sin(a), centre[1] - (radius - 7) * math.cos(a)),
+            (
+                centre[0] + (radius - 7) * math.sin(a),
+                centre[1] - (radius - 7) * math.cos(a),
+            ),
             label,
             font=font(8, True),
             fill=col,
@@ -433,13 +517,39 @@ def compass(img: Image.Image, centre: tuple[int, int], radius: int, deg: float |
     tip = (centre[0] + ux * (radius - 11), centre[1] + uy * (radius - 11))
     base = (tip[0] - ux * 8, tip[1] - uy * 8)
     arrow = Layer(img.size)
-    arrow.polyline([(centre[0] - ux * (radius * 0.35), centre[1] - uy * (radius * 0.35)), base], accent, 2)
-    arrow.polyline([tip, (base[0] - uy * 4, base[1] + ux * 4), (base[0] + uy * 4, base[1] - ux * 4), tip], accent, 2)
+    arrow.polyline(
+        [
+            (
+                centre[0] - ux * (radius * 0.35),
+                centre[1] - uy * (radius * 0.35),
+            ),
+            base,
+        ],
+        accent,
+        2,
+    )
+    arrow.polyline(
+        [
+            tip,
+            (base[0] - uy * 4, base[1] + ux * 4),
+            (base[0] + uy * 4, base[1] - ux * 4),
+            tip,
+        ],
+        accent,
+        2,
+    )
     arrow.circle(centre, 2.5, (242, 243, 245))
     img.alpha_composite(arrow.image())
 
 
-def sun_arc(img: Image.Image, box: Box, sunrise: int | None, sunset: int | None, now: int, accent: RGB) -> None:
+def sun_arc(
+    img: Image.Image,
+    box: Box,
+    sunrise: int | None,
+    sunset: int | None,
+    now: int,
+    accent: RGB,
+) -> None:
     if not sunrise or not sunset:
         return
     x0, y0, x1, y1 = box
@@ -461,7 +571,10 @@ def sun_arc(img: Image.Image, box: Box, sunrise: int | None, sunset: int | None,
         progress.arc(centre, axes, 180, 180 + 180 * clamped, accent, 3)
 
     angle = math.pi + math.pi * clamped
-    pos = (centre[0] + axes[0] * math.cos(angle), centre[1] + axes[1] * math.sin(angle))
+    pos = (
+        centre[0] + axes[0] * math.cos(angle),
+        centre[1] + axes[1] * math.sin(angle),
+    )
     dot_col = accent if up else (114, 118, 125)
     glow.circle(pos, 8, dot_col)
 
@@ -491,7 +604,15 @@ def moon(img: Image.Image, centre: tuple[int, int], radius: int, phase: float) -
     img.alpha_composite(sprite, (centre[0] - radius, centre[1] - radius))
 
 
-def gradient_bar(img: Image.Image, box: Box, low: float, high: float, week_low: float, week_high: float, units: Units) -> None:
+def gradient_bar(
+    img: Image.Image,
+    box: Box,
+    low: float,
+    high: float,
+    week_low: float,
+    week_high: float,
+    units: Units,
+) -> None:
     x0, y0, x1, y1 = box
     w, h = x1 - x0, y1 - y0
     ImageDraw.Draw(img, "RGBA").rounded_rectangle(box, h // 2, fill=TRACK_BG)
@@ -545,15 +666,48 @@ def _base(
 
     draw.rounded_rectangle((32, 28, 38, 84), 3, fill=(*theme.accent, 255))
     max_title_w = size[0] - (260 if badge else 96)
-    fit_put(draw, (52, 42), title, 30, max_title_w, min_size=20, bold=True, fill=WHITE, anchor="lm")
-    fit_put(draw, (52, 72), subtitle, 16, max_title_w, min_size=12, fill=MUTED, anchor="lm")
+    fit_put(
+        draw,
+        (52, 42),
+        title,
+        30,
+        max_title_w,
+        min_size=20,
+        bold=True,
+        fill=WHITE,
+        anchor="lm",
+    )
+    fit_put(
+        draw,
+        (52, 72),
+        subtitle,
+        16,
+        max_title_w,
+        min_size=12,
+        fill=MUTED,
+        anchor="lm",
+    )
 
     if badge:
         bw = int(draw.textlength(badge, font=font(14, True))) + 28
         bx1 = size[0] - 32
         bx0 = bx1 - bw
-        draw.rounded_rectangle((bx0, 34, bx1, 66), 16, fill=_blend(TILE_RGB, theme.accent, 0.16), outline=(*theme.accent, 255), width=1)
-        put(draw, ((bx0 + bx1) / 2, 50), badge, 14, bold=True, fill=(*theme.accent, 255), anchor="mm")
+        draw.rounded_rectangle(
+            (bx0, 34, bx1, 66),
+            16,
+            fill=_blend(TILE_RGB, theme.accent, 0.16),
+            outline=(*theme.accent, 255),
+            width=1,
+        )
+        put(
+            draw,
+            ((bx0 + bx1) / 2, 50),
+            badge,
+            14,
+            bold=True,
+            fill=(*theme.accent, 255),
+            anchor="mm",
+        )
 
     return img, draw, theme
 
@@ -574,7 +728,14 @@ def current_card(  # noqa: PLR0915
     weather = current["weather"][0]
     when = local(current["dt"], offset)
     subtitle = f"{when:%A, %d %B %Y}  \N{MIDDLE DOT}  {clock(current['dt'], offset)} local"
-    img, draw, theme = _base((1000, 620), place, weather, place, subtitle, badge=banner or weather["main"].upper())
+    img, draw, theme = _base(
+        (1000, 620),
+        place,
+        weather,
+        place,
+        subtitle,
+        badge=banner or weather["main"].upper(),
+    )
 
     glass(img, (32, 102, 468, 418), 18, PANEL_BG)
     draw.rounded_rectangle((32, 102, 468, 106), 2, fill=(*theme.accent, 255))
@@ -587,10 +748,33 @@ def current_card(  # noqa: PLR0915
     draw.text((tx, ty), temp_num, font=num_face, fill=WHITE, anchor="la")
     bbox = draw.textbbox((tx, ty), temp_num, font=num_face, anchor="la")
     unit_label = "K" if units.key == "standard" else units.symbol
-    draw.text((bbox[2] + 6, bbox[1] + 6), unit_label, font=font(28, True), fill=(*theme.accent, 255), anchor="la")
+    draw.text(
+        (bbox[2] + 6, bbox[1] + 6),
+        unit_label,
+        font=font(28, True),
+        fill=(*theme.accent, 255),
+        anchor="la",
+    )
 
-    fit_put(draw, (184, 242), weather["description"].title(), 22, 268, min_size=16, bold=True, fill=WHITE, anchor="lm")
-    put(draw, (184, 272), f"Feels like {units.temp(current['feels_like'])}", 16, fill=SUBTEXT, anchor="lm")
+    fit_put(
+        draw,
+        (184, 242),
+        weather["description"].title(),
+        22,
+        268,
+        min_size=16,
+        bold=True,
+        fill=WHITE,
+        anchor="lm",
+    )
+    put(
+        draw,
+        (184, 272),
+        f"Feels like {units.temp(current['feels_like'])}",
+        16,
+        fill=SUBTEXT,
+        anchor="lm",
+    )
 
     glass(img, (48, 314, 452, 400), 14, TILE_BG)
     draw.line((250, 328, 250, 386), fill=DIVIDER, width=1)
@@ -608,15 +792,41 @@ def current_card(  # noqa: PLR0915
             anchor="lm",
         )
     else:
-        fit_put(draw, (68, 368), units.temp(current["temp"]), 19, 170, bold=True, fill=WHITE, anchor="lm")
+        fit_put(
+            draw,
+            (68, 368),
+            units.temp(current["temp"]),
+            19,
+            170,
+            bold=True,
+            fill=WHITE,
+            anchor="lm",
+        )
 
     put(draw, (270, 336), "DEW POINT", 11, bold=True, fill=MUTED, anchor="lm")
     dew_val = units.temp(current["dew_point"]) if current.get("dew_point") is not None else "N/A"
-    fit_put(draw, (270, 368), f"{dew_val} ({current['humidity']}% RH)", 18, 170, bold=True, fill=WHITE, anchor="lm")
+    fit_put(
+        draw,
+        (270, 368),
+        f"{dew_val} ({current['humidity']}% RH)",
+        18,
+        170,
+        bold=True,
+        fill=WHITE,
+        anchor="lm",
+    )
 
     glass(img, (32, 432, 468, 584), 18, PANEL_BG)
     sunrise, sunset = current.get("sunrise"), current.get("sunset")
-    put(draw, (52, 454), "SUN & DAYLIGHT", 12, bold=True, fill=MUTED, anchor="lm")
+    put(
+        draw,
+        (52, 454),
+        "SUN & DAYLIGHT",
+        12,
+        bold=True,
+        fill=MUTED,
+        anchor="lm",
+    )
     if sunrise and sunset:
         daylight = max(0, sunset - sunrise)
         put(
@@ -628,11 +838,41 @@ def current_card(  # noqa: PLR0915
             fill=SUBTEXT,
             anchor="rm",
         )
-        sun_arc(img, (68, 474, 432, 540), sunrise, sunset, current["dt"], theme.accent)
-        put(draw, (52, 562), f"\N{BLACK UP-POINTING TRIANGLE} {clock(sunrise, offset)}", 14, bold=True, fill=SUBTEXT, anchor="lm")
-        put(draw, (448, 562), f"{clock(sunset, offset)} \N{BLACK DOWN-POINTING TRIANGLE}", 14, bold=True, fill=SUBTEXT, anchor="rm")
+        sun_arc(
+            img,
+            (68, 474, 432, 540),
+            sunrise,
+            sunset,
+            current["dt"],
+            theme.accent,
+        )
+        put(
+            draw,
+            (52, 562),
+            f"\N{BLACK UP-POINTING TRIANGLE} {clock(sunrise, offset)}",
+            14,
+            bold=True,
+            fill=SUBTEXT,
+            anchor="lm",
+        )
+        put(
+            draw,
+            (448, 562),
+            f"{clock(sunset, offset)} \N{BLACK DOWN-POINTING TRIANGLE}",
+            14,
+            bold=True,
+            fill=SUBTEXT,
+            anchor="rm",
+        )
     else:
-        put(draw, (250, 514), "Solar data unavailable", 16, fill=MUTED, anchor="mm")
+        put(
+            draw,
+            (250, 514),
+            "Solar data unavailable",
+            16,
+            fill=MUTED,
+            anchor="mm",
+        )
 
     rain = (current.get("rain") or {}).get("1h", 0) + (current.get("snow") or {}).get("1h", 0)
     uv_name, uv_colour = uv_category(current.get("uvi"))
@@ -659,25 +899,75 @@ def current_card(  # noqa: PLR0915
         w, h = 152, 152
         glass(img, (x, y, x + w, y + h), 16, PANEL_BG)
 
-        put(draw, (x + 16, y + 24), label.upper(), 11, bold=True, fill=MUTED, anchor="lm")
+        put(
+            draw,
+            (x + 16, y + 24),
+            label.upper(),
+            11,
+            bold=True,
+            fill=MUTED,
+            anchor="lm",
+        )
         if dot_colour is not None:
-            draw.ellipse((x + w - 22, y + 19, x + w - 12, y + 29), fill=(*dot_colour, 255))
+            draw.ellipse(
+                (x + w - 22, y + 19, x + w - 12, y + 29),
+                fill=(*dot_colour, 255),
+            )
 
         max_val_w = w - 30 - value_right_pad
-        fit_put(draw, (x + 16, y + 64), value, 25, max_val_w, min_size=16, bold=True, fill=WHITE, anchor="lm")
+        fit_put(
+            draw,
+            (x + 16, y + 64),
+            value,
+            25,
+            max_val_w,
+            min_size=16,
+            bold=True,
+            fill=WHITE,
+            anchor="lm",
+        )
 
         if bar_frac is not None and bar_colour is not None:
-            _pill_bar(draw, (x + 16, y + 96, x + w - 16, y + 103), bar_frac, bar_colour)
-            fit_put(draw, (x + 16, y + 125), sub, 13, w - 30, min_size=11, fill=SUBTEXT, anchor="lm")
+            _pill_bar(
+                draw,
+                (x + 16, y + 96, x + w - 16, y + 103),
+                bar_frac,
+                bar_colour,
+            )
+            fit_put(
+                draw,
+                (x + 16, y + 125),
+                sub,
+                13,
+                w - 30,
+                min_size=11,
+                fill=SUBTEXT,
+                anchor="lm",
+            )
         else:
-            fit_put(draw, (x + 16, y + 120), sub, 13, w - 30, min_size=11, fill=SUBTEXT, anchor="lm")
+            fit_put(
+                draw,
+                (x + 16, y + 120),
+                sub,
+                13,
+                w - 30,
+                min_size=11,
+                fill=SUBTEXT,
+                anchor="lm",
+            )
         return x, y
 
     wind_sub = f"{wind_dir(current.get('wind_deg'))}" + (
         f" \N{MIDDLE DOT} gust {units.speed(current['wind_gust'])}" if current.get("wind_gust") else " wind"
     )
     wx, wy = metric_tile(0, 0, "Wind", units.speed(wind), wind_sub, value_right_pad=46)
-    compass(img, (wx + 122, wy + 58), 21, current.get("wind_deg"), accent=theme.accent)
+    compass(
+        img,
+        (wx + 122, wy + 58),
+        21,
+        current.get("wind_deg"),
+        accent=theme.accent,
+    )
 
     metric_tile(
         1,
@@ -776,11 +1066,26 @@ def current_card(  # noqa: PLR0915
     else:
         metric_tile(2, 2, "Moon", "N/A", "Unavailable")
 
-    put(draw, (500, 603), "OpenWeather \N{MIDDLE DOT} Discord Weather Suite", 12, fill=FAINT, anchor="mm")
+    put(
+        draw,
+        (500, 603),
+        "OpenWeather \N{MIDDLE DOT} Discord Weather Suite",
+        12,
+        fill=FAINT,
+        anchor="mm",
+    )
     return _png(img)
 
 
-def hourly_card(*, place: str, points: list[dict], icons: dict[str, bytes | None], units: Units, offset: int, step: int) -> bytes:  # noqa: PLR0915
+def hourly_card(
+    *,
+    place: str,
+    points: list[dict],
+    icons: dict[str, bytes | None],
+    units: Units,
+    offset: int,
+    step: int,
+) -> bytes:  # noqa: PLR0915
     size = (1100, 660)
     weather = points[0]["weather"][0]
     hours = max(1, len(points) * step // 3600)
@@ -794,7 +1099,15 @@ def hourly_card(*, place: str, points: list[dict], icons: dict[str, bytes | None
     )
 
     glass(img, (32, 102, 1068, 496), 18, PANEL_BG)
-    put(draw, (56, 126), "TEMPERATURE & WIND", 12, bold=True, fill=MUTED, anchor="lm")
+    put(
+        draw,
+        (56, 126),
+        "TEMPERATURE & WIND",
+        12,
+        bold=True,
+        fill=MUTED,
+        anchor="lm",
+    )
 
     count = len(points)
     x0, x1, top, bottom = 92, 1008, 190, 334
@@ -839,16 +1152,45 @@ def hourly_card(*, place: str, points: list[dict], icons: dict[str, bytes | None
         lbl = units.deg(temps[p_idx])
         lw = int(draw.textlength(lbl, font=font(15, True))) + 14
         ly = int(sy) - 22
-        draw.rounded_rectangle((sx - lw // 2, ly - 11, sx + lw // 2, ly + 11), 8, fill=TILE_BG, outline=BORDER, width=1)
+        draw.rounded_rectangle(
+            (sx - lw // 2, ly - 11, sx + lw // 2, ly + 11),
+            8,
+            fill=TILE_BG,
+            outline=BORDER,
+            width=1,
+        )
         put(draw, (sx, ly), lbl, 15, bold=True, fill=WHITE, anchor="mm")
 
         glass(img, (sx - 48, 366, sx + 48, 480), 12, TILE_BG)
         paste_icon(img, icons.get(points[p_idx]["weather"][0]["icon"]), (sx, 398), 46)
-        put(draw, (sx, 438), hour_label(points[p_idx]["dt"], offset), 14, bold=True, fill=WHITE, anchor="mm")
-        put(draw, (sx, 462), units.speed(points[p_idx].get("wind_speed", 0)), 12, fill=MUTED, anchor="mm")
+        put(
+            draw,
+            (sx, 438),
+            hour_label(points[p_idx]["dt"], offset),
+            14,
+            bold=True,
+            fill=WHITE,
+            anchor="mm",
+        )
+        put(
+            draw,
+            (sx, 462),
+            units.speed(points[p_idx].get("wind_speed", 0)),
+            12,
+            fill=MUTED,
+            anchor="mm",
+        )
 
     glass(img, (32, 510, 1068, 628), 18, PANEL_BG)
-    put(draw, (56, 532), "PRECIPITATION CHANCE", 11, bold=True, fill=MUTED, anchor="lm")
+    put(
+        draw,
+        (56, 532),
+        "PRECIPITATION CHANCE",
+        11,
+        bold=True,
+        fill=MUTED,
+        anchor="lm",
+    )
 
     base_y = 610
     max_bar_h = 54
@@ -857,15 +1199,42 @@ def hourly_card(*, place: str, points: list[dict], icons: dict[str, bytes | None
         pop = float(point.get("pop") or 0.0)
         h = max(4, int(pop * max_bar_h))
         col = (*DISCORD_BLUE, 255) if pop >= MIN_HOURLY_CARD_POP_THRESHOLD else (68, 72, 80, 255)
-        draw.rounded_rectangle((xs[i] - bar_w / 2, base_y - h, xs[i] + bar_w / 2, base_y), 4, fill=col)
+        draw.rounded_rectangle(
+            (xs[i] - bar_w / 2, base_y - h, xs[i] + bar_w / 2, base_y),
+            4,
+            fill=col,
+        )
         if pop >= MIN_HOURLY_CARD_POP_THRESHOLD and i in slot_point_indices:
-            put(draw, (xs[i], base_y - h - 11), f"{pop * 100:.0f}%", 12, bold=True, fill=(*DISCORD_BLUE, 255), anchor="mm")
+            put(
+                draw,
+                (xs[i], base_y - h - 11),
+                f"{pop * 100:.0f}%",
+                12,
+                bold=True,
+                fill=(*DISCORD_BLUE, 255),
+                anchor="mm",
+            )
 
-    put(draw, (550, 645), "OpenWeather \N{MIDDLE DOT} Discord Weather Suite", 12, fill=FAINT, anchor="mm")
+    put(
+        draw,
+        (550, 645),
+        "OpenWeather \N{MIDDLE DOT} Discord Weather Suite",
+        12,
+        fill=FAINT,
+        anchor="mm",
+    )
     return _png(img)
 
 
-def daily_card(*, place: str, days: list[dict], icons: dict[str, bytes | None], units: Units, offset: int, today: int) -> bytes:
+def daily_card(
+    *,
+    place: str,
+    days: list[dict],
+    icons: dict[str, bytes | None],
+    units: Units,
+    offset: int,
+    today: int,
+) -> bytes:
     row_h = 74
     size = (1000, 128 + row_h * len(days) + 36)
     img, draw, _ = _base(
@@ -897,7 +1266,17 @@ def daily_card(*, place: str, days: list[dict], icons: dict[str, bytes | None], 
         weather = day["weather"][0]
         put(draw, (54, cy), name, 20, bold=True, fill=WHITE, anchor="lm")
         paste_icon(img, icons.get(weather["icon"]), (218, cy), 52)
-        fit_put(draw, (258, cy - 10), weather["description"].title(), 17, 230, min_size=13, bold=True, fill=WHITE, anchor="lm")
+        fit_put(
+            draw,
+            (258, cy - 10),
+            weather["description"].title(),
+            17,
+            230,
+            min_size=13,
+            bold=True,
+            fill=WHITE,
+            anchor="lm",
+        )
 
         precip = (day.get("rain") or 0) + (day.get("snow") or 0)
         sub_meta = (
@@ -910,17 +1289,60 @@ def daily_card(*, place: str, days: list[dict], icons: dict[str, bytes | None], 
         pop_pct = round((day.get("pop") or 0) * 100)
         if pop_pct > 0:
             draw.rounded_rectangle(
-                (498, cy - 13, 562, cy + 13), 13, fill=_blend(TRACK_RGB, DISCORD_BLUE, 0.16), outline=(*DISCORD_BLUE, 255), width=1
+                (498, cy - 13, 562, cy + 13),
+                13,
+                fill=_blend(TRACK_RGB, DISCORD_BLUE, 0.16),
+                outline=(*DISCORD_BLUE, 255),
+                width=1,
             )
-            put(draw, (530, cy), f"{pop_pct}%", 14, bold=True, fill=(*DISCORD_BLUE, 255), anchor="mm")
+            put(
+                draw,
+                (530, cy),
+                f"{pop_pct}%",
+                14,
+                bold=True,
+                fill=(*DISCORD_BLUE, 255),
+                anchor="mm",
+            )
         else:
             put(draw, (530, cy), "0%", 14, fill=MUTED, anchor="mm")
 
-        put(draw, (628, cy), units.deg(day["temp"]["min"]), 20, bold=True, fill=MUTED, anchor="rm")
-        gradient_bar(img, (644, cy - 7, 868, cy + 7), day["temp"]["min"], day["temp"]["max"], week_low, week_high, units)
-        put(draw, (884, cy), units.deg(day["temp"]["max"]), 20, bold=True, fill=WHITE, anchor="lm")
+        put(
+            draw,
+            (628, cy),
+            units.deg(day["temp"]["min"]),
+            20,
+            bold=True,
+            fill=MUTED,
+            anchor="rm",
+        )
+        gradient_bar(
+            img,
+            (644, cy - 7, 868, cy + 7),
+            day["temp"]["min"],
+            day["temp"]["max"],
+            week_low,
+            week_high,
+            units,
+        )
+        put(
+            draw,
+            (884, cy),
+            units.deg(day["temp"]["max"]),
+            20,
+            bold=True,
+            fill=WHITE,
+            anchor="lm",
+        )
 
-    put(draw, (500, size[1] - 16), "OpenWeather \N{MIDDLE DOT} Discord Weather Suite", 12, fill=FAINT, anchor="mm")
+    put(
+        draw,
+        (500, size[1] - 16),
+        "OpenWeather \N{MIDDLE DOT} Discord Weather Suite",
+        12,
+        fill=FAINT,
+        anchor="mm",
+    )
     return _png(img)
 
 
@@ -939,7 +1361,17 @@ def day_card(*, place: str, day: dict, icon: bytes | None, units: Units, offset:
 
     glass(img, (32, 102, 968, 228), 18, PANEL_BG)
     paste_icon(img, icon, (104, 165), 104, accent=theme.accent)
-    fit_put(draw, (176, 144), weather["description"].title(), 28, 760, min_size=20, bold=True, fill=WHITE, anchor="lm")
+    fit_put(
+        draw,
+        (176, 144),
+        weather["description"].title(),
+        28,
+        760,
+        min_size=20,
+        bold=True,
+        fill=WHITE,
+        anchor="lm",
+    )
     put(
         draw,
         (176, 184),
@@ -949,7 +1381,12 @@ def day_card(*, place: str, day: dict, icon: bytes | None, units: Units, offset:
         anchor="lm",
     )
 
-    periods = (("Morning", "morn"), ("Afternoon", "day"), ("Evening", "eve"), ("Night", "night"))
+    periods = (
+        ("Morning", "morn"),
+        ("Afternoon", "day"),
+        ("Evening", "eve"),
+        ("Night", "night"),
+    )
     for i, (label, key) in enumerate(periods):
         x = 32 + i * 238
         w = 224
@@ -957,36 +1394,137 @@ def day_card(*, place: str, day: dict, icon: bytes | None, units: Units, offset:
         temp = day["temp"][key]
         t_col = temp_colour(units.to_celsius(temp))
         draw.rounded_rectangle((x + 18, 244, x + w - 18, 247), 2, fill=(*t_col, 255))
-        put(draw, (x + w / 2, 270), label.upper(), 12, bold=True, fill=MUTED, anchor="mm")
-        put(draw, (x + w / 2, 314), units.temp(temp), 36, bold=True, fill=WHITE, anchor="mm")
-        put(draw, (x + w / 2, 352), f"Feels {units.temp(day['feels_like'][key])}", 14, fill=SUBTEXT, anchor="mm")
+        put(
+            draw,
+            (x + w / 2, 270),
+            label.upper(),
+            12,
+            bold=True,
+            fill=MUTED,
+            anchor="mm",
+        )
+        put(
+            draw,
+            (x + w / 2, 314),
+            units.temp(temp),
+            36,
+            bold=True,
+            fill=WHITE,
+            anchor="mm",
+        )
+        put(
+            draw,
+            (x + w / 2, 352),
+            f"Feels {units.temp(day['feels_like'][key])}",
+            14,
+            fill=SUBTEXT,
+            anchor="mm",
+        )
 
-    def detail_tile(col: int, row: int, label: str, value: str, sub: str, *, value_right_pad: int = 0) -> tuple[int, int]:
+    def detail_tile(
+        col: int,
+        row: int,
+        label: str,
+        value: str,
+        sub: str,
+        *,
+        value_right_pad: int = 0,
+    ) -> tuple[int, int]:
         x = 32 + col * 238
         y = 390 + row * 140
         w, h = 224, 126
         glass(img, (x, y, x + w, y + h), 16, PANEL_BG)
-        put(draw, (x + 18, y + 24), label.upper(), 11, bold=True, fill=MUTED, anchor="lm")
-        fit_put(draw, (x + 18, y + 62), value, 24, w - 34 - value_right_pad, min_size=16, bold=True, fill=WHITE, anchor="lm")
-        fit_put(draw, (x + 18, y + 100), sub, 13, w - 34, min_size=11, fill=SUBTEXT, anchor="lm")
+        put(
+            draw,
+            (x + 18, y + 24),
+            label.upper(),
+            11,
+            bold=True,
+            fill=MUTED,
+            anchor="lm",
+        )
+        fit_put(
+            draw,
+            (x + 18, y + 62),
+            value,
+            24,
+            w - 34 - value_right_pad,
+            min_size=16,
+            bold=True,
+            fill=WHITE,
+            anchor="lm",
+        )
+        fit_put(
+            draw,
+            (x + 18, y + 100),
+            sub,
+            13,
+            w - 34,
+            min_size=11,
+            fill=SUBTEXT,
+            anchor="lm",
+        )
         return x, y
 
     precip = (day.get("rain") or 0) + (day.get("snow") or 0)
-    detail_tile(0, 0, "Precipitation", f"{(day.get('pop') or 0) * 100:.0f}% chance", units.precip(precip) if precip else "No accumulation")
+    detail_tile(
+        0,
+        0,
+        "Precipitation",
+        f"{(day.get('pop') or 0) * 100:.0f}% chance",
+        units.precip(precip) if precip else "No accumulation",
+    )
     wind_sub = f"{wind_dir(day.get('wind_deg'))}" + (f" \N{MIDDLE DOT} gust {units.speed(day['wind_gust'])}" if day.get("wind_gust") else " wind")
     detail_tile(1, 0, "Wind", units.speed(day.get("wind_speed", 0)), wind_sub)
-    detail_tile(2, 0, "Humidity", f"{day['humidity']:.0f}%", f"Dew point {units.temp(day['dew_point'])}" if day.get("dew_point") is not None else "")
-    detail_tile(3, 0, "Pressure", units.pressure(day["pressure"]), f"Cloud cover {day.get('clouds', 0):.0f}%")
+    detail_tile(
+        2,
+        0,
+        "Humidity",
+        f"{day['humidity']:.0f}%",
+        f"Dew point {units.temp(day['dew_point'])}" if day.get("dew_point") is not None else "",
+    )
+    detail_tile(
+        3,
+        0,
+        "Pressure",
+        units.pressure(day["pressure"]),
+        f"Cloud cover {day.get('clouds', 0):.0f}%",
+    )
 
     uv_name, _ = uv_category(day.get("uvi"))
-    detail_tile(0, 1, "UV Index", "N/A" if day.get("uvi") is None else f"{day['uvi']:.1f}", uv_name)
-    detail_tile(1, 1, "Sunrise", clock(day["sunrise"], offset) if day.get("sunrise") else "N/A", "Local time")
-    detail_tile(2, 1, "Sunset", clock(day["sunset"], offset) if day.get("sunset") else "N/A", "Local time")
+    detail_tile(
+        0,
+        1,
+        "UV Index",
+        "N/A" if day.get("uvi") is None else f"{day['uvi']:.1f}",
+        uv_name,
+    )
+    detail_tile(
+        1,
+        1,
+        "Sunrise",
+        clock(day["sunrise"], offset) if day.get("sunrise") else "N/A",
+        "Local time",
+    )
+    detail_tile(
+        2,
+        1,
+        "Sunset",
+        clock(day["sunset"], offset) if day.get("sunset") else "N/A",
+        "Local time",
+    )
 
     if day.get("moon_phase") is not None:
         mp = float(day["moon_phase"])
         illum = round((1 - math.cos(2 * math.pi * mp)) * 50)
-        mx, my = detail_tile(3, 1, "Moon Phase", f"{illum}% lit", moon_name(mp), value_right_pad=56)
+        mx, my = detail_tile(
+            3,
+            1,
+            "Moon Phase",
+            f"{illum}% lit",
+            moon_name(mp),
+            value_right_pad=56,
+        )
         moon(img, (mx + 184, my + 56), 22, mp)
     else:
         detail_tile(3, 1, "Moon Phase", "N/A", "Unavailable")
@@ -1004,11 +1542,26 @@ def day_card(*, place: str, day: dict, icon: bytes | None, units: Units, offset:
         put(draw, (52, 700), lines[0], 15, fill=SUBTEXT, anchor="lm")
         put(draw, (52, 724), lines[1], 15, fill=SUBTEXT, anchor="lm")
 
-    put(draw, (500, 764), "OpenWeather \N{MIDDLE DOT} Discord Weather Suite", 12, fill=FAINT, anchor="mm")
+    put(
+        draw,
+        (500, 764),
+        "OpenWeather \N{MIDDLE DOT} Discord Weather Suite",
+        12,
+        fill=FAINT,
+        anchor="mm",
+    )
     return _png(img)
 
 
-def minutely_card(*, place: str, minutely: list[dict], now: int, weather: dict, units: Units, headline: str) -> bytes:
+def minutely_card(
+    *,
+    place: str,
+    minutely: list[dict],
+    now: int,
+    weather: dict,
+    units: Units,
+    headline: str,
+) -> bytes:
     size = (1000, 440)
     img, draw, theme = _base(
         size,
@@ -1024,9 +1577,27 @@ def minutely_card(*, place: str, minutely: list[dict], now: int, weather: dict, 
     max_val = max((float(m.get("precipitation") or 0) for m in points), default=0.0)
     peak = max(max_val, 1.5)
 
-    fit_put(draw, (58, 134), headline, 20, 680, min_size=14, bold=True, fill=WHITE, anchor="lm")
+    fit_put(
+        draw,
+        (58, 134),
+        headline,
+        20,
+        680,
+        min_size=14,
+        bold=True,
+        fill=WHITE,
+        anchor="lm",
+    )
     peak_str = f"Peak {units.precip(max_val)}/h"
-    put(draw, (942, 134), peak_str, 15, bold=True, fill=(*DISCORD_BLUE, 255), anchor="rm")
+    put(
+        draw,
+        (942, 134),
+        peak_str,
+        15,
+        bold=True,
+        fill=(*DISCORD_BLUE, 255),
+        anchor="rm",
+    )
 
     left, right, base, height = 64, 936, 356, 184
     width = (right - left) / max(1, len(points))
@@ -1035,7 +1606,13 @@ def minutely_card(*, place: str, minutely: list[dict], now: int, weather: dict, 
         gy = int(base - frac * height)
         draw.line((left, gy, right, gy), fill=DIVIDER, width=1)
 
-    for guide, label in ((0, "Now"), (15, "+15m"), (30, "+30m"), (45, "+45m"), (59, "+60m")):
+    for guide, label in (
+        (0, "Now"),
+        (15, "+15m"),
+        (30, "+30m"),
+        (45, "+45m"),
+        (59, "+60m"),
+    ):
         x = left + guide * width
         draw.line((x, base, x, base + 6), fill=BORDER, width=1)
         put(draw, (x, base + 22), label, 13, bold=True, fill=MUTED, anchor="mm")
@@ -1054,10 +1631,26 @@ def minutely_card(*, place: str, minutely: list[dict], now: int, weather: dict, 
             if value > MIN_MINUTELY_CARD_VALUE_THRESHOLD
             else (64, 68, 75, 255)
         )
-        draw.rounded_rectangle((left + i * width + 1.5, base - h, left + (i + 1) * width - 1.5, base), 3, fill=col)
+        draw.rounded_rectangle(
+            (
+                left + i * width + 1.5,
+                base - h,
+                left + (i + 1) * width - 1.5,
+                base,
+            ),
+            3,
+            fill=col,
+        )
 
     del theme
-    put(draw, (500, 423), "OpenWeather \N{MIDDLE DOT} Discord Weather Suite", 12, fill=FAINT, anchor="mm")
+    put(
+        draw,
+        (500, 423),
+        "OpenWeather \N{MIDDLE DOT} Discord Weather Suite",
+        12,
+        fill=FAINT,
+        anchor="mm",
+    )
     return _png(img)
 
 
@@ -1075,14 +1668,32 @@ def air_card(*, place: str, air: dict, weather: dict, offset: int) -> bytes:  # 
     )
 
     glass(img, (32, 102, 384, 492), 18, PANEL_BG)
-    put(draw, (56, 128), "AIR QUALITY INDEX", 12, bold=True, fill=MUTED, anchor="lm")
+    put(
+        draw,
+        (56, 128),
+        "AIR QUALITY INDEX",
+        12,
+        bold=True,
+        fill=MUTED,
+        anchor="lm",
+    )
 
     centre, radius = (208, 304), 126
     gauge, needle = Layer(size), Layer(size)
     for i in range(5):
-        gauge.arc(centre, (radius, radius), 180 + i * 36 + 2, 180 + (i + 1) * 36 - 2, AQI_COLOURS[i + 1], 24)
+        gauge.arc(
+            centre,
+            (radius, radius),
+            180 + i * 36 + 2,
+            180 + (i + 1) * 36 - 2,
+            AQI_COLOURS[i + 1],
+            24,
+        )
     angle = math.radians(180 + 36 * (aqi - 0.5))
-    tip = (centre[0] + (radius - 34) * math.cos(angle), centre[1] + (radius - 34) * math.sin(angle))
+    tip = (
+        centre[0] + (radius - 34) * math.cos(angle),
+        centre[1] + (radius - 34) * math.sin(angle),
+    )
     needle.polyline([centre, tip], (242, 243, 245), 5)
     needle.circle(centre, 10, AQI_COLOURS[aqi])
     needle.circle(centre, 5, (242, 243, 245))
@@ -1090,8 +1701,23 @@ def air_card(*, place: str, air: dict, weather: dict, offset: int) -> bytes:  # 
     img.alpha_composite(needle.image(0.55, blur=5))
     img.alpha_composite(needle.image())
 
-    put(draw, (centre[0], 366), AQI_NAMES[aqi], 34, bold=True, fill=(*AQI_COLOURS[aqi], 255), anchor="mm")
-    put(draw, (centre[0], 404), f"Index {aqi} of 5", 16, fill=SUBTEXT, anchor="mm")
+    put(
+        draw,
+        (centre[0], 366),
+        AQI_NAMES[aqi],
+        34,
+        bold=True,
+        fill=(*AQI_COLOURS[aqi], 255),
+        anchor="mm",
+    )
+    put(
+        draw,
+        (centre[0], 404),
+        f"Index {aqi} of 5",
+        16,
+        fill=SUBTEXT,
+        anchor="mm",
+    )
 
     for idx in range(1, 6):
         sx = 54 + (idx - 1) * 62
@@ -1099,11 +1725,33 @@ def air_card(*, place: str, air: dict, weather: dict, offset: int) -> bytes:  # 
         pill_fill = (*AQI_COLOURS[idx], 255) if active else _blend(TILE_RGB, AQI_COLOURS[idx], 0.22)
         pill_outline = (*WHITE[:3], 255) if active else (*AQI_COLOURS[idx], 255)
         text_fill = (17, 18, 20, 255) if active else SUBTEXT
-        draw.rounded_rectangle((sx, 444, sx + 54, 468), 8, fill=pill_fill, outline=pill_outline, width=1)
-        put(draw, (sx + 27, 456), str(idx), 13, bold=True, fill=text_fill, anchor="mm")
+        draw.rounded_rectangle(
+            (sx, 444, sx + 54, 468),
+            8,
+            fill=pill_fill,
+            outline=pill_outline,
+            width=1,
+        )
+        put(
+            draw,
+            (sx + 27, 456),
+            str(idx),
+            13,
+            bold=True,
+            fill=text_fill,
+            anchor="mm",
+        )
 
     glass(img, (400, 102, 968, 492), 18, PANEL_BG)
-    put(draw, (424, 128), "POLLUTANT CONCENTRATIONS (\N{MICRO SIGN}g/m\N{SUPERSCRIPT THREE})", 12, bold=True, fill=MUTED, anchor="lm")
+    put(
+        draw,
+        (424, 128),
+        "POLLUTANT CONCENTRATIONS (\N{MICRO SIGN}g/m\N{SUPERSCRIPT THREE})",
+        12,
+        bold=True,
+        fill=MUTED,
+        anchor="lm",
+    )
 
     components = current["components"]
     for i, (key, label) in enumerate(POLLUTANTS):
@@ -1118,14 +1766,43 @@ def air_card(*, place: str, air: dict, weather: dict, offset: int) -> bytes:  # 
         index = aqi_index(key, value) if key in BREAKPOINTS else 1
         bar_col = AQI_COLOURS.get(index, DISCORD_BLUE)
 
-        put(draw, (tx + 14, ty + 22), label, 16, bold=True, fill=WHITE, anchor="lm")
-        put(draw, (tx + tw - 14, ty + 22), f"{value:,.1f}", 16, bold=True, fill=SUBTEXT, anchor="rm")
+        put(
+            draw,
+            (tx + 14, ty + 22),
+            label,
+            16,
+            bold=True,
+            fill=WHITE,
+            anchor="lm",
+        )
+        put(
+            draw,
+            (tx + tw - 14, ty + 22),
+            f"{value:,.1f}",
+            16,
+            bold=True,
+            fill=SUBTEXT,
+            anchor="rm",
+        )
 
         limit = (BREAKPOINTS[key][3] * 1.25) if key in BREAKPOINTS else max(value * 1.5, 10.0)
-        _pill_bar(draw, (tx + 14, ty + 46, tx + tw - 14, ty + 54), value / limit, bar_col)
+        _pill_bar(
+            draw,
+            (tx + 14, ty + 46, tx + tw - 14, ty + 54),
+            value / limit,
+            bar_col,
+        )
 
     glass(img, (32, 508, 968, 686), 18, PANEL_BG)
-    put(draw, (56, 530), "24H HISTORY & 4-DAY AQI FORECAST", 12, bold=True, fill=MUTED, anchor="lm")
+    put(
+        draw,
+        (56, 530),
+        "24H HISTORY & 4-DAY AQI FORECAST",
+        12,
+        bold=True,
+        fill=MUTED,
+        anchor="lm",
+    )
 
     entries = {item["dt"]: item for item in [*air["history"], *air["forecast"]]}
     series = [entries[k] for k in sorted(entries)]
@@ -1138,20 +1815,52 @@ def air_card(*, place: str, air: dict, weather: dict, offset: int) -> bytes:  # 
             colour = (*AQI_COLOURS[lvl], 255)
             height = 12 + lvl * 12
             draw.rounded_rectangle(
-                (left + i * width, base - height, max(left + i * width + 1, left + (i + 1) * width - 1.5), base),
+                (
+                    left + i * width,
+                    base - height,
+                    max(left + i * width + 1, left + (i + 1) * width - 1.5),
+                    base,
+                ),
                 2,
                 fill=colour,
             )
             if now_x is None and item["dt"] >= current["dt"]:
                 now_x = left + i * width
             if local(item["dt"], offset).hour == 0:
-                draw.line((left + i * width, top + 2, left + i * width, base + 2), fill=BORDER, width=1)
-                put(draw, (left + i * width + 6, top + 8), f"{local(item['dt'], offset):%a}", 12, bold=True, fill=SUBTEXT, anchor="lm")
+                draw.line(
+                    (left + i * width, top + 2, left + i * width, base + 2),
+                    fill=BORDER,
+                    width=1,
+                )
+                put(
+                    draw,
+                    (left + i * width + 6, top + 8),
+                    f"{local(item['dt'], offset):%a}",
+                    12,
+                    bold=True,
+                    fill=SUBTEXT,
+                    anchor="lm",
+                )
         if now_x is not None:
             draw.line((now_x, top, now_x, base + 4), fill=WHITE, width=2)
-            put(draw, (now_x, base + 15), "NOW", 11, bold=True, fill=WHITE, anchor="mm")
+            put(
+                draw,
+                (now_x, base + 15),
+                "NOW",
+                11,
+                bold=True,
+                fill=WHITE,
+                anchor="mm",
+            )
 
-    put(draw, (500, 703), "OpenWeather \N{MIDDLE DOT} Discord Weather Suite", 12, fill=FAINT, anchor="mm")
+    put(
+        draw,
+        (500, 703),
+        "OpenWeather \N{MIDDLE DOT} Discord Weather Suite",
+        12,
+        fill=FAINT,
+        anchor="mm",
+    )
     return _png(img)
 
 
@@ -1195,7 +1904,10 @@ def map_card(
     for ty in range(math.floor(fy - h / 512), math.floor(fy + h / 512) + 1):
         for tx in range(math.floor(fx - w / 512), math.floor(fx + w / 512) + 1):
             key = (tx % n, ty)
-            position = (round((tx - fx) * 256 + w / 2), round((ty - fy) * 256 + h / 2))
+            position = (
+                round((tx - fx) * 256 + w / 2),
+                round((ty - fy) * 256 + h / 2),
+            )
             for target, source in ((ground, base), (weather, overlay)):
                 data = source.get(key)
                 if data is None:
@@ -1225,29 +1937,89 @@ def map_card(
     glass(img, (24, 24, 444, 106), 16, (17, 18, 20, 232))
     draw = ImageDraw.Draw(img, "RGBA")
     draw.rounded_rectangle((24, 38, 28, 92), 2, fill=(*accent, 255))
-    fit_put(draw, (44, 50), place, 24, 380, min_size=16, bold=True, fill=WHITE, anchor="lm")
-    put(draw, (44, 80), f"{legend[0]}  \N{MIDDLE DOT}  Zoom {zoom}x", 15, fill=SUBTEXT, anchor="lm")
+    fit_put(
+        draw,
+        (44, 50),
+        place,
+        24,
+        380,
+        min_size=16,
+        bold=True,
+        fill=WHITE,
+        anchor="lm",
+    )
+    put(
+        draw,
+        (44, 80),
+        f"{legend[0]}  \N{MIDDLE DOT}  Zoom {zoom}x",
+        15,
+        fill=SUBTEXT,
+        anchor="lm",
+    )
 
     glass(img, (24, h - 86, 336, h - 24), 14, (17, 18, 20, 232))
     draw = ImageDraw.Draw(img, "RGBA")
     stops = np.array(legend[2], np.float32)
-    ramp = np.stack([np.interp(np.linspace(0, len(stops) - 1, 260), np.arange(len(stops)), stops[:, c]) for c in range(3)], axis=-1)
+    ramp = np.stack(
+        [
+            np.interp(
+                np.linspace(0, len(stops) - 1, 260),
+                np.arange(len(stops)),
+                stops[:, c],
+            )
+            for c in range(3)
+        ],
+        axis=-1,
+    )
     bar_img = Image.fromarray(np.repeat(ramp[None], 10, axis=0).astype(np.uint8)).convert("RGBA")
     mask = Image.new("L", (260, 10), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, 259, 9), 5, fill=255)
     img.paste(bar_img, (50, h - 46), mask)
-    put(draw, (50, h - 64), legend[1].split("|")[0], 13, bold=True, fill=SUBTEXT, anchor="lm")
-    put(draw, (310, h - 64), legend[1].split("|")[-1], 13, bold=True, fill=SUBTEXT, anchor="rm")
+    put(
+        draw,
+        (50, h - 64),
+        legend[1].split("|")[0],
+        13,
+        bold=True,
+        fill=SUBTEXT,
+        anchor="lm",
+    )
+    put(
+        draw,
+        (310, h - 64),
+        legend[1].split("|")[-1],
+        13,
+        bold=True,
+        fill=SUBTEXT,
+        anchor="rm",
+    )
 
-    put(draw, (w - 20, h - 16), "\N{COPYRIGHT SIGN} OpenStreetMap \N{MIDDLE DOT} CARTO \N{MIDDLE DOT} OpenWeather", 12, fill=SUBTEXT, anchor="rm")
+    put(
+        draw,
+        (w - 20, h - 16),
+        "\N{COPYRIGHT SIGN} OpenStreetMap \N{MIDDLE DOT} CARTO \N{MIDDLE DOT} OpenWeather",
+        12,
+        fill=SUBTEXT,
+        anchor="rm",
+    )
     del layer
     return _png(img)
 
 
-def animate(card: bytes, weather_id: int, night: bool, *, frames: int = 36, width: int = 760) -> bytes:
+def animate(
+    card: bytes,
+    weather_id: int,
+    night: bool,
+    *,
+    frames: int = 36,
+    width: int = 760,
+) -> bytes:
     """Loop a particle overlay (rain, snow, lightning, drifting cloud, twinkling stars) over a finished card."""
     base = Image.open(BytesIO(card)).convert("RGB")
-    base = base.resize((width, round(base.height * width / base.width)), Image.Resampling.LANCZOS)
+    base = base.resize(
+        (width, round(base.height * width / base.width)),
+        Image.Resampling.LANCZOS,
+    )
     frame_array = np.array(base)
     h, w = frame_array.shape[:2]
     rng = np.random.default_rng(11)
@@ -1272,7 +2044,11 @@ def animate(card: bytes, weather_id: int, night: bool, *, frames: int = 36, widt
             y = (y0[i] + cycles[i] * h * t) % h
             if rain:
                 x = (x0[i] - 0.22 * (y - y0[i])) % w
-                layer.polyline([(x, y), (x - 4 * scale[i], y + 15 * scale[i])], (135, 190, 255), 1)
+                layer.polyline(
+                    [(x, y), (x - 4 * scale[i], y + 15 * scale[i])],
+                    (135, 190, 255),
+                    1,
+                )
             else:
                 x = x0[i] + 12 * math.sin(2 * math.pi * (t + phase[i]))
                 layer.circle((x % w, y), 1.3 * scale[i] + 0.5, (242, 243, 245))
@@ -1306,13 +2082,36 @@ def animate(card: bytes, weather_id: int, night: bool, *, frames: int = 36, widt
                         cv2.LINE_AA,
                     )
             mist.rgb[:] = (180, 190, 215)
-            image.alpha_composite(mist.image(0.06 if weather_id == MAX_ANIMATE_WEATHER_ID_LIMIT else 0.12, blur=34))
+            image.alpha_composite(
+                mist.image(
+                    0.06 if weather_id == MAX_ANIMATE_WEATHER_ID_LIMIT else 0.12,
+                    blur=34,
+                )
+            )
 
         if group == MAX_ANIMATE_GROUP_LIMIT_2 and f in {5, 6, 18}:
-            flash = Image.new("RGBA", image.size, (190, 180, 255, 45 if f != MAX_ANIMATE_F_LIMIT else 80))
+            flash = Image.new(
+                "RGBA",
+                image.size,
+                (190, 180, 255, 45 if f != MAX_ANIMATE_F_LIMIT else 80),
+            )
             image.alpha_composite(flash)
-        out.append(image.convert("RGB").quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG))
+        out.append(
+            image.convert("RGB").quantize(
+                colors=160,
+                method=Image.Quantize.MEDIANCUT,
+                dither=Image.Dither.FLOYDSTEINBERG,
+            )
+        )
 
     buffer = BytesIO()
-    out[0].save(buffer, "GIF", save_all=True, append_images=out[1:], duration=80, loop=0, disposal=2)
+    out[0].save(
+        buffer,
+        "GIF",
+        save_all=True,
+        append_images=out[1:],
+        duration=80,
+        loop=0,
+        disposal=2,
+    )
     return buffer.getvalue()

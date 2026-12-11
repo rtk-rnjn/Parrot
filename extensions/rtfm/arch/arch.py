@@ -14,7 +14,13 @@ import cachetools
 import orjson
 from lxml import etree
 from lxml import html as lxml_html
-from tenacity import AsyncRetrying, before_sleep_log, retry_if_exception_type, stop_after_attempt, wait_exponential
+from tenacity import (
+    AsyncRetrying,
+    before_sleep_log,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 __all__ = (
     "AURPackage",
@@ -321,7 +327,12 @@ class ArchScraper:
     ) -> Any:
         async with (
             self._semaphore,
-            session.get(url, params=list(params) or None, headers=self._headers, timeout=self._timeout) as response,
+            session.get(
+                url,
+                params=list(params) or None,
+                headers=self._headers,
+                timeout=self._timeout,
+            ) as response,
         ):
             if response.status == HTTP_NOT_FOUND:
                 msg = f"404 Not Found: {url}"
@@ -396,12 +407,24 @@ class ArchScraper:
 
         packages = [Package.from_json(result) for result in data.get("results", [])]
         needle = query.lower()
-        packages.sort(key=lambda p: (p.name.lower() != needle, not p.name.lower().startswith(needle), len(p.name)))
+        packages.sort(
+            key=lambda p: (
+                p.name.lower() != needle,
+                not p.name.lower().startswith(needle),
+                len(p.name),
+            )
+        )
         return packages[:limit]
 
     async def get_package(self, name: str, *, repo: str | None = None, arch: str | None = None) -> Package:
         """Exact-name lookup. Prefers core, then extra, then multilib, then everything else."""
-        results = await self.search_packages(name, exact=True, repos=[repo] if repo else None, arch=arch, limit=50)
+        results = await self.search_packages(
+            name,
+            exact=True,
+            repos=[repo] if repo else None,
+            arch=arch,
+            limit=50,
+        )
         if not results:
             msg = f"No official package named {name!r}."
             raise NotFoundError(msg)
@@ -419,7 +442,10 @@ class ArchScraper:
     async def search_aur(self, query: str, *, by: AurSearchBy = "name-desc", limit: int = 10) -> list[AURPackage]:
         """Search the AUR. Exact name matches come first, then the most popular packages."""
         data = self._check_aur(
-            await self._get(f"{AUR_URL}/rpc/", [("v", "5"), ("type", "search"), ("by", by), ("arg", query)]),
+            await self._get(
+                f"{AUR_URL}/rpc/",
+                [("v", "5"), ("type", "search"), ("by", by), ("arg", query)],
+            ),
         )
         packages = [AURPackage.from_json(result) for result in data.get("results", [])]
         needle = query.lower()
@@ -432,7 +458,11 @@ class ArchScraper:
         chunks = [unique[i : i + AUR_INFO_CHUNK_SIZE] for i in range(0, len(unique), AUR_INFO_CHUNK_SIZE)]
 
         async def fetch(chunk: list[str]) -> list[AURPackage]:
-            params = [("v", "5"), ("type", "info"), *(("arg[]", name) for name in chunk)]
+            params = [
+                ("v", "5"),
+                ("type", "info"),
+                *(("arg[]", name) for name in chunk),
+            ]
             data = self._check_aur(await self._get(f"{AUR_URL}/rpc/", params))
             return [AURPackage.from_json(result) for result in data.get("results", [])]
 
@@ -449,7 +479,10 @@ class ArchScraper:
 
     async def suggest_aur(self, prefix: str) -> list[str]:
         """Package name suggestions for the given prefix."""
-        data = await self._get(f"{AUR_URL}/rpc/", [("v", "5"), ("type", "suggest"), ("arg", prefix)])
+        data = await self._get(
+            f"{AUR_URL}/rpc/",
+            [("v", "5"), ("type", "suggest"), ("arg", prefix)],
+        )
         self._check_aur(data)
         return [str(name) for name in data] if isinstance(data, list) else []
 
@@ -467,7 +500,14 @@ class ArchScraper:
             ],
         )
         hits = (data.get("query") or {}).get("search") or []
-        return [WikiResult(title=hit["title"], snippet=_strip_html(hit.get("snippet", "")), url=_wiki_page_url(hit["title"])) for hit in hits]
+        return [
+            WikiResult(
+                title=hit["title"],
+                snippet=_strip_html(hit.get("snippet", "")),
+                url=_wiki_page_url(hit["title"]),
+            )
+            for hit in hits
+        ]
 
     async def get_wiki_summary(self, title: str) -> WikiPage:
         """The intro section of a wiki page as plain text. Redirects are followed."""
@@ -490,7 +530,11 @@ class ArchScraper:
             raise NotFoundError(msg)
 
         page = pages[0]
-        return WikiPage(title=page["title"], summary=(page.get("extract") or "").strip(), url=_wiki_page_url(page["title"]))
+        return WikiPage(
+            title=page["title"],
+            summary=(page.get("extract") or "").strip(),
+            url=_wiki_page_url(page["title"]),
+        )
 
     async def get_news(self, limit: int = 5) -> list[NewsItem]:
         raw: bytes = await self._get(f"{ARCH_URL}/feeds/news/", kind="bytes")

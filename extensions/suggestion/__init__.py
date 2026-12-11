@@ -46,10 +46,24 @@ COLOR_DECLINED: Final = 0xFF0000
 COLOR_APPROVED: Final = 0x90EE90
 COLOR_DUPLICATE: Final = 0xDDD6D5
 
-CHAT_CHANNELS: Final = (discord.TextChannel, discord.VoiceChannel, discord.StageChannel)
+CHAT_CHANNELS: Final = (
+    discord.TextChannel,
+    discord.VoiceChannel,
+    discord.StageChannel,
+)
 SUPPORTED_CHANNELS: Final = (*CHAT_CHANNELS, discord.ForumChannel)
-REQUIRED_PERMISSIONS: Final = ("view_channel", "send_messages", "embed_links", "add_reactions", "read_message_history")
-MOD_PERMISSIONS: Final = {"manage_channels": True, "manage_threads": True, "manage_messages": True}
+REQUIRED_PERMISSIONS: Final = (
+    "view_channel",
+    "send_messages",
+    "embed_links",
+    "add_reactions",
+    "read_message_history",
+)
+MOD_PERMISSIONS: Final = {
+    "manage_channels": True,
+    "manage_threads": True,
+    "manage_messages": True,
+}
 PENDING_TAGS: Final = frozenset({"pending", "open", "new", "suggestion"})
 
 
@@ -66,12 +80,42 @@ class FlagSpec:
 
 
 FLAGS: Final = (
-    FlagSpec("Invalid", "\N{WARNING SIGN}\N{VARIATION SELECTOR-16}", COLOR_INVALID, ("notvalid", "notvalidated")),
-    FlagSpec("Abuse", "\N{DOUBLE EXCLAMATION MARK}\N{VARIATION SELECTOR-16}", COLOR_ABUSE, ("spam",)),
-    FlagSpec("Incomplete", "\N{WHITE QUESTION MARK ORNAMENT}", COLOR_INCOMPLETE, ("needinfo", "moreinfo", "what")),
-    FlagSpec("Declined", "\N{CROSS MARK}", COLOR_DECLINED, ("decline", "deny", "reject")),
-    FlagSpec("Approved", "\N{WHITE HEAVY CHECK MARK}", COLOR_APPROVED, ("approve", "ok", "accept", "alright")),
-    FlagSpec("Duplicate", "\N{HEAVY EXCLAMATION MARK SYMBOL}", COLOR_DUPLICATE, ("copy", "same")),
+    FlagSpec(
+        "Invalid",
+        "\N{WARNING SIGN}\N{VARIATION SELECTOR-16}",
+        COLOR_INVALID,
+        ("notvalid", "notvalidated"),
+    ),
+    FlagSpec(
+        "Abuse",
+        "\N{DOUBLE EXCLAMATION MARK}\N{VARIATION SELECTOR-16}",
+        COLOR_ABUSE,
+        ("spam",),
+    ),
+    FlagSpec(
+        "Incomplete",
+        "\N{WHITE QUESTION MARK ORNAMENT}",
+        COLOR_INCOMPLETE,
+        ("needinfo", "moreinfo", "what"),
+    ),
+    FlagSpec(
+        "Declined",
+        "\N{CROSS MARK}",
+        COLOR_DECLINED,
+        ("decline", "deny", "reject"),
+    ),
+    FlagSpec(
+        "Approved",
+        "\N{WHITE HEAVY CHECK MARK}",
+        COLOR_APPROVED,
+        ("approve", "ok", "accept", "alright"),
+    ),
+    FlagSpec(
+        "Duplicate",
+        "\N{HEAVY EXCLAMATION MARK SYMBOL}",
+        COLOR_DUPLICATE,
+        ("copy", "same"),
+    ),
 )
 FLAG_LOOKUP: Final = {name: spec for spec in FLAGS for name in spec.names}
 STATUS_TAGS: Final = frozenset(spec.label.casefold() for spec in FLAGS) | PENDING_TAGS
@@ -133,7 +177,13 @@ class DiscussView(discord.ui.View):
     @staticmethod
     def thread_link(thread: discord.Thread) -> discord.ui.View:
         view = discord.ui.View(timeout=None)
-        view.add_item(discord.ui.Button(label="Open discussion", emoji=DISCUSS_EMOJI, url=thread.jump_url))
+        view.add_item(
+            discord.ui.Button(
+                label="Open discussion",
+                emoji=DISCUSS_EMOJI,
+                url=thread.jump_url,
+            )
+        )
         return view
 
     @discord.ui.button(
@@ -151,7 +201,10 @@ class DiscussView(discord.ui.View):
 
         thread = message.thread
         if thread is None:
-            name = _title(message.embeds[0].description if message.embeds else None, "Suggestion discussion")
+            name = _title(
+                message.embeds[0].description if message.embeds else None,
+                "Suggestion discussion",
+            )
             try:
                 thread = await message.create_thread(name=name)
             except discord.Forbidden:
@@ -229,9 +282,17 @@ class Suggestion(commands.Cog, command_attrs={"hidden": True}):
     def _is_suggestion(message: discord.Message, me_id: int) -> bool:
         return message.author.id == me_id and bool(message.embeds) and _author_id(message.embeds[0]) is not None
 
-    async def _dm(self, user: discord.User | discord.Member, guild: discord.Guild, content: str) -> bool:
+    async def _dm(
+        self,
+        user: discord.User | discord.Member,
+        guild: discord.Guild,
+        content: str,
+    ) -> bool:
         try:
-            await user.send(content, view=DisabledButtonView(author=user, display_text=guild.name))
+            await user.send(
+                content,
+                view=DisabledButtonView(author=user, display_text=guild.name),
+            )
         except discord.HTTPException:
             return False
         return True
@@ -267,12 +328,18 @@ class Suggestion(commands.Cog, command_attrs={"hidden": True}):
 
         bucket = self._bucket_for(ctx.message, channel)
         if bucket is None:
-            await ctx.reply("I can't determine the cooldown for this channel.", delete_after=SHORT_TTL)
+            await ctx.reply(
+                "I can't determine the cooldown for this channel.",
+                delete_after=SHORT_TTL,
+            )
             return
 
         retry_after = bucket.get_retry_after()
         if retry_after and not ctx.author.guild_permissions.manage_messages:
-            await ctx.reply(f"You're on cooldown. Try again in {math.ceil(retry_after)}s.", delete_after=SHORT_TTL)
+            await ctx.reply(
+                f"You're on cooldown. Try again in {math.ceil(retry_after)}s.",
+                delete_after=SHORT_TTL,
+            )
             return
 
         attachment = None
@@ -284,11 +351,18 @@ class Suggestion(commands.Cog, command_attrs={"hidden": True}):
         file = await attachment.to_file() if attachment else discord.utils.MISSING
 
         if not content and file is discord.utils.MISSING:
-            await ctx.reply("Add some text or an image to your suggestion.", delete_after=SHORT_TTL)
+            await ctx.reply(
+                "Add some text or an image to your suggestion.",
+                delete_after=SHORT_TTL,
+            )
             return
 
         embed = (
-            discord.Embed(description=content or None, timestamp=ctx.message.created_at, color=COLOR_DEFAULT)
+            discord.Embed(
+                description=content or None,
+                timestamp=ctx.message.created_at,
+                color=COLOR_DEFAULT,
+            )
             .set_author(name=str(ctx.author), icon_url=ctx.author.display_avatar.url)
             .set_footer(
                 text=f"{FOOTER_PREFIX}{ctx.author.id}",
@@ -315,7 +389,10 @@ class Suggestion(commands.Cog, command_attrs={"hidden": True}):
             f"{ctx.author.mention} your suggestion has been posted.\n> {message.jump_url}",
         )
         if not notified:
-            await ctx.send(f"{ctx.author.mention} your suggestion has been posted: {message.jump_url}", delete_after=LONG_TTL)
+            await ctx.send(
+                f"{ctx.author.mention} your suggestion has been posted: {message.jump_url}",
+                delete_after=LONG_TTL,
+            )
 
     async def _fetch_suggestion(
         self,
@@ -377,7 +454,10 @@ class Suggestion(commands.Cog, command_attrs={"hidden": True}):
         if flag is None:
             wanted = _pending_tags(forum)
         else:
-            tag = discord.utils.find(lambda t: t.name.casefold() == flag.label.casefold(), forum.available_tags)
+            tag = discord.utils.find(
+                lambda t: t.name.casefold() == flag.label.casefold(),
+                forum.available_tags,
+            )
             wanted = [tag] if tag else []
 
         kept = [t for t in thread.applied_tags if t.name.casefold() not in STATUS_TAGS]

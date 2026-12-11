@@ -88,7 +88,12 @@ class AddWordsModal(discord.ui.Modal, title="Add trigger words"):
 
 
 class RemoveWordsView(BaseLayoutView):
-    def __init__(self, hub: HighlightHub, author: discord.Member | discord.User, words: list[str]) -> None:
+    def __init__(
+        self,
+        hub: HighlightHub,
+        author: discord.Member | discord.User,
+        words: list[str],
+    ) -> None:
         super().__init__(author, timeout=120)
         self.hub = hub
 
@@ -138,7 +143,12 @@ class BlockUsersView(BaseLayoutView):
 
 
 class UnblockUsersView(BaseLayoutView):
-    def __init__(self, hub: HighlightHub, author: discord.Member | discord.User, blocked: list[int]) -> None:
+    def __init__(
+        self,
+        hub: HighlightHub,
+        author: discord.Member | discord.User,
+        blocked: list[int],
+    ) -> None:
         super().__init__(author, timeout=120)
         self.hub = hub
 
@@ -147,7 +157,11 @@ class UnblockUsersView(BaseLayoutView):
             min_values=1,
             max_values=len(blocked),
             options=[
-                discord.SelectOption(label=truncate(_user_label(hub.cog.bot, user_id), 100), value=str(user_id), description=str(user_id))
+                discord.SelectOption(
+                    label=truncate(_user_label(hub.cog.bot, user_id), 100),
+                    value=str(user_id),
+                    description=str(user_id),
+                )
                 for user_id in blocked
             ],
         )
@@ -168,7 +182,12 @@ class UnblockUsersView(BaseLayoutView):
 
 
 class HighlightHub(BaseLayoutView):
-    def __init__(self, cog: Highlights, author: discord.Member | discord.User, guild_id: int) -> None:
+    def __init__(
+        self,
+        cog: Highlights,
+        author: discord.Member | discord.User,
+        guild_id: int,
+    ) -> None:
         super().__init__(author, timeout=VIEW_TIMEOUT)
         self.cog = cog
         self.guild_id = guild_id
@@ -202,13 +221,27 @@ class HighlightHub(BaseLayoutView):
         self.clear_items()
         here = self.words.get(self.guild_id, [])
 
-        add = discord.ui.Button(label="Add words", emoji="\N{HEAVY PLUS SIGN}", style=discord.ButtonStyle.success)
+        add = discord.ui.Button(
+            label="Add words",
+            emoji="\N{HEAVY PLUS SIGN}",
+            style=discord.ButtonStyle.success,
+        )
         add.callback = self.on_add
 
-        remove = discord.ui.Button(label="Remove words", emoji="\N{HEAVY MINUS SIGN}", style=discord.ButtonStyle.secondary, disabled=not here)
+        remove = discord.ui.Button(
+            label="Remove words",
+            emoji="\N{HEAVY MINUS SIGN}",
+            style=discord.ButtonStyle.secondary,
+            disabled=not here,
+        )
         remove.callback = self.on_remove
 
-        show = discord.ui.Button(label="My words", emoji="\N{SCROLL}", style=discord.ButtonStyle.secondary, disabled=not self.words)
+        show = discord.ui.Button(
+            label="My words",
+            emoji="\N{SCROLL}",
+            style=discord.ButtonStyle.secondary,
+            disabled=not self.words,
+        )
         show.callback = self.on_show
 
         block = discord.ui.Button(
@@ -220,7 +253,10 @@ class HighlightHub(BaseLayoutView):
         block.callback = self.on_block
 
         unblock = discord.ui.Button(
-            label="Unblock users", emoji="\N{WHITE HEAVY CHECK MARK}", style=discord.ButtonStyle.secondary, disabled=not self.blocked
+            label="Unblock users",
+            emoji="\N{WHITE HEAVY CHECK MARK}",
+            style=discord.ButtonStyle.secondary,
+            disabled=not self.blocked,
         )
         unblock.callback = self.on_unblock
 
@@ -240,13 +276,19 @@ class HighlightHub(BaseLayoutView):
     async def on_remove(self, interaction: discord.Interaction[Bot]) -> None:
         words = sorted(self.words.get(self.guild_id, []), key=str.casefold)[:MAX_WORDS]
         if not words:
-            await interaction.response.send_message(view=NoticeLayout.info("You have no trigger words in this server."), ephemeral=True)
+            await interaction.response.send_message(
+                view=NoticeLayout.info("You have no trigger words in this server."),
+                ephemeral=True,
+            )
             return
         await interaction.response.send_message(view=RemoveWordsView(self, interaction.user, words), ephemeral=True)
 
     async def on_show(self, interaction: discord.Interaction[Bot]) -> None:
         if not self.words:
-            await interaction.response.send_message(view=NoticeLayout.info("You have no trigger words yet."), ephemeral=True)
+            await interaction.response.send_message(
+                view=NoticeLayout.info("You have no trigger words yet."),
+                ephemeral=True,
+            )
             return
 
         ordered = sorted(self.words.items(), key=lambda entry: entry[0] != self.guild_id)
@@ -270,15 +312,24 @@ class HighlightHub(BaseLayoutView):
 
     async def on_block(self, interaction: discord.Interaction[Bot]) -> None:
         if len(self.blocked) >= MAX_BLOCKED:
-            await interaction.response.send_message(view=NoticeLayout.warning(f"You can block at most {MAX_BLOCKED} users."), ephemeral=True)
+            await interaction.response.send_message(
+                view=NoticeLayout.warning(f"You can block at most {MAX_BLOCKED} users."),
+                ephemeral=True,
+            )
             return
         await interaction.response.send_message(view=BlockUsersView(self, interaction.user), ephemeral=True)
 
     async def on_unblock(self, interaction: discord.Interaction[Bot]) -> None:
         if not self.blocked:
-            await interaction.response.send_message(view=NoticeLayout.info("You haven't blocked anyone."), ephemeral=True)
+            await interaction.response.send_message(
+                view=NoticeLayout.info("You haven't blocked anyone."),
+                ephemeral=True,
+            )
             return
-        await interaction.response.send_message(view=UnblockUsersView(self, interaction.user, self.blocked[:MAX_BLOCKED]), ephemeral=True)
+        await interaction.response.send_message(
+            view=UnblockUsersView(self, interaction.user, self.blocked[:MAX_BLOCKED]),
+            ephemeral=True,
+        )
 
 
 class Highlights(commands.Cog, command_attrs={"hidden": True}):
@@ -398,7 +449,12 @@ class Highlights(commands.Cog, command_attrs={"hidden": True}):
         self._mark_active(message.channel.id, message.author.id)
 
     @commands.Cog.listener()
-    async def on_typing(self, channel: discord.abc.Messageable, user: discord.User | discord.Member, _: object) -> None:
+    async def on_typing(
+        self,
+        channel: discord.abc.Messageable,
+        user: discord.User | discord.Member,
+        _: object,
+    ) -> None:
         channel_id = getattr(channel, "id", None)
         if channel_id is not None:
             self._mark_active(channel_id, user.id)
@@ -496,8 +552,14 @@ class Highlights(commands.Cog, command_attrs={"hidden": True}):
                 pass
 
         embed = (
-            discord.Embed(description=truncate(header + "\n".join(lines), EMBED_DESCRIPTION_LIMIT), timestamp=message.created_at)
-            .set_author(name=message.author.display_name, icon_url=message.author.display_avatar.url)
+            discord.Embed(
+                description=truncate(header + "\n".join(lines), EMBED_DESCRIPTION_LIMIT),
+                timestamp=message.created_at,
+            )
+            .set_author(
+                name=message.author.display_name,
+                icon_url=message.author.display_avatar.url,
+            )
             .set_footer(text="Triggered")
         )
 

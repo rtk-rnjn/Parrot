@@ -690,7 +690,13 @@ print_it(&[1, 2, 3][..]);""",
 struct Buf<const N: usize> { data: [u8; N] }
 impl<T> Stack<T> where T: Clone {}""",
         doc="reference/items/generics.html",
-        aliases=("generic", "generics", "type-param", "const-generics", "where"),
+        aliases=(
+            "generic",
+            "generics",
+            "type-param",
+            "const-generics",
+            "where",
+        ),
     ),
 )
 
@@ -880,7 +886,14 @@ assert_eq!(s.chars().count(), 5);  // chars""",
         example="""v.sort_unstable();
 people.sort_by_key(|p| p.age);
 let idx = v.binary_search(&target);""",
-        aliases=("sort", "sort-unstable", "timsort", "driftsort", "slice-sort", "alg"),
+        aliases=(
+            "sort",
+            "sort-unstable",
+            "timsort",
+            "driftsort",
+            "slice-sort",
+            "alg",
+        ),
     ),
 )
 

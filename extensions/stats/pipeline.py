@@ -33,7 +33,17 @@ DUP_KEY = 11000
 
 def is_transient(exc: BaseException) -> bool:
     """True for errors that justify retrying the *same* operation later."""
-    if isinstance(exc, (pme.AutoReconnect, pme.ConnectionFailure, pme.ExecutionTimeout, asyncio.TimeoutError, ConnectionError, TimeoutError)):
+    if isinstance(
+        exc,
+        (
+            pme.AutoReconnect,
+            pme.ConnectionFailure,
+            pme.ExecutionTimeout,
+            asyncio.TimeoutError,
+            ConnectionError,
+            TimeoutError,
+        ),
+    ):
         return True
     if isinstance(exc, pme.PyMongoError):
         return exc.has_error_label("RetryableWriteError") or exc.has_error_label("TransientTransactionError")
@@ -63,7 +73,9 @@ class Chunk:
     attempts: int = 0
 
 
-async def _maybe_await[T: AsyncCursor | AsyncCommandCursor](value: T | Awaitable[T]) -> T:
+async def _maybe_await[T: AsyncCursor | AsyncCommandCursor](
+    value: T | Awaitable[T],
+) -> T:
     return await value if inspect.isawaitable(value) else value
 
 
@@ -98,7 +110,12 @@ class EventPipeline:
             now = time.monotonic()
             if now - self._last_drop_log > MIN_EVENTPIPELINE_ENQUEUE_DROP_LOG_LIMIT:
                 self._last_drop_log = now
-                log.error("stats queue full (%d); dropping %s events (total dropped=%d)", len(self._queue), event.kind, self.metrics.dropped)
+                log.error(
+                    "stats queue full (%d); dropping %s events (total dropped=%d)",
+                    len(self._queue),
+                    event.kind,
+                    self.metrics.dropped,
+                )
             return False
         self._queue.append(event)
         self.metrics.enqueued += 1
@@ -141,7 +158,12 @@ class EventPipeline:
                     chunk.attempts += 1
                     if is_transient(exc) and chunk.attempts < self._cfg.max_chunk_attempts:
                         self._stalled = chunk
-                        log.warning("stats flush stalled (attempt %d, %d events kept): %r", chunk.attempts, len(chunk.events), exc)
+                        log.warning(
+                            "stats flush stalled (attempt %d, %d events kept): %r",
+                            chunk.attempts,
+                            len(chunk.events),
+                            exc,
+                        )
                     else:
                         await self._abandon(chunk, exc)
                     break
@@ -187,7 +209,13 @@ class EventPipeline:
                 delay = min(cfg.retry_base_delay * 2**attempt, cfg.retry_max_delay)
                 delay *= 1 + random.random() * 0.25
                 self.metrics.retries += 1
-                log.warning("transient stats write error (%r); retry %d/%d in %.2fs", exc, attempt + 1, cfg.retry_attempts, delay)
+                log.warning(
+                    "transient stats write error (%r); retry %d/%d in %.2fs",
+                    exc,
+                    attempt + 1,
+                    cfg.retry_attempts,
+                    delay,
+                )
                 await self._sleep(delay)
 
     async def _advance(self, chunk: Chunk) -> None:
@@ -210,7 +238,16 @@ class EventPipeline:
         if not candidates:
             return []
         now = self._clock()
-        docs = [{"_id": e.key, "kind": e.kind, "guild_id": e.guild_id, "batch_id": chunk.id, "created_at": now} for e in candidates]
+        docs = [
+            {
+                "_id": e.key,
+                "kind": e.kind,
+                "guild_id": e.guild_id,
+                "batch_id": chunk.id,
+                "created_at": now,
+            }
+            for e in candidates
+        ]
         ledger = self._db[self._cols.ledger]
         dup_keys: set[str] = set()
         try:
@@ -280,17 +317,33 @@ class EventPipeline:
 
     async def _dead_letter(self, collection: str, op: Any, exc: BaseException) -> None:
         self.metrics.dead_lettered += 1
-        log.error("stats write permanently failed for %s: %r | op=%r", collection, exc, op)
+        log.error(
+            "stats write permanently failed for %s: %r | op=%r",
+            collection,
+            exc,
+            op,
+        )
         try:
             await self._db[self._cols.dead_letter].insert_one(
-                {"collection": collection, "op": repr(op)[:4000], "error": repr(exc)[:1000], "created_at": self._clock()}
+                {
+                    "collection": collection,
+                    "op": repr(op)[:4000],
+                    "error": repr(exc)[:1000],
+                    "created_at": self._clock(),
+                }
             )
         except Exception:  # best effort; the log line above is the record
             log.exception("could not persist dead-letter record")
 
     async def _abandon(self, chunk: Chunk, exc: BaseException) -> None:
         self.metrics.dead_lettered += len(chunk.events)
-        log.error("abandoning stats chunk %s (%d events) after %d attempts: %r", chunk.id, len(chunk.events), chunk.attempts, exc)
+        log.error(
+            "abandoning stats chunk %s (%d events) after %d attempts: %r",
+            chunk.id,
+            len(chunk.events),
+            chunk.attempts,
+            exc,
+        )
         try:
             await self._db[self._cols.dead_letter].insert_one(
                 {
@@ -305,6 +358,8 @@ class EventPipeline:
             log.exception("could not persist abandoned-chunk record")
 
     @staticmethod
-    async def _to_list(cursor: AsyncCursor | AsyncCommandCursor | Awaitable[AsyncCursor] | Awaitable[AsyncCommandCursor]) -> list[dict]:
+    async def _to_list(
+        cursor: AsyncCursor | AsyncCommandCursor | Awaitable[AsyncCursor] | Awaitable[AsyncCommandCursor],
+    ) -> list[dict]:
         cursor = await _maybe_await(cursor)
         return await cursor.to_list(None)

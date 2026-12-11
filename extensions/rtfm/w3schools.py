@@ -80,7 +80,13 @@ TUTORIALS: dict[str, Tutorial] = {
         Tutorial("nodejs", "Node.js", "nodejs", "js", ("node.js", "nodejs", "node")),
         Tutorial("typescript", "TypeScript", "typescript", "ts", ("typescript", "ts")),
         Tutorial("jquery", "jQuery", "jquery", "js", ("jquery",)),
-        Tutorial("bootstrap", "Bootstrap 5", "bootstrap5", "html", ("bootstrap", "bs5")),
+        Tutorial(
+            "bootstrap",
+            "Bootstrap 5",
+            "bootstrap5",
+            "html",
+            ("bootstrap", "bs5"),
+        ),
         Tutorial("git", "Git", "git", "sh", ("git",)),
         Tutorial("bash", "Bash", "bash", "sh", ("bash",)),
         Tutorial("numpy", "NumPy", "python/numpy", "py", ("numpy",)),
@@ -139,10 +145,27 @@ SKIP_TITLE = re.compile(
     r"interview q|compiler|practice problems|^\S+ examples$",
     re.I,
 )
-STOP_HEADING = re.compile(r"^(exercise|test yourself|w3schools certified|track your progress|report error)", re.I)
+STOP_HEADING = re.compile(
+    r"^(exercise|test yourself|w3schools certified|track your progress|report error)",
+    re.I,
+)
 NOTE_CLASSES = {"w3-note", "w3-pale-yellow", "w3-pale-blue"}
-NESTED_SKIP = {"w3-example", "w3-code", "w3-panel", "nextprev", "exercise", "w3-bar-block", "w3-sidebar"}
-PYTHON_SUBSITES = ("/python/numpy/", "/python/pandas/", "/python/scipy/", "/python/matplotlib/", "/python/ml/")
+NESTED_SKIP = {
+    "w3-example",
+    "w3-code",
+    "w3-panel",
+    "nextprev",
+    "exercise",
+    "w3-bar-block",
+    "w3-sidebar",
+}
+PYTHON_SUBSITES = (
+    "/python/numpy/",
+    "/python/pandas/",
+    "/python/scipy/",
+    "/python/matplotlib/",
+    "/python/ml/",
+)
 
 
 def resolve_tutorial(token: str) -> Tutorial | None:
@@ -214,7 +237,12 @@ def parse_menu(html: str, page_url: str, tut: Tutorial) -> list[Topic]:
         if key in seen:
             continue
         seen.add(key)
-        out.append(Topic(title, f"{SITE}{parsed.path}" + (f"?{parsed.query}" if parsed.query else "")))
+        out.append(
+            Topic(
+                title,
+                f"{SITE}{parsed.path}" + (f"?{parsed.query}" if parsed.query else ""),
+            )
+        )
     return out
 
 
@@ -324,7 +352,11 @@ def parse_page(html: str, url: str, tut: Tutorial) -> PageData:
             blocks.append(block)
 
     pages = render_pages(blocks)
-    return PageData(title=title, url=url, pages=pages or ["*(No previewable content found, open the lesson with the button below.)*"])
+    return PageData(
+        title=title,
+        url=url,
+        pages=pages or ["*(No previewable content found, open the lesson with the button below.)*"],
+    )
 
 
 def render_piece(b: Block) -> str:
@@ -440,7 +472,10 @@ class OwnedView(discord.ui.View):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.author_id:
-            await interaction.response.send_message("This one belongs to someone else, run the command yourself!", ephemeral=True)
+            await interaction.response.send_message(
+                "This one belongs to someone else, run the command yourself!",
+                ephemeral=True,
+            )
             return False
         return True
 
@@ -455,11 +490,23 @@ class OwnedView(discord.ui.View):
 
 
 class PageView(OwnedView):
-    def __init__(self, cog: W3Schools, author_id: int, tut: Tutorial, data: PageData, topics: list[Topic] | None) -> None:
+    def __init__(
+        self,
+        cog: W3Schools,
+        author_id: int,
+        tut: Tutorial,
+        data: PageData,
+        topics: list[Topic] | None,
+    ) -> None:
         super().__init__(author_id)
         self.cog, self.tut, self.data, self.topics = cog, tut, data, topics
         self.index = 0
-        self.link = discord.ui.Button(label="Open on W3Schools", emoji="\N{LINK SYMBOL}", url=data.url, row=1)
+        self.link = discord.ui.Button(
+            label="Open on W3Schools",
+            emoji="\N{LINK SYMBOL}",
+            url=data.url,
+            row=1,
+        )
         self.add_item(self.link)
         self._sync()
 
@@ -492,7 +539,10 @@ class PageView(OwnedView):
         pos = self._topic_pos()
         has_prev = pos is not None and pos > 0
         has_next = pos is not None and self.topics is not None and pos < len(self.topics) - 1
-        self.prev_topic.disabled, self.next_topic.disabled = not has_prev, not has_next
+        self.prev_topic.disabled, self.next_topic.disabled = (
+            not has_prev,
+            not has_next,
+        )
         self.prev_topic.label = trim(self.topics[pos - 1].title, 28) if has_prev and self.topics and pos is not None else "Previous lesson"
         self.next_topic.label = trim(self.topics[pos + 1].title, 28) if has_next and self.topics and pos is not None else "Next lesson"
 
@@ -511,7 +561,11 @@ class PageView(OwnedView):
         self._sync()
         await interaction.edit_original_response(embed=self.build_embed(), view=self)
 
-    @discord.ui.button(emoji="\N{BLACK LEFT-POINTING TRIANGLE}", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(
+        emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+        style=discord.ButtonStyle.primary,
+        row=0,
+    )
     async def prev_page(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         self.index = max(0, self.index - 1)
         await self._show(interaction)
@@ -520,18 +574,32 @@ class PageView(OwnedView):
     async def counter(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         pass
 
-    @discord.ui.button(emoji="\N{BLACK RIGHT-POINTING TRIANGLE}", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(
+        emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+        style=discord.ButtonStyle.primary,
+        row=0,
+    )
     async def next_page(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         self.index = min(len(self.data.pages) - 1, self.index + 1)
         await self._show(interaction)
 
-    @discord.ui.button(label="Previous lesson", emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE}", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(
+        label="Previous lesson",
+        emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE}",
+        style=discord.ButtonStyle.secondary,
+        row=1,
+    )
     async def prev_topic(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         pos = self._topic_pos()
         if pos is not None and self.topics and pos > 0:
             await self._goto(interaction, self.topics[pos - 1])
 
-    @discord.ui.button(label="Next lesson", emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", style=discord.ButtonStyle.success, row=1)
+    @discord.ui.button(
+        label="Next lesson",
+        emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}",
+        style=discord.ButtonStyle.success,
+        row=1,
+    )
     async def next_topic(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         pos = self._topic_pos()
         if pos is not None and self.topics and pos < len(self.topics) - 1:
@@ -548,12 +616,31 @@ class PageView(OwnedView):
 class ChoiceView(OwnedView):
     """Dropdown shown when the query matches several lessons."""
 
-    def __init__(self, cog: W3Schools, author_id: int, tut: Tutorial, topics: list[Topic], choices: list[Topic]) -> None:
+    def __init__(
+        self,
+        cog: W3Schools,
+        author_id: int,
+        tut: Tutorial,
+        topics: list[Topic],
+        choices: list[Topic],
+    ) -> None:
         super().__init__(author_id, timeout=120)
-        self.cog, self.tut, self.topics, self.choices = cog, tut, topics, choices
+        self.cog, self.tut, self.topics, self.choices = (
+            cog,
+            tut,
+            topics,
+            choices,
+        )
         self.select = discord.ui.Select(
             placeholder="Pick a lesson\N{HORIZONTAL ELLIPSIS}",
-            options=[discord.SelectOption(label=t.title[:100], value=str(i), description=urlparse(t.url).path[-100:]) for i, t in enumerate(choices)],
+            options=[
+                discord.SelectOption(
+                    label=t.title[:100],
+                    value=str(i),
+                    description=urlparse(t.url).path[-100:],
+                )
+                for i, t in enumerate(choices)
+            ],
         )
         self.select.callback = self.on_select
         self.add_item(self.select)
@@ -581,7 +668,10 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
         self._pages: dict[str, tuple[float, PageData]] = {}
 
     async def fetch(self, url: str) -> str:
-        if urlparse(url).netloc.lower() not in {"www.w3schools.com", "w3schools.com"}:
+        if urlparse(url).netloc.lower() not in {
+            "www.w3schools.com",
+            "w3schools.com",
+        }:
             msg = "Refusing to fetch a non-W3Schools URL."
             raise W3Error(msg)
         try:
@@ -641,7 +731,13 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
         case_insensitive=True,
         extras={"examples": ["w3 python lists", "w3 js array map", "w3 css flexbox"]},
     )
-    async def w3schools(self, ctx: commands.Context, tutorial: str | None = None, *, topic: str | None = None) -> None:
+    async def w3schools(
+        self,
+        ctx: commands.Context,
+        tutorial: str | None = None,
+        *,
+        topic: str | None = None,
+    ) -> None:
         """Show a W3Schools lesson preview.
 
         `w3 python lists` \N{MIDDLE DOT} `w3 js array map` \N{MIDDLE DOT} `w3 css flexbox` \N{MIDDLE DOT} `w3 sql join`
@@ -660,7 +756,11 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
                     value=f"`{p}w3 python lists`\n`{p}w3 js array map`\n`{p}w3 css flexbox`\n`{p}w3 sql join`",
                     inline=False,
                 )
-                .add_field(name="Other commands", value=f"`{p}w3 tutorials` \N{MIDDLE DOT} `{p}w3 topics <tutorial>`", inline=False)
+                .add_field(
+                    name="Other commands",
+                    value=f"`{p}w3 tutorials` \N{MIDDLE DOT} `{p}w3 topics <tutorial>`",
+                    inline=False,
+                )
             )
             await ctx.reply(embed=embed, mention_author=False)
             return
@@ -670,7 +770,10 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
             close = difflib.get_close_matches(tutorial.lower(), [*TUTORIALS, *ALIASES], n=MAX_RANKED_CHOICES)
             hint = f" Did you mean {', '.join(f'`{c}`' for c in close)}?" if close else ""
             await ctx.reply(
-                embed=error_embed("Unknown tutorial", f"`{tutorial}` isn't supported.{hint}\nSee `{ctx.clean_prefix}w3 tutorials`."),
+                embed=error_embed(
+                    "Unknown tutorial",
+                    f"`{tutorial}` isn't supported.{hint}\nSee `{ctx.clean_prefix}w3 tutorials`.",
+                ),
                 mention_author=False,
             )
             return
@@ -693,7 +796,10 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
                     target = Topic(f"{tut.name} Tutorial", index_url)
                 data = await self.load_page(tut, target.url) if target else None
         except W3Error as exc:
-            await ctx.reply(embed=error_embed("Couldn't load that", str(exc)), mention_author=False)
+            await ctx.reply(
+                embed=error_embed("Couldn't load that", str(exc)),
+                mention_author=False,
+            )
             return
 
         if data:
@@ -708,27 +814,45 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
             cview = ChoiceView(self, ctx.author.id, tut, topics, choices)
             cview.message = await ctx.reply(embed=embed, view=cview, mention_author=False)
 
-    @w3schools.command(name="topics", aliases=["list", "ls", "lessons"], extras={"examples": ["w3 topics python", "w3 topics css"]})
+    @w3schools.command(
+        name="topics",
+        aliases=["list", "ls", "lessons"],
+        extras={"examples": ["w3 topics python", "w3 topics css"]},
+    )
     async def w3_topics(self, ctx: commands.Context, tutorial: str) -> None:
         """List every lesson in a tutorial: `w3 topics python`."""
         tut = resolve_tutorial(tutorial)
         if not tut:
-            await ctx.reply(embed=error_embed("Unknown tutorial", f"See `{ctx.clean_prefix}w3 tutorials`."), mention_author=False)
+            await ctx.reply(
+                embed=error_embed("Unknown tutorial", f"See `{ctx.clean_prefix}w3 tutorials`."),
+                mention_author=False,
+            )
             return
         try:
             async with ctx.typing():
                 index_url, topics = await self.get_topics(tut)
         except W3Error as exc:
-            await ctx.reply(embed=error_embed("Couldn't load that", str(exc)), mention_author=False)
+            await ctx.reply(
+                embed=error_embed("Couldn't load that", str(exc)),
+                mention_author=False,
+            )
             return
 
         lines = [f"\N{BULLET} {t.title}" for t in topics]
         pages = ["\n".join(lines[i : i + 30]) for i in range(0, len(lines), 30)]
-        data = PageData(title=f"{tut.name} \N{MIDDLE DOT} {len(topics)} lessons", url=index_url, pages=pages)
+        data = PageData(
+            title=f"{tut.name} \N{MIDDLE DOT} {len(topics)} lessons",
+            url=index_url,
+            pages=pages,
+        )
         view = PageView(self, ctx.author.id, tut, data, None)
         view.message = await ctx.reply(embed=view.build_embed(), view=view, mention_author=False)
 
-    @w3schools.command(name="tutorials", aliases=["tuts", "languages"], extras={"examples": ["w3 tutorials"]})
+    @w3schools.command(
+        name="tutorials",
+        aliases=["tuts", "languages"],
+        extras={"examples": ["w3 tutorials"]},
+    )
     async def w3_tutorials(self, ctx: commands.Context) -> None:
         """Show supported tutorials and their aliases."""
         by_target: dict[str, list[str]] = {}
@@ -738,7 +862,11 @@ class W3Schools(commands.Cog, name="W3Schools", command_attrs={"hidden": True}):
         for key, tut in TUTORIALS.items():
             al = by_target.get(key)
             lines.append(f"`{key}`" + (f" ({', '.join(al)})" if al else "") + f" - {tut.name}")
-        embed = discord.Embed(title="W3Schools tutorials", description="\n".join(lines), colour=W3_GREEN)
+        embed = discord.Embed(
+            title="W3Schools tutorials",
+            description="\n".join(lines),
+            colour=W3_GREEN,
+        )
         embed.set_footer(text="Usage: w3 <tutorial> <topic>")
         await ctx.reply(embed=embed, mention_author=False)
 

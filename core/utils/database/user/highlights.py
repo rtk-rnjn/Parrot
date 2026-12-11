@@ -28,7 +28,10 @@ class _UserHighlightsMixin(DatabaseMixin):
         if cached:
             return {item.decode() if isinstance(item, bytes) else item for item in cached}
 
-        user_config = await self.users_collection.find_one({"_id": user_id, "highlights.guild_id": guild_id}, {"highlights.$": 1})
+        user_config = await self.users_collection.find_one(
+            {"_id": user_id, "highlights.guild_id": guild_id},
+            {"highlights.$": 1},
+        )
         if not user_config:
             return None
 
@@ -104,7 +107,10 @@ class _UserHighlightsMixin(DatabaseMixin):
         await self.redis_client.delete(RedisKeys.USER_HIGHLIGHT_IGNORED_USERS.format(user_id=user_id))
 
     async def remove_user_highlight_ignored_user(self, *, user_id: int, ignored_user_id: int) -> None:
-        await self.users_collection.update_one({"_id": user_id}, {"$pull": {"highlight_ignored_users": ignored_user_id}})
+        await self.users_collection.update_one(
+            {"_id": user_id},
+            {"$pull": {"highlight_ignored_users": ignored_user_id}},
+        )
         await self.redis_client.delete(RedisKeys.USER_HIGHLIGHT_IGNORED_USERS.format(user_id=user_id))
 
     async def clear_user_highlight_ignored_users(self, *, user_id: int) -> None:

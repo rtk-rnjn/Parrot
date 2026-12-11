@@ -346,7 +346,11 @@ class PokemonDataService:
             response.raise_for_status()
             return await response.json(loads=discord.utils._from_json)
         except (aiohttp.ClientError, TimeoutError) as exc:
-            _log.warning("Pok\N{LATIN SMALL LETTER E WITH ACUTE}API request failed for %s: %s", url, exc)
+            _log.warning(
+                "Pok\N{LATIN SMALL LETTER E WITH ACUTE}API request failed for %s: %s",
+                url,
+                exc,
+            )
             return None
 
     async def fetch_image_bytes(self, url: str) -> bytes | None:
@@ -361,7 +365,11 @@ class PokemonDataService:
                 return None
             data = await response.read()
         except (aiohttp.ClientError, TimeoutError) as exc:
-            _log.warning("Failed to download Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon sprite %s: %s", url, exc)
+            _log.warning(
+                "Failed to download Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon sprite %s: %s",
+                url,
+                exc,
+            )
             return None
 
         self._image_cache[url] = data
@@ -449,7 +457,11 @@ class PokemonDataService:
             return self._type_cache[type_name]
 
         data = await self._request_json(f"{POKEAPI_BASE_URL}/type/{type_name}")
-        relations: dict[str, set[str]] = {"double": set(), "half": set(), "zero": set()}
+        relations: dict[str, set[str]] = {
+            "double": set(),
+            "half": set(),
+            "zero": set(),
+        }
         if data and "damage_relations" in data:
             dmg = data["damage_relations"]
             relations["double"] = {x["name"] for x in dmg.get("double_damage_from", [])}
@@ -498,7 +510,9 @@ class PokemonDataService:
         return "(Atk = Def)"
 
     @staticmethod
-    def _format_evolution_details(details_list: list[dict[str, Any]]) -> str | None:
+    def _format_evolution_details(
+        details_list: list[dict[str, Any]],
+    ) -> str | None:
         if not details_list:
             return None
 
@@ -534,7 +548,9 @@ class PokemonDataService:
         return parts
 
     @staticmethod
-    def _format_evolution_special_conditions(detail: dict[str, Any]) -> list[str]:
+    def _format_evolution_special_conditions(
+        detail: dict[str, Any],
+    ) -> list[str]:
         parts = []
         if detail.get("gender") == 1:
             parts.append("(\N{FEMALE SIGN} only)")
@@ -591,7 +607,12 @@ class PokemonDataService:
             elif method == "tutor":
                 tutor.add(move_name)
 
-        sorted_level_up = tuple(sorted(((lvl, name) for name, lvl in level_up.items()), key=lambda x: (x[0], x[1])))
+        sorted_level_up = tuple(
+            sorted(
+                ((lvl, name) for name, lvl in level_up.items()),
+                key=lambda x: (x[0], x[1]),
+            )
+        )
         return PokemonMoveSummary(
             level_up=sorted_level_up,
             machine=tuple(sorted(machine)),
@@ -667,10 +688,19 @@ class PokemonDataService:
         ]
         if english_flavors:
             flavor_text = re.sub(r"[\n\f\r\s]+", " ", english_flavors[-1]).strip()
-        return japanese_name, romaji_name, species_slug, display_name, genus, flavor_text
+        return (
+            japanese_name,
+            romaji_name,
+            species_slug,
+            display_name,
+            genus,
+            flavor_text,
+        )
 
     @staticmethod
-    def _pokemon_abilities(pokemon_data: dict[str, Any]) -> tuple[PokemonAbility, ...]:
+    def _pokemon_abilities(
+        pokemon_data: dict[str, Any],
+    ) -> tuple[PokemonAbility, ...]:
         return tuple(
             PokemonAbility(
                 name=_clean_name(str(ability["ability"]["name"])),
@@ -678,7 +708,10 @@ class PokemonDataService:
                 is_hidden=bool(ability.get("is_hidden", False)),
                 slot=int(ability.get("slot", 1)),
             )
-            for ability in sorted(pokemon_data.get("abilities") or [], key=lambda item: item.get("slot", 0))
+            for ability in sorted(
+                pokemon_data.get("abilities") or [],
+                key=lambda item: item.get("slot", 0),
+            )
             if ability.get("ability")
         )
 
@@ -692,7 +725,9 @@ class PokemonDataService:
         return stats
 
     @staticmethod
-    def _pokemon_artwork(pokemon_data: dict[str, Any]) -> tuple[str | None, ...]:
+    def _pokemon_artwork(
+        pokemon_data: dict[str, Any],
+    ) -> tuple[str | None, ...]:
         sprites = pokemon_data.get("sprites") or {}
         other = sprites.get("other") or {}
         official = other.get("official-artwork") or {}
@@ -709,7 +744,9 @@ class PokemonDataService:
         )
 
     @staticmethod
-    def _held_items(pokemon_data: dict[str, Any]) -> tuple[tuple[str, int], ...]:
+    def _held_items(
+        pokemon_data: dict[str, Any],
+    ) -> tuple[tuple[str, int], ...]:
         held_items = []
         for item in pokemon_data.get("held_items") or []:
             item_name = _clean_name(str((item.get("item") or {}).get("name", "")))
@@ -720,7 +757,9 @@ class PokemonDataService:
         return tuple(held_items)
 
     @staticmethod
-    def _pokemon_varieties(species_data: dict[str, Any]) -> tuple[PokemonVariety, ...]:
+    def _pokemon_varieties(
+        species_data: dict[str, Any],
+    ) -> tuple[PokemonVariety, ...]:
         varieties = []
         for variety in species_data.get("varieties") or []:
             pokemon = variety.get("pokemon") or {}
@@ -746,7 +785,14 @@ class PokemonDataService:
     ) -> PokemonEntry:
         poke_slug = str(pokemon_data.get("name", ""))
         names = self._species_names(species_data, poke_slug)
-        japanese_name, romaji_name, species_slug, display_name, genus, flavor_text = names
+        (
+            japanese_name,
+            romaji_name,
+            species_slug,
+            display_name,
+            genus,
+            flavor_text,
+        ) = names
         evolution_root: EvolutionStep | None = None
         if isinstance(evo_data, dict) and "chain" in evo_data:
             evolution_root = self._parse_evolution_chain(evo_data["chain"])
@@ -756,7 +802,14 @@ class PokemonDataService:
         egg_groups = tuple(_clean_name(str(eg.get("name", ""))) for eg in (species_data.get("egg_groups") or []) if eg.get("name"))
         habitat_raw = (species_data.get("habitat") or {}).get("name")
         growth_raw = (species_data.get("growth_rate") or {}).get("name")
-        artwork_url, shiny_artwork_url, front_sprite_url, shiny_sprite_url, showdown_sprite_url, cry_url = self._pokemon_artwork(pokemon_data)
+        (
+            artwork_url,
+            shiny_artwork_url,
+            front_sprite_url,
+            shiny_sprite_url,
+            showdown_sprite_url,
+            cry_url,
+        ) = self._pokemon_artwork(pokemon_data)
 
         return PokemonEntry(
             id=int(pokemon_data.get("id", 0)),
@@ -843,7 +896,10 @@ class PokemonDataService:
         glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         glow_draw = ImageDraw.Draw(glow)
         glow_draw.ellipse((cx - 165, cy - 165, cx + 165, cy + 165), fill=(66, 135, 245, 95))
-        glow_draw.ellipse((cx - 125, cy - 125, cx + 125, cy + 125), fill=(255, 215, 70, 130 if reveal else 75))
+        glow_draw.ellipse(
+            (cx - 125, cy - 125, cx + 125, cy + 125),
+            fill=(255, 215, 70, 130 if reveal else 75),
+        )
         glow = glow.filter(ImageFilter.GaussianBlur(radius=22))
         bg = Image.alpha_composite(bg, glow)
 
@@ -871,7 +927,12 @@ class PokemonDataService:
         # Outer border accent
         border_draw = ImageDraw.Draw(bg)
         border_colour = (250, 204, 21, 255) if reveal else (88, 101, 242, 255)
-        border_draw.rounded_rectangle((6, 6, width - 7, height - 7), radius=18, outline=border_colour, width=4)
+        border_draw.rounded_rectangle(
+            (6, 6, width - 7, height - 7),
+            radius=18,
+            outline=border_colour,
+            width=4,
+        )
 
         out = io.BytesIO()
         bg.save(out, format="PNG", optimize=True)
@@ -901,7 +962,9 @@ def _format_evolution_tree(node: EvolutionStep, current_slug: str, depth: int = 
     return lines
 
 
-def _collect_evolution_species(node: EvolutionStep | None) -> list[EvolutionStep]:
+def _collect_evolution_species(
+    node: EvolutionStep | None,
+) -> list[EvolutionStep]:
     if node is None:
         return []
     items = [node]
@@ -1067,7 +1130,12 @@ class PokedexLayoutView(BaseLayoutView):
         if e.artwork_url:
             gallery_items.append(discord.MediaGalleryItem(e.artwork_url, description=f"{e.name} Official Artwork"))
         if e.shiny_artwork_url:
-            gallery_items.append(discord.MediaGalleryItem(e.shiny_artwork_url, description=f"Shiny {e.name} Official Artwork"))
+            gallery_items.append(
+                discord.MediaGalleryItem(
+                    e.shiny_artwork_url,
+                    description=f"Shiny {e.name} Official Artwork",
+                )
+            )
         if e.front_sprite_url and e.front_sprite_url != e.artwork_url:
             gallery_items.append(discord.MediaGalleryItem(e.front_sprite_url, description=f"{e.name} Sprite"))
         if e.shiny_sprite_url and e.shiny_sprite_url != e.shiny_artwork_url:
@@ -1122,7 +1190,10 @@ class PokedexLayoutView(BaseLayoutView):
             await interaction.response.defer()
             new_entry = await self.service.get_pokemon(target_slug)
             if new_entry is None:
-                await interaction.followup.send("Could not load that Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon form right now.", ephemeral=True)
+                await interaction.followup.send(
+                    "Could not load that Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon form right now.",
+                    ephemeral=True,
+                )
                 return
             self.entry = new_entry
             self.rebuild_layout()
@@ -1240,7 +1311,10 @@ class PokedexLayoutView(BaseLayoutView):
             container.add_item(item)
 
         select_row = self._build_evolution_select_row()
-        if select_row is not None and self.current_tab in ("evolutions", "overview"):
+        if select_row is not None and self.current_tab in (
+            "evolutions",
+            "overview",
+        ):
             container.add_item(discord.ui.Separator())
             container.add_item(select_row)
 
@@ -1363,7 +1437,10 @@ class WhosThatPokemonLayoutView(BaseLayoutView):
         )
         container.add_item(
             discord.ui.MediaGallery(
-                discord.MediaGalleryItem("attachment://wtp_hidden.png", description="Who's That Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon silhouette")
+                discord.MediaGalleryItem(
+                    "attachment://wtp_hidden.png",
+                    description="Who's That Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon silhouette",
+                )
             )
         )
         container.add_item(discord.ui.Separator())
@@ -1537,7 +1614,12 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
             )
         except (ValueError, AttributeError) as exc:
             if isinstance(exc, ValueError):
-                await ctx.reply(view=NoticeLayout.warning(str(exc), title="Pok\N{LATIN SMALL LETTER E WITH ACUTE}dex Search"))
+                await ctx.reply(
+                    view=NoticeLayout.warning(
+                        str(exc),
+                        title="Pok\N{LATIN SMALL LETTER E WITH ACUTE}dex Search",
+                    )
+                )
             return None
 
         if not chosen_slug:
@@ -1569,7 +1651,11 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
         view = PokedexLayoutView(ctx.author, self.service, entry, initial_tab="overview")
         view.message = await ctx.reply(view=view)
 
-    @pokedex.command(name="evolution", aliases=("evo", "chain", "forms"), extras={"examples": ["pokedex evolution eevee"]})
+    @pokedex.command(
+        name="evolution",
+        aliases=("evo", "chain", "forms"),
+        extras={"examples": ["pokedex evolution eevee"]},
+    )
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def pokedex_evolution(self, ctx: commands.Context[Bot], *, query: str) -> None:
         """Inspect the full evolution tree and regional/alternate forms for a Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon."""
@@ -1581,7 +1667,11 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
         view = PokedexLayoutView(ctx.author, self.service, entry, initial_tab="evolutions")
         view.message = await ctx.reply(view=view)
 
-    @pokedex.command(name="stats", aliases=("bst", "defenses", "weakness"), extras={"examples": ["pokedex stats charizard"]})
+    @pokedex.command(
+        name="stats",
+        aliases=("bst", "defenses", "weakness"),
+        extras={"examples": ["pokedex stats charizard"]},
+    )
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def pokedex_stats(self, ctx: commands.Context[Bot], *, query: str) -> None:
         """View a Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon's base stats, Lv.100 min/max ranges, and type effectiveness multipliers."""
@@ -1593,7 +1683,11 @@ class Pokemon(commands.Cog, command_attrs={"hidden": True}):
         view = PokedexLayoutView(ctx.author, self.service, entry, initial_tab="stats")
         view.message = await ctx.reply(view=view)
 
-    @pokedex.command(name="compare", aliases=("vs", "diff"), extras={"examples": ["pokedex compare pikachu raichu"]})
+    @pokedex.command(
+        name="compare",
+        aliases=("vs", "diff"),
+        extras={"examples": ["pokedex compare pikachu raichu"]},
+    )
     @commands.cooldown(1, 4, commands.BucketType.user)
     async def pokedex_compare(self, ctx: commands.Context[Bot], first: str, second: str) -> None:
         """Compare two Pok\N{LATIN SMALL LETTER E WITH ACUTE}mon side-by-side across base stats, types, and physical traits."""

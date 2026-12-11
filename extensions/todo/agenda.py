@@ -11,7 +11,14 @@ from typing import TYPE_CHECKING, Any, Self
 import discord
 from discord.ext import commands
 
-from core.utils import BaseLayoutView, as_utc, clip, get_user_tz, make_button, make_select
+from core.utils import (
+    BaseLayoutView,
+    as_utc,
+    clip,
+    get_user_tz,
+    make_button,
+    make_select,
+)
 from core.utils.database.models import TodoStatus
 
 if TYPE_CHECKING:
@@ -99,11 +106,19 @@ class AgendaPanel(BaseLayoutView):
         for item in await bot.database.get_user_todo_items(user_id=self.author.id):
             if item["due"]:
                 done = item["status"] == TodoStatus.COMPLETED
-                self._add(item["due"], "\N{WHITE HEAVY CHECK MARK}" if done else "\N{WHITE LARGE SQUARE}", item["title"])
+                self._add(
+                    item["due"],
+                    "\N{WHITE HEAVY CHECK MARK}" if done else "\N{WHITE LARGE SQUARE}",
+                    item["title"],
+                )
 
         reminders = await bot.event_scheduler.search(event_name="reminder", metadata_filter={"user_id": self.author.id})
         for timer in reminders:
-            self._add(timer["expires_at"], "\N{ALARM CLOCK}", str(timer["metadata"]["reminder_text"]))
+            self._add(
+                timer["expires_at"],
+                "\N{ALARM CLOCK}",
+                str(timer["metadata"]["reminder_text"]),
+            )
 
     def _add(self, when: datetime.datetime, icon: str, text: str) -> None:
         local = as_utc(when).astimezone(self.tz)
@@ -152,13 +167,27 @@ class AgendaPanel(BaseLayoutView):
                 )
                 for day in sorted(marked)[:MAX_SELECT_OPTIONS]
             ]
-            children.append(discord.ui.ActionRow(make_select("Jump to a day with plans\N{HORIZONTAL ELLIPSIS}", options, self._on_day)))
+            children.append(
+                discord.ui.ActionRow(
+                    make_select(
+                        "Jump to a day with plans\N{HORIZONTAL ELLIPSIS}",
+                        options,
+                        self._on_day,
+                    )
+                )
+            )
 
         children.append(
             discord.ui.ActionRow(
-                make_button(partial(self._shift, -1), emoji="\N{BLACK LEFT-POINTING TRIANGLE}"),
+                make_button(
+                    partial(self._shift, -1),
+                    emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+                ),
                 make_button(self._go_today, label="Today"),
-                make_button(partial(self._shift, 1), emoji="\N{BLACK RIGHT-POINTING TRIANGLE}"),
+                make_button(
+                    partial(self._shift, 1),
+                    emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+                ),
                 make_button(
                     self._new_task,
                     label="Task",
@@ -219,7 +248,11 @@ class Agenda(commands.Cog):
         self.bot = bot
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
-    @commands.command(name="calendar", aliases=["cal", "agenda"], extras={"examples": ["calendar"]})
+    @commands.command(
+        name="calendar",
+        aliases=["cal", "agenda"],
+        extras={"examples": ["calendar"]},
+    )
     async def calendar(self, ctx: commands.Context[Bot]) -> None:
         """Browse your tasks and reminders on a month calendar.
 

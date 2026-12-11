@@ -84,12 +84,22 @@ class Member:
         seconds = max(0, min(int(delete_message_days), 7)) * 86400
         await self._member.ban(reason=reason, delete_message_seconds=seconds)
 
-    async def add_role(self, role: Role | discord.Object | int | str, *, reason: str | None = None) -> None:
+    async def add_role(
+        self,
+        role: Role | discord.Object | int | str,
+        *,
+        reason: str | None = None,
+    ) -> None:
         target = self._resolve_assignable_role(role)
         if target is not None:
             await self._member.add_roles(target, reason=reason)
 
-    async def remove_role(self, role: Role | discord.Object | int | str, *, reason: str | None = None) -> None:
+    async def remove_role(
+        self,
+        role: Role | discord.Object | int | str,
+        *,
+        reason: str | None = None,
+    ) -> None:
         target = self._resolve_assignable_role(role)
         if target is not None:
             await self._member.remove_roles(target, reason=reason)

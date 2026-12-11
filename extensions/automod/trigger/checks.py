@@ -11,10 +11,25 @@ import discord
 
 from core.constants import INVITE_RE
 
-from .configs import AllCapsConfig, CountConfig, LengthConfig, ListConfig, RegexConfig, TimeWindowConfig, ViolationConfig
+from .configs import (
+    AllCapsConfig,
+    CountConfig,
+    LengthConfig,
+    ListConfig,
+    RegexConfig,
+    TimeWindowConfig,
+    ViolationConfig,
+)
 from .enum import TriggerType as T
 from .environment import Environment as TriggerEnv
-from .utils import RATE_LIMITS, count_letters, covered, link_hosts, mentioned_ids, words_of
+from .utils import (
+    RATE_LIMITS,
+    count_letters,
+    covered,
+    link_hosts,
+    mentioned_ids,
+    words_of,
+)
 
 try:
     import re2
@@ -22,7 +37,11 @@ except ImportError:
     import re as re2
 
 NEGATED = {T.MESSAGE_NOT_REGEX, T.NICKNAME_NOT_REGEX, T.JOIN_USERNAME_NOT_REGEX}
-ALLOWLISTS = {T.WORD_ALLOWLIST, T.NICKNAME_WORD_ALLOWLIST, T.JOIN_USERNAME_WORD_ALLOWLIST}
+ALLOWLISTS = {
+    T.WORD_ALLOWLIST,
+    T.NICKNAME_WORD_ALLOWLIST,
+    T.JOIN_USERNAME_WORD_ALLOWLIST,
+}
 
 
 class TriggerEnvError(RuntimeError):
@@ -179,7 +198,11 @@ async def regex(config: RegexConfig, subject: Subject) -> bool:
 
 @handles(T.WORD_DENYLIST, T.WORD_ALLOWLIST, event=E.MESSAGE)
 @handles(T.NICKNAME_WORD_DENYLIST, T.NICKNAME_WORD_ALLOWLIST, event=E.NICKNAME_CHANGE)
-@handles(T.JOIN_USERNAME_WORD_DENYLIST, T.JOIN_USERNAME_WORD_ALLOWLIST, event=E.MEMBER_JOIN)
+@handles(
+    T.JOIN_USERNAME_WORD_DENYLIST,
+    T.JOIN_USERNAME_WORD_ALLOWLIST,
+    event=E.MEMBER_JOIN,
+)
 async def word_list(config: ListConfig, subject: Subject) -> bool:
     text = subject.text
     if config.list_name is None or text is None:

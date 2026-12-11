@@ -47,7 +47,10 @@ class _GuildEventsMixin(DatabaseMixin):
             return bool(int(enabled))
 
         guild_config = await self.guilds_collection.find_one(
-            {"_id": guild_id, f"events.{event_name}.enabled": {"$exists": True}},
+            {
+                "_id": guild_id,
+                f"events.{event_name}.enabled": {"$exists": True},
+            },
             {"_id": 0, f"events.{event_name}.enabled": 1},
         )
 
@@ -65,7 +68,13 @@ class _GuildEventsMixin(DatabaseMixin):
             return cached if isinstance(cached, str) else cached.decode()
 
         guild_config = await self.guilds_collection.find_one(
-            {"_id": guild_id, f"events.{event_name}.webhook_uri": {"$exists": True, "$ne": None}},
+            {
+                "_id": guild_id,
+                f"events.{event_name}.webhook_uri": {
+                    "$exists": True,
+                    "$ne": None,
+                },
+            },
             {"_id": 0, f"events.{event_name}.webhook_uri": 1},
         )
         if guild_config is None:
@@ -87,7 +96,14 @@ class _GuildEventsMixin(DatabaseMixin):
     ) -> bool:
         """Apply the same ``enabled`` / ``webhook_uri`` change to several events in one write."""
         names = list(event_names)
-        fields = [(field, value) for field, value in (("enabled", enabled), ("webhook_uri", webhook_uri)) if value is not MISSING]
+        fields = [
+            (field, value)
+            for field, value in (
+                ("enabled", enabled),
+                ("webhook_uri", webhook_uri),
+            )
+            if value is not MISSING
+        ]
         if not names or not fields:
             return False
 
@@ -97,7 +113,10 @@ class _GuildEventsMixin(DatabaseMixin):
         async with self.redis_client.pipeline(transaction=False) as pipe:
             for name in names:
                 if enabled is not MISSING:
-                    pipe.set(RedisKeys.GUILD_EVENT_ENABLED.format(guild_id=guild_id, event_name=name), int(enabled))
+                    pipe.set(
+                        RedisKeys.GUILD_EVENT_ENABLED.format(guild_id=guild_id, event_name=name),
+                        int(enabled),
+                    )
                 if webhook_uri is not MISSING:
                     key = RedisKeys.GUILD_EVENT_WEBHOOK_URI.format(guild_id=guild_id, event_name=name)
                     if webhook_uri is None:
@@ -117,7 +136,12 @@ class _GuildEventsMixin(DatabaseMixin):
         webhook_uri: str | None = MISSING,
     ) -> bool:
         updates = {
-            f"events.{event_name}.{field}": value for field, value in (("enabled", enabled), ("webhook_uri", webhook_uri)) if value is not MISSING
+            f"events.{event_name}.{field}": value
+            for field, value in (
+                ("enabled", enabled),
+                ("webhook_uri", webhook_uri),
+            )
+            if value is not MISSING
         }
         if not updates:
             return False

@@ -83,7 +83,13 @@ class ChimpView(BaseView):
                 button.disabled = not item
                 self.add_item(button)
 
-    def update_view(self, style: discord.ButtonStyle, *, show: bool = False, highlight: bool = True) -> None:
+    def update_view(
+        self,
+        style: discord.ButtonStyle,
+        *,
+        show: bool = False,
+        highlight: bool = True,
+    ) -> None:
         for num, button in zip(self.game.grid, self.children, strict=True):
             if isinstance(button, ChimpButton):
                 if num and highlight and button.style != discord.ButtonStyle.green:

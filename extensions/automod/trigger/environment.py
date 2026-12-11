@@ -11,12 +11,22 @@ from discord.ext import commands
 
 from .configs import TimeWindowConfig
 from .enum import TriggerType as T
-from .utils import RATE_LIMITS, Metric, Scope, link_hosts, mentioned_ids, normalize
+from .utils import (
+    RATE_LIMITS,
+    Metric,
+    Scope,
+    link_hosts,
+    mentioned_ids,
+    normalize,
+)
 
 if TYPE_CHECKING:
     from core import Bot
 
-BUCKETS = {Scope.USER: commands.BucketType.user, Scope.CHANNEL: commands.BucketType.channel}
+BUCKETS = {
+    Scope.USER: commands.BucketType.user,
+    Scope.CHANNEL: commands.BucketType.channel,
+}
 
 
 def units(metric: Metric, message: discord.Message) -> int:
@@ -36,7 +46,10 @@ class RateLimiter:
         self.clock = clock or time.time
         self.max_tracked_senders = 5000
 
-        self.mappings: dict[tuple[int, Hashable, T, TimeWindowConfig], commands.CooldownMapping[discord.Message]] = {}
+        self.mappings: dict[
+            tuple[int, Hashable, T, TimeWindowConfig],
+            commands.CooldownMapping[discord.Message],
+        ] = {}
         self.last_seen: OrderedDict[tuple[tuple[int, Hashable, T, TimeWindowConfig], int], str] = OrderedDict()
 
     def mapping_for(
@@ -45,15 +58,29 @@ class RateLimiter:
         key: Hashable,
         kind: T,
         config: TimeWindowConfig,
-    ) -> tuple[tuple[int, Hashable, T, TimeWindowConfig], commands.CooldownMapping[discord.Message]]:
-        mapping_key: tuple[int, Hashable, T, TimeWindowConfig] = (guild_id, key, kind, config)
+    ) -> tuple[
+        tuple[int, Hashable, T, TimeWindowConfig],
+        commands.CooldownMapping[discord.Message],
+    ]:
+        mapping_key: tuple[int, Hashable, T, TimeWindowConfig] = (
+            guild_id,
+            key,
+            kind,
+            config,
+        )
         mapping = self.mappings.get(mapping_key)
         if mapping is None:
             bucket = BUCKETS[RATE_LIMITS[kind][0]] if kind in RATE_LIMITS else commands.BucketType.user
             mapping = self.mappings[mapping_key] = config.cooldown(bucket)
         return mapping_key, mapping
 
-    async def rate_hit(self, key: Hashable, kind: T, config: TimeWindowConfig, message: discord.Message) -> bool:
+    async def rate_hit(
+        self,
+        key: Hashable,
+        kind: T,
+        config: TimeWindowConfig,
+        message: discord.Message,
+    ) -> bool:
         if message.guild is None or message.author.bot:
             return False
 
@@ -64,7 +91,10 @@ class RateLimiter:
             fingerprint = " ".join(normalize(message.content).split())
             if not fingerprint:
                 return False
-            sender: tuple[tuple[int, Hashable, T, TimeWindowConfig], int] = (mapping_key, message.author.id)
+            sender: tuple[tuple[int, Hashable, T, TimeWindowConfig], int] = (
+                mapping_key,
+                message.author.id,
+            )
             if self.last_seen.get(sender) != fingerprint:
                 mapping.get_bucket(message, now).reset()
             self.last_seen[sender] = fingerprint

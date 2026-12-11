@@ -106,7 +106,10 @@ KEYWORDS_DB: dict[str, KeywordInfo] = dict(
             "library/constants.html#None",
         ),
         _create_keyword_entry(
-            "True", "The true value of type `bool`. `True == 1` and `True + True == 2`.", "print(True + True)  # 2", "library/constants.html#True"
+            "True",
+            "The true value of type `bool`. `True == 1` and `True + True == 2`.",
+            "print(True + True)  # 2",
+            "library/constants.html#True",
         ),
         _create_keyword_entry(
             "and",
@@ -219,7 +222,10 @@ KEYWORDS_DB: dict[str, KeywordInfo] = dict(
             f"{_COMPOUND}#if",
         ),
         _create_keyword_entry(
-            "import", "Loads a module (once, cached in `sys.modules`) and binds it to a name.", "import json\nfrom os import path", f"{_STMT}#import"
+            "import",
+            "Loads a module (once, cached in `sys.modules`) and binds it to a name.",
+            "import json\nfrom os import path",
+            f"{_STMT}#import",
         ),
         _create_keyword_entry(
             "in",
@@ -234,7 +240,10 @@ KEYWORDS_DB: dict[str, KeywordInfo] = dict(
             f"{_EXPR}#is-not",
         ),
         _create_keyword_entry(
-            "lambda", "Creates a small anonymous function from a single expression.", "sorted(words, key=lambda w: w.lower())", f"{_EXPR}#lambda"
+            "lambda",
+            "Creates a small anonymous function from a single expression.",
+            "sorted(words, key=lambda w: w.lower())",
+            f"{_EXPR}#lambda",
         ),
         _create_keyword_entry(
             "nonlocal",
@@ -255,7 +264,10 @@ KEYWORDS_DB: dict[str, KeywordInfo] = dict(
             f"{_EXPR}#boolean-operations",
         ),
         _create_keyword_entry(
-            "pass", "Does nothing. Fills a block that syntactically needs a statement.", "class Marker:\n    pass", f"{_STMT}#pass"
+            "pass",
+            "Does nothing. Fills a block that syntactically needs a statement.",
+            "class Marker:\n    pass",
+            f"{_STMT}#pass",
         ),
         _create_keyword_entry(
             "raise",
@@ -332,7 +344,14 @@ def normalise_dunder(query: str) -> str:
 
 
 def _create_dunder_info(
-    name: str, group: str, summary: str, called_by: str, signature: str, example: str, backs: str = "", anchor: str = ""
+    name: str,
+    group: str,
+    summary: str,
+    called_by: str,
+    signature: str,
+    example: str,
+    backs: str = "",
+    anchor: str = "",
 ) -> DunderInfo:
     return DunderInfo(name, group, summary, called_by, signature, example, backs, anchor)
 
@@ -395,8 +414,22 @@ def _arithmetic() -> list[DunderInfo]:
 
 
 def _comparisons() -> list[DunderInfo]:
-    reflect = {"lt": "gt", "le": "ge", "eq": "eq", "ne": "ne", "gt": "lt", "ge": "le"}
-    symbols = {"lt": "<", "le": "<=", "eq": "==", "ne": "!=", "gt": ">", "ge": ">="}
+    reflect = {
+        "lt": "gt",
+        "le": "ge",
+        "eq": "eq",
+        "ne": "ne",
+        "gt": "lt",
+        "ge": "le",
+    }
+    symbols = {
+        "lt": "<",
+        "le": "<=",
+        "eq": "==",
+        "ne": "!=",
+        "gt": ">",
+        "ge": ">=",
+    }
     out: list[DunderInfo] = []
     for n, sym in symbols.items():
         extra = " Defining `__eq__` without `__hash__` makes instances unhashable." if n == "eq" else ""
@@ -1038,7 +1071,12 @@ GOTCHAS_DB: tuple[GotchaInfo, ...] = (
     GotchaInfo(
         "modify-while-iterating",
         "Modifying a list while iterating",
-        ("mutate-while-iterating", "remove-in-loop", "iterating-and-removing", "list-remove-loop"),
+        (
+            "mutate-while-iterating",
+            "remove-in-loop",
+            "iterating-and-removing",
+            "list-remove-loop",
+        ),
         "Removing items from a list inside a `for` loop skips elements.",
         "nums = [2, 4, 6, 1]\nfor n in nums:\n    if n % 2 == 0:\n        nums.remove(n)\nprint(nums)  # [4, 1]  <- 4 survived",
         "nums = [n for n in nums if n % 2]  # new list\n# or in place: nums[:] = [n for n in nums if n % 2]\n# dicts: iterate over list(d) when deleting keys",
@@ -1083,7 +1121,13 @@ GOTCHAS_DB: tuple[GotchaInfo, ...] = (
     GotchaInfo(
         "generator-exhaustion",
         "Exhausted generators",
-        ("generator", "generators", "iterator-exhausted", "iterators", "one-shot"),
+        (
+            "generator",
+            "generators",
+            "iterator-exhausted",
+            "iterators",
+            "one-shot",
+        ),
         "Generators and iterators can only be consumed once.",
         "squares = (n * n for n in range(3))\nprint(list(squares))  # [0, 1, 4]\nprint(list(squares))  # []",
         "squares = [n * n for n in range(3)]   # reusable list\n# or recreate it, or split it with itertools.tee",
@@ -1110,7 +1154,12 @@ GOTCHAS_DB: tuple[GotchaInfo, ...] = (
     GotchaInfo(
         "tuple-augmented",
         "`+=` on a list inside a tuple",
-        ("tuple-plus-equals", "augmented-assignment", "tuple-mutation", "tuple-iadd"),
+        (
+            "tuple-plus-equals",
+            "augmented-assignment",
+            "tuple-mutation",
+            "tuple-iadd",
+        ),
         "The assignment raises, but the mutation has already happened.",
         "t = ([1], 2)\ntry:\n    t[0] += [3]\nexcept TypeError as exc:\n    print(exc)  # 'tuple' object does not support item assignment\nprint(t)         # ([1, 3], 2)",
         "t[0].extend([3])  # mutate the list, no assignment needed",
@@ -1408,7 +1457,15 @@ IDIOMS_DB: tuple[IdiomInfo, ...] = (
 _TYPING = "library/typing.html"
 
 
-def _create_typing_info(key: str, title: str, aliases: tuple[str, ...], summary: str, example: str, since: str | None, doc: str) -> TypingInfo:
+def _create_typing_info(
+    key: str,
+    title: str,
+    aliases: tuple[str, ...],
+    summary: str,
+    example: str,
+    since: str | None,
+    doc: str,
+) -> TypingInfo:
     return TypingInfo(key, title, aliases, summary, example, since, doc)
 
 
@@ -1614,7 +1671,12 @@ TYPING_DB: tuple[TypingInfo, ...] = (
     _create_typing_info(
         "type-checking",
         "TYPE_CHECKING",
-        ("typecheckingconstant", "circular-import", "forward-reference", "forward-ref"),
+        (
+            "typecheckingconstant",
+            "circular-import",
+            "forward-reference",
+            "forward-ref",
+        ),
         "`False` at runtime and `True` for checkers. Guards imports needed only for annotations, avoiding cycles.",
         "from __future__ import annotations\nfrom typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from .models import User\n\ndef load(uid: int) -> User: ...",
         "3.5.2",
@@ -1623,7 +1685,14 @@ TYPING_DB: tuple[TypingInfo, ...] = (
     _create_typing_info(
         "abc",
         "Abstract collection types",
-        ("sequence", "mapping", "iterable", "collections-abc", "abstract-types", "list-vs-sequence"),
+        (
+            "sequence",
+            "mapping",
+            "iterable",
+            "collections-abc",
+            "abstract-types",
+            "list-vs-sequence",
+        ),
         "Annotate parameters with the loosest ABC that works (`Iterable`, `Sequence`, `Mapping`) and return concrete types.",
         "from collections.abc import Iterable, Mapping, Sequence\n\ndef total(xs: Iterable[int]) -> int:\n    return sum(xs)\n\ndef lookup(m: Mapping[str, int], k: str) -> int:\n    return m[k]",
         "3.9",

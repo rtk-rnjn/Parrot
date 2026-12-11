@@ -14,7 +14,10 @@ if TYPE_CHECKING:
     import aiohttp
 
 BASE = "https://atcoder.jp"
-TABLES = ("contest-table-upcoming", "contest-table-daily")  # the "Active Contests" block carries no table id
+TABLES = (
+    "contest-table-upcoming",
+    "contest-table-daily",
+)  # the "Active Contests" block carries no table id
 MIN_CELLS = 4  # start, name, duration, rated range
 
 
@@ -73,4 +76,10 @@ async def fetch(session: aiohttp.ClientSession) -> list[Contest]:
     return await asyncio.to_thread(parse_page, html)
 
 
-PLATFORM = Platform(key="atcoder", name="AtCoder", url=f"{BASE}/contests/", colour=0x3D3D3D, fetch=fetch)
+PLATFORM = Platform(
+    key="atcoder",
+    name="AtCoder",
+    url=f"{BASE}/contests/",
+    colour=0x3D3D3D,
+    fetch=fetch,
+)

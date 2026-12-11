@@ -33,7 +33,13 @@ if TYPE_CHECKING:
 
     from core import Bot
 
-__all__ = ("ResolveError", "Resolved", "local_available", "resolve", "stream_url")
+__all__ = (
+    "ResolveError",
+    "Resolved",
+    "local_available",
+    "resolve",
+    "stream_url",
+)
 
 _log = logging.getLogger(__name__)
 
@@ -118,13 +124,20 @@ async def _resolve_lavalink(bot: Bot, ctx: Context[Bot], query: str, limit: int,
                 songs = [Song.from_track(track, ctx.author) for track in result.tracks]
                 return Resolved(songs, result.name, "Lavalink")
         elif result:
-            return Resolved([Song.from_track(track, ctx.author) for track in result[:limit]], None, "Lavalink")
+            return Resolved(
+                [Song.from_track(track, ctx.author) for track in result[:limit]],
+                None,
+                "Lavalink",
+            )
 
     return None
 
 
 def _extract(target: str, *, flat: bool):
-    options: _Params = {**YTDL_OPTIONS, "extract_flat": "in_playlist" if flat else False}
+    options: _Params = {
+        **YTDL_OPTIONS,
+        "extract_flat": "in_playlist" if flat else False,
+    }
     # This functions only run if yt-dlp is installed, so we can safely assume it is.
     if TYPE_CHECKING:
         assert yt_dlp is not None
@@ -165,7 +178,11 @@ async def _resolve_local(query: str, requester: discord.abc.User, limit: int) ->
         return None
 
     is_playlist = is_url and info.get("entries") is not None
-    return Resolved(songs if is_playlist else songs[:limit], info.get("title") if is_playlist else None, "yt-dlp")
+    return Resolved(
+        songs if is_playlist else songs[:limit],
+        info.get("title") if is_playlist else None,
+        "yt-dlp",
+    )
 
 
 async def stream_url(song: Song) -> str | None:

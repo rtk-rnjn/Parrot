@@ -37,8 +37,22 @@ class Event:
         return self.kind in CRITICAL_KINDS
 
 
-def message_event(*, message_id: int, guild_id: int, user_id: int, channel_id: int, ts: datetime) -> Event:
-    return Event(MESSAGE, f"msg:{message_id}", str(guild_id), str(user_id), ts, str(channel_id))
+def message_event(
+    *,
+    message_id: int,
+    guild_id: int,
+    user_id: int,
+    channel_id: int,
+    ts: datetime,
+) -> Event:
+    return Event(
+        MESSAGE,
+        f"msg:{message_id}",
+        str(guild_id),
+        str(user_id),
+        ts,
+        str(channel_id),
+    )
 
 
 def command_event(
@@ -68,15 +82,42 @@ def command_event(
         str(user_id),
         ts,
         None if channel_id is None else str(channel_id),
-        {"command_name": command_name, "outcome": outcome, "duration_ms": max(0, int(duration_ms))},
+        {
+            "command_name": command_name,
+            "outcome": outcome,
+            "duration_ms": max(0, int(duration_ms)),
+        },
     )
 
 
-def voice_start_event(*, session_id: str, guild_id: str, user_id: str, channel_id: str, started_at: datetime) -> Event:
-    return Event(VOICE_START, f"vstart:{session_id}", guild_id, user_id, started_at, channel_id, {"session_id": session_id})
+def voice_start_event(
+    *,
+    session_id: str,
+    guild_id: str,
+    user_id: str,
+    channel_id: str,
+    started_at: datetime,
+) -> Event:
+    return Event(
+        VOICE_START,
+        f"vstart:{session_id}",
+        guild_id,
+        user_id,
+        started_at,
+        channel_id,
+        {"session_id": session_id},
+    )
 
 
-def voice_interval_event(*, session_id: str, guild_id: str, user_id: str, channel_id: str, started_at: datetime, ended_at: datetime) -> Event:
+def voice_interval_event(
+    *,
+    session_id: str,
+    guild_id: str,
+    user_id: str,
+    channel_id: str,
+    started_at: datetime,
+    ended_at: datetime,
+) -> Event:
     return Event(
         VOICE_INTERVAL,
         f"voice:{session_id}",
@@ -84,5 +125,9 @@ def voice_interval_event(*, session_id: str, guild_id: str, user_id: str, channe
         user_id,
         ended_at,
         channel_id,
-        {"session_id": session_id, "started_at": started_at, "ended_at": ended_at},
+        {
+            "session_id": session_id,
+            "started_at": started_at,
+            "ended_at": ended_at,
+        },
     )

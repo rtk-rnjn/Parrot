@@ -25,9 +25,18 @@ if TYPE_CHECKING:
 TOP_LEVEL = 16
 FOOTER = "Clash Royale \N{BULLET} Supercell API"
 
-ROLES = {"member": "Member", "elder": "Elder", "coLeader": "Co-leader", "leader": "Leader"}
+ROLES = {
+    "member": "Member",
+    "elder": "Elder",
+    "coLeader": "Co-leader",
+    "leader": "Leader",
+}
 CLAN_TYPES = {"open": "Open", "inviteOnly": "Invite only", "closed": "Closed"}
-TOURNAMENT_STATUS = {"inPreparation": "Preparing", "inProgress": "Live", "ended": "Ended"}
+TOURNAMENT_STATUS = {
+    "inPreparation": "Preparing",
+    "inProgress": "Live",
+    "ended": "Ended",
+}
 COMMON_CHESTS = {"Silver Chest", "Golden Chest"}
 RARITY_COLOURS = {
     "common": discord.Colour.light_grey(),
@@ -64,9 +73,13 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str | None, Tag] = commands.parameter(
-            default=None, description="A player tag to look up. If omitted, your linked account will be used."
+            default=None,
+            description="A player tag to look up. If omitted, your linked account will be used.",
         ),
-        user: discord.User = commands.parameter(default=lambda ctx: ctx.author, description="Show the linked account of this member."),  # noqa: B008
+        user: discord.User = commands.parameter(
+            default=lambda ctx: ctx.author,
+            description="Show the linked account of this member.",
+        ),  # noqa: B008
     ) -> None:
         """Show a Clash Royale player profile."""
         if ctx.invoked_subcommand is None:
@@ -95,7 +108,10 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str | None, Tag] = commands.parameter(description="A clan tag to look up.", default=None),
-        user: discord.User = commands.parameter(default=lambda ctx: ctx.author, description="Show the linked account of this member."),  # noqa: B008
+        user: discord.User = commands.parameter(
+            default=lambda ctx: ctx.author,
+            description="Show the linked account of this member.",
+        ),  # noqa: B008
     ) -> None:
         """Show a clan, by tag or via a player's linked account."""
         async with ctx.typing():
@@ -144,7 +160,9 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
             lines.append("**Evolution** available")
 
         embed = discord.Embed(
-            title=card_match["name"], description="\n".join(lines), colour=RARITY_COLOURS.get(str(card_match.get("rarity", "")).lower())
+            title=card_match["name"],
+            description="\n".join(lines),
+            colour=RARITY_COLOURS.get(str(card_match.get("rarity", "")).lower()),
         )
         embed.set_thumbnail(url=(card_match.get("iconUrls") or {}).get("medium"))
         await ctx.reply(embed=embed)
@@ -161,7 +179,11 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
         async with ctx.typing():
             location_id, location_name = await self.resolve_location(location)
             path = "pathoflegend/players" if kind == "players" else "rankings/clans"
-            data = await self.api.get(f"/locations/{location_id}/{path}", params={"limit": 100}, ttl=300)
+            data = await self.api.get(
+                f"/locations/{location_id}/{path}",
+                params={"limit": 100},
+                ttl=300,
+            )
 
         lines: list[str] = []
         for item in data.get("items", []):
@@ -174,7 +196,11 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
             else:
                 lines.append(f"{rank}. **{name}** \N{MIDDLE DOT} {item.get('clanScore', 0):,} \N{MIDDLE DOT} {item.get('members', 0)}/50")
 
-        await self.paginate(ctx, f"{location_name} \N{MIDDLE DOT} {'Path of Legends' if kind == 'players' else 'Clans'}", lines)
+        await self.paginate(
+            ctx,
+            f"{location_name} \N{MIDDLE DOT} {'Path of Legends' if kind == 'players' else 'Clans'}",
+            lines,
+        )
 
     @cr.command(name="tournaments", aliases=["tournament"])
     async def tournaments(
@@ -242,7 +268,10 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
             ("Star points", _num(player, "starPoints")),
             ("Cards", str(len(player.get("cards", [])))),
             ("Arena", (player.get("arena") or {}).get("name", "-")),
-            ("Path of Legends", f"League {legend['leagueNumber']}" if legend.get("leagueNumber") else "-"),
+            (
+                "Path of Legends",
+                f"League {legend['leagueNumber']}" if legend.get("leagueNumber") else "-",
+            ),
             ("Max challenge", str(player.get("challengeMaxWins", 0))),
         ]
         if clan:
@@ -286,7 +315,10 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
             slots=slots,
             footer=FOOTER,
         )
-        return Page(text=f"-# [Copy deck](https://link.clashroyale.com/deck/en?deck={ids})", image=image)
+        return Page(
+            text=f"-# [Copy deck](https://link.clashroyale.com/deck/en?deck={ids})",
+            image=image,
+        )
 
     async def _chests(self, tag: str) -> Page:
         data = await self.api.get(f"/players/{enc(tag)}/upcomingchests", ttl=120)
@@ -300,7 +332,11 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
 
         special = [c for c in items[8:] if c["name"] not in COMMON_CHESTS]
         if special:
-            lines += ["", "**Further ahead**", *(f"`+{c['index']}` {c['name']}" for c in special)]
+            lines += [
+                "",
+                "**Further ahead**",
+                *(f"`+{c['index']}` {c['name']}" for c in special),
+            ]
         return Page(text="\n".join(lines))
 
     async def _battles(self, tag: str) -> Page:
@@ -324,7 +360,10 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
             if index >= MIN_CLASHROYALE_BATTLES_INDEX_LIMIT:
                 continue
 
-            names = human_join([safe_text(o.get("name", "?"), 20) for o in opponents], final="&")
+            names = human_join(
+                [safe_text(o.get("name", "?"), 20) for o in opponents],
+                final="&",
+            )
             mode = (battle.get("gameMode") or {}).get("name") or battle.get("type", "")
             change = me.get("trophyChange")
             when = parse_time(battle.get("battleTime"))
@@ -375,15 +414,28 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
 
     async def _race(self, tag: str) -> Page:
         race = await self.api.get(f"/clans/{enc(tag)}/currentriverrace", ttl=120)
-        period = {"training": "Training", "warDay": "War day", "colosseum": "Colosseum"}.get(race.get("periodType", ""), "River Race")
+        period = {
+            "training": "Training",
+            "warDay": "War day",
+            "colosseum": "Colosseum",
+        }.get(race.get("periodType", ""), "River Race")
         standings = sorted(race.get("clans", []), key=lambda c: c.get("fame", 0), reverse=True)
 
-        lines = [f"### River Race \N{MIDDLE DOT} Week {race.get('sectionIndex', 0) + 1}", period, "", "**Standings**"]
+        lines = [
+            f"### River Race \N{MIDDLE DOT} Week {race.get('sectionIndex', 0) + 1}",
+            period,
+            "",
+            "**Standings**",
+        ]
         for rank, clan in enumerate(standings, 1):
             marker = " \N{BLACK LEFT-POINTING TRIANGLE}" if clan["tag"] == tag else ""
             lines.append(f"`{rank}` **{safe_text(clan['name'])}** \N{MIDDLE DOT} {clan.get('fame', 0):,} fame{marker}")
 
-        participants = sorted((race.get("clan") or {}).get("participants", []), key=lambda p: p.get("fame", 0), reverse=True)[:10]
+        participants = sorted(
+            (race.get("clan") or {}).get("participants", []),
+            key=lambda p: p.get("fame", 0),
+            reverse=True,
+        )[:10]
         if participants:
             lines += ["", "**Top contributors**"]
             lines += [
@@ -396,7 +448,10 @@ class ClashRoyale(SupercellCog, command_attrs={"hidden": True}):
         data = await self.api.get(f"/clans/{enc(tag)}/riverracelog", params={"limit": 10}, ttl=600)
         lines = ["### River Race log"]
         for race in data.get("items", []):
-            standing = next((s for s in race.get("standings", []) if s["clan"]["tag"] == tag), None)
+            standing = next(
+                (s for s in race.get("standings", []) if s["clan"]["tag"] == tag),
+                None,
+            )
             if standing is None:
                 continue
             when = parse_time(race.get("createdDate"))

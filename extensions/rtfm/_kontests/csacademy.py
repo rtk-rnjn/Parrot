@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
-from .base import Contest, Platform, get_json, one_line, parse_each, plain_text, utc
+from .base import (
+    Contest,
+    Platform,
+    get_json,
+    one_line,
+    parse_each,
+    plain_text,
+    utc,
+)
 
 if TYPE_CHECKING:
     import aiohttp
@@ -57,8 +65,17 @@ def parse(item: CSAcademyContest) -> Contest | None:
 
 
 async def fetch(session: aiohttp.ClientSession) -> list[Contest]:
-    data = cast("CSAcademyResponse", await get_json(session, API, headers={"x-requested-with": "XMLHttpRequest"}))
+    data = cast(
+        "CSAcademyResponse",
+        await get_json(session, API, headers={"x-requested-with": "XMLHttpRequest"}),
+    )
     return parse_each(data["state"]["Contest"], parse, "csacademy")
 
 
-PLATFORM = Platform(key="csacademy", name="CS Academy", url="https://csacademy.com/contests/", colour=0x29B6F6, fetch=fetch)
+PLATFORM = Platform(
+    key="csacademy",
+    name="CS Academy",
+    url="https://csacademy.com/contests/",
+    colour=0x29B6F6,
+    fetch=fetch,
+)

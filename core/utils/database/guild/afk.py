@@ -14,7 +14,11 @@ class _GuildAfkMixin(DatabaseMixin):
         await self.redis_client.sadd(afk_users_key, user_id)
         await self.redis_client.set(afk_user_reason_key, reason)
 
-        await self.guilds_collection.update_one({"_id": guild_id}, {"$set": {f"afk_users.{user_id}": reason}}, upsert=True)
+        await self.guilds_collection.update_one(
+            {"_id": guild_id},
+            {"$set": {f"afk_users.{user_id}": reason}},
+            upsert=True,
+        )
 
     async def remove_user_from_afk(self, *, guild_id: int, user_id: int) -> None:
         afk_users_key = RedisKeys.GUILD_AFK_USERS.format(guild_id=guild_id)
@@ -23,7 +27,11 @@ class _GuildAfkMixin(DatabaseMixin):
         await self.redis_client.srem(afk_users_key, user_id)
         await self.redis_client.delete(afk_user_reason_key)
 
-        await self.guilds_collection.update_one({"_id": guild_id}, {"$set": {f"afk_users.{user_id}": None}}, upsert=True)
+        await self.guilds_collection.update_one(
+            {"_id": guild_id},
+            {"$set": {f"afk_users.{user_id}": None}},
+            upsert=True,
+        )
 
     async def is_user_afk(self, *, guild_id: int, user_id: int) -> bool:
         afk_users_key = RedisKeys.GUILD_AFK_USERS.format(guild_id=guild_id)
@@ -31,7 +39,12 @@ class _GuildAfkMixin(DatabaseMixin):
         if maybe_afk:
             return True
 
-        data = await self.guilds_collection.find_one({"_id": guild_id, f"afk_users.{user_id}": {"$exists": True, "$ne": None}})
+        data = await self.guilds_collection.find_one(
+            {
+                "_id": guild_id,
+                f"afk_users.{user_id}": {"$exists": True, "$ne": None},
+            }
+        )
         if data is not None:
             await self.redis_client.sadd(afk_users_key, user_id)
             await self.redis_client.set(
@@ -75,7 +88,10 @@ class _GuildAfkMixin(DatabaseMixin):
             return reason
 
         data = await self.guilds_collection.find_one(
-            {"_id": guild_id, f"afk_users.{user_id}": {"$exists": True, "$ne": None}},
+            {
+                "_id": guild_id,
+                f"afk_users.{user_id}": {"$exists": True, "$ne": None},
+            },
             {f"afk_users.{user_id}": 1},
         )
         if data is not None:

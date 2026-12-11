@@ -44,24 +44,56 @@ POS_CANONICAL_MAP: dict[str, tuple[str, str, int]] = {
     "past.": ("Past Tense", "\N{HIGH VOLTAGE SIGN}", 0xF59E0B),
     "past part.": ("Past Participle", "\N{HIGH VOLTAGE SIGN}", 0xF59E0B),
     "pres. part.": ("Present Participle", "\N{HIGH VOLTAGE SIGN}", 0xF59E0B),
-    "past & past part.": ("Past Tense & Past Participle", "\N{HIGH VOLTAGE SIGN}", 0xF59E0B),
-    "3rd sing. pres.": ("3rd Person Singular Present", "\N{HIGH VOLTAGE SIGN}", 0xF59E0B),
+    "past & past part.": (
+        "Past Tense & Past Participle",
+        "\N{HIGH VOLTAGE SIGN}",
+        0xF59E0B,
+    ),
+    "3rd sing. pres.": (
+        "3rd Person Singular Present",
+        "\N{HIGH VOLTAGE SIGN}",
+        0xF59E0B,
+    ),
     # Adjectives
     "adj.": ("Adjective", "\N{ARTIST PALETTE}", 0x10B981),
-    "predic. adj.": ("Predicative Adjective (after a verb)", "\N{ARTIST PALETTE}", 0x10B981),
-    "attrib. adj.": ("Attributive Adjective (before a noun)", "\N{ARTIST PALETTE}", 0x10B981),
+    "predic. adj.": (
+        "Predicative Adjective (after a verb)",
+        "\N{ARTIST PALETTE}",
+        0x10B981,
+    ),
+    "attrib. adj.": (
+        "Attributive Adjective (before a noun)",
+        "\N{ARTIST PALETTE}",
+        0x10B981,
+    ),
     "poss. adj.": ("Possessive Adjective", "\N{ARTIST PALETTE}", 0x10B981),
     "dem. adj.": ("Demonstrative Adjective", "\N{ARTIST PALETTE}", 0x10B981),
-    "interrog. adj.": ("Interrogative Adjective", "\N{ARTIST PALETTE}", 0x10B981),
+    "interrog. adj.": (
+        "Interrogative Adjective",
+        "\N{ARTIST PALETTE}",
+        0x10B981,
+    ),
     "rel. adj.": ("Relative Adjective", "\N{ARTIST PALETTE}", 0x10B981),
     "indef. adj.": ("Indefinite Adjective", "\N{ARTIST PALETTE}", 0x10B981),
     "compar. adj.": ("Comparative Adjective", "\N{ARTIST PALETTE}", 0x10B981),
     "superl. adj.": ("Superlative Adjective", "\N{ARTIST PALETTE}", 0x10B981),
     # Adverbs
     "adv.": ("Adverb", "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", 0x8B5CF6),
-    "interrog. adv.": ("Interrogative Adverb", "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", 0x8B5CF6),
-    "rel. adv.": ("Relative Adverb", "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", 0x8B5CF6),
-    "sentence adv.": ("Sentence Adverb", "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", 0x8B5CF6),
+    "interrog. adv.": (
+        "Interrogative Adverb",
+        "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}",
+        0x8B5CF6,
+    ),
+    "rel. adv.": (
+        "Relative Adverb",
+        "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}",
+        0x8B5CF6,
+    ),
+    "sentence adv.": (
+        "Sentence Adverb",
+        "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}",
+        0x8B5CF6,
+    ),
     # Prepositions, Conjunctions, Pronouns, Determiners, Articles
     "prep.": ("Preposition", "\N{COMPASS}", 0x06B6D4),
     "conj.": ("Conjunction", "\N{LINK SYMBOL}", 0x06B6D4),
@@ -70,7 +102,11 @@ POS_CANONICAL_MAP: dict[str, tuple[str, str, int]] = {
     "poss. pron.": ("Possessive Pronoun", "\N{BUST IN SILHOUETTE}", 0xEC4899),
     "refl. pron.": ("Reflexive Pronoun", "\N{BUST IN SILHOUETTE}", 0xEC4899),
     "rel. pron.": ("Relative Pronoun", "\N{BUST IN SILHOUETTE}", 0xEC4899),
-    "interrog. pron.": ("Interrogative Pronoun", "\N{BUST IN SILHOUETTE}", 0xEC4899),
+    "interrog. pron.": (
+        "Interrogative Pronoun",
+        "\N{BUST IN SILHOUETTE}",
+        0xEC4899,
+    ),
     "dem. pron.": ("Demonstrative Pronoun", "\N{BUST IN SILHOUETTE}", 0xEC4899),
     "indef. pron.": ("Indefinite Pronoun", "\N{BUST IN SILHOUETTE}", 0xEC4899),
     "det.": ("Determiner", "\N{PUSHPIN}", 0x06B6D4),
@@ -155,19 +191,43 @@ POS_FULL_REGEX = rf"{_ATOMIC_POS_PATTERN}(?:\s*(?:,|&|or)\s*{_ATOMIC_POS_PATTERN
 
 INLINE_ABBR_EXPANSIONS: list[tuple[re.Pattern, str]] = [
     # Multi-word grammatical notes first
-    (re.compile(r"\busu\.\s+foll\.\s+by\b", re.IGNORECASE), "usually followed by"),
-    (re.compile(r"\busu\.\s+fol\.\s+by\b", re.IGNORECASE), "usually followed by"),
+    (
+        re.compile(r"\busu\.\s+foll\.\s+by\b", re.IGNORECASE),
+        "usually followed by",
+    ),
+    (
+        re.compile(r"\busu\.\s+fol\.\s+by\b", re.IGNORECASE),
+        "usually followed by",
+    ),
     (re.compile(r"\bfoll\.\s+by\b", re.IGNORECASE), "followed by"),
     (re.compile(r"\bfol\.\s+by\b", re.IGNORECASE), "followed by"),
     (re.compile(r"\bprec\.\s+by\b", re.IGNORECASE), "preceded by"),
-    (re.compile(r"\boften\s+attrib\.", re.IGNORECASE), "often used before a noun"),
-    (re.compile(r"\busu\.\s+attrib\.", re.IGNORECASE), "usually used before a noun"),
-    (re.compile(r"\boften\s+predic\.", re.IGNORECASE), "often used after a verb"),
-    (re.compile(r"\busu\.\s+predic\.", re.IGNORECASE), "usually used after a verb"),
-    (re.compile(r"\bpast\s+&\s+past\s+part\.", re.IGNORECASE), "past & past participle:"),
+    (
+        re.compile(r"\boften\s+attrib\.", re.IGNORECASE),
+        "often used before a noun",
+    ),
+    (
+        re.compile(r"\busu\.\s+attrib\.", re.IGNORECASE),
+        "usually used before a noun",
+    ),
+    (
+        re.compile(r"\boften\s+predic\.", re.IGNORECASE),
+        "often used after a verb",
+    ),
+    (
+        re.compile(r"\busu\.\s+predic\.", re.IGNORECASE),
+        "usually used after a verb",
+    ),
+    (
+        re.compile(r"\bpast\s+&\s+past\s+part\.", re.IGNORECASE),
+        "past & past participle:",
+    ),
     (re.compile(r"\bpast\s+part\.", re.IGNORECASE), "past participle:"),
     (re.compile(r"\bpres\.\s+part\.", re.IGNORECASE), "present participle:"),
-    (re.compile(r"\b3rd\s+sing\.\s+pres\.", re.IGNORECASE), "3rd person singular present:"),
+    (
+        re.compile(r"\b3rd\s+sing\.\s+pres\.", re.IGNORECASE),
+        "3rd person singular present:",
+    ),
     # Single-word grammatical / inflectional abbreviations
     (re.compile(r"\battrib\.", re.IGNORECASE), "used before a noun"),
     (re.compile(r"\bpredic\.", re.IGNORECASE), "used after a verb"),
@@ -240,7 +300,10 @@ ETYMOLOGY_EXPANSIONS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\bGmc\b|\bGmc\."), "Germanic"),
     (re.compile(r"\bGk\b|\bGk\."), "Greek"),
     (re.compile(r"\bL\b|\blat\.", re.IGNORECASE), "Latin"),
-    (re.compile(r"\bmed\.\s*L\b|\bmed\.\s*latin\b", re.IGNORECASE), "Medieval Latin"),
+    (
+        re.compile(r"\bmed\.\s*L\b|\bmed\.\s*latin\b", re.IGNORECASE),
+        "Medieval Latin",
+    ),
     (re.compile(r"\blate\s+L\b|\blate\s+latin\b", re.IGNORECASE), "Late Latin"),
     (re.compile(r"\bult\.", re.IGNORECASE), "ultimately"),
     (re.compile(r"\bprob\.", re.IGNORECASE), "probably"),
@@ -466,7 +529,9 @@ def format_etymology(raw_etym: str) -> str:
     return text
 
 
-def _extract_trailing_derivatives(body: str) -> tuple[str, list[tuple[str, str]]]:
+def _extract_trailing_derivatives(
+    body: str,
+) -> tuple[str, list[tuple[str, str]]]:
     """Detects and extracts trailing derivative word forms at the end of a POS block,
     e.g., '... some definition. Abandonment n. Abashedly adv.'.
     """

@@ -62,7 +62,10 @@ class _GuildTicketMixin(DatabaseMixin):
             return int(cached)
 
         guild = await self.guilds_collection.find_one(
-            {"_id": guild_id, "ticket_config.bot_message_id": {"$exists": True}},
+            {
+                "_id": guild_id,
+                "ticket_config.bot_message_id": {"$exists": True},
+            },
             {"ticket_config.bot_message_id": 1},
         )
         if guild is None:

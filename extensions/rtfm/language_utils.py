@@ -20,7 +20,12 @@ def facts(*pairs: tuple[str, str | None]) -> discord.ui.TextDisplay | None:
     return text("\n".join(lines)) if lines else None
 
 
-def header(title: str, subtitle: str | None = None, *extra: str, thumbnail: str | None = None) -> discord.ui.Item:
+def header(
+    title: str,
+    subtitle: str | None = None,
+    *extra: str,
+    thumbnail: str | None = None,
+) -> discord.ui.Item:
     """Title block, with an optional thumbnail on the right."""
     parts = [text(f"## {title}" + (f"\n-# {subtitle}" if subtitle else ""))]
     parts.extend(text(line) for line in extra if line)

@@ -39,7 +39,11 @@ SYNC_LIMIT = 200
 EXPORT_LIMIT = 5000
 MAX_CONTENT = 2000
 NO_MENTIONS = discord.AllowedMentions.none()
-MEDALS = ("\N{FIRST PLACE MEDAL}", "\N{SECOND PLACE MEDAL}", "\N{THIRD PLACE MEDAL}")
+MEDALS = (
+    "\N{FIRST PLACE MEDAL}",
+    "\N{SECOND PLACE MEDAL}",
+    "\N{THIRD PLACE MEDAL}",
+)
 DOT = " \N{MIDDLE DOT} "
 
 
@@ -98,13 +102,24 @@ class StarboardEntryView(discord.ui.LayoutView):
         text = f"**{message.author.display_name}**"
         if message.content:
             text += "\n" + shorten(message.content, MAX_CONTENT)
-        children.append(discord.ui.Section(discord.ui.TextDisplay(text), accessory=discord.ui.Thumbnail(message.author.display_avatar.url)))
+        children.append(
+            discord.ui.Section(
+                discord.ui.TextDisplay(text),
+                accessory=discord.ui.Thumbnail(message.author.display_avatar.url),
+            )
+        )
 
         gallery: list[discord.MediaGalleryItem] = []
         links: list[str] = []
         for attachment in message.attachments:
             if (attachment.content_type or "").startswith(("image/", "video/")) and len(gallery) < MIN_GALLERY_COUNT:
-                gallery.append(discord.MediaGalleryItem(attachment.url, description=attachment.description, spoiler=attachment.is_spoiler() or nsfw))
+                gallery.append(
+                    discord.MediaGalleryItem(
+                        attachment.url,
+                        description=attachment.description,
+                        spoiler=attachment.is_spoiler() or nsfw,
+                    )
+                )
             else:
                 links.append(f"[{attachment.filename}]({attachment.url})")
         for embed in message.embeds:
@@ -235,7 +250,13 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         if added and not settings["self_star"] and getattr(payload, "message_author_id", None) == payload.user_id:
             return
 
-        self.enqueue(payload.guild_id, payload.channel_id, payload.message_id, user_id=payload.user_id, added=added)
+        self.enqueue(
+            payload.guild_id,
+            payload.channel_id,
+            payload.message_id,
+            user_id=payload.user_id,
+            added=added,
+        )
 
     @commands.Cog.listener()
     async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent) -> None:
@@ -261,7 +282,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
                 # Somebody deleted a board message by hand: forget the entry so a new star can repost it.
                 entry = await db.get_starboard_entry_by_board_message_id(guild_id=guild_id, board_message_id=message_id)
                 if entry is not None:
-                    await db.delete_starboard_entry(guild_id=guild_id, source_message_id=entry["source_message_id"])
+                    await db.delete_starboard_entry(
+                        guild_id=guild_id,
+                        source_message_id=entry["source_message_id"],
+                    )
             else:
                 entry = await db.get_starboard_entry(guild_id=guild_id, source_message_id=message_id)
                 if entry is not None:  # the original is gone, so is its entry
@@ -300,7 +324,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         if message is None or not self._eligible(message, source, settings, is_new=True):
             return
 
-        reaction = next((reaction for reaction in message.reactions if str(reaction.emoji) == settings["emoji"]), None)
+        reaction = next(
+            (reaction for reaction in message.reactions if str(reaction.emoji) == settings["emoji"]),
+            None,
+        )
         if reaction is None or reaction.count < settings["threshold"]:
             return  # cheap exit, no reactor list needed
 
@@ -343,7 +370,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
             message = await self.bot.get_or_fetch_message(source, message_id)
             if message is None:
                 return
-            reaction = next((reaction for reaction in message.reactions if str(reaction.emoji) == settings["emoji"]), None)
+            reaction = next(
+                (reaction for reaction in message.reactions if str(reaction.emoji) == settings["emoji"]),
+                None,
+            )
             target = await self._reactors(message, settings, reaction) if reaction else set()
         else:
             target = set(current)
@@ -397,7 +427,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         *,
         is_new: bool,
     ) -> bool:
-        if message.type not in (discord.MessageType.default, discord.MessageType.reply):
+        if message.type not in (
+            discord.MessageType.default,
+            discord.MessageType.reply,
+        ):
             return False
         if message.author.bot and not ALLOW_BOT_MESSAGES:
             return False
@@ -418,7 +451,12 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         max_age = settings["max_age_days"]
         return not (is_new and max_age and (discord.utils.utcnow() - message.created_at).days >= max_age)
 
-    async def _reactors(self, message: discord.Message, settings: StarboardConfig, reaction: discord.Reaction) -> set[int]:
+    async def _reactors(
+        self,
+        message: discord.Message,
+        settings: StarboardConfig,
+        reaction: discord.Reaction,
+    ) -> set[int]:
         me = self.bot.user.id if self.bot.user else 0
         users: set[int] = set()
         async for user in reaction.users(limit=USER_SCAN_LIMIT):
@@ -429,7 +467,14 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
             users.add(user.id)
         return users
 
-    async def _upsert(self, board: discord.TextChannel, message: discord.Message, board_id: int | None, stars: int, emoji: str) -> int | None:
+    async def _upsert(
+        self,
+        board: discord.TextChannel,
+        message: discord.Message,
+        board_id: int | None,
+        stars: int,
+        emoji: str,
+    ) -> int | None:
         if board_id is not None:
             partial = board.get_partial_message(board_id)  # no extra fetch needed to edit
             try:
@@ -445,7 +490,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
                 await partial.delete(delay=0)
 
         try:
-            sent = await board.send(view=StarboardEntryView(message, stars, emoji), allowed_mentions=NO_MENTIONS)
+            sent = await board.send(
+                view=StarboardEntryView(message, stars, emoji),
+                allowed_mentions=NO_MENTIONS,
+            )
         except discord.HTTPException:
             _log.warning("Cannot post to starboard channel %s", board.id, exc_info=True)
             return None
@@ -476,7 +524,11 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
 
     @starboard.command(name="emoji")
     @commands.has_guild_permissions(manage_guild=True)
-    async def set_emoji(self, ctx: commands.Context[Bot], emoji: str = commands.parameter(description="Unicode or custom emoji")) -> None:
+    async def set_emoji(
+        self,
+        ctx: commands.Context[Bot],
+        emoji: str = commands.parameter(description="Unicode or custom emoji"),
+    ) -> None:
         """Set the reaction that counts as a star."""
         partial = discord.PartialEmoji.from_str(emoji.strip())
         await self._edit(guild_of(ctx).id, emoji=str(partial))
@@ -495,14 +547,22 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
 
     @starboard.command(name="self-star")
     @commands.has_guild_permissions(manage_guild=True)
-    async def self_star(self, ctx: commands.Context[Bot], enabled: bool = commands.parameter(description="Count stars from the author")) -> None:
+    async def self_star(
+        self,
+        ctx: commands.Context[Bot],
+        enabled: bool = commands.parameter(description="Count stars from the author"),
+    ) -> None:
         """Allow or disallow members from starring their own messages."""
         await self._edit(guild_of(ctx).id, self_star=enabled)
         await ctx.reply(f"Self-starring is now **{yes_no(enabled)}**.")
 
     @starboard.command(name="nsfw")
     @commands.has_guild_permissions(manage_guild=True)
-    async def nsfw(self, ctx: commands.Context[Bot], enabled: bool = commands.parameter(description="Let NSFW channels appear")) -> None:
+    async def nsfw(
+        self,
+        ctx: commands.Context[Bot],
+        enabled: bool = commands.parameter(description="Let NSFW channels appear"),
+    ) -> None:
         """Allow or disallow messages from NSFW channels (their media is spoilered)."""
         await self._edit(guild_of(ctx).id, allow_nsfw=enabled)
         await ctx.reply(f"NSFW messages are now **{yes_no(enabled)}**.")
@@ -534,7 +594,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         """List channels that are excluded from the starboard."""
         settings = await self.get_settings(guild_of(ctx).id)
         channels = " ".join(f"<#{channel_id}>" for channel_id in settings["ignored_channels"]) or "No ignored channels."
-        await ctx.reply(view=panel("Ignored channels", channels), allowed_mentions=NO_MENTIONS)
+        await ctx.reply(
+            view=panel("Ignored channels", channels),
+            allowed_mentions=NO_MENTIONS,
+        )
 
     @ignore.command(name="add")
     @commands.has_guild_permissions(manage_guild=True)
@@ -545,7 +608,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
     ) -> None:
         """Exclude a channel from the starboard."""
         changed = await self._change_list(ctx, "ignored_channels", channel.id, add=True)
-        await ctx.reply(f"{channel.mention} is now ignored." if changed else f"{channel.mention} was already ignored.", allowed_mentions=NO_MENTIONS)
+        await ctx.reply(
+            f"{channel.mention} is now ignored." if changed else f"{channel.mention} was already ignored.",
+            allowed_mentions=NO_MENTIONS,
+        )
 
     @ignore.command(name="remove")
     @commands.has_guild_permissions(manage_guild=True)
@@ -557,7 +623,8 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         """Remove a channel from the exclusion list."""
         changed = await self._change_list(ctx, "ignored_channels", channel.id, add=False)
         await ctx.reply(
-            f"{channel.mention} is no longer ignored." if changed else f"{channel.mention} was not ignored.", allowed_mentions=NO_MENTIONS
+            f"{channel.mention} is no longer ignored." if changed else f"{channel.mention} was not ignored.",
+            allowed_mentions=NO_MENTIONS,
         )
 
     @starboard.group(name="blacklist", invoke_without_command=True)
@@ -576,7 +643,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
     ) -> None:
         """Prevent a user's messages from being starred."""
         changed = await self._change_list(ctx, "ignored_users", user.id, add=True)
-        await ctx.reply(f"{user.mention} is blacklisted." if changed else f"{user.mention} was already blacklisted.", allowed_mentions=NO_MENTIONS)
+        await ctx.reply(
+            f"{user.mention} is blacklisted." if changed else f"{user.mention} was already blacklisted.",
+            allowed_mentions=NO_MENTIONS,
+        )
 
     @blacklist.command(name="remove")
     @commands.has_guild_permissions(manage_guild=True)
@@ -588,7 +658,8 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         """Remove a user from the blacklist."""
         changed = await self._change_list(ctx, "ignored_users", user.id, add=False)
         await ctx.reply(
-            f"{user.mention} is no longer blacklisted." if changed else f"{user.mention} was not blacklisted.", allowed_mentions=NO_MENTIONS
+            f"{user.mention} is no longer blacklisted." if changed else f"{user.mention} was not blacklisted.",
+            allowed_mentions=NO_MENTIONS,
         )
 
     async def _find_entry(self, ctx: commands.Context[Bot], text: str) -> StarboardEntry | None:
@@ -601,7 +672,11 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         )
 
     @starboard.command(name="info", aliases=["show"])
-    async def info(self, ctx: commands.Context[Bot], message: str = commands.parameter(description="Message ID or link")) -> None:
+    async def info(
+        self,
+        ctx: commands.Context[Bot],
+        message: str = commands.parameter(description="Message ID or link"),
+    ) -> None:
         """Show the star count and board status of a message."""
         entry = await self._find_entry(ctx, message)
         if entry is None:
@@ -619,14 +694,19 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
             lines.append(f"**On the board since:** {discord.utils.format_dt(entry['created_at'], 'R')}")
         if entry.get("is_nsfw"):
             lines.append("**NSFW channel**")
-        await ctx.reply(view=panel("Starboard entry", "\n".join(lines)), allowed_mentions=NO_MENTIONS)
+        await ctx.reply(
+            view=panel("Starboard entry", "\n".join(lines)),
+            allowed_mentions=NO_MENTIONS,
+        )
 
     @starboard.command(name="top")
     async def top(self, ctx: commands.Context[Bot]) -> None:
         """Show the most-starred messages."""
         guild = guild_of(ctx)
         entries = sorted(
-            await self.bot.database.get_starboard_entries_by_guild(guild.id), key=lambda entry: entry.get("star_count", 0), reverse=True
+            await self.bot.database.get_starboard_entries_by_guild(guild.id),
+            key=lambda entry: entry.get("star_count", 0),
+            reverse=True,
         )[:10]
         if not entries:
             await ctx.reply("Nothing on the starboard yet.")
@@ -638,7 +718,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
             channel_id = entry.get("source_channel_id")
             where = f"[message]({message_url(guild.id, channel_id, entry['source_message_id'])})" if channel_id else "message"
             lines.append(f"{rank(index)} **{entry.get('star_count', 0)}** {settings['emoji']}{DOT}{where}{DOT}<@{entry['author_id']}>")
-        await ctx.reply(view=panel("Top messages", "\n".join(lines)), allowed_mentions=NO_MENTIONS)
+        await ctx.reply(
+            view=panel("Top messages", "\n".join(lines)),
+            allowed_mentions=NO_MENTIONS,
+        )
 
     @starboard.command(name="leaderboard", aliases=["lb"])
     async def leaderboard(self, ctx: commands.Context[Bot]) -> None:
@@ -659,7 +742,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
             f"{rank(index)} <@{author_id}> - **{count}** {settings['emoji']} in {posts[author_id]} post(s)"
             for index, (author_id, count) in enumerate(stars.most_common(10))
         ]
-        await ctx.reply(view=panel("Starboard leaderboard", "\n".join(lines)), allowed_mentions=NO_MENTIONS)
+        await ctx.reply(
+            view=panel("Starboard leaderboard", "\n".join(lines)),
+            allowed_mentions=NO_MENTIONS,
+        )
 
     @starboard.command(name="stats")
     async def stats(self, ctx: commands.Context[Bot]) -> None:
@@ -679,7 +765,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
                 totals[entry["author_id"]] += entry.get("star_count", 0)
             author_id, count = totals.most_common(1)[0]
             lines.append(f"**Most starred member:** <@{author_id}> ({count} stars)")
-        await ctx.reply(view=panel("Starboard statistics", "\n".join(lines)), allowed_mentions=NO_MENTIONS)
+        await ctx.reply(
+            view=panel("Starboard statistics", "\n".join(lines)),
+            allowed_mentions=NO_MENTIONS,
+        )
 
     @starboard.command(name="sync")
     @commands.has_guild_permissions(manage_guild=True)
@@ -693,7 +782,12 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         queued = skipped = 0
         for entry in entries[:SYNC_LIMIT]:
             if entry.get("source_channel_id"):
-                self.enqueue(guild.id, entry["source_channel_id"], entry["source_message_id"], rebuild=True)
+                self.enqueue(
+                    guild.id,
+                    entry["source_channel_id"],
+                    entry["source_message_id"],
+                    rebuild=True,
+                )
                 queued += 1
             else:
                 skipped += 1  # created before source_channel_id was stored, so the original cannot be located
@@ -711,7 +805,10 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         settings = await self.get_settings(guild.id)
         entries = (await self.bot.database.get_starboard_entries_by_guild(guild.id))[:EXPORT_LIMIT]
         data = json.dumps({"settings": settings, "entries": entries}, indent=2, default=str).encode()
-        await ctx.reply("Here is your export.", file=discord.File(io.BytesIO(data), filename=f"starboard-{guild.id}.json"))
+        await ctx.reply(
+            "Here is your export.",
+            file=discord.File(io.BytesIO(data), filename=f"starboard-{guild.id}.json"),
+        )
 
 
 async def setup(bot: Bot) -> None:

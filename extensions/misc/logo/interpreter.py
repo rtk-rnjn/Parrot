@@ -6,7 +6,17 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .parser import LogoList, LogoParser, NumberToken, SymbolToken, Token, VarToken, WordToken, _format_number, tokenize_and_read
+from .parser import (
+    LogoList,
+    LogoParser,
+    NumberToken,
+    SymbolToken,
+    Token,
+    VarToken,
+    WordToken,
+    _format_number,
+    tokenize_and_read,
+)
 from .turtle import PolygonFillOp, Turtle, parse_color
 from .utils import (
     LogoRuntimeError,
@@ -759,7 +769,13 @@ class LogoInterpreter:
         token = stream.peek()
         return isinstance(token, SymbolToken) and token.name == ")"
 
-    def _collect_variadic_primitive_args(self, name: str, spec: PrimitiveSpec, stream: _TokenStream, env: Environment) -> list[Any]:
+    def _collect_variadic_primitive_args(
+        self,
+        name: str,
+        spec: PrimitiveSpec,
+        stream: _TokenStream,
+        env: Environment,
+    ) -> list[Any]:
         args: list[Any] = []
         while not stream.at_end():
             peeked = stream.peek()
@@ -814,7 +830,13 @@ class LogoInterpreter:
         if variadic_until_paren:
             args = self._collect_variadic_primitive_args(name, spec, stream, env)
         else:
-            args = self._collect_fixed_primitive_args(name, spec, stream, env, caller_stop_on_minus=caller_stop_on_minus)
+            args = self._collect_fixed_primitive_args(
+                name,
+                spec,
+                stream,
+                env,
+                caller_stop_on_minus=caller_stop_on_minus,
+            )
         next_token = stream.peek()
         if name == "IF" and not variadic_until_paren and isinstance(next_token, SymbolToken) and next_token.name == "ELSE":
             stream.next()
@@ -1056,20 +1078,36 @@ class LogoInterpreter:
             ),
         )
         self._reg("SETPOS", 1, self._prim_setpos)
-        self._reg("SETX", 1, lambda a, e, t: self.turtle.set_x(self._to_number(a[0], "SETX")))
-        self._reg("SETY", 1, lambda a, e, t: self.turtle.set_y(self._to_number(a[0], "SETY")))
+        self._reg(
+            "SETX",
+            1,
+            lambda a, e, t: self.turtle.set_x(self._to_number(a[0], "SETX")),
+        )
+        self._reg(
+            "SETY",
+            1,
+            lambda a, e, t: self.turtle.set_y(self._to_number(a[0], "SETY")),
+        )
         self._reg(
             ("SETH", "SETHEADING"),
             1,
             lambda a, e, t: self.turtle.set_heading(self._to_number(a[0], "SETH")),
         )
-        self._reg("POS", 0, lambda a, e, t: LogoList.from_values(list(self.turtle.get_pos())))
+        self._reg(
+            "POS",
+            0,
+            lambda a, e, t: LogoList.from_values(list(self.turtle.get_pos())),
+        )
         self._reg("XCOR", 0, lambda a, e, t: self.turtle.get_xcor())
         self._reg("YCOR", 0, lambda a, e, t: self.turtle.get_ycor())
         self._reg("HEADING", 0, lambda a, e, t: self.turtle.get_heading())
         self._reg("TOWARDS", 1, self._prim_towards)
         self._reg(("DIST", "DISTANCE"), 1, self._prim_distance)
-        self._reg(("SHOWNP", "SHOWN?"), 0, lambda a, e, t: 1.0 if self.turtle.visible else 0.0)
+        self._reg(
+            ("SHOWNP", "SHOWN?"),
+            0,
+            lambda a, e, t: 1.0 if self.turtle.visible else 0.0,
+        )
         self._reg(
             ("PENDOWNP", "PENDOWN?"),
             0,
@@ -1100,7 +1138,11 @@ class LogoInterpreter:
         self._reg("DOT", 0, self._prim_dot, min_arity=0, max_arity=1)
         self._reg("FILL", 0, lambda a, e, t: self.turtle.fill())
         self._reg("FILLED", 2, self._prim_filled)
-        self._reg("LABEL", 1, lambda a, e, t: self.turtle.label(self._format_value(a[0])))
+        self._reg(
+            "LABEL",
+            1,
+            lambda a, e, t: self.turtle.label(self._format_value(a[0])),
+        )
         self._reg(
             ("SETLABELHEIGHT", "SETFONTSIZE"),
             1,
@@ -1179,7 +1221,11 @@ class LogoInterpreter:
         self._reg(("NAMEP", "NAME?"), 1, self._prim_namep)
 
         self._reg("SUM", 2, self._prim_sum, min_arity=0, max_arity=-1)
-        self._reg("DIFFERENCE", 2, lambda a, e, t: self._apply_binary_op("-", a[0], a[1]))
+        self._reg(
+            "DIFFERENCE",
+            2,
+            lambda a, e, t: self._apply_binary_op("-", a[0], a[1]),
+        )
         self._reg(
             "MINUS",
             1,
@@ -1227,7 +1273,11 @@ class LogoInterpreter:
         self._reg("RADARCTAN", 1, self._prim_radarctan, min_arity=1, max_arity=2)
         self._reg("RANDOM", 1, self._prim_random, min_arity=1, max_arity=2)
         self._reg("RERANDOM", 0, self._prim_rerandom, min_arity=0, max_arity=1)
-        self._reg("INT", 1, lambda a, e, t: float(math.trunc(self._to_number(a[0], "INT"))))
+        self._reg(
+            "INT",
+            1,
+            lambda a, e, t: float(math.trunc(self._to_number(a[0], "INT"))),
+        )
         self._reg("ROUND", 1, self._prim_round)
         self._reg("ABS", 1, lambda a, e, t: abs(self._to_number(a[0], "ABS")))
         self._reg("SIGN", 1, self._prim_sign)
@@ -1277,7 +1327,13 @@ class LogoInterpreter:
             min_arity=0,
             max_arity=-1,
         )
-        self._reg(("SENTENCE", "SE"), 2, self._prim_sentence, min_arity=0, max_arity=-1)
+        self._reg(
+            ("SENTENCE", "SE"),
+            2,
+            self._prim_sentence,
+            min_arity=0,
+            max_arity=-1,
+        )
         self._reg("WORD", 2, self._prim_word, min_arity=0, max_arity=-1)
         self._reg("FIRST", 1, self._prim_first)
         self._reg("LAST", 1, self._prim_last)
@@ -1316,7 +1372,10 @@ class LogoInterpreter:
         if len(vals) != MAX_VALS_COUNT:
             msg = f"SETPOS expects a list of 2 numbers [x y], got {len(vals)}."
             raise LogoRuntimeError(msg)
-        self.turtle.set_xy(self._to_number(vals[0], "SETPOS"), self._to_number(vals[1], "SETPOS"))
+        self.turtle.set_xy(
+            self._to_number(vals[0], "SETPOS"),
+            self._to_number(vals[1], "SETPOS"),
+        )
 
     def _prim_towards(self, args: list[Any], env: Environment, is_tail: bool) -> float:
         lst = self._require_list(args[0], "TOWARDS")
@@ -1324,7 +1383,10 @@ class LogoInterpreter:
         if len(vals) != MAX_VALS_COUNT:
             msg = f"TOWARDS expects a list of 2 numbers [x y], got {len(vals)}."
             raise LogoRuntimeError(msg)
-        return self.turtle.towards(self._to_number(vals[0], "TOWARDS"), self._to_number(vals[1], "TOWARDS"))
+        return self.turtle.towards(
+            self._to_number(vals[0], "TOWARDS"),
+            self._to_number(vals[1], "TOWARDS"),
+        )
 
     def _prim_distance(self, args: list[Any], env: Environment, is_tail: bool) -> float:
         lst = self._require_list(args[0], "DISTANCE")
@@ -1464,8 +1526,14 @@ class LogoInterpreter:
             msg = "FOR control list must start with a variable name."
             raise LogoRuntimeError(msg)
 
-        start_val = self._to_number(self._eval_expr(ctrl_stream, env, stop_on_attached_minus=True), "FOR start")
-        end_val = self._to_number(self._eval_expr(ctrl_stream, env, stop_on_attached_minus=True), "FOR end")
+        start_val = self._to_number(
+            self._eval_expr(ctrl_stream, env, stop_on_attached_minus=True),
+            "FOR start",
+        )
+        end_val = self._to_number(
+            self._eval_expr(ctrl_stream, env, stop_on_attached_minus=True),
+            "FOR end",
+        )
         if not ctrl_stream.at_end():
             step_val = self._to_number(
                 self._eval_expr(ctrl_stream, env, stop_on_attached_minus=False),

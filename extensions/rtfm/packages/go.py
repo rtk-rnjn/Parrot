@@ -9,9 +9,27 @@ from bs4 import BeautifulSoup
 
 from core.utils import code
 
-from .constants import DOT, GO_MOD_DIRECTIVE, GO_REQUIRE_BLOCK, GO_REQUIRE_SINGLE, SEARCH_LIMIT, VERSIONS_PER_PAGE
+from .constants import (
+    DOT,
+    GO_MOD_DIRECTIVE,
+    GO_REQUIRE_BLOCK,
+    GO_REQUIRE_SINGLE,
+    SEARCH_LIMIT,
+    VERSIONS_PER_PAGE,
+)
 from .ecosystem import GO
-from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList, prerelease, version_key
+from .utils import (
+    DependencyList,
+    PackageInfo,
+    Registry,
+    RegistryError,
+    SearchHit,
+    SearchResult,
+    VersionEntry,
+    VersionList,
+    prerelease,
+    version_key,
+)
 
 MAX_PARTS_COUNT = 2
 MAX_PARTS_COUNT_3 = 3
@@ -101,7 +119,13 @@ class GoRegistry(Registry):
             if "." not in candidate.split("/", 1)[0]:
                 break
             escaped = self.escape_path(candidate)
-            latest = await self.attempt(self.fetch.json(f"{self.proxy}/{escaped}/@latest", source="Go Module Proxy", missing=""))
+            latest = await self.attempt(
+                self.fetch.json(
+                    f"{self.proxy}/{escaped}/@latest",
+                    source="Go Module Proxy",
+                    missing="",
+                )
+            )
             if isinstance(latest, dict) and latest.get("Version"):
                 return candidate, latest
 
@@ -110,12 +134,23 @@ class GoRegistry(Registry):
         if search_res and search_res.hits:
             top_path = search_res.hits[0].name
             escaped = self.escape_path(top_path)
-            latest = await self.attempt(self.fetch.json(f"{self.proxy}/{escaped}/@latest", source="Go Module Proxy", missing=""))
+            latest = await self.attempt(
+                self.fetch.json(
+                    f"{self.proxy}/{escaped}/@latest",
+                    source="Go Module Proxy",
+                    missing="",
+                )
+            )
             if isinstance(latest, dict) and latest.get("Version"):
                 return top_path, latest
             # Standard library package (e.g. `net/http`, `fmt`)
             hit = search_res.hits[0]
-            return hit.name, {"Version": (hit.version or "std").removeprefix("v"), "Time": None, "Synopsis": hit.description, "Std": True}
+            return hit.name, {
+                "Version": (hit.version or "std").removeprefix("v"),
+                "Time": None,
+                "Synopsis": hit.description,
+                "Std": True,
+            }
 
         msg = f"`{name}` was not found on pkg.go.dev or the Go Module Proxy."
         raise RegistryError(msg)
@@ -141,8 +176,20 @@ class GoRegistry(Registry):
             )
 
         vlist_raw, gomod_raw, page_html = await asyncio.gather(
-            self.attempt(self.fetch.text(f"{self.proxy}/{escaped}/@v/list", source="Go Module Proxy", missing="")),
-            self.attempt(self.fetch.text(f"{self.proxy}/{escaped}/@v/v{version}.mod", source="Go Module Proxy", missing="")),
+            self.attempt(
+                self.fetch.text(
+                    f"{self.proxy}/{escaped}/@v/list",
+                    source="Go Module Proxy",
+                    missing="",
+                )
+            ),
+            self.attempt(
+                self.fetch.text(
+                    f"{self.proxy}/{escaped}/@v/v{version}.mod",
+                    source="Go Module Proxy",
+                    missing="",
+                )
+            ),
             self.attempt(self.fetch.text(f"{self.site}/{module}", source="pkg.go.dev", missing="")),
         )
         all_versions = [line.strip() for line in (vlist_raw or "").splitlines() if line.strip()]
@@ -150,7 +197,11 @@ class GoRegistry(Registry):
         first_release = None
         if all_versions:
             first_info = await self.attempt(
-                self.fetch.json(f"{self.proxy}/{escaped}/@v/{quote(all_versions[0], safe='')}.info", source="Go Module Proxy", missing="")
+                self.fetch.json(
+                    f"{self.proxy}/{escaped}/@v/{quote(all_versions[0], safe='')}.info",
+                    source="Go Module Proxy",
+                    missing="",
+                )
             )
             if isinstance(first_info, dict):
                 first_release = first_info.get("Time")
@@ -189,7 +240,13 @@ class GoRegistry(Registry):
     async def versions(self, name: str) -> VersionList:
         module, latest = await self.resolve_module(name)
         escaped = self.escape_path(module)
-        raw = await self.attempt(self.fetch.text(f"{self.proxy}/{escaped}/@v/list", source="Go Module Proxy", missing=""))
+        raw = await self.attempt(
+            self.fetch.text(
+                f"{self.proxy}/{escaped}/@v/list",
+                source="Go Module Proxy",
+                missing="",
+            )
+        )
         versions = [line.strip() for line in (raw or "").splitlines() if line.strip()]
         latest_ver = str(latest.get("Version") or "").removeprefix("v")
         if not versions and latest_ver:
@@ -199,7 +256,13 @@ class GoRegistry(Registry):
         top_versions = versions[:VERSIONS_PER_PAGE]
         infos = await asyncio.gather(
             *(
-                self.attempt(self.fetch.json(f"{self.proxy}/{escaped}/@v/{quote(ver, safe='')}.info", source="Go Module Proxy", missing=""))
+                self.attempt(
+                    self.fetch.json(
+                        f"{self.proxy}/{escaped}/@v/{quote(ver, safe='')}.info",
+                        source="Go Module Proxy",
+                        missing="",
+                    )
+                )
                 for ver in top_versions
             )
         )
@@ -215,7 +278,13 @@ class GoRegistry(Registry):
             )
             for ver in versions
         ]
-        return VersionList(module, latest_ver or None, entries, len(entries), f"{GO.page_url(module)}?tab=versions")
+        return VersionList(
+            module,
+            latest_ver or None,
+            entries,
+            len(entries),
+            f"{GO.page_url(module)}?tab=versions",
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         module, latest = await self.resolve_module(name)
@@ -229,7 +298,13 @@ class GoRegistry(Registry):
             missing=f"Version `{resolved}` of `{module}` was not found on the Go Module Proxy.",
         )
         go_ver, groups = self.parse_gomod(gomod)
-        return DependencyList(module, resolved.removeprefix("v"), groups, f"{GO.page_url(module)}?tab=imports", go_ver)
+        return DependencyList(
+            module,
+            resolved.removeprefix("v"),
+            groups,
+            f"{GO.page_url(module)}?tab=imports",
+            go_ver,
+        )
 
     async def search(self, query: str) -> SearchResult:
         html = await self.fetch.text(

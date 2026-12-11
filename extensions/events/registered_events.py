@@ -124,7 +124,12 @@ def base(
     author: discord.abc.User | None = None,
     footer: str | None = None,
 ) -> discord.Embed:
-    embed = discord.Embed(title=title, colour=colour, description=description, timestamp=discord.utils.utcnow())
+    embed = discord.Embed(
+        title=title,
+        colour=colour,
+        description=description,
+        timestamp=discord.utils.utcnow(),
+    )
     if author is not None:
         embed.set_author(name=str(author), icon_url=author.display_avatar.url)
         if footer is None:
@@ -141,10 +146,16 @@ def text_file(name: str, content: str) -> discord.File:
 def diff(before: Any, after: Any, spec: Iterable[tuple[str, str, Formatter]]) -> list[tuple[str, str, str]]:
     changes: list[tuple[str, str, str]] = []
     for label, attribute, formatter in spec:
-        old, new = getattr(before, attribute, _MISSING), getattr(after, attribute, _MISSING)
+        old, new = (
+            getattr(before, attribute, _MISSING),
+            getattr(after, attribute, _MISSING),
+        )
         if old is _MISSING and new is _MISSING:
             continue
-        old_text, new_text = formatter(None if old is _MISSING else old), formatter(None if new is _MISSING else new)
+        old_text, new_text = (
+            formatter(None if old is _MISSING else old),
+            formatter(None if new is _MISSING else new),
+        )
         if old_text != new_text:
             changes.append((label, old_text, new_text))
     return changes
@@ -152,7 +163,11 @@ def diff(before: Any, after: Any, spec: Iterable[tuple[str, str, Formatter]]) ->
 
 def add_changes(embed: discord.Embed, changes: Iterable[tuple[str, str, str]]) -> None:
     for label, old, new in changes:
-        add(embed, label, f"**Before:** {clip(old, 450)}\n**After:** {clip(new, 450)}")
+        add(
+            embed,
+            label,
+            f"**Before:** {clip(old, 450)}\n**After:** {clip(new, 450)}",
+        )
 
 
 def permission_names(permissions: discord.Permissions) -> list[str]:
@@ -231,7 +246,11 @@ THREAD_SPEC: tuple[tuple[str, str, Formatter], ...] = (
     ("Invitable", "invitable", fmt),
     ("Slowmode", "slowmode_delay", seconds),
     ("Auto-archive", "auto_archive_duration", minutes),
-    ("Tags", "applied_tags", lambda tags: ", ".join(t.name for t in tags or ()) or "*None*"),
+    (
+        "Tags",
+        "applied_tags",
+        lambda tags: ", ".join(t.name for t in tags or ()) or "*None*",
+    ),
     ("Pinned", "flags", lambda flags: fmt(bool(flags and flags.pinned))),
 )
 
@@ -257,11 +276,19 @@ GUILD_SPEC: tuple[tuple[str, str, Formatter], ...] = (
     ("2FA requirement", "mfa_level", fmt),
     ("NSFW level", "nsfw_level", fmt),
     ("Preferred locale", "preferred_locale", fmt),
-    ("Vanity URL", "vanity_url_code", lambda v: f"discord.gg/{v}" if v else "*None*"),
+    (
+        "Vanity URL",
+        "vanity_url_code",
+        lambda v: f"discord.gg/{v}" if v else "*None*",
+    ),
     ("Boost tier", "premium_tier", lambda v: f"Level {v}"),
     ("Boosts", "premium_subscription_count", lambda v: str(v or 0)),
     ("Boost progress bar", "premium_progress_bar_enabled", fmt),
-    ("System channel flags", "system_channel_flags", lambda f: ", ".join(flag_names(f)) if f is not None else "*None*"),
+    (
+        "System channel flags",
+        "system_channel_flags",
+        lambda f: ", ".join(flag_names(f)) if f is not None else "*None*",
+    ),
 )
 
 ROLE_SPEC: tuple[tuple[str, str, Formatter], ...] = (
@@ -283,11 +310,23 @@ MEMBER_SPEC: tuple[tuple[str, str, Formatter], ...] = (
     ("Guild banner", "guild_banner", fmt),
     ("Profile banner", "banner", fmt),
     ("Accent colour", "accent_color", fmt),
-    ("Timed out until", "timed_out_until", lambda value: stamp(value) or "*None*"),
+    (
+        "Timed out until",
+        "timed_out_until",
+        lambda value: stamp(value) or "*None*",
+    ),
     ("Boosting since", "premium_since", lambda value: stamp(value) or "*None*"),
     ("Pending screening", "pending", fmt),
-    ("Member flags", "flags", lambda value: ", ".join(flag_names(value)) or "*None*"),
-    ("Account badges", "public_flags", lambda value: ", ".join(flag_names(value)) or "*None*"),
+    (
+        "Member flags",
+        "flags",
+        lambda value: ", ".join(flag_names(value)) or "*None*",
+    ),
+    (
+        "Account badges",
+        "public_flags",
+        lambda value: ", ".join(flag_names(value)) or "*None*",
+    ),
     ("Server muted", "mute", fmt),
     ("Server deafened", "deaf", fmt),
 )
@@ -332,14 +371,33 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
     ) -> None:
         async with self._locks[guild_id]:
             try:
-                await webhook.send(embed=fit(embed), files=files or [], allowed_mentions=NO_MENTIONS, wait=False)
+                await webhook.send(
+                    embed=fit(embed),
+                    files=files or [],
+                    allowed_mentions=NO_MENTIONS,
+                    wait=False,
+                )
             except discord.HTTPException as error:
                 if error.status in {401, 404}:
                     self._webhooks.pop(webhook.url, None)
-                    await self.bot.database.edit_event(guild_id, event_name=event, enabled=False, webhook_uri=None)
-                    _log.info("Disabled %s for guild %s: its webhook no longer exists.", event, guild_id)
+                    await self.bot.database.edit_event(
+                        guild_id,
+                        event_name=event,
+                        enabled=False,
+                        webhook_uri=None,
+                    )
+                    _log.info(
+                        "Disabled %s for guild %s: its webhook no longer exists.",
+                        event,
+                        guild_id,
+                    )
                 else:
-                    _log.warning("Could not send %s for guild %s: %s", event, guild_id, error)
+                    _log.warning(
+                        "Could not send %s for guild %s: %s",
+                        event,
+                        guild_id,
+                        error,
+                    )
 
     async def _audit(
         self,
@@ -355,7 +413,10 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
 
         await asyncio.sleep(AUDIT_DELAY)
         try:
-            async for entry in guild.audit_logs(limit=15, action=actions[0] if len(actions) == 1 else discord.utils.MISSING):
+            async for entry in guild.audit_logs(
+                limit=15,
+                action=actions[0] if len(actions) == 1 else discord.utils.MISSING,
+            ):
                 if (discord.utils.utcnow() - entry.created_at).total_seconds() > window:
                     break
                 if actions and entry.action not in actions:
@@ -371,7 +432,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         return entry is not None and is_bot_or_webhook(entry.user)
 
     @staticmethod
-    def _add_audit(embed: discord.Embed, entry: discord.AuditLogEntry | None, *, label: str = "Responsible moderator") -> None:
+    def _add_audit(
+        embed: discord.Embed,
+        entry: discord.AuditLogEntry | None,
+        *,
+        label: str = "Responsible moderator",
+    ) -> None:
         if entry is None or is_bot_or_webhook(entry.user):
             return
         if entry.user is not None:
@@ -397,10 +463,25 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if webhook is None:
             return
 
-        embed = base("Member Joined", GREEN, description=f"{member.mention} joined the server.", author=member)
+        embed = base(
+            "Member Joined",
+            GREEN,
+            description=f"{member.mention} joined the server.",
+            author=member,
+        )
         self._user_fields(embed, member)
-        add(embed, "Member count", f"#{member.guild.member_count:,}", inline=True)
-        add(embed, "Pending screening", "Yes" if member.pending else None, inline=True)
+        add(
+            embed,
+            "Member count",
+            f"#{member.guild.member_count:,}",
+            inline=True,
+        )
+        add(
+            embed,
+            "Pending screening",
+            "Yes" if member.pending else None,
+            inline=True,
+        )
         add(embed, "Member flags", ", ".join(flag_names(member.flags)))
         roles = [role.mention for role in member.roles[1:] if not role.managed]
         add(embed, "Roles", " ".join(roles))
@@ -420,7 +501,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
             return
 
         member = user if isinstance(user, discord.Member) else None
-        entry = await self._audit(guild, discord.AuditLogAction.kick, discord.AuditLogAction.ban, target_id=user.id)
+        entry = await self._audit(
+            guild,
+            discord.AuditLogAction.kick,
+            discord.AuditLogAction.ban,
+            target_id=user.id,
+        )
         if entry is not None and entry.action is discord.AuditLogAction.ban:
             if await self.bot.database.is_event_enabled(guild.id, event_name="on_member_ban"):
                 return
@@ -432,7 +518,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         else:
             title = "Member Left"
 
-        embed = base(title, RED, description=f"{user.mention} is no longer in the server.", author=user)
+        embed = base(
+            title,
+            RED,
+            description=f"{user.mention} is no longer in the server.",
+            author=user,
+        )
         self._user_fields(embed, user)
         self._add_audit(embed, entry)
         add(embed, "Member count", f"#{guild.member_count:,}", inline=True)
@@ -442,7 +533,11 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
                 add(embed, "Nickname", member.nick, inline=True)
             add(embed, "Joined", stamp(member.joined_at))
             add(embed, "Boosting since", stamp(member.premium_since))
-            roles = sorted((r for r in member.roles[1:] if not r.managed), key=lambda r: r.position, reverse=True)
+            roles = sorted(
+                (r for r in member.roles[1:] if not r.managed),
+                key=lambda r: r.position,
+                reverse=True,
+            )
             add(embed, "Roles", " ".join(role.mention for role in roles))
         await self._send(guild.id, "on_member_leave", webhook, embed)
 
@@ -458,7 +553,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if self._audit_is_bot(entry):
             return
 
-        embed = base("Member Banned", RED, description=f"{user.mention} was banned.", author=user)
+        embed = base(
+            "Member Banned",
+            RED,
+            description=f"{user.mention} was banned.",
+            author=user,
+        )
         self._user_fields(embed, user)
         self._add_audit(embed, entry)
 
@@ -488,7 +588,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if self._audit_is_bot(entry):
             return
 
-        embed = base("Member Unbanned", GREEN, description=f"{user.mention} was unbanned.", author=user)
+        embed = base(
+            "Member Unbanned",
+            GREEN,
+            description=f"{user.mention} was unbanned.",
+            author=user,
+        )
         self._user_fields(embed, user)
         self._add_audit(embed, entry)
         await self._send(guild.id, "on_member_unban", webhook, embed)
@@ -501,8 +606,16 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         changes = diff(before, after, MEMBER_SPEC)
         before_roles = {role.id: role for role in before.roles if not role.is_default()}
         after_roles = {role.id: role for role in after.roles if not role.is_default()}
-        added_roles = sorted(after_roles.keys() - before_roles.keys(), key=lambda role_id: after_roles[role_id].position, reverse=True)
-        removed_roles = sorted(before_roles.keys() - after_roles.keys(), key=lambda role_id: before_roles[role_id].position, reverse=True)
+        added_roles = sorted(
+            after_roles.keys() - before_roles.keys(),
+            key=lambda role_id: after_roles[role_id].position,
+            reverse=True,
+        )
+        removed_roles = sorted(
+            before_roles.keys() - after_roles.keys(),
+            key=lambda role_id: before_roles[role_id].position,
+            reverse=True,
+        )
         if not changes and not added_roles and not removed_roles:
             return
 
@@ -516,12 +629,25 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
             discord.AuditLogAction.member_role_update,
             target_id=after.id,
         )
-        embed = base("Member Updated", ORANGE, description=f"{after.mention}'s information changed.", author=after)
+        embed = base(
+            "Member Updated",
+            ORANGE,
+            description=f"{after.mention}'s information changed.",
+            author=after,
+        )
         add_changes(embed, changes)
         if added_roles:
-            add(embed, "Roles added", " ".join(after_roles[role_id].mention for role_id in added_roles))
+            add(
+                embed,
+                "Roles added",
+                " ".join(after_roles[role_id].mention for role_id in added_roles),
+            )
         if removed_roles:
-            add(embed, "Roles removed", " ".join(before_roles[role_id].mention for role_id in removed_roles))
+            add(
+                embed,
+                "Roles removed",
+                " ".join(before_roles[role_id].mention for role_id in removed_roles),
+            )
         self._add_audit(embed, entry, label="Updated by")
         await self._send(after.guild.id, "on_member_update", webhook, embed)
 
@@ -543,15 +669,34 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if message.poll is not None:
             add(embed, "Poll", message.poll.question)
         if message.reference is not None and message.reference.message_id:
-            add(embed, "Reply to", f"[Jump to parent]({message.reference.jump_url})", inline=True)
+            add(
+                embed,
+                "Reply to",
+                f"[Jump to parent]({message.reference.jump_url})",
+                inline=True,
+            )
         if message.reactions:
-            add(embed, "Reactions", ", ".join(f"{r.emoji} \N{MULTIPLICATION SIGN}{r.count}" for r in message.reactions))
+            add(
+                embed,
+                "Reactions",
+                ", ".join(f"{r.emoji} \N{MULTIPLICATION SIGN}{r.count}" for r in message.reactions),
+            )
 
         add(embed, "Pinned", "Yes" if message.pinned else None, inline=True)
         add(embed, "TTS", "Yes" if message.tts else None, inline=True)
-        add(embed, "Type", None if message.type is discord.MessageType.default else fmt(message.type), inline=True)
+        add(
+            embed,
+            "Type",
+            None if message.type is discord.MessageType.default else fmt(message.type),
+            inline=True,
+        )
         add(embed, "Flags", ", ".join(flag_names(message.flags)))
-        add(embed, "Forwarded", "Yes" if getattr(message, "message_snapshots", None) else None, inline=True)
+        add(
+            embed,
+            "Forwarded",
+            "Yes" if getattr(message, "message_snapshots", None) else None,
+            inline=True,
+        )
 
     @commands.Cog.listener()
     async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent) -> None:
@@ -577,12 +722,22 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
                 description="*This message wasn't cached, so its author and content are unavailable.*",
                 footer=f"Message ID: {payload.message_id}",
             )
-            add(embed, "Channel", mention(channel) if channel else f"`{payload.channel_id}`", inline=True)
+            add(
+                embed,
+                "Channel",
+                mention(channel) if channel else f"`{payload.channel_id}`",
+                inline=True,
+            )
             add(embed, "Sent", stamp(sent))
             await self._send(guild.id, "on_message_delete", webhook, embed)
             return
 
-        entry = await self._audit(guild, discord.AuditLogAction.message_delete, target_id=message.author.id, window=6.0)
+        entry = await self._audit(
+            guild,
+            discord.AuditLogAction.message_delete,
+            target_id=message.author.id,
+            window=6.0,
+        )
         if self._audit_is_bot(entry):
             return
 
@@ -593,7 +748,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
             author=message.author,
             footer=f"Author ID: {message.author.id} \N{MIDDLE DOT} Message ID: {payload.message_id}",
         )
-        add(embed, "Channel", mention(channel) if channel else f"`{payload.channel_id}`", inline=True)
+        add(
+            embed,
+            "Channel",
+            mention(channel) if channel else f"`{payload.channel_id}`",
+            inline=True,
+        )
         add(embed, "Sent", stamp(sent))
         self._message_fields(embed, message)
 
@@ -616,11 +776,30 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
             return
 
         channel = guild.get_channel_or_thread(payload.channel_id)
-        embed = base("Messages Bulk Deleted", RED, footer=f"Channel ID: {payload.channel_id}")
-        add(embed, "Channel", mention(channel) if channel else f"`{payload.channel_id}`", inline=True)
-        add(embed, "Deleted", f"{len(payload.message_ids)} messages", inline=True)
+        embed = base(
+            "Messages Bulk Deleted",
+            RED,
+            footer=f"Channel ID: {payload.channel_id}",
+        )
+        add(
+            embed,
+            "Channel",
+            mention(channel) if channel else f"`{payload.channel_id}`",
+            inline=True,
+        )
+        add(
+            embed,
+            "Deleted",
+            f"{len(payload.message_ids)} messages",
+            inline=True,
+        )
         if human_messages:
-            add(embed, "Logged (human)", f"{len(human_messages)} messages", inline=True)
+            add(
+                embed,
+                "Logged (human)",
+                f"{len(human_messages)} messages",
+                inline=True,
+            )
 
         lines = []
         for message in sorted(human_messages, key=lambda m: m.id):
@@ -664,7 +843,10 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         new_text = after.content or "*No text content.*"
         old_text = "*Unavailable - the original message wasn't cached.*" if before is None else before.content or "*No text content.*"
 
-        for label, text, filename in (("Before", old_text, "before.txt"), ("After", new_text, "after.txt")):
+        for label, text, filename in (
+            ("Before", old_text, "before.txt"),
+            ("After", new_text, "after.txt"),
+        ):
             add(embed, label, text)
             if len(text) > 1024:  # noqa: PLR2004
                 files.append(text_file(filename, text))
@@ -674,9 +856,19 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         await self._send(guild.id, "on_message_edit", webhook, embed, files=files)
 
     @staticmethod
-    def _channel_summary(embed: discord.Embed, channel: discord.abc.GuildChannel, *, created: bool = False) -> None:
+    def _channel_summary(
+        embed: discord.Embed,
+        channel: discord.abc.GuildChannel,
+        *,
+        created: bool = False,
+    ) -> None:
         add(embed, "Type", fmt(channel.type), inline=True)
-        add(embed, "Category", getattr(channel.category, "name", None), inline=True)
+        add(
+            embed,
+            "Category",
+            getattr(channel.category, "name", None),
+            inline=True,
+        )
         add(embed, "Position", channel.position, inline=True)
         if not created:
             add(embed, "Created", stamp(channel.created_at))
@@ -691,7 +883,11 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
 
         overwrites = overwrite_lines(channel)
         if overwrites:
-            add(embed, f"Permission overwrites ({len(overwrites)})", "\n".join(overwrites))
+            add(
+                embed,
+                f"Permission overwrites ({len(overwrites)})",
+                "\n".join(overwrites),
+            )
 
     @commands.Cog.listener()
     async def on_guild_channel_create(self, channel: discord.abc.GuildChannel) -> None:
@@ -699,7 +895,11 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if webhook is None:
             return
 
-        entry = await self._audit(channel.guild, discord.AuditLogAction.channel_create, target_id=channel.id)
+        entry = await self._audit(
+            channel.guild,
+            discord.AuditLogAction.channel_create,
+            target_id=channel.id,
+        )
         if self._audit_is_bot(entry):
             return
 
@@ -719,11 +919,20 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if webhook is None:
             return
 
-        entry = await self._audit(channel.guild, discord.AuditLogAction.channel_delete, target_id=channel.id)
+        entry = await self._audit(
+            channel.guild,
+            discord.AuditLogAction.channel_delete,
+            target_id=channel.id,
+        )
         if self._audit_is_bot(entry):
             return
 
-        embed = base("Channel Deleted", RED, description=f"**#{channel.name}** was deleted.", footer=f"Channel ID: {channel.id}")
+        embed = base(
+            "Channel Deleted",
+            RED,
+            description=f"**#{channel.name}** was deleted.",
+            footer=f"Channel ID: {channel.id}",
+        )
         self._channel_summary(embed, channel, created=False)
         self._add_audit(embed, entry, label="Deleted by")
         await self._send(channel.guild.id, "on_channel_delete", webhook, embed)
@@ -773,17 +982,47 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if webhook is None:
             return
 
-        embed = base("Thread Created", GREEN, description=f"{thread.mention} was created.", footer=f"Thread ID: {thread.id}")
-        add(embed, "Parent", mention(thread.parent) if thread.parent else f"`{thread.parent_id}`", inline=True)
+        embed = base(
+            "Thread Created",
+            GREEN,
+            description=f"{thread.mention} was created.",
+            footer=f"Thread ID: {thread.id}",
+        )
+        add(
+            embed,
+            "Parent",
+            mention(thread.parent) if thread.parent else f"`{thread.parent_id}`",
+            inline=True,
+        )
         add(embed, "Type", fmt(thread.type), inline=True)
-        add(embed, "Owner", f"<@{thread.owner_id}>" if thread.owner_id else None, inline=True)
-        add(embed, "Auto-archive", minutes(thread.auto_archive_duration), inline=True)
+        add(
+            embed,
+            "Owner",
+            f"<@{thread.owner_id}>" if thread.owner_id else None,
+            inline=True,
+        )
+        add(
+            embed,
+            "Auto-archive",
+            minutes(thread.auto_archive_duration),
+            inline=True,
+        )
         if thread.slowmode_delay:
             add(embed, "Slowmode", seconds(thread.slowmode_delay), inline=True)
-        add(embed, "Invitable", fmt(thread.invitable) if thread.is_private() else None, inline=True)
+        add(
+            embed,
+            "Invitable",
+            fmt(thread.invitable) if thread.is_private() else None,
+            inline=True,
+        )
         add(embed, "Tags", ", ".join(t.name for t in thread.applied_tags))
         if isinstance(thread.parent, discord.ForumChannel):
-            add(embed, "Starter message", f"[Jump](https://discord.com/channels/{thread.guild.id}/{thread.id}/{thread.id})", inline=True)
+            add(
+                embed,
+                "Starter message",
+                f"[Jump](https://discord.com/channels/{thread.guild.id}/{thread.id}/{thread.id})",
+                inline=True,
+            )
         await self._send(thread.guild.id, "on_thread_create", webhook, embed)
 
     @commands.Cog.listener()
@@ -799,18 +1038,36 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if webhook is None:
             return
 
-        entry = await self._audit(guild, discord.AuditLogAction.thread_delete, target_id=payload.thread_id)
+        entry = await self._audit(
+            guild,
+            discord.AuditLogAction.thread_delete,
+            target_id=payload.thread_id,
+        )
         if self._audit_is_bot(entry):
             return
 
         parent = guild.get_channel(payload.parent_id)
         embed = base("Thread Deleted", RED, footer=f"Thread ID: {payload.thread_id}")
         embed.description = f"**{thread.name}** was deleted." if thread else "A thread was deleted. *Its details weren't cached.*"
-        add(embed, "Parent", mention(parent) if parent else f"`{payload.parent_id}`", inline=True)
+        add(
+            embed,
+            "Parent",
+            mention(parent) if parent else f"`{payload.parent_id}`",
+            inline=True,
+        )
         add(embed, "Type", fmt(payload.thread_type), inline=True)
-        add(embed, "Created", stamp(discord.utils.snowflake_time(payload.thread_id)))
+        add(
+            embed,
+            "Created",
+            stamp(discord.utils.snowflake_time(payload.thread_id)),
+        )
         if thread is not None:
-            add(embed, "Owner", f"<@{thread.owner_id}>" if thread.owner_id else None, inline=True)
+            add(
+                embed,
+                "Owner",
+                f"<@{thread.owner_id}>" if thread.owner_id else None,
+                inline=True,
+            )
             add(embed, "Messages", thread.message_count, inline=True)
             add(embed, "Members", thread.member_count, inline=True)
             add(embed, "Tags", ", ".join(t.name for t in thread.applied_tags))
@@ -827,12 +1084,26 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if webhook is None:
             return
 
-        entry = await self._audit(after.guild, discord.AuditLogAction.thread_update, target_id=after.id)
+        entry = await self._audit(
+            after.guild,
+            discord.AuditLogAction.thread_update,
+            target_id=after.id,
+        )
         if self._audit_is_bot(entry):
             return
 
-        embed = base("Thread Updated", ORANGE, description=f"{after.mention} was updated.", footer=f"Thread ID: {after.id}")
-        add(embed, "Parent", mention(after.parent) if after.parent else f"`{after.parent_id}`", inline=True)
+        embed = base(
+            "Thread Updated",
+            ORANGE,
+            description=f"{after.mention} was updated.",
+            footer=f"Thread ID: {after.id}",
+        )
+        add(
+            embed,
+            "Parent",
+            mention(after.parent) if after.parent else f"`{after.parent_id}`",
+            inline=True,
+        )
         add_changes(embed, changes)
         self._add_audit(embed, entry, label="Updated by")
         await self._send(after.guild.id, "on_thread_update", webhook, embed)
@@ -840,7 +1111,10 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
     @commands.Cog.listener()
     async def on_guild_update(self, before: discord.Guild, after: discord.Guild) -> None:
         changes = diff(before, after, GUILD_SPEC)
-        added, removed = sorted(set(after.features) - set(before.features)), sorted(set(before.features) - set(after.features))
+        added, removed = (
+            sorted(set(after.features) - set(before.features)),
+            sorted(set(before.features) - set(after.features)),
+        )
         if not changes and not added and not removed:
             return
 
@@ -852,15 +1126,28 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if self._audit_is_bot(entry):
             return
 
-        embed = base("Server Updated", ORANGE, description=f"**{after.name}** was updated.", footer=f"Server ID: {after.id}")
+        embed = base(
+            "Server Updated",
+            ORANGE,
+            description=f"**{after.name}** was updated.",
+            footer=f"Server ID: {after.id}",
+        )
         if after.icon is not None and before.icon != after.icon:
             embed.set_thumbnail(url=after.icon.url)
         if after.banner is not None and before.banner != after.banner:
             embed.set_image(url=after.banner.url)
 
         add_changes(embed, changes)
-        add(embed, "Features added", ", ".join(f.replace("_", " ").title() for f in added))
-        add(embed, "Features removed", ", ".join(f.replace("_", " ").title() for f in removed))
+        add(
+            embed,
+            "Features added",
+            ", ".join(f.replace("_", " ").title() for f in added),
+        )
+        add(
+            embed,
+            "Features removed",
+            ", ".join(f.replace("_", " ").title() for f in removed),
+        )
         self._add_audit(embed, entry, label="Updated by")
         await self._send(after.id, "on_server_update", webhook, embed)
 
@@ -876,7 +1163,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if not created:
             add(embed, "Created", stamp(role.created_at))
         add(embed, "Emoji", role.unicode_emoji, inline=True)
-        add(embed, "Icon", f"[link]({role.icon.url})" if role.icon else None, inline=True)
+        add(
+            embed,
+            "Icon",
+            f"[link]({role.icon.url})" if role.icon else None,
+            inline=True,
+        )
 
         tags = role.tags
         if tags:
@@ -891,9 +1183,17 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
 
         permissions = permission_names(role.permissions)
         if permissions:
-            add(embed, f"Permissions ({len(permissions)})", ", ".join(permissions))
+            add(
+                embed,
+                f"Permissions ({len(permissions)})",
+                ", ".join(permissions),
+            )
         if role.permissions.administrator:
-            add(embed, "\N{WARNING SIGN}\N{VARIATION SELECTOR-16} Warning", "This role grants **Administrator**.")
+            add(
+                embed,
+                "\N{WARNING SIGN}\N{VARIATION SELECTOR-16} Warning",
+                "This role grants **Administrator**.",
+            )
 
     @commands.Cog.listener()
     async def on_guild_role_create(self, role: discord.Role) -> None:
@@ -907,7 +1207,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if self._audit_is_bot(entry):
             return
 
-        embed = base("Role Created", GREEN, description=f"{role.mention} was created.", footer=f"Role ID: {role.id}")
+        embed = base(
+            "Role Created",
+            GREEN,
+            description=f"{role.mention} was created.",
+            footer=f"Role ID: {role.id}",
+        )
         self._role_summary(embed, role, created=True)
         self._add_audit(embed, entry, label="Created by")
         await self._send(role.guild.id, "on_role_create", webhook, embed)
@@ -924,7 +1229,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if self._audit_is_bot(entry):
             return
 
-        embed = base("Role Deleted", RED, description=f"**@{role.name}** was deleted.", footer=f"Role ID: {role.id}")
+        embed = base(
+            "Role Deleted",
+            RED,
+            description=f"**@{role.name}** was deleted.",
+            footer=f"Role ID: {role.id}",
+        )
         self._role_summary(embed, role, created=False)
         add(embed, "Members who had it", len(role.members) or None, inline=True)
         self._add_audit(embed, entry, label="Deleted by")
@@ -947,12 +1257,21 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         if self._audit_is_bot(entry):
             return
 
-        embed = base("Role Updated", ORANGE, description=f"{after.mention} was updated.", footer=f"Role ID: {after.id}")
+        embed = base(
+            "Role Updated",
+            ORANGE,
+            description=f"{after.mention} was updated.",
+            footer=f"Role ID: {after.id}",
+        )
         add_changes(embed, changes)
         add(embed, "Permissions granted", ", ".join(granted))
         add(embed, "Permissions revoked", ", ".join(revoked))
         if "Administrator" in granted:
-            add(embed, "\N{WARNING SIGN}\N{VARIATION SELECTOR-16} Warning", "This role now grants **Administrator**.")
+            add(
+                embed,
+                "\N{WARNING SIGN}\N{VARIATION SELECTOR-16} Warning",
+                "This role now grants **Administrator**.",
+            )
         if after.members:
             add(embed, "Members with role", len(after.members), inline=True)
         self._add_audit(embed, entry, label="Updated by")
@@ -975,7 +1294,11 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         return ", ".join(active) if active else None
 
     @staticmethod
-    def _voice_channel(channel: discord.VoiceChannel | discord.StageChannel, *, include_mention: bool = False) -> str:
+    def _voice_channel(
+        channel: discord.VoiceChannel | discord.StageChannel,
+        *,
+        include_mention: bool = False,
+    ) -> str:
         lines = []
         if include_mention:
             lines.append(f"{channel.mention} (`{channel.id}`)")
@@ -989,7 +1312,12 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
         return "\n".join(lines)
 
     @commands.Cog.listener()
-    async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState) -> None:
+    async def on_voice_state_update(
+        self,
+        member: discord.Member,
+        before: discord.VoiceState,
+        after: discord.VoiceState,
+    ) -> None:
         if is_bot_or_webhook(member) or before.channel == after.channel:
             return
 
@@ -999,13 +1327,25 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
             self._voice_since[key] = discord.utils.utcnow()
 
         if before.channel is None and after.channel is not None:
-            event, title, colour = "on_member_join_voice", "Joined Voice Channel", GREEN
+            event, title, colour = (
+                "on_member_join_voice",
+                "Joined Voice Channel",
+                GREEN,
+            )
             description = f"{member.mention} joined {after.channel.mention}."
         elif after.channel is None and before.channel is not None:
-            event, title, colour = "on_member_leave_voice", "Left Voice Channel", RED
+            event, title, colour = (
+                "on_member_leave_voice",
+                "Left Voice Channel",
+                RED,
+            )
             description = f"{member.mention} left {before.channel.mention}."
         elif before.channel is not None and after.channel is not None:
-            event, title, colour = "on_member_move_voice", "Moved Voice Channel", BLUE
+            event, title, colour = (
+                "on_member_move_voice",
+                "Moved Voice Channel",
+                BLUE,
+            )
             description = f"{member.mention} moved from {before.channel.mention} to {after.channel.mention}."
         else:
             return
@@ -1016,14 +1356,34 @@ class RegisteredEvents(commands.Cog, command_attrs={"hidden": True}):
 
         embed = base(title, colour, description=description, author=member)
         if event == "on_member_join_voice" and after.channel is not None:
-            add(embed, "Channel details", self._voice_channel(after.channel), inline=True)
+            add(
+                embed,
+                "Channel details",
+                self._voice_channel(after.channel),
+                inline=True,
+            )
         elif event == "on_member_leave_voice" and before.channel is not None:
-            add(embed, "Channel details", self._voice_channel(before.channel), inline=True)
+            add(
+                embed,
+                "Channel details",
+                self._voice_channel(before.channel),
+                inline=True,
+            )
         elif before.channel is not None and after.channel is not None:
             add(embed, "From", self._voice_channel(before.channel), inline=True)
             add(embed, "To", self._voice_channel(after.channel), inline=True)
 
         if since is not None and before.channel is not None:
-            add(embed, "Time in channel", human_timedelta(since, accuracy=3, suffix=False), inline=True)
-        add(embed, "Active flags", self._voice_flags(after if after.channel is not None else before), inline=True)
+            add(
+                embed,
+                "Time in channel",
+                human_timedelta(since, accuracy=3, suffix=False),
+                inline=True,
+            )
+        add(
+            embed,
+            "Active flags",
+            self._voice_flags(after if after.channel is not None else before),
+            inline=True,
+        )
         await self._send(member.guild.id, event, webhook, embed)

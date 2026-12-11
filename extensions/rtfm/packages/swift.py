@@ -95,7 +95,9 @@ class SwiftRegistry(Registry):
         return await self.attempt(self.fetch.text(url, source="GitHub", missing=""))
 
     @staticmethod
-    def parse_package_swift(content: str | None) -> tuple[str | None, list[str], list[str]]:
+    def parse_package_swift(
+        content: str | None,
+    ) -> tuple[str | None, list[str], list[str]]:
         if not content:
             return None, [], []
         tools_match = SWIFT_TOOLS_RE.search(content)
@@ -228,7 +230,10 @@ class SwiftRegistry(Registry):
             )
 
         entries.sort(key=lambda e: version_key(e.version), reverse=True)
-        latest = next((e.version for e in entries if not e.prerelease), entries[0].version if entries else None)
+        latest = next(
+            (e.version for e in entries if not e.prerelease),
+            entries[0].version if entries else None,
+        )
         return VersionList(full_name, latest, entries, len(entries), SWIFT.page_url(full_name))
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
@@ -308,7 +313,10 @@ class SwiftRegistry(Registry):
         if not hits:
             gh_data = await self.fetch.json(
                 f"{self.gh_api}/search/repositories",
-                params={"q": f"{query} language:Swift", "per_page": SEARCH_LIMIT},
+                params={
+                    "q": f"{query} language:Swift",
+                    "per_page": SEARCH_LIMIT,
+                },
                 source="Swift Package Index / GitHub",
                 missing="Swift package search is unavailable.",
             )

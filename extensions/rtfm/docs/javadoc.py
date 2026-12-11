@@ -11,7 +11,18 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 from urllib.parse import quote, unquote, urljoin
 
-from .references import DetailInfo, Entries, Entry, attr, detail, fetch, fetch_shared, soup_of, to_markdown, unique_name
+from .references import (
+    DetailInfo,
+    Entries,
+    Entry,
+    attr,
+    detail,
+    fetch,
+    fetch_shared,
+    soup_of,
+    to_markdown,
+    unique_name,
+)
 from .search import MAX_RESULTS, SiteIndex
 
 if TYPE_CHECKING:
@@ -25,7 +36,16 @@ ONE_LINE_SIGNATURE = 90
 WELL_KNOWN = ("java.lang", "java.util", "java.io")
 # Notes under a description: short facts stay in the overview, "All ..." and "Direct ..." describe the hierarchy,
 # and anything else (Parameters, Returns, Throws, See Also, API Note, ...) becomes a section of its own.
-INLINE_NOTES = frozenset({"Since", "Specified by", "Overrides", "Enclosing class", "Enclosing interface", "Functional Interface"})
+INLINE_NOTES = frozenset(
+    {
+        "Since",
+        "Specified by",
+        "Overrides",
+        "Enclosing class",
+        "Enclosing interface",
+        "Functional Interface",
+    }
+)
 KINDS = {
     "field-details": "field",
     "constant-details": "enum constant",
@@ -117,23 +137,41 @@ class JavaIndex:
 
     @classmethod
     async def load(cls, session: aiohttp.ClientSession, base: str) -> JavaIndex | None:
-        names = ("package-search-index.js", "type-search-index.js", "member-search-index.js")
+        names = (
+            "package-search-index.js",
+            "type-search-index.js",
+            "member-search-index.js",
+        )
         raw = await asyncio.gather(*(fetch(session, f"{base}/{name}") for name in names))
         if not all(raw):
             return None
         return await asyncio.to_thread(cls.build, session, base, *raw)  # type: ignore[arg-type]
 
     @classmethod
-    def build(cls, session: aiohttp.ClientSession, base: str, packages_js: bytes, types_js: bytes, members_js: bytes) -> JavaIndex:
+    def build(
+        cls,
+        session: aiohttp.ClientSession,
+        base: str,
+        packages_js: bytes,
+        types_js: bytes,
+        members_js: bytes,
+    ) -> JavaIndex:
         entries: Entries = {}
         modules: dict[str, str | None] = {}
         packages: dict[str, tuple[str, Entry]] = {}
-        for item in sorted(js_index(packages_js), key=lambda item: package_rank(item.get("l", ""))):
+        for item in sorted(
+            js_index(packages_js),
+            key=lambda item: package_rank(item.get("l", "")),
+        ):
             name = item.get("l")
             if not name or "u" in item:  # "All Packages"
                 continue
             modules[name] = item.get("m")
-            url = page_url(base, item.get("m"), f"{name.replace('.', '/')}/package-summary.html")
+            url = page_url(
+                base,
+                item.get("m"),
+                f"{name.replace('.', '/')}/package-summary.html",
+            )
             display = unique_name(entries, name, "package")
             entries[display] = Entry(url=url, role="package", detail="javadoc")
             packages[name.lower()] = (display, entries[display])
@@ -143,13 +181,20 @@ class JavaIndex:
             package, name = item.get("p"), item.get("l")
             if not package or not name or "u" in item:  # "All Classes and Interfaces"
                 continue
-            url = page_url(base, item.get("m") or modules.get(package), f"{package.replace('.', '/')}/{name}.html")
+            url = page_url(
+                base,
+                item.get("m") or modules.get(package),
+                f"{package.replace('.', '/')}/{name}.html",
+            )
             display = unique_name(entries, name, package)
             entries[display] = Entry(url=url, role=package, detail="javadoc")
             types[f"{package}.{name}"] = JavaType(package, name, url, display, entries[display])
 
         members: defaultdict[str, defaultdict[str, list[Member]]] = defaultdict(lambda: defaultdict(list))
-        for item in sorted(js_index(members_js), key=lambda item: package_rank(item.get("p", ""))):
+        for item in sorted(
+            js_index(members_js),
+            key=lambda item: package_rank(item.get("p", "")),
+        ):
             package, owner, label = item.get("p"), item.get("c"), item.get("l")
             jtype = types.get(f"{package}.{owner}")
             if not package or not owner or not label or jtype is None:
@@ -163,7 +208,11 @@ class JavaIndex:
                 kind = "method"
             prefix = owner.rpartition(".")[0] if kind == "constructor" else owner  # `ArrayList(int)`, not `ArrayList.ArrayList(int)`
             display = unique_name(entries, f"{prefix}.{label}" if prefix else label, package)
-            entries[display] = Entry(url=f"{jtype.url}#{quote(anchor, safe='')}", role=f"{kind} in {package}", detail="javadoc")
+            entries[display] = Entry(
+                url=f"{jtype.url}#{quote(anchor, safe='')}",
+                role=f"{kind} in {package}",
+                detail="javadoc",
+            )
             members[jtype.qualname][label.partition("(")[0].lower()].append(Member(display, entries[display], label, anchor))
 
         plain = {qualname: dict(named) for qualname, named in members.items()}
@@ -194,7 +243,10 @@ class JavaIndex:
             if "(" in head[-1]:
                 if rest:
                     continue
-                name, rest = name.partition("(")[0], head[-1:]  # `ArrayList(int)` asks for a constructor
+                name, rest = (
+                    name.partition("(")[0],
+                    head[-1:],
+                )  # `ArrayList(int)` asks for a constructor
             for qualname in self.lookup(name):
                 hits = await self.walk(qualname, rest)
                 if hits:
@@ -225,7 +277,10 @@ class JavaIndex:
         declaring = await self.declaring_type(qualname, bare)
         found = self.members.get(declaring, {}).get(bare, []) if declaring else []
         wanted = squash(segment)
-        return sorted(found, key=lambda member: squash(member.label) != wanted and squash(member.anchor) != wanted)
+        return sorted(
+            found,
+            key=lambda member: squash(member.label) != wanted and squash(member.anchor) != wanted,
+        )
 
     async def declaring_type(self, qualname: str, bare: str) -> str | None:
         """The type whose page documents the member: this one, or the ancestor its inherited-member lists point at."""
@@ -235,7 +290,10 @@ class JavaIndex:
             page = await self.page(qualname)
             if page is None:
                 return None
-            link = next((a for a in page.select("div.inherited-list a[href]") if a.get_text(strip=True).lower() == bare), None)
+            link = next(
+                (a for a in page.select("div.inherited-list a[href]") if a.get_text(strip=True).lower() == bare),
+                None,
+            )
             parent = self.type_for(qualname, attr(link, "href")) if link is not None else None
             if link is None or parent in (None, qualname):
                 return None
@@ -298,7 +356,13 @@ def type_detail(page: BeautifulSoup, url: str, title: str, package: str | None) 
         if heading is not None and rows:
             sections[plural(heading.get_text(" ", strip=True).removesuffix(" Summary"))] = "\n".join(rows)
     role = kind.lower()
-    return detail(name, role=f"{role} in {package}" if package else role, signature=signature, sections=sections, language="java")
+    return detail(
+        name,
+        role=f"{role} in {package}" if package else role,
+        signature=signature,
+        sections=sections,
+        language="java",
+    )
 
 
 def member_detail(page: BeautifulSoup, url: str, anchor: str, title: str, role: str | None) -> DetailInfo | None:
@@ -308,7 +372,14 @@ def member_detail(page: BeautifulSoup, url: str, anchor: str, title: str, role: 
     owner = GENERICS.sub("", title.rpartition(" ")[2])  # "Interface List<E>"
     name = section.h3.get_text(strip=True) if section.h3 else anchor.partition("(")[0]
     holder = section.find_parent("section", class_=list(KINDS))
-    kind = next((KINDS[c] for c in (holder.get("class") or []) if c in KINDS), "member") if holder else "member"
+    kind = (
+        next(
+            (KINDS[c] for c in (holder.get("class") or []) if c in KINDS),
+            "member",
+        )
+        if holder
+        else "member"
+    )
     package = role.rpartition(" in ")[2] if role and " in " in role else ""
     overview, extra = describe(section, url)
     return detail(
@@ -323,7 +394,13 @@ def member_detail(page: BeautifulSoup, url: str, anchor: str, title: str, role: 
 def package_detail(page: BeautifulSoup, url: str, title: str) -> DetailInfo:
     description = page.select_one("section.package-description")
     overview, extra = describe(description, url) if description else ("", {})
-    return detail(title.rpartition(" ")[2], role="package", signature=None, sections={"Overview": overview, **extra}, language="java")
+    return detail(
+        title.rpartition(" ")[2],
+        role="package",
+        signature=None,
+        sections={"Overview": overview, **extra},
+        language="java",
+    )
 
 
 def describe(container: Tag, url: str) -> tuple[str, dict[str, str]]:
@@ -376,7 +453,10 @@ def summary_rows(section: Tag) -> list[str]:
         if "col-last" not in classes:
             cells.append(" ".join(cell.get_text().split()))
             continue
-        head, text = " ".join(filter(None, cells)), " ".join(cell.get_text().split())
+        head, text = (
+            " ".join(filter(None, cells)),
+            " ".join(cell.get_text().split()),
+        )
         cells = []
         if head:
             rows.append(f"`{head}` - {text}" if text else f"`{head}`")

@@ -237,10 +237,17 @@ def plasma(
     field = np.zeros((h, w), dtype=np.float32)
     tau = 2 * math.pi * sc
     for _ in range(n):
-        fx, fy, phase = rng.uniform(1.0, 6.0), rng.uniform(1.0, 6.0), rng.uniform(0, tau)
+        fx, fy, phase = (
+            rng.uniform(1.0, 6.0),
+            rng.uniform(1.0, 6.0),
+            rng.uniform(0, tau),
+        )
         field += np.sin(tau * (fx * u + fy * v) + phase)
     for _ in range(n // 2 + 1):
-        cx, cy = rng.uniform(0.0, w / max(w, h)), rng.uniform(0.0, h / max(w, h))
+        cx, cy = (
+            rng.uniform(0.0, w / max(w, h)),
+            rng.uniform(0.0, h / max(w, h)),
+        )
         f, phase = rng.uniform(1.0, 5.0), rng.uniform(0, tau)
         field += np.sin(tau * f * np.hypot(u - cx, v - cy) + phase)
     lo, hi = float(field.min()), float(field.max())
@@ -270,7 +277,10 @@ def fractal(
     rng = make_rng(seed)
     default_center = (-0.5, 0.0) if kind == "mandelbrot" else (0.0, 0.0)
     cx, cy = center if center is not None else default_center
-    cx, cy = clamp_float(cx, -4.0, 4.0, "center"), clamp_float(cy, -4.0, 4.0, "center")
+    cx, cy = (
+        clamp_float(cx, -4.0, 4.0, "center"),
+        clamp_float(cy, -4.0, 4.0, "center"),
+    )
     half_w = 1.5 / zoom_f
     half_h = half_w * h / w
     xs = np.linspace(cx - half_w, cx + half_w, w)
@@ -282,7 +292,13 @@ def fractal(
         z, c = np.zeros_like(grid), grid.copy()
     else:
         const = julia_c if julia_c is not None else _JULIA_CONSTANTS[int(rng.integers(len(_JULIA_CONSTANTS)))]
-        z, c = grid.copy(), complex(clamp_float(const[0], -2, 2, "julia_c"), clamp_float(const[1], -2, 2, "julia_c"))
+        z, c = (
+            grid.copy(),
+            complex(
+                clamp_float(const[0], -2, 2, "julia_c"),
+                clamp_float(const[1], -2, 2, "julia_c"),
+            ),
+        )
 
     smooth = np.zeros(grid.size, dtype=np.float32)
     inside = np.ones(grid.size, dtype=bool)
@@ -375,16 +391,33 @@ def geometric(
         if kind == 0:
             draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill)
         elif kind == 1:
-            rw, rh = r * float(rng.uniform(0.5, 1.6)), r * float(rng.uniform(0.5, 1.6))
+            rw, rh = (
+                r * float(rng.uniform(0.5, 1.6)),
+                r * float(rng.uniform(0.5, 1.6)),
+            )
             draw.rectangle((cx - rw, cy - rh, cx + rw, cy + rh), fill=fill)
         elif kind == MAX_GEOMETRIC_KIND_LIMIT:
-            draw.regular_polygon((cx, cy, r), int(rng.integers(3, 8)), rotation=float(rng.uniform(0, 360)), fill=fill)
+            draw.regular_polygon(
+                (cx, cy, r),
+                int(rng.integers(3, 8)),
+                rotation=float(rng.uniform(0, 360)),
+                fill=fill,
+            )
         elif kind == MAX_GEOMETRIC_KIND_LIMIT_3:
-            draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=fill, width=max(2, int(r * 0.18)))
+            draw.ellipse(
+                (cx - r, cy - r, cx + r, cy + r),
+                outline=fill,
+                width=max(2, int(r * 0.18)),
+            )
         else:
             ang = float(rng.uniform(0, 2 * math.pi))
             draw.line(
-                (cx, cy, cx + math.cos(ang) * r * 2, cy + math.sin(ang) * r * 2),
+                (
+                    cx,
+                    cy,
+                    cx + math.cos(ang) * r * 2,
+                    cy + math.sin(ang) * r * 2,
+                ),
                 fill=fill,
                 width=max(2, int(r * 0.2)),
             )
@@ -439,13 +472,24 @@ def pattern(
         tile = Image.new("RGB", (cs, cs), tuple(palette[0]))
         d = ImageDraw.Draw(tile)
         motif = int(rng.integers(0, 3))
-        inner, accent = tuple(palette[1 % len(palette)]), tuple(palette[2 % len(palette)])
+        inner, accent = (
+            tuple(palette[1 % len(palette)]),
+            tuple(palette[2 % len(palette)]),
+        )
         m = cs / 2
         if motif == 0:
             d.ellipse((cs * 0.15, cs * 0.15, cs * 0.85, cs * 0.85), fill=inner)
             d.ellipse((cs * 0.35, cs * 0.35, cs * 0.65, cs * 0.65), fill=accent)
         elif motif == 1:
-            d.polygon([(m, cs * 0.05), (cs * 0.95, m), (m, cs * 0.95), (cs * 0.05, m)], fill=inner)
+            d.polygon(
+                [
+                    (m, cs * 0.05),
+                    (cs * 0.95, m),
+                    (m, cs * 0.95),
+                    (cs * 0.05, m),
+                ],
+                fill=inner,
+            )
             d.rectangle((cs * 0.4, cs * 0.4, cs * 0.6, cs * 0.6), fill=accent)
         else:
             d.rectangle((cs * 0.4, 0, cs * 0.6, cs), fill=inner)
@@ -535,7 +579,10 @@ def cellular(
             right = np.roll(grid[r - 1], -1)
             pattern_idx = (left << 2) | (mid << 1) | right
             grid[r] = (rule_num >> pattern_idx) & 1
-        bg, fg = np.asarray(palette[0], np.float32) * 0.2, np.asarray(palette[1 % len(palette)], np.float32)
+        bg, fg = (
+            np.asarray(palette[0], np.float32) * 0.2,
+            np.asarray(palette[1 % len(palette)], np.float32),
+        )
         rgb_small = np.where(grid[..., None] > 0, fg, bg)
     pil_small = _to_rgb_image(rgb_small)
     return pil_small.resize((w, h), Image.Resampling.NEAREST)
@@ -600,11 +647,40 @@ def truchet(
         for x in range(0, w + cs, cs):
             col = palette[1 + int(rng.integers(0, len(palette) - 1))] if len(palette) > 1 else palette[0]
             if rng.random() < MAX_TRUCHET_RNG_RANDOM_THRESHOLD:
-                draw.arc((x - cs // 2, y - cs // 2, x + cs // 2, y + cs // 2), 0, 90, fill=col, width=stroke)
-                draw.arc((x + cs // 2, y + cs // 2, x + 3 * cs // 2, y + 3 * cs // 2), 180, 270, fill=col, width=stroke)
+                draw.arc(
+                    (x - cs // 2, y - cs // 2, x + cs // 2, y + cs // 2),
+                    0,
+                    90,
+                    fill=col,
+                    width=stroke,
+                )
+                draw.arc(
+                    (
+                        x + cs // 2,
+                        y + cs // 2,
+                        x + 3 * cs // 2,
+                        y + 3 * cs // 2,
+                    ),
+                    180,
+                    270,
+                    fill=col,
+                    width=stroke,
+                )
             else:
-                draw.arc((x + cs // 2, y - cs // 2, x + 3 * cs // 2, y + cs // 2), 90, 180, fill=col, width=stroke)
-                draw.arc((x - cs // 2, y + cs // 2, x + cs // 2, y + 3 * cs // 2), 270, 360, fill=col, width=stroke)
+                draw.arc(
+                    (x + cs // 2, y - cs // 2, x + 3 * cs // 2, y + cs // 2),
+                    90,
+                    180,
+                    fill=col,
+                    width=stroke,
+                )
+                draw.arc(
+                    (x - cs // 2, y + cs // 2, x + cs // 2, y + 3 * cs // 2),
+                    270,
+                    360,
+                    fill=col,
+                    width=stroke,
+                )
     return canvas.finish()
 
 
@@ -658,7 +734,11 @@ def maze(
     wall_c = np.asarray((18, 20, 28), dtype=np.uint8)
     floor_c = np.asarray(palette[0], dtype=np.uint8)
     sol_c = np.asarray(palette[-1], dtype=np.uint8)
-    rgb = np.where(grid[..., None] == 0, wall_c, np.where(grid[..., None] == MAX_MAZE_GRID_NONE_LIMIT, sol_c, floor_c))
+    rgb = np.where(
+        grid[..., None] == 0,
+        wall_c,
+        np.where(grid[..., None] == MAX_MAZE_GRID_NONE_LIMIT, sol_c, floor_c),
+    )
     return Image.fromarray(rgb, mode="RGB").resize((w, h), Image.Resampling.NEAREST)
 
 
@@ -674,7 +754,7 @@ def circlepack(
     target = clamp_int(count, 20, 500, "count")
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 5)
-    canvas = AntialiasedCanvas((w, h), "RGB", (16, 18, 25))
+    canvas = AntialiasedCanvas[tuple[int, int, int]]((w, h), "RGB", (16, 18, 25))
     draw = canvas
     circles: list[tuple[float, float, float]] = []
     max_r = min(w, h) * 0.16
@@ -693,7 +773,12 @@ def circlepack(
         if r >= min_r:
             circles.append((x, y, r))
             col = palette[len(circles) % len(palette)]
-            draw.ellipse((x - r, y - r, x + r, y + r), fill=col, outline=(255, 255, 255), width=max(1, int(r * 0.06)))
+            draw.ellipse(
+                (x - r, y - r, x + r, y + r),
+                fill=col,
+                outline=(255, 255, 255),
+                width=max(1, int(r * 0.06)),
+            )
     return canvas.finish()
 
 
@@ -709,7 +794,7 @@ def hexgrid(
     r = clamp_int(cell_size, 12, 120, "cell_size")
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 5)
-    canvas = AntialiasedCanvas((w, h), "RGB", (15, 17, 24))
+    canvas = AntialiasedCanvas[tuple[int, int, int]]((w, h), "RGB", (15, 17, 24))
     draw = canvas
     dx = 1.5 * r
     dy = math.sqrt(3.0) * r
@@ -719,7 +804,13 @@ def hexgrid(
         for row_idx in range(-1, rows):
             cx = col_idx * dx
             cy = row_idx * dy + (dy * 0.5 if col_idx % 2 else 0.0)
-            pts = [(cx + (r - 2) * math.cos(math.radians(60 * k)), cy + (r - 2) * math.sin(math.radians(60 * k))) for k in range(6)]
+            pts = [
+                (
+                    cx + (r - 2) * math.cos(math.radians(60 * k)),
+                    cy + (r - 2) * math.sin(math.radians(60 * k)),
+                )
+                for k in range(6)
+            ]
             c = palette[int(rng.integers(len(palette)))]
             shade = float(rng.uniform(0.7, 1.15))
             fill = tuple(min(255, int(v * shade)) for v in c)
@@ -741,12 +832,17 @@ def lsystem(
     d_max = clamp_int(depth, 3, 9, "depth")
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 4)
-    canvas = AntialiasedCanvas((w, h), "RGB", (14, 16, 24))
+    canvas = AntialiasedCanvas[tuple[int, int, int]]((w, h), "RGB", (14, 16, 24))
     draw = canvas
     if kind == "sierpinski":
         d_max = min(d_max, 7)
 
-        def _tri(p1: tuple[float, float], p2: tuple[float, float], p3: tuple[float, float], lvl: int) -> None:
+        def _tri(
+            p1: tuple[float, float],
+            p2: tuple[float, float],
+            p3: tuple[float, float],
+            lvl: int,
+        ) -> None:
             if lvl == 0:
                 col = palette[int((p1[0] + p1[1]) / 60) % len(palette)]
                 draw.polygon([p1, p2, p3], fill=col)
@@ -791,10 +887,14 @@ def starfield(
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 3)
     nebula = _fbm_noise(rng, h, w, scale=96, octaves=4)
-    bg_stops = [(6, 8, 18), tuple(int(c * 0.45) for c in palette[0]), tuple(int(c * 0.65) for c in palette[-1])]
+    bg_stops = [
+        (6, 8, 18),
+        tuple(int(c * 0.45) for c in palette[0]),
+        tuple(int(c * 0.65) for c in palette[-1]),
+    ]
     canvas = _to_rgb_image(_lerp_palette(nebula**1.6, bg_stops)).convert("RGBA")
-    stars = AntialiasedCanvas((w, h), "RGBA", (0, 0, 0, 0))
-    draw = stars
+    anti_canvas = AntialiasedCanvas[tuple[int, int, int, int]]((w, h), "RGBA", (0, 0, 0, 0))
+    draw = anti_canvas
     for _ in range(n_stars):
         x, y = float(rng.uniform(0, w)), float(rng.uniform(0, h))
         r = float(rng.exponential(1.2))
@@ -804,7 +904,7 @@ def starfield(
             spike = r * 3.5
             draw.line((x - spike, y, x + spike, y), fill=(*col, 180), width=1)
             draw.line((x, y - spike, x, y + spike), fill=(*col, 180), width=1)
-    canvas.alpha_composite(stars.finish())
+    canvas.alpha_composite(anti_canvas.finish())
     return canvas.convert("RGB")
 
 
@@ -825,7 +925,10 @@ def sunburst(
     angle = (np.arctan2(dy, dx) + math.pi) / (2.0 * math.pi)
     stripe = (np.floor(angle * n_rays * 2.0).astype(np.int32)) % 2
     dist = np.hypot(dx, dy) / (math.hypot(w, h) * 0.5)
-    c0, c1 = np.asarray(palette[0], np.float32), np.asarray(palette[1 % len(palette)], np.float32)
+    c0, c1 = (
+        np.asarray(palette[0], np.float32),
+        np.asarray(palette[1 % len(palette)], np.float32),
+    )
     rgb = np.where(stripe[..., None] == 0, c0, c1) * np.clip(1.15 - dist[..., None] * 0.45, 0.3, 1.0)
     return _to_rgb_image(rgb)
 
@@ -845,8 +948,14 @@ def moire(
     xs, ys = _grid(w, h)
     offset = min(w, h) * float(rng.uniform(0.08, 0.22))
     ang = float(rng.uniform(0, 2 * math.pi))
-    r1 = np.hypot(xs - (w / 2 - math.cos(ang) * offset), ys - (h / 2 - math.sin(ang) * offset))
-    r2 = np.hypot(xs - (w / 2 + math.cos(ang) * offset), ys - (h / 2 + math.sin(ang) * offset))
+    r1 = np.hypot(
+        xs - (w / 2 - math.cos(ang) * offset),
+        ys - (h / 2 - math.sin(ang) * offset),
+    )
+    r2 = np.hypot(
+        xs - (w / 2 + math.cos(ang) * offset),
+        ys - (h / 2 + math.sin(ang) * offset),
+    )
     wave = 0.5 + 0.25 * (np.sin(2 * math.pi * r1 / wl) + np.sin(2 * math.pi * r2 / (wl * 1.05)))
     return _to_rgb_image(_lerp_palette(wave, palette))
 
@@ -1009,7 +1118,14 @@ def avatar_frame(
     elif style == "rainbow":
         bg = gradient(s, s, "radial", colors=[(60, 25, 100), (12, 8, 30)], seed=seed)
     elif style == "gold":
-        bg = gradient(s, s, "linear", colors=[(46, 34, 12), (10, 8, 4)], angle=45, seed=seed)
+        bg = gradient(
+            s,
+            s,
+            "linear",
+            colors=[(46, 34, 12), (10, 8, 4)],
+            angle=45,
+            seed=seed,
+        )
     else:
         bg = gradient(s, s, "radial", colors=[(30, 30, 64), (5, 5, 16)], seed=seed)
     canvas = bg.convert("RGBA")
@@ -1020,11 +1136,24 @@ def avatar_frame(
     xs, ys = _grid(s, s)
     if style == "rainbow":
         t = (np.arctan2(ys - s / 2, xs - s / 2) / (2 * math.pi)) % 1.0
-        rainbow = [(255, 40, 40), (255, 200, 0), (40, 230, 120), (0, 160, 255), (170, 0, 255), (255, 40, 40)]
+        rainbow = [
+            (255, 40, 40),
+            (255, 200, 0),
+            (40, 230, 120),
+            (0, 160, 255),
+            (170, 0, 255),
+            (255, 40, 40),
+        ]
         fill = Image.fromarray(np.clip(np.rint(_lerp_palette(t, rainbow)), 0, 255).astype(np.uint8)).convert("RGBA")
     elif style == "gold":
         t = (xs + ys) / (2 * s)
-        gold = [(255, 236, 150), (201, 150, 40), (255, 225, 120), (150, 100, 20), (255, 236, 150)]
+        gold = [
+            (255, 236, 150),
+            (201, 150, 40),
+            (255, 225, 120),
+            (150, 100, 20),
+            (255, 236, 150),
+        ]
         fill = Image.fromarray(np.clip(np.rint(_lerp_palette(t, gold)), 0, 255).astype(np.uint8)).convert("RGBA")
     elif style == "neon":
         fill = Image.new("RGBA", (s, s), (0, 255, 230, 255))
@@ -1049,7 +1178,10 @@ def _grid_positions(n: int, cols: int, tile: int, gap: int) -> tuple[list[tuple[
         in_row = cols if r < rows - 1 else n - (rows - 1) * cols
         x0 = gap + (cols - in_row) * (tile + gap) // 2
         positions.append((x0 + c * (tile + gap), gap + r * (tile + gap)))
-    return positions, (cols * tile + (cols + 1) * gap, rows * tile + (rows + 1) * gap)
+    return positions, (
+        cols * tile + (cols + 1) * gap,
+        rows * tile + (rows + 1) * gap,
+    )
 
 
 def _layout(n: int, layout: str, tile: int, gap: int) -> tuple[list[tuple[int, int]], tuple[int, int]]:
@@ -1184,18 +1316,62 @@ def render_avatar_swap(data_a: bytes, data_b: bytes, name_a: str, name_b: str) -
     font = load_font(20, bold=True)
     draw.rounded_rectangle((55, 368, 310, 404), radius=12, fill=(*pal_a[0], 220))
     draw.rounded_rectangle((405, 368, 660, 404), radius=12, fill=(*pal_b[0], 220))
-    draw.text((182, 386), f"{name_a[:18]} (Swapped)", fill=(255, 255, 255, 255), font=font, anchor="mm")
-    draw.text((532, 386), f"{name_b[:18]} (Swapped)", fill=(255, 255, 255, 255), font=font, anchor="mm")
+    draw.text(
+        (182, 386),
+        f"{name_a[:18]} (Swapped)",
+        fill=(255, 255, 255, 255),
+        font=font,
+        anchor="mm",
+    )
+    draw.text(
+        (532, 386),
+        f"{name_b[:18]} (Swapped)",
+        fill=(255, 255, 255, 255),
+        font=font,
+        anchor="mm",
+    )
     return encode_image(canvas)
 
 
 PRIDE_FLAGS: dict[str, list[Color]] = {
-    "rainbow": [(228, 3, 3), (255, 140, 0), (255, 237, 0), (0, 128, 38), (0, 77, 255), (117, 7, 135)],
-    "trans": [(91, 206, 250), (245, 169, 184), (255, 255, 255), (245, 169, 184), (91, 206, 250)],
-    "bi": [(214, 2, 112), (214, 2, 112), (155, 79, 150), (0, 56, 168), (0, 56, 168)],
+    "rainbow": [
+        (228, 3, 3),
+        (255, 140, 0),
+        (255, 237, 0),
+        (0, 128, 38),
+        (0, 77, 255),
+        (117, 7, 135),
+    ],
+    "trans": [
+        (91, 206, 250),
+        (245, 169, 184),
+        (255, 255, 255),
+        (245, 169, 184),
+        (91, 206, 250),
+    ],
+    "bi": [
+        (214, 2, 112),
+        (214, 2, 112),
+        (155, 79, 150),
+        (0, 56, 168),
+        (0, 56, 168),
+    ],
     "pan": [(255, 33, 140), (255, 216, 0), (33, 177, 255)],
-    "nonbinary": [(252, 244, 52), (255, 255, 255), (156, 89, 209), (44, 44, 44)],
-    "lesbian": [(213, 45, 0), (239, 118, 39), (255, 154, 86), (255, 255, 255), (209, 98, 164), (181, 86, 144), (163, 2, 98)],
+    "nonbinary": [
+        (252, 244, 52),
+        (255, 255, 255),
+        (156, 89, 209),
+        (44, 44, 44),
+    ],
+    "lesbian": [
+        (213, 45, 0),
+        (239, 118, 39),
+        (255, 154, 86),
+        (255, 255, 255),
+        (209, 98, 164),
+        (181, 86, 144),
+        (163, 2, 98),
+    ],
     "ace": [(0, 0, 0), (163, 163, 163), (255, 255, 255), (128, 0, 128)],
 }
 
@@ -1242,7 +1418,14 @@ def render_meme(data: bytes, top_text: str = "", bottom_text: str = "") -> Encod
     if top_text.strip():
         wrapped = "\n".join(textwrap.wrap(top_text.upper(), width=24)[:3])
         draw.multiline_text(
-            (w // 2, 16), wrapped, fill=(255, 255, 255, 255), font=font, anchor="ma", align="center", stroke_width=stroke, stroke_fill=(0, 0, 0, 255)
+            (w // 2, 16),
+            wrapped,
+            fill=(255, 255, 255, 255),
+            font=font,
+            anchor="ma",
+            align="center",
+            stroke_width=stroke,
+            stroke_fill=(0, 0, 0, 255),
         )
     if bottom_text.strip():
         wrapped = "\n".join(textwrap.wrap(bottom_text.upper(), width=24)[:3])
@@ -1267,12 +1450,29 @@ def render_speech_bubble(data: bytes, text: str = "") -> EncodedImage:
     canvas = Image.new("RGBA", (w, h + bh), (0, 0, 0, 0))
     canvas.alpha_composite(img, (0, bh))
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((8, 8, w - 8, bh - 18), radius=24, fill=(255, 255, 255, 255), outline=(25, 25, 30, 255), width=3)
-    draw.polygon([(w // 2 - 18, bh - 20), (w // 2 + 18, bh - 20), (w // 2 - 6, bh + 4)], fill=(255, 255, 255, 255), outline=(25, 25, 30, 255))
+    draw.rounded_rectangle(
+        (8, 8, w - 8, bh - 18),
+        radius=24,
+        fill=(255, 255, 255, 255),
+        outline=(25, 25, 30, 255),
+        width=3,
+    )
+    draw.polygon(
+        [(w // 2 - 18, bh - 20), (w // 2 + 18, bh - 20), (w // 2 - 6, bh + 4)],
+        fill=(255, 255, 255, 255),
+        outline=(25, 25, 30, 255),
+    )
     if text.strip():
         font = load_font(max(15, w // 22), bold=True)
         wrapped = "\n".join(textwrap.wrap(text.strip(), width=28)[:2])
-        draw.multiline_text((w // 2, (bh - 18) // 2), wrapped, fill=(20, 22, 28, 255), font=font, anchor="mm", align="center")
+        draw.multiline_text(
+            (w // 2, (bh - 18) // 2),
+            wrapped,
+            fill=(20, 22, 28, 255),
+            font=font,
+            anchor="mm",
+            align="center",
+        )
     return encode_image(canvas)
 
 
@@ -1287,7 +1487,12 @@ def render_quote_card(avatar_data: bytes, quote: str, author_name: str) -> Encod
     font_a = load_font(17)
     wrapped = "\n".join(textwrap.wrap(f'"{quote.strip()}"', width=34)[:5])
     draw.multiline_text((260, 95), wrapped, fill=(240, 244, 252, 255), font=font_q)
-    draw.text((260, 265), f"— {author_name[:28]}", fill=(150, 175, 215, 255), font=font_a)
+    draw.text(
+        (260, 265),
+        f"— {author_name[:28]}",
+        fill=(150, 175, 215, 255),
+        font=font_a,
+    )
     return encode_image(canvas)
 
 
@@ -1303,17 +1508,40 @@ def render_colorinfo(color_str: str) -> tuple[EncodedImage, dict[str, str]]:
     comp = _hls_rgb(h + 0.5)
     ana1 = _hls_rgb(h - 1 / 12)
     ana2 = _hls_rgb(h + 1 / 12)
-    swatches = [("Primary", (r, g, b)), ("Complement", comp), ("Analogous -30°", ana1), ("Analogous +30°", ana2)]
+    swatches = [
+        ("Primary", (r, g, b)),
+        ("Complement", comp),
+        ("Analogous -30°", ana1),
+        ("Analogous +30°", ana2),
+    ]
 
     canvas = Image.new("RGBA", (640, 240), (20, 22, 30, 255))
     draw = ImageDraw.Draw(canvas)
     font = load_font(14, bold=True)
     for i, (label, col) in enumerate(swatches):
         x0 = 16 + i * 154
-        draw.rounded_rectangle((x0, 18, x0 + 142, 165), radius=14, fill=(*col, 255), outline=(255, 255, 255, 60), width=2)
+        draw.rounded_rectangle(
+            (x0, 18, x0 + 142, 165),
+            radius=14,
+            fill=(*col, 255),
+            outline=(255, 255, 255, 60),
+            width=2,
+        )
         hex_code = "#{:02x}{:02x}{:02x}".format(*col)
-        draw.text((x0 + 71, 184), label, fill=(215, 220, 232, 255), font=font, anchor="mm")
-        draw.text((x0 + 71, 208), hex_code, fill=(155, 165, 185, 255), font=font, anchor="mm")
+        draw.text(
+            (x0 + 71, 184),
+            label,
+            fill=(215, 220, 232, 255),
+            font=font,
+            anchor="mm",
+        )
+        draw.text(
+            (x0 + 71, 208),
+            hex_code,
+            fill=(155, 165, 185, 255),
+            font=font,
+            anchor="mm",
+        )
 
     info = {
         "Hex": f"#{r:02x}{g:02x}{b:02x}",
@@ -1339,14 +1567,29 @@ def render_palette_swatches(data: bytes, count: int = 6) -> tuple[EncodedImage, 
         hx = "#{:02x}{:02x}{:02x}".format(*col)
         hex_list.append(hx)
         draw.rounded_rectangle((x0 + 4, 14, x0 + sw_w - 4, 146), radius=12, fill=(*col, 255))
-        draw.text((x0 + sw_w // 2, 170), hx, fill=(230, 235, 245, 255), font=font, anchor="mm")
+        draw.text(
+            (x0 + sw_w // 2, 170),
+            hx,
+            fill=(230, 235, 245, 255),
+            font=font,
+            anchor="mm",
+        )
     return encode_image(canvas), hex_list
 
 
 _CB_MATRICES: dict[str, np.ndarray] = {
-    "protanopia": np.array([[0.567, 0.433, 0.0], [0.558, 0.442, 0.0], [0.0, 0.242, 0.758]], dtype=np.float32),
-    "deuteranopia": np.array([[0.625, 0.375, 0.0], [0.700, 0.300, 0.0], [0.0, 0.300, 0.700]], dtype=np.float32),
-    "tritanopia": np.array([[0.950, 0.050, 0.0], [0.0, 0.433, 0.567], [0.0, 0.475, 0.525]], dtype=np.float32),
+    "protanopia": np.array(
+        [[0.567, 0.433, 0.0], [0.558, 0.442, 0.0], [0.0, 0.242, 0.758]],
+        dtype=np.float32,
+    ),
+    "deuteranopia": np.array(
+        [[0.625, 0.375, 0.0], [0.700, 0.300, 0.0], [0.0, 0.300, 0.700]],
+        dtype=np.float32,
+    ),
+    "tritanopia": np.array(
+        [[0.950, 0.050, 0.0], [0.0, 0.433, 0.567], [0.0, 0.475, 0.525]],
+        dtype=np.float32,
+    ),
 }
 
 
@@ -1379,11 +1622,34 @@ def render_contrast_checker(color_a: str, color_b: str) -> tuple[EncodedImage, d
 
     canvas = Image.new("RGBA", (620, 240), (20, 22, 30, 255))
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((20, 20, 300, 220), radius=16, fill=(*ca, 255), outline=(255, 255, 255, 80), width=2)
-    draw.text((160, 95), "Sample Text", fill=(*cb, 255), font=load_font(26, bold=True), anchor="mm")
-    draw.text((160, 145), f"Ratio {ratio:.2f}:1", fill=(*cb, 255), font=load_font(18, bold=True), anchor="mm")
+    draw.rounded_rectangle(
+        (20, 20, 300, 220),
+        radius=16,
+        fill=(*ca, 255),
+        outline=(255, 255, 255, 80),
+        width=2,
+    )
+    draw.text(
+        (160, 95),
+        "Sample Text",
+        fill=(*cb, 255),
+        font=load_font(26, bold=True),
+        anchor="mm",
+    )
+    draw.text(
+        (160, 145),
+        f"Ratio {ratio:.2f}:1",
+        fill=(*cb, 255),
+        font=load_font(18, bold=True),
+        anchor="mm",
+    )
 
-    draw.text((330, 50), f"Contrast: {ratio:.2f} : 1", fill=(245, 248, 255, 255), font=load_font(22, bold=True))
+    draw.text(
+        (330, 50),
+        f"Contrast: {ratio:.2f} : 1",
+        fill=(245, 248, 255, 255),
+        font=load_font(22, bold=True),
+    )
     draw.text(
         (330, 100),
         f"WCAG AA Normal: {aa_norm}",
@@ -1403,7 +1669,12 @@ def render_contrast_checker(color_a: str, color_b: str) -> tuple[EncodedImage, d
         font=load_font(17, bold=True),
     )
 
-    return encode_image(canvas), {"Ratio": f"{ratio:.2f}:1", "AA Normal": aa_norm, "AAA Normal": aaa_norm, "AA Large": aa_large}
+    return encode_image(canvas), {
+        "Ratio": f"{ratio:.2f}:1",
+        "AA Normal": aa_norm,
+        "AAA Normal": aaa_norm,
+        "AA Large": aa_large,
+    }
 
 
 def render_qrcode(text: str, box_size: int = 12) -> EncodedImage:
@@ -1498,6 +1769,15 @@ def render_barcode(text: str) -> EncodedImage:
     x0 = (w - len(bits) * bar_w) // 2
     for i, bit in enumerate(bits):
         if bit:
-            draw.rectangle((x0 + i * bar_w, 22, x0 + (i + 1) * bar_w - 1, 118), fill=(15, 18, 24, 255))
-    draw.text((w // 2, 136), clean, fill=(25, 28, 36, 255), font=load_font(16, bold=True), anchor="mm")
+            draw.rectangle(
+                (x0 + i * bar_w, 22, x0 + (i + 1) * bar_w - 1, 118),
+                fill=(15, 18, 24, 255),
+            )
+    draw.text(
+        (w // 2, 136),
+        clean,
+        fill=(25, 28, 36, 255),
+        font=load_font(16, bold=True),
+        anchor="mm",
+    )
     return encode_image(canvas)

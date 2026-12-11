@@ -45,7 +45,11 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
         clickable = discord.ButtonStyle.primary
         disabled = len(self.items) <= 1
 
-        self.first_button = discord.ui.Button(emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE}", style=muted, disabled=True)
+        self.first_button = discord.ui.Button(
+            emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE}",
+            style=muted,
+            disabled=True,
+        )
         self.previous_button = discord.ui.Button(label="\N{HORIZONTAL ELLIPSIS}", style=clickable, disabled=True)
         self.current_button = discord.ui.Button(label=self.current_page_label, style=muted, disabled=True)
         self.next_button = discord.ui.Button(
@@ -145,7 +149,10 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
             try:
                 page_number = int(value.strip())
             except ValueError:
-                await interaction.response.send_message("Invalid page number. Please enter a valid integer.", ephemeral=True)
+                await interaction.response.send_message(
+                    "Invalid page number. Please enter a valid integer.",
+                    ephemeral=True,
+                )
                 return
 
             if not 1 <= page_number <= len(self.items):

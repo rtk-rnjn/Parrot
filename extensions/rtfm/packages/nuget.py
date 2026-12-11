@@ -61,7 +61,16 @@ class NuGetRegistry(Registry):
         (_, leaves), search_data = await asyncio.gather(
             self.registration(name),
             self.attempt(
-                self.fetch.json(self.search_url, params={"q": f"packageid:{name}", "take": 1, "prerelease": "true"}, source="NuGet", missing="")
+                self.fetch.json(
+                    self.search_url,
+                    params={
+                        "q": f"packageid:{name}",
+                        "take": 1,
+                        "prerelease": "true",
+                    },
+                    source="NuGet",
+                    missing="",
+                )
             ),
         )
         if not leaves:
@@ -138,7 +147,10 @@ class NuGetRegistry(Registry):
                 )
             )
         entries.sort(key=lambda e: version_key(e.version), reverse=True)
-        latest = next((e.version for e in entries if not e.prerelease and not e.yanked), entries[0].version if entries else None)
+        latest = next(
+            (e.version for e in entries if not e.prerelease and not e.yanked),
+            entries[0].version if entries else None,
+        )
         return VersionList(canonical, latest, entries, len(entries), NUGET.page_url(canonical))
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
@@ -168,7 +180,13 @@ class NuGetRegistry(Registry):
             if deps:
                 groups[fw] = sorted(deps, key=str.lower)
 
-        return DependencyList(canonical, ver, groups, NUGET.page_url(canonical), ", ".join(frameworks[:3]) or None)
+        return DependencyList(
+            canonical,
+            ver,
+            groups,
+            NUGET.page_url(canonical),
+            ", ".join(frameworks[:3]) or None,
+        )
 
     async def search(self, query: str) -> SearchResult:
         data = await self.fetch.json(

@@ -111,7 +111,21 @@ def _total_kind(hand: BlackjackHand) -> Kind:
 class BlackjackDeck:
     """Multi-deck blackjack shoe."""
 
-    RANKS: ClassVar[tuple[str, ...]] = ("A", "2", "3", "4", "5", "6", "7", "8", "9", "0", "J", "Q", "K")
+    RANKS: ClassVar[tuple[str, ...]] = (
+        "A",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0",
+        "J",
+        "Q",
+        "K",
+    )
     SUITS: ClassVar[tuple[str, ...]] = ("C", "D", "H", "S")
 
     def __init__(self, decks: int = 6) -> None:
@@ -263,8 +277,18 @@ class Blackjack:
             raise ValueError(msg)
 
         first_card, second_card = hand.cards
-        first = BlackjackHand(cards=[first_card], bet=hand.bet, is_split=True, split_aces=first_card[0] == "A")
-        second = BlackjackHand(cards=[second_card], bet=hand.bet, is_split=True, split_aces=second_card[0] == "A")
+        first = BlackjackHand(
+            cards=[first_card],
+            bet=hand.bet,
+            is_split=True,
+            split_aces=first_card[0] == "A",
+        )
+        second = BlackjackHand(
+            cards=[second_card],
+            bet=hand.bet,
+            is_split=True,
+            split_aces=second_card[0] == "A",
+        )
 
         first.cards.append(self.deck.draw())
         second.cards.append(self.deck.draw())
@@ -358,7 +382,10 @@ class Blackjack:
         if hand.value > dealer_value:
             return bet, f"`{hand.value}` beats `{dealer_value}` - won `${bet}`."
         if hand.value < dealer_value:
-            return -bet, f"`{hand.value}` loses to `{dealer_value}` - lost `${bet}`."
+            return (
+                -bet,
+                f"`{hand.value}` loses to `{dealer_value}` - lost `${bet}`.",
+            )
         return 0, f"Push at `{hand.value}`."
 
     def resolve(self) -> Resolution:
@@ -394,7 +421,10 @@ class Blackjack:
         if self.resolution is not None:
             delta = self.resolution.hand_deltas[index]
             if delta > 0:
-                badge, kind = f"+${delta}", "gold" if hand.status is HandStatus.BLACKJACK else "good"
+                badge, kind = (
+                    f"+${delta}",
+                    "gold" if hand.status is HandStatus.BLACKJACK else "good",
+                )
             elif delta < 0:
                 badge, kind = f"-${-delta}", "bad"
             else:
@@ -426,9 +456,15 @@ class Blackjack:
     def _dealer_view(self) -> HandView:
         hidden = None if self.revealed else 1
         if hidden is None:
-            total, total_kind = _total_text(self.dealer), _total_kind(self.dealer)
+            total, total_kind = (
+                _total_text(self.dealer),
+                _total_kind(self.dealer),
+            )
         else:
-            total, total_kind = f"{BlackjackHand(cards=self.dealer.cards[:1]).value} + ?", "dark"
+            total, total_kind = (
+                f"{BlackjackHand(cards=self.dealer.cards[:1]).value} + ?",
+                "dark",
+            )
 
         badge: str | None = None
         kind: Kind = "neutral"
@@ -532,13 +568,24 @@ class Blackjack:
         await self.update()
         self.view.stop()
 
-    async def start(self, ctx: commands.Context[Bot], *, timeout: float | None = None, **kwargs) -> discord.Message | None:
+    async def start(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        timeout: float | None = None,
+        **kwargs,
+    ) -> discord.Message | None:
         self.deal_initial()
         self.player = ctx.author
         self.view = BlackjackView(self, bot=ctx.bot, timeout=timeout)
 
         files = await self._compose()
-        self.message = await ctx.reply(view=self.view, files=files, allowed_mentions=discord.AllowedMentions.none(), **kwargs)
+        self.message = await ctx.reply(
+            view=self.view,
+            files=files,
+            allowed_mentions=discord.AllowedMentions.none(),
+            **kwargs,
+        )
 
         if self.finished:
             await self.finish()
@@ -584,9 +631,19 @@ class BlackjackView(BaseLayoutView):
             container.add_item(discord.ui.Separator())
             container.add_item(
                 discord.ui.ActionRow(
-                    self._button("Hit", "hit", "\N{FISTED HAND SIGN}", style=discord.ButtonStyle.success, disabled=not hand.can_hit),
                     self._button(
-                        "Stand", "stand", "\N{OCTAGONAL SIGN}", style=discord.ButtonStyle.danger, disabled=hand.status is not HandStatus.ACTIVE
+                        "Hit",
+                        "hit",
+                        "\N{FISTED HAND SIGN}",
+                        style=discord.ButtonStyle.success,
+                        disabled=not hand.can_hit,
+                    ),
+                    self._button(
+                        "Stand",
+                        "stand",
+                        "\N{OCTAGONAL SIGN}",
+                        style=discord.ButtonStyle.danger,
+                        disabled=hand.status is not HandStatus.ACTIVE,
                     ),
                     self._button(
                         "Double",
@@ -607,9 +664,20 @@ class BlackjackView(BaseLayoutView):
 
             extras = []
             if game.insurance_available:
-                extras.append(self._button("Insurance", "insurance", "\N{SHIELD}\N{VARIATION SELECTOR-16}"))
+                extras.append(
+                    self._button(
+                        "Insurance",
+                        "insurance",
+                        "\N{SHIELD}\N{VARIATION SELECTOR-16}",
+                    )
+                )
             extras.append(
-                self._button("Surrender", "surrender", "\N{WAVING WHITE FLAG}\N{VARIATION SELECTOR-16}", disabled=not game.can_surrender(hand))
+                self._button(
+                    "Surrender",
+                    "surrender",
+                    "\N{WAVING WHITE FLAG}\N{VARIATION SELECTOR-16}",
+                    disabled=not game.can_surrender(hand),
+                )
             )
             extras.append(self._button("Quit", "cancel", "\N{CROSS MARK}"))
             container.add_item(discord.ui.ActionRow(*extras))

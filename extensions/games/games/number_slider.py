@@ -7,7 +7,15 @@ from typing import TYPE_CHECKING, Literal
 import discord
 from discord.ext import commands
 
-from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player, chunk, double_wait, wait_for_delete
+from .utils import (
+    DEFAULT_COLOR,
+    BaseView,
+    DiscordColor,
+    Player,
+    chunk,
+    double_wait,
+    wait_for_delete,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -166,7 +174,10 @@ class NumberSlider:
         self.shuffle(self.count**6)
 
         self.view = SlideView(self, timeout=timeout)
-        self.embed = discord.Embed(description="Slide the tiles back in ascending order!", color=embed_color)
+        self.embed = discord.Embed(
+            description="Slide the tiles back in ascending order!",
+            color=embed_color,
+        )
         self.embed.add_field(name="\N{ZERO WIDTH SPACE}", value="Moves: `0`")
 
         self.message = await ctx.reply(embed=self.embed, view=self.view)

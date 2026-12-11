@@ -13,8 +13,16 @@ class _UserSupercellMixin(DatabaseMixin):
         return ((document or {}).get("supercell") or {}).get(game)
 
     async def set_supercell_account(self, user_id: int, game: str, /, *, tag: str, verified: bool = False) -> None:
-        account = {"tag": tag, "verified": verified, "linked_at": discord.utils.utcnow()}
-        await self.users_collection.update_one({"_id": user_id}, {"$set": {f"supercell.{game}": account}}, upsert=True)
+        account = {
+            "tag": tag,
+            "verified": verified,
+            "linked_at": discord.utils.utcnow(),
+        }
+        await self.users_collection.update_one(
+            {"_id": user_id},
+            {"$set": {f"supercell.{game}": account}},
+            upsert=True,
+        )
 
     async def remove_supercell_account(self, user_id: int, game: str, /) -> bool:
         result = await self.users_collection.update_one({"_id": user_id}, {"$unset": {f"supercell.{game}": ""}})

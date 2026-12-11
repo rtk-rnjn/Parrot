@@ -82,4 +82,7 @@ def render_birthday_card(name: str, birthday: str, avatar: Image.Image | None = 
 
 
 async def birthday_card_file(name: str, birthday: str, avatar: Image.Image | None = None) -> discord.File:
-    return discord.File(await render_birthday_card(name, birthday, avatar), filename="birthday.png")
+    return discord.File(
+        await render_birthday_card(name, birthday, avatar),
+        filename="birthday.png",
+    )

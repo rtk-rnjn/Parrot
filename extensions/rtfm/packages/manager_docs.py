@@ -354,7 +354,10 @@ class ManagerDocs:
             msg = f"No tldr examples for {manager.label} matched `{query}`. See [the official documentation]({manager.docs_url})."
             raise RegistryError(msg)
 
-        summary = next((summary for summary, examples in pages if any(example in examples for example in matched)), manager.summary)
+        summary = next(
+            (summary for summary, examples in pages if any(example in examples for example in matched)),
+            manager.summary,
+        )
         return summary, matched
 
     async def _page_or_none(self, path: str) -> str | None:

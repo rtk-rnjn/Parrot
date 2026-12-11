@@ -70,7 +70,16 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
                 return f"abc.Messageable.{messageable_attribute}"
         return query
 
-    @commands.command(name="rtfd", aliases=["rtfm", "docs"], extras={"examples": ["rtfd discord commands.Command", "rtfd python asyncio TaskGroup"]})
+    @commands.command(
+        name="rtfd",
+        aliases=["rtfm", "docs"],
+        extras={
+            "examples": [
+                "rtfd discord commands.Command",
+                "rtfd python asyncio TaskGroup",
+            ]
+        },
+    )
     async def rtfd(
         self,
         ctx: commands.Context[Bot],
@@ -104,5 +113,11 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
             return
 
         footer = f"Requested by {ctx.author} \N{MIDDLE DOT} {index.describe()}"
-        view = ResultsView(name, matches, ctx.author.id, footer, fetch_details_callback=self.__fetch_entry_detail)
+        view = ResultsView(
+            name,
+            matches,
+            ctx.author.id,
+            footer,
+            fetch_details_callback=self.__fetch_entry_detail,
+        )
         view.message = await ctx.send(view=view)

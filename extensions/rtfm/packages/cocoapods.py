@@ -180,14 +180,27 @@ class CocoaPodsRegistry(Registry):
             if v.get("name")
         ]
         entries.sort(key=lambda e: version_key(e.version), reverse=True)
-        latest = next((e.version for e in entries if not e.prerelease), entries[0].version if entries else None)
-        return VersionList(name.strip(), latest, entries, len(entries), COCOAPODS.page_url(name.strip()))
+        latest = next(
+            (e.version for e in entries if not e.prerelease),
+            entries[0].version if entries else None,
+        )
+        return VersionList(
+            name.strip(),
+            latest,
+            entries,
+            len(entries),
+            COCOAPODS.page_url(name.strip()),
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         trunk = await self.trunk_pod(name)
         versions_raw = trunk.get("versions") or []
         if not version:
-            versions_sorted = sorted(versions_raw, key=lambda v: version_key(str(v.get("name") or "")), reverse=True)
+            versions_sorted = sorted(
+                versions_raw,
+                key=lambda v: version_key(str(v.get("name") or "")),
+                reverse=True,
+            )
             stable = [v for v in versions_sorted if not prerelease(str(v.get("name") or ""))]
             version = str((stable[0] if stable else versions_sorted[0]).get("name"))
 
@@ -196,7 +209,13 @@ class CocoaPodsRegistry(Registry):
         groups = self.collect_dependencies(spec)
         platforms = spec.get("platforms") or {}
         plat_parts = [f"{k} {v}" if v else str(k) for k, v in platforms.items()] if isinstance(platforms, dict) else []
-        return DependencyList(pod_name, version, groups, COCOAPODS.page_url(pod_name), ", ".join(plat_parts) or None)
+        return DependencyList(
+            pod_name,
+            version,
+            groups,
+            COCOAPODS.page_url(pod_name),
+            ", ".join(plat_parts) or None,
+        )
 
     async def search(self, query: str) -> SearchResult:
         data = await self.attempt(
@@ -238,7 +257,17 @@ class CocoaPodsRegistry(Registry):
         if not hits and COCOAPODS.name_pattern.fullmatch(query.strip()):
             info = await self.attempt(self.info(query.strip()))
             if info:
-                return SearchResult([SearchHit(info.name, info.version, info.summary, info.url, info.released)])
+                return SearchResult(
+                    [
+                        SearchHit(
+                            info.name,
+                            info.version,
+                            info.summary,
+                            info.url,
+                            info.released,
+                        )
+                    ]
+                )
 
         if not hits:
             msg = f"No pods matched {code(query)} on CocoaPods."

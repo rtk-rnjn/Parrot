@@ -6,12 +6,29 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from .card_core import ButtonSpec, CardGame, PromptSpec, SeatView, TableView, new_deck, rank_of, sort_hand, suit_of
+from .card_core import (
+    ButtonSpec,
+    CardGame,
+    PromptSpec,
+    SeatView,
+    TableView,
+    new_deck,
+    rank_of,
+    sort_hand,
+    suit_of,
+)
 
 if TYPE_CHECKING:
     from .card_core import Action, Seat
 
-HAND_NAMES = {6: "Trail", 5: "Pure Sequence", 4: "Sequence", 3: "Color", 2: "Pair", 1: "High Card"}
+HAND_NAMES = {
+    6: "Trail",
+    5: "Pure Sequence",
+    4: "Sequence",
+    3: "Color",
+    2: "Pair",
+    1: "High Card",
+}
 HEADS_UP_PLAYER_COUNT = 2
 AI_SEE_CHANCE = 0.3
 AI_PACK_STRENGTH = 0.25
@@ -163,7 +180,10 @@ class TeenPatti(CardGame):
                 state.chips -= chaal
                 self.pot += chaal
                 other = next(s for s in live if s is not seat)
-                mine, theirs = rank_hand(state.hand), rank_hand(self.state[other].hand)
+                mine, theirs = (
+                    rank_hand(state.hand),
+                    rank_hand(self.state[other].hand),
+                )
                 winner = seat if mine > theirs else other
                 self.state[winner].chips += self.pot
                 self.reveal = True
@@ -199,8 +219,18 @@ class TeenPatti(CardGame):
             buttons.append(ButtonSpec("see", "See cards", emoji="\N{EYES}"))
         buttons.extend(
             (
-                ButtonSpec("chaal", f"{prefix}Chaal ${chaal}", discord.ButtonStyle.success, disabled="chaal" not in allowed),
-                ButtonSpec("raise", f"{prefix}Raise ${raise_cost}", discord.ButtonStyle.primary, disabled="raise" not in allowed),
+                ButtonSpec(
+                    "chaal",
+                    f"{prefix}Chaal ${chaal}",
+                    discord.ButtonStyle.success,
+                    disabled="chaal" not in allowed,
+                ),
+                ButtonSpec(
+                    "raise",
+                    f"{prefix}Raise ${raise_cost}",
+                    discord.ButtonStyle.primary,
+                    disabled="raise" not in allowed,
+                ),
             )
         )
         if len(live) == HEADS_UP_PLAYER_COUNT:

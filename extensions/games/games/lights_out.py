@@ -7,7 +7,14 @@ import discord
 from discord.ext import commands
 
 from .number_slider import SlideView
-from .utils import DEFAULT_COLOR, DiscordColor, Player, chunk, double_wait, wait_for_delete
+from .utils import (
+    DEFAULT_COLOR,
+    DiscordColor,
+    Player,
+    chunk,
+    double_wait,
+    wait_for_delete,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -18,7 +25,14 @@ Board = list[list[str | None]]
 
 
 class LightsOutButton(discord.ui.Button["LightsOutView"]):
-    def __init__(self, emoji: str | None, *, style: discord.ButtonStyle, row: int, col: int) -> None:
+    def __init__(
+        self,
+        emoji: str | None,
+        *,
+        style: discord.ButtonStyle,
+        row: int,
+        col: int,
+    ) -> None:
         super().__init__(emoji=emoji, style=style, row=row)
 
         self.col = col
@@ -103,7 +117,12 @@ class LightsOut:
         self.tiles[row][col] = BULB if self.tiles[row][col] is None else None
 
     def beside_item(self, row: int, col: int) -> list[tuple[int, int]]:
-        beside = [(row - 1, col), (row, col - 1), (row + 1, col), (row, col + 1)]
+        beside = [
+            (row - 1, col),
+            (row, col - 1),
+            (row + 1, col),
+            (row, col + 1),
+        ]
 
         return [(i, j) for i, j in beside if i in range(self.count) and j in range(self.count)]
 

@@ -141,7 +141,10 @@ def parse_time(iso: str | None) -> datetime.datetime | None:
         return None
 
 
-def when(iso: str | None, style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R") -> str | None:
+def when(
+    iso: str | None,
+    style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R",
+) -> str | None:
     moment = parse_time(iso)
     return discord.utils.format_dt(moment, style) if moment else None
 
@@ -156,13 +159,19 @@ def safe_text(text: str, limit: int = 40) -> str:
     Truncation happens after escaping, so the result is at most ``limit``
     characters but may end in the middle of an escape sequence.
     """
-    return truncate(discord.utils.escape_markdown(discord.utils.escape_mentions(text)), limit)
+    return truncate(
+        discord.utils.escape_markdown(discord.utils.escape_mentions(text)),
+        limit,
+    )
 
 
 def safe(text: str | None, limit: int = 200) -> str:
     """One escaped, mention-free line of user-provided text."""
     flat = " ".join((text or "").split())
-    return truncate(discord.utils.escape_markdown(discord.utils.escape_mentions(flat)), limit)
+    return truncate(
+        discord.utils.escape_markdown(discord.utils.escape_mentions(flat)),
+        limit,
+    )
 
 
 def code(text: str, limit: int = 60) -> str:
@@ -252,7 +261,14 @@ def human_timedelta(
     target = _as_utc(dt)
     rel = relativedelta(target, now) if target >= now else relativedelta(now, target)
 
-    units = [("year", "y"), ("month", "mo"), ("day", "d"), ("hour", "h"), ("minute", "m"), ("second", "s")]
+    units = [
+        ("year", "y"),
+        ("month", "mo"),
+        ("day", "d"),
+        ("hour", "h"),
+        ("minute", "m"),
+        ("second", "s"),
+    ]
     output: list[str] = []
     for name, short in units:
         amount = getattr(rel, f"{name}s")

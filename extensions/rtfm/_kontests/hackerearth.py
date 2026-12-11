@@ -57,4 +57,10 @@ async def fetch(session: aiohttp.ClientSession) -> list[Contest]:
     return parse_each(data["response"], parse, "hackerearth")
 
 
-PLATFORM = Platform(key="hackerearth", name="HackerEarth", url="https://www.hackerearth.com/challenges/", colour=0x2C3454, fetch=fetch)
+PLATFORM = Platform(
+    key="hackerearth",
+    name="HackerEarth",
+    url="https://www.hackerearth.com/challenges/",
+    colour=0x2C3454,
+    fetch=fetch,
+)

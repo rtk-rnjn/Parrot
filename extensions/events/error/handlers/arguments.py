@@ -44,7 +44,10 @@ _DEFAULT_TITLE = "Bad Argument"
 _SPECS: tuple[tuple[type[commands.BadArgument], _ArgumentSpecification], ...] = (
     (
         commands.MessageNotFound,
-        _ArgumentSpecification("Message Not Found", "Message ID/Link you provided is either invalid or deleted"),
+        _ArgumentSpecification(
+            "Message Not Found",
+            "Message ID/Link you provided is either invalid or deleted",
+        ),
     ),
     (
         commands.MemberNotFound,
@@ -56,7 +59,10 @@ _SPECS: tuple[tuple[type[commands.BadArgument], _ArgumentSpecification], ...] = 
     ),
     (
         commands.UserNotFound,
-        _ArgumentSpecification("User Not Found", "User ID/Mention/Name you provided is invalid or bot can not see that User"),
+        _ArgumentSpecification(
+            "User Not Found",
+            "User ID/Mention/Name you provided is invalid or bot can not see that User",
+        ),
     ),
     (
         commands.ChannelNotFound,

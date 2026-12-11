@@ -36,7 +36,11 @@ _log = logging.getLogger(__name__)
 
 ELEMENTS_PATH = Path("assets") / "elements.json"  # adjust if your working dir differs
 
-ELEMENT_ALIASES = {"aluminum": "aluminium", "cesium": "caesium", "sulphur": "sulfur"}
+ELEMENT_ALIASES = {
+    "aluminum": "aluminium",
+    "cesium": "caesium",
+    "sulphur": "sulfur",
+}
 
 AUTO_PICK_SCORE = 75.0
 AUTO_PICK_LEAD = 4.0
@@ -74,7 +78,11 @@ def _lines(*pairs: tuple[str, str | None]) -> str:
 
 
 def _clean(text: str, limit: int = 60) -> str:
-    return shorten(discord.utils.escape_mentions(discord.utils.escape_markdown(text)), limit, placeholder="…")
+    return shorten(
+        discord.utils.escape_mentions(discord.utils.escape_markdown(text)),
+        limit,
+        placeholder="…",
+    )
 
 
 def _ordinal(n: int) -> str:
@@ -109,13 +117,21 @@ class PeriodicTable:
 
 def category_colour(category: str | None) -> int:
     lowered = (category or "").lower()
-    return next((colour for needle, colour in CATEGORY_COLOURS if needle in lowered), 0x5865F2)
+    return next(
+        (colour for needle, colour in CATEGORY_COLOURS if needle in lowered),
+        0x5865F2,
+    )
 
 
 class ElementView(BaseLayoutView):
     """Element card with previous/next navigation (owner check and timeout handling come from BaseLayoutView)."""
 
-    def __init__(self, table: PeriodicTable, author: discord.User | discord.Member, number: int) -> None:
+    def __init__(
+        self,
+        table: PeriodicTable,
+        author: discord.User | discord.Member,
+        number: int,
+    ) -> None:
         super().__init__(author, timeout=180)
         self.table = table
         self.number = number
@@ -152,34 +168,58 @@ class ElementView(BaseLayoutView):
         atomic = _lines(
             ("Atomic mass", _num(el.get("atomic_mass"), "u")),
             ("Electron configuration", f"`{config}`" if config else None),
-            ("Shells", ", ".join(map(str, el["shells"])) if el.get("shells") else None),
-            ("Electronegativity", _num(el.get("electronegativity_pauling"), "(Pauling)")),
+            (
+                "Shells",
+                ", ".join(map(str, el["shells"])) if el.get("shells") else None,
+            ),
+            (
+                "Electronegativity",
+                _num(el.get("electronegativity_pauling"), "(Pauling)"),
+            ),
             ("Electron affinity", _num(el.get("electron_affinity"), "kJ/mol")),
             ("Ionization energy", ionization or None),
         )
-        history = _lines(("Discovered by", el.get("discovered_by")), ("Named by", el.get("named_by")))
+        history = _lines(
+            ("Discovered by", el.get("discovered_by")),
+            ("Named by", el.get("named_by")),
+        )
 
         prev_btn = discord.ui.Button(
-            label=f"\N{BLACK LEFT-POINTING TRIANGLE} {prev_el['name']}" if prev_el else "\N{BLACK LEFT-POINTING TRIANGLE}", disabled=prev_el is None
+            label=f"\N{BLACK LEFT-POINTING TRIANGLE} {prev_el['name']}" if prev_el else "\N{BLACK LEFT-POINTING TRIANGLE}",
+            disabled=prev_el is None,
         )
         next_btn = discord.ui.Button(
-            label=f"{next_el['name']} \N{BLACK RIGHT-POINTING TRIANGLE}" if next_el else "\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=next_el is None
+            label=f"{next_el['name']} \N{BLACK RIGHT-POINTING TRIANGLE}" if next_el else "\N{BLACK RIGHT-POINTING TRIANGLE}",
+            disabled=next_el is None,
         )
         prev_btn.callback = partial(self._go, -1)
         next_btn.callback = partial(self._go, +1)
         nav = discord.ui.ActionRow(prev_btn, next_btn)
         for label, url in (
             ("Wikipedia", el.get("source")),
-            ("PubChem", f"https://pubchem.ncbi.nlm.nih.gov/element/{el['number']}"),
+            (
+                "PubChem",
+                f"https://pubchem.ncbi.nlm.nih.gov/element/{el['number']}",
+            ),
             ("Spectrum", el.get("spectral_img")),
         ):
             if url and str(url).startswith("http"):
                 nav.add_item(discord.ui.Button(label=label, url=url))
 
-        children: list[discord.ui.Item] = [discord.ui.TextDisplay(header), discord.ui.Separator()]
+        children: list[discord.ui.Item] = [
+            discord.ui.TextDisplay(header),
+            discord.ui.Separator(),
+        ]
         if el.get("summary"):
-            children += [discord.ui.TextDisplay(shorten(el["summary"], 650, placeholder="…")), discord.ui.Separator()]
-        for title, body in (("Physical", physical), ("Atomic", atomic), ("History", history)):
+            children += [
+                discord.ui.TextDisplay(shorten(el["summary"], 650, placeholder="…")),
+                discord.ui.Separator(),
+            ]
+        for title, body in (
+            ("Physical", physical),
+            ("Atomic", atomic),
+            ("History", history),
+        ):
             if body:
                 children.append(discord.ui.TextDisplay(f"### {title}\n{body}"))
         children += [discord.ui.Separator(), nav]
@@ -300,7 +340,12 @@ def parse_ghs(data: dict[str, Any]) -> dict[str, Any] | None:
     if not infos:
         return None
 
-    result: dict[str, Any] = {"signal": None, "pictograms": [], "statements": [], "precautions": None}
+    result: dict[str, Any] = {
+        "signal": None,
+        "pictograms": [],
+        "statements": [],
+        "precautions": None,
+    }
     for info in infos:
         name = (info.get("Name") or "").lower()
         parts = (info.get("Value") or {}).get("StringWithMarkup") or []
@@ -543,7 +588,10 @@ def format_safety(ghs: dict[str, Any] | None) -> str:
         return "### Safety (GHS)\nNo GHS classification on record. That does **not** mean the compound is safe."
 
     statements = ghs["statements"]
-    body = _lines(("Signal", ghs["signal"]), ("Pictograms", " · ".join(ghs["pictograms"]) or None))
+    body = _lines(
+        ("Signal", ghs["signal"]),
+        ("Pictograms", " · ".join(ghs["pictograms"]) or None),
+    )
     if statements:
         shown = "\n".join(f"- {shorten(s, 130, placeholder='…')}" for s in statements[:8])
         if len(statements) > MAX_STATEMENTS_COUNT:
@@ -592,8 +640,14 @@ class CompoundView(BaseLayoutView):
             items += [discord.ui.TextDisplay(text), discord.ui.Separator()]
 
         identifiers = _lines(
-            ("IUPAC name", shorten(c.iupac, 250, placeholder="…") if c.iupac else None),
-            ("SMILES", f"`{shorten(c.smiles, 300, placeholder='…')}`" if c.smiles else None),
+            (
+                "IUPAC name",
+                shorten(c.iupac, 250, placeholder="…") if c.iupac else None,
+            ),
+            (
+                "SMILES",
+                f"`{shorten(c.smiles, 300, placeholder='…')}`" if c.smiles else None,
+            ),
             (
                 "Connectivity SMILES",
                 f"`{shorten(c.connectivity_smiles, 300, placeholder='…')}`" if c.connectivity_smiles and c.connectivity_smiles != c.smiles else None,
@@ -635,7 +689,10 @@ class CompoundView(BaseLayoutView):
 
         tabs = discord.ui.ActionRow()
         for tab in self.TABS:
-            button = discord.ui.Button(label=tab, style=discord.ButtonStyle.primary if tab == self.tab else discord.ButtonStyle.secondary)
+            button = discord.ui.Button(
+                label=tab,
+                style=discord.ButtonStyle.primary if tab == self.tab else discord.ButtonStyle.secondary,
+            )
             button.callback = partial(self._open_tab, tab)
             tabs.add_item(button)
 
@@ -656,10 +713,16 @@ class CompoundView(BaseLayoutView):
                 return format_properties(await self.client.experimental(self.compound.cid)), True
             return format_safety(await self.client.ghs(self.compound.cid)), True
         except PubChemBusy:
-            return f"### {tab}\nPubChem is busy right now, click the tab again in a moment.", False
+            return (
+                f"### {tab}\nPubChem is busy right now, click the tab again in a moment.",
+                False,
+            )
         except PubChemError, aiohttp.ClientError, TimeoutError:
             _log.exception("Failed loading %s tab for CID %s", tab, self.compound.cid)
-            return f"### {tab}\nCouldn't load this from PubChem, try again later.", False
+            return (
+                f"### {tab}\nCouldn't load this from PubChem, try again later.",
+                False,
+            )
 
     async def _open_tab(self, tab: str, interaction: discord.Interaction) -> None:
         await interaction.response.defer()  # fetching can outlast the 3s interaction window
@@ -678,16 +741,26 @@ class CompoundView(BaseLayoutView):
 class CompoundFlags(commands.FlagConverter, prefix="--", delimiter=" ", case_insensitive=True):
     """Pick exactly one way to identify the compound."""
 
-    name: str | None = commands.flag(positional=True, default=None, description="Compound name, e.g. benzene. Typos are fuzzy-matched.")
+    name: str | None = commands.flag(
+        positional=True,
+        default=None,
+        description="Compound name, e.g. benzene. Typos are fuzzy-matched.",
+    )
     cid: int | None = commands.flag(default=None, description="PubChem compound ID, e.g. 241.")
     smiles: str | None = commands.flag(default=None, description="A SMILES string, e.g. c1ccccc1.")
-    inchikey: str | None = commands.flag(default=None, description="An InChIKey, e.g. UHOVQNZJYSORNB-UHFFFAOYSA-N.")
+    inchikey: str | None = commands.flag(
+        default=None,
+        description="An InChIKey, e.g. UHOVQNZJYSORNB-UHFFFAOYSA-N.",
+    )
 
 
 class SearchFlags(commands.FlagConverter, prefix="--", delimiter=" ", case_insensitive=True):
     """Options for `compound search`."""
 
-    query: str = commands.flag(positional=True, description="Full or partial compound name to search for.")
+    query: str = commands.flag(
+        positional=True,
+        description="Full or partial compound name to search for.",
+    )
     limit: commands.Range[int, 1, 25] = commands.flag(default=10, description="How many candidates to offer (1-25).")
 
 
@@ -706,7 +779,11 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
 
     async def _pick(self, ctx: commands.Context[Bot], prompt: str, options: list[str]) -> str | None:
         """Let the user choose between `options` with a select menu. Returns None on timeout."""
-        view = DisambiguatorView(ctx, options, entry=lambda s: discord.SelectOption(label=shorten(s, 100, placeholder="…")))
+        view = DisambiguatorView(
+            ctx,
+            options,
+            entry=lambda s: discord.SelectOption(label=shorten(s, 100, placeholder="…")),
+        )
         view.message = await ctx.reply(prompt, view=view)
         await view.wait()
         return getattr(view, "selected", None)
@@ -724,7 +801,13 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
             await ctx.reply(view=NoticeLayout.error("Something went wrong talking to PubChem, try again later."))
         return None
 
-    async def _show(self, ctx: commands.Context[Bot], namespace: Namespace, value: str, note: str | None = None) -> bool:
+    async def _show(
+        self,
+        ctx: commands.Context[Bot],
+        namespace: Namespace,
+        value: str,
+        note: str | None = None,
+    ) -> bool:
         """Fetch + send the compound card. Returns False if the compound wasn't found (nothing is sent then)."""
         async with ctx.typing():
             try:
@@ -758,7 +841,11 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
         shown = _clean(query)
 
         if element is None and suggestions:
-            picked = await self._pick(ctx, f"I couldn't find an element matching `{shown}`. Did you mean:", suggestions)
+            picked = await self._pick(
+                ctx,
+                f"I couldn't find an element matching `{shown}`. Did you mean:",
+                suggestions,
+            )
             if picked is None:
                 return  # timed out without choosing
             element = self.table.find(picked)[0]
@@ -778,7 +865,13 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
         name="compound",
         aliases=["chem", "pubchem", "molecule"],
         invoke_without_command=True,
-        extras={"examples": ["compound benzene", "compound --cid 241", "compound --smiles c1ccccc1"]},
+        extras={
+            "examples": [
+                "compound benzene",
+                "compound --cid 241",
+                "compound --smiles c1ccccc1",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def compound(
@@ -793,7 +886,12 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
         """
         given = {
             key: value
-            for key, value in (("name", flags.name), ("cid", flags.cid), ("smiles", flags.smiles), ("inchikey", flags.inchikey))
+            for key, value in (
+                ("name", flags.name),
+                ("cid", flags.cid),
+                ("smiles", flags.smiles),
+                ("inchikey", flags.inchikey),
+            )
             if value not in (None, "")
         }
         if len(given) != 1:
@@ -825,7 +923,13 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
 
         clear_winner = len(ranked) == 1 or (ranked[0].score >= AUTO_PICK_SCORE and ranked[0].score - ranked[1].score >= AUTO_PICK_LEAD)
         name = (
-            ranked[0].name if clear_winner else await self._pick(ctx, f"I couldn't find `{shown}` exactly. Did you mean:", [c.name for c in ranked])
+            ranked[0].name
+            if clear_winner
+            else await self._pick(
+                ctx,
+                f"I couldn't find `{shown}` exactly. Did you mean:",
+                [c.name for c in ranked],
+            )
         )
         if name is None:
             return  # timed out without choosing
@@ -834,7 +938,16 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
         if not await self._show(ctx, "name", name, note):
             await self._not_found(ctx, f"PubChem has nothing for `{_clean(name)}`.")
 
-    @compound.command(name="search", aliases=["find"], extras={"examples": ["compound search aspirin", "compound search ibuprofen --limit 5"]})
+    @compound.command(
+        name="search",
+        aliases=["find"],
+        extras={
+            "examples": [
+                "compound search aspirin",
+                "compound search ibuprofen --limit 5",
+            ]
+        },
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def compound_search(
         self,

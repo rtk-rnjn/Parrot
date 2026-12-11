@@ -105,15 +105,43 @@ def _fallback(code: str, w: int, h: int) -> Image.Image:
     radius = max(6, w // 10)
 
     if code == BACK:
-        draw.rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=(40, 70, 160, 255), outline=(255, 255, 255, 255), width=3)
-        draw.rounded_rectangle((10, 10, w - 11, h - 11), radius // 2, outline=(255, 255, 255, 120), width=2)
+        draw.rounded_rectangle(
+            (0, 0, w - 1, h - 1),
+            radius,
+            fill=(40, 70, 160, 255),
+            outline=(255, 255, 255, 255),
+            width=3,
+        )
+        draw.rounded_rectangle(
+            (10, 10, w - 11, h - 11),
+            radius // 2,
+            outline=(255, 255, 255, 120),
+            width=2,
+        )
         return sprite
 
     rank, suit = code[0], code[1]
     colour = (200, 30, 40, 255) if suit in "HD" else (25, 25, 30, 255)
-    draw.rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=(250, 250, 250, 255), outline=(190, 190, 190, 255), width=2)
-    draw.text((10, 6), "10" if rank == "0" else rank, font=_symbol_font(h // 5), fill=colour)
-    draw.text((w // 2, h // 2 + 8), SUITS.get(suit, "?"), font=_symbol_font(h // 2), fill=colour, anchor="mm")
+    draw.rounded_rectangle(
+        (0, 0, w - 1, h - 1),
+        radius,
+        fill=(250, 250, 250, 255),
+        outline=(190, 190, 190, 255),
+        width=2,
+    )
+    draw.text(
+        (10, 6),
+        "10" if rank == "0" else rank,
+        font=_symbol_font(h // 5),
+        fill=colour,
+    )
+    draw.text(
+        (w // 2, h // 2 + 8),
+        SUITS.get(suit, "?"),
+        font=_symbol_font(h // 2),
+        fill=colour,
+        anchor="mm",
+    )
     return sprite
 
 
@@ -135,7 +163,10 @@ def _step(count: int, card_w: int, room: int) -> int:
 
 def _pills(draw: ImageDraw.ImageDraw, view: HandView, size: int) -> list[tuple[str, Kind, int]]:
     face = font(size)
-    entries: list[tuple[str, Kind]] = [(view.label, "dark"), (view.total, view.total_kind)]
+    entries: list[tuple[str, Kind]] = [
+        (view.label, "dark"),
+        (view.total, view.total_kind),
+    ]
     if view.bet is not None:
         entries.append((f"${view.bet}", "chip"))
     if view.badge:
@@ -149,7 +180,11 @@ def _png(img: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def render_table(dealer: HandView, hands: Sequence[HandView], images: Mapping[str, bytes | None]) -> bytes:  # noqa: PLR0915
+def render_table(
+    dealer: HandView,
+    hands: Sequence[HandView],
+    images: Mapping[str, bytes | None],
+) -> bytes:  # noqa: PLR0915
     columns = 1 if len(hands) == 1 else 2
     card_h = 160 if columns == 1 else 118
     dealer_h = 150 if columns == 1 else 128
@@ -166,22 +201,56 @@ def render_table(dealer: HandView, hands: Sequence[HandView], images: Mapping[st
     img = _felt(size)
     draw = ImageDraw.Draw(img, "RGBA")
 
-    draw.rounded_rectangle((12, 12, size[0] - 13, size[1] - 13), 26, outline=(214, 170, 70, 130), width=3)
-    draw.rounded_rectangle((22, 22, size[0] - 23, size[1] - 23), 20, outline=(255, 255, 255, 28), width=1)
+    draw.rounded_rectangle(
+        (12, 12, size[0] - 13, size[1] - 13),
+        26,
+        outline=(214, 170, 70, 130),
+        width=3,
+    )
+    draw.rounded_rectangle(
+        (22, 22, size[0] - 23, size[1] - 23),
+        20,
+        outline=(255, 255, 255, 28),
+        width=1,
+    )
 
     caption = "BLACKJACK PAYS 3 TO 2  \N{MIDDLE DOT}  DEALER STANDS ON 17"
     caption_font = font(15)
     half = draw.textlength(caption, font=caption_font) / 2
     centre = size[0] / 2
-    draw.text((centre, divider_y), caption, font=caption_font, fill=(240, 230, 190, 120), anchor="mm")
-    draw.line((60, divider_y, centre - half - 16, divider_y), fill=(240, 230, 190, 50), width=1)
-    draw.line((centre + half + 16, divider_y, size[0] - 60, divider_y), fill=(240, 230, 190, 50), width=1)
+    draw.text(
+        (centre, divider_y),
+        caption,
+        font=caption_font,
+        fill=(240, 230, 190, 120),
+        anchor="mm",
+    )
+    draw.line(
+        (60, divider_y, centre - half - 16, divider_y),
+        fill=(240, 230, 190, 50),
+        width=1,
+    )
+    draw.line(
+        (centre + half + 16, divider_y, size[0] - 60, divider_y),
+        fill=(240, 230, 190, 50),
+        width=1,
+    )
 
     plans: list[tuple[HandView, int, int, int, int, int, int]] = [(dealer, 0, size[0], dealer_top, dealer_w, dealer_h, 20)]
     for index, view in enumerate(hands):
         row, column = divmod(index, columns)
         cell_w = (size[0] - 56) // columns
-        plans.append((view, 28 + column * cell_w, cell_w, players_top + row * row_h - LABEL_H // 2 + 8, card_w, card_h, pill_size))
+        plans.append(
+            (
+                view,
+                28 + column * cell_w,
+                cell_w,
+                players_top + row * row_h - LABEL_H // 2 + 8,
+                card_w,
+                card_h,
+                pill_size,
+            )
+        )
 
     placed: list[_Placed] = []
     pill_rows: list[tuple[list[tuple[str, Kind, int]], int, int, int]] = []
@@ -199,23 +268,48 @@ def render_table(dealer: HandView, hands: Sequence[HandView], images: Mapping[st
         pill_rows.append((pills, pills_x, top + 4, psize))
 
         if view.active:
-            box = (min(card_x, pills_x) - 16, top - 4, max(card_x + span, pills_x + pills_w) + 16, card_y + height + 12)
+            box = (
+                min(card_x, pills_x) - 16,
+                top - 4,
+                max(card_x + span, pills_x + pills_w) + 16,
+                card_y + height + 12,
+            )
             draw.rounded_rectangle(box, 20, fill=(255, 255, 255, 18), outline=GOLD, width=3)
 
         placed.extend(
-            _Placed(BACK if i == view.hidden_index else code, card_x + i * step, card_y, width, height, view.dim) for i, code in enumerate(view.cards)
+            _Placed(
+                BACK if i == view.hidden_index else code,
+                card_x + i * step,
+                card_y,
+                width,
+                height,
+                view.dim,
+            )
+            for i, code in enumerate(view.cards)
         )
 
     shadow = Image.new("RGBA", size, (0, 0, 0, 0))
     shadow_draw = ImageDraw.Draw(shadow)
     for card in placed:
-        shadow_draw.rounded_rectangle((card.x + 3, card.y + 6, card.x + card.w + 3, card.y + card.h + 6), card.w // 10, fill=(0, 0, 0, 150))
+        shadow_draw.rounded_rectangle(
+            (card.x + 3, card.y + 6, card.x + card.w + 3, card.y + card.h + 6),
+            card.w // 10,
+            fill=(0, 0, 0, 150),
+        )
     img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(6)))
 
     for card in placed:
-        img.alpha_composite(_sprite(card.code, images.get(card.code), card.w, card.h), (card.x, card.y))
+        img.alpha_composite(
+            _sprite(card.code, images.get(card.code), card.w, card.h),
+            (card.x, card.y),
+        )
         if card.dim:
-            _tint(img, (card.x, card.y, card.x + card.w - 1, card.y + card.h - 1), card.w // 10, (0, 0, 0, 120))
+            _tint(
+                img,
+                (card.x, card.y, card.x + card.w - 1, card.y + card.h - 1),
+                card.w // 10,
+                (0, 0, 0, 120),
+            )
 
     for pills, pill_x, pill_y, psize in pill_rows:
         face = font(psize)
@@ -224,7 +318,13 @@ def render_table(dealer: HandView, hands: Sequence[HandView], images: Mapping[st
         for text, kind, width in pills:
             draw.rounded_rectangle((x, y, x + width, y + height), height // 2, fill=KINDS[kind])
             ink = (45, 28, 0, 255) if kind == "gold" else (255, 255, 255, 255)
-            draw.text((x + width // 2, y + height // 2), text, font=face, fill=ink, anchor="mm")
+            draw.text(
+                (x + width // 2, y + height // 2),
+                text,
+                font=face,
+                fill=ink,
+                anchor="mm",
+            )
             x += width + 8
 
     mask = Image.new("L", size, 0)

@@ -15,7 +15,11 @@ TAG_FIELD = "applied_batches"
 def _tagged(key: dict, inc: dict, batch_id: str, window: int, now: datetime) -> UpdateOne:
     return UpdateOne(
         {**key, TAG_FIELD: {"$ne": batch_id}},
-        {"$inc": inc, "$push": {TAG_FIELD: {"$each": [batch_id], "$slice": -window}}, "$setOnInsert": {"created_at": now}},
+        {
+            "$inc": inc,
+            "$push": {TAG_FIELD: {"$each": [batch_id], "$slice": -window}},
+            "$setOnInsert": {"created_at": now},
+        },
         upsert=True,
     )
 
@@ -44,8 +48,21 @@ def build_aggregate_ops(
         lo_hi[0], lo_hi[1] = min(lo_hi[0], ts), max(lo_hi[1], ts)
         if e.kind == MESSAGE:
             day = day_start(ts)
-            add(cols.messages_daily, {"guild_id": e.guild_id, "user_id": e.user_id, "channel_id": e.channel_id, "bucket_start": day}, count=1)
-            add(cols.guild_daily, {"guild_id": e.guild_id, "bucket_start": day}, messages=1)
+            add(
+                cols.messages_daily,
+                {
+                    "guild_id": e.guild_id,
+                    "user_id": e.user_id,
+                    "channel_id": e.channel_id,
+                    "bucket_start": day,
+                },
+                count=1,
+            )
+            add(
+                cols.guild_daily,
+                {"guild_id": e.guild_id, "bucket_start": day},
+                messages=1,
+            )
         elif e.kind == COMMAND:
             day, outcome = day_start(ts), e.data["outcome"]
             inc = {"attempts": 1, outcome: 1}
@@ -53,20 +70,38 @@ def build_aggregate_ops(
                 inc["timed"], inc["duration_ms"] = 1, e.data["duration_ms"]
             add(
                 cols.commands_daily,
-                {"guild_id": e.guild_id, "user_id": e.user_id, "command_name": e.data["command_name"], "bucket_start": day},
+                {
+                    "guild_id": e.guild_id,
+                    "user_id": e.user_id,
+                    "command_name": e.data["command_name"],
+                    "bucket_start": day,
+                },
                 **inc,
             )
-            add(cols.guild_daily, {"guild_id": e.guild_id, "bucket_start": day}, commands=1)
+            add(
+                cols.guild_daily,
+                {"guild_id": e.guild_id, "bucket_start": day},
+                commands=1,
+            )
         elif e.kind == VOICE_INTERVAL:
             segments = split_by_day(e.data["started_at"], e.data["ended_at"])
             for i, (day, ms) in enumerate(segments):
                 add(
                     cols.voice_daily,
-                    {"guild_id": e.guild_id, "user_id": e.user_id, "channel_id": e.channel_id, "bucket_start": day},
+                    {
+                        "guild_id": e.guild_id,
+                        "user_id": e.user_id,
+                        "channel_id": e.channel_id,
+                        "bucket_start": day,
+                    },
                     duration_ms=ms,
                     sessions=1 if i == 0 else 0,
                 )
-                add(cols.guild_daily, {"guild_id": e.guild_id, "bucket_start": day}, voice_ms=ms)
+                add(
+                    cols.guild_daily,
+                    {"guild_id": e.guild_id, "bucket_start": day},
+                    voice_ms=ms,
+                )
 
     ops: dict[str, list[UpdateOne]] = {}
     for coll, docs in acc.items():
@@ -75,7 +110,13 @@ def build_aggregate_ops(
         # $min/$max are naturally idempotent, so no tag is needed.
         ops[cols.guild_stats] = [
             UpdateOne(
-                {"guild_id": g}, {"$min": {"first_event_at": lo}, "$max": {"last_event_at": hi}, "$setOnInsert": {"created_at": now}}, upsert=True
+                {"guild_id": g},
+                {
+                    "$min": {"first_event_at": lo},
+                    "$max": {"last_event_at": hi},
+                    "$setOnInsert": {"created_at": now},
+                },
+                upsert=True,
             )
             for g, (lo, hi) in span.items()
         ]
@@ -89,7 +130,11 @@ def build_session_ops(events: Iterable[Event], _: Collections) -> list[UpdateOne
         if event.kind == VOICE_START:
             ops.append(
                 UpdateOne(
-                    {"guild_id": event.guild_id, "user_id": event.user_id, "state": "active"},
+                    {
+                        "guild_id": event.guild_id,
+                        "user_id": event.user_id,
+                        "state": "active",
+                    },
                     {
                         "$set": {
                             "session_id": event.data["session_id"],
@@ -103,5 +148,15 @@ def build_session_ops(events: Iterable[Event], _: Collections) -> list[UpdateOne
                 )
             )
         elif event.kind == VOICE_INTERVAL:
-            ops.append(UpdateOne({"session_id": event.data["session_id"]}, {"$set": {"state": "closed", "ended_at": event.data["ended_at"]}}))
+            ops.append(
+                UpdateOne(
+                    {"session_id": event.data["session_id"]},
+                    {
+                        "$set": {
+                            "state": "closed",
+                            "ended_at": event.data["ended_at"],
+                        }
+                    },
+                )
+            )
     return ops

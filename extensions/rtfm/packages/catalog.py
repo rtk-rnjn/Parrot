@@ -72,7 +72,13 @@ class PackageCatalogs:
         self._request_lock = asyncio.Lock()
         self._last_request = 0.0
 
-    async def search(self, manager: PackageManager, query: str, *, source_key: str | None = None) -> PackageCatalog:
+    async def search(
+        self,
+        manager: PackageManager,
+        query: str,
+        *,
+        source_key: str | None = None,
+    ) -> PackageCatalog:
         if manager.key == "flatpak":
             return await self._search_flathub(query)
         if manager.key == "snap":
@@ -109,9 +115,21 @@ class PackageCatalogs:
             hits.append(SearchHit(name, version, None, package_url))
 
         source_url = f"{url}?summary={quote(cleaned, safe='')}"
-        return PackageCatalog("fink", "Fink package database", source_url, hits[:PACKAGE_SEARCH_LIMIT], len(hits))
+        return PackageCatalog(
+            "fink",
+            "Fink package database",
+            source_url,
+            hits[:PACKAGE_SEARCH_LIMIT],
+            len(hits),
+        )
 
-    async def _search_repology(self, manager: PackageManager, query: str, *, source_key: str | None = None) -> PackageCatalog:
+    async def _search_repology(
+        self,
+        manager: PackageManager,
+        query: str,
+        *,
+        source_key: str | None = None,
+    ) -> PackageCatalog:
         source = REPOLOGY_SOURCES.get(source_key or manager.key)
         if source is None:
             msg = f"Remote package search is not configured for {manager.label} yet. See [its official docs]({manager.docs_url})."
@@ -186,9 +204,22 @@ class PackageCatalogs:
                     continue
                 summary = record.get("summary") or record.get("description")
                 key = app_id or name
-                hits.append(SearchHit(key, None, str(summary) if summary else None, f"https://flathub.org/apps/{quote(key, safe='')}"))
+                hits.append(
+                    SearchHit(
+                        key,
+                        None,
+                        str(summary) if summary else None,
+                        f"https://flathub.org/apps/{quote(key, safe='')}",
+                    )
+                )
 
-        return PackageCatalog("flathub", "Flathub", "https://flathub.org", hits[:PACKAGE_SEARCH_LIMIT], len(hits))
+        return PackageCatalog(
+            "flathub",
+            "Flathub",
+            "https://flathub.org",
+            hits[:PACKAGE_SEARCH_LIMIT],
+            len(hits),
+        )
 
     async def _search_snap(self, query: str) -> PackageCatalog:
         cleaned = self._validate_query(query)
@@ -214,11 +245,20 @@ class PackageCatalogs:
                 summary = snap.get("summary")
                 hits.append(
                     SearchHit(
-                        name, str(version) if version else None, str(summary) if summary else None, f"https://snapcraft.io/{quote(name, safe='')}"
+                        name,
+                        str(version) if version else None,
+                        str(summary) if summary else None,
+                        f"https://snapcraft.io/{quote(name, safe='')}",
                     )
                 )
 
-        return PackageCatalog("snapcraft", "Snap Store", "https://snapcraft.io/store", hits[:PACKAGE_SEARCH_LIMIT], len(hits))
+        return PackageCatalog(
+            "snapcraft",
+            "Snap Store",
+            "https://snapcraft.io/store",
+            hits[:PACKAGE_SEARCH_LIMIT],
+            len(hits),
+        )
 
     @staticmethod
     def _validate_query(query: str) -> str:
@@ -245,7 +285,10 @@ class PackageCatalogs:
             if not isinstance(project, str):
                 continue
             records = packages if isinstance(packages, list) else [packages]
-            record = next((item for item in records if isinstance(item, dict) and item.get("repo") == repo), None)
+            record = next(
+                (item for item in records if isinstance(item, dict) and item.get("repo") == repo),
+                None,
+            )
             if record is None:
                 continue
 
@@ -259,9 +302,21 @@ class PackageCatalogs:
 
             rank = 0 if needle == name.casefold() or needle == project.casefold() else 1 if name.casefold().startswith(needle) else 2
             url = f"{REPOLOGY_WEB}/project/{quote(project, safe='')}/versions"
-            hit = SearchHit(name, version, str(summary) if summary else None, url, detail=repo_label)
+            hit = SearchHit(
+                name,
+                version,
+                str(summary) if summary else None,
+                url,
+                detail=repo_label,
+            )
             found.append((rank, name.casefold(), hit))
 
         found.sort(key=lambda entry: (entry[0], entry[1]))
         hits = [entry[2] for entry in found[:PACKAGE_SEARCH_LIMIT]]
-        return PackageCatalog(repo, repo_label, f"{REPOLOGY_WEB}/repository/{quote(repo, safe='')}", hits, len(found))
+        return PackageCatalog(
+            repo,
+            repo_label,
+            f"{REPOLOGY_WEB}/repository/{quote(repo, safe='')}",
+            hits,
+            len(found),
+        )

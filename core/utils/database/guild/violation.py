@@ -48,7 +48,13 @@ class _GuildViolationMixin(DatabaseMixin):
         """Reset the violation count for a user in a guild and return the previous count."""
         previous_count = await self.get_violation_count(guild_id=guild_id, violation_name=violation_name, user_id=user_id)
 
-        await self.user_violations_collection.delete_many({"violation_name": violation_name, "user_id": user_id, "guild_id": guild_id})
+        await self.user_violations_collection.delete_many(
+            {
+                "violation_name": violation_name,
+                "user_id": user_id,
+                "guild_id": guild_id,
+            }
+        )
 
         return previous_count
 

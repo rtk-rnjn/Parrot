@@ -7,7 +7,12 @@ from typing import Any
 
 import discord
 
-from .configs import CategoriesConfig, ChannelsConfig, DurationConfig, RolesConfig
+from .configs import (
+    CategoriesConfig,
+    ChannelsConfig,
+    DurationConfig,
+    RolesConfig,
+)
 from .enum import ConditionType as C
 
 type Handler = Callable[[Any, Subject], bool]
@@ -189,5 +194,10 @@ def evaluate(
     if edited is None and message is not None:
         edited = message.edited_at is not None
 
-    subject = Subject(now=now or discord.utils.utcnow(), user=user, message=message, edited=edited)
+    subject = Subject(
+        now=now or discord.utils.utcnow(),
+        user=user,
+        message=message,
+        edited=edited,
+    )
     return handler(config, subject)

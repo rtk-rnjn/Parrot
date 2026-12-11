@@ -11,7 +11,15 @@ __lazy_modules__ = {"PIL"}
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from .parser import LogoList
-from .utils import LogoRuntimeError, get_max_fills, get_max_gif_frames, get_max_pen_width, get_max_segments, get_max_turtles, get_max_word_length
+from .utils import (
+    LogoRuntimeError,
+    get_max_fills,
+    get_max_gif_frames,
+    get_max_pen_width,
+    get_max_segments,
+    get_max_turtles,
+    get_max_word_length,
+)
 
 MAX_ITEMS_COUNT = 3
 MIN_PARSE_COLOR_ICOMP_LIMIT = 255
@@ -156,8 +164,16 @@ def _parse_named_color(value: str) -> tuple[int, int, int] | None:
         return None
     hex_value = match.group(1)
     if len(hex_value) == MAX_HEX_VALUE_COUNT:
-        return (int(hex_value[0] * 2, 16), int(hex_value[1] * 2, 16), int(hex_value[2] * 2, 16))
-    return (int(hex_value[0:2], 16), int(hex_value[2:4], 16), int(hex_value[4:6], 16))
+        return (
+            int(hex_value[0] * 2, 16),
+            int(hex_value[1] * 2, 16),
+            int(hex_value[2] * 2, 16),
+        )
+    return (
+        int(hex_value[0:2], 16),
+        int(hex_value[2:4], 16),
+        int(hex_value[4:6], 16),
+    )
 
 
 def parse_color(value: Any) -> tuple[int, int, int]:

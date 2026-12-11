@@ -115,7 +115,10 @@ def _make_background(accent: tuple[int, int, int], background: bytes | None) -> 
             base = base.filter(ImageFilter.GaussianBlur(1.5)).convert("RGBA")
             return Image.alpha_composite(base, Image.new("RGBA", CARD_SIZE, (8, 8, 12, 120)))
         except Exception:
-            _log.warning("Could not decode custom welcome background; using gradient.", exc_info=True)
+            _log.warning(
+                "Could not decode custom welcome background; using gradient.",
+                exc_info=True,
+            )
 
     dark = tuple(int(c * 0.16) for c in accent)
     mid = tuple(int(c * 0.55) for c in accent)
@@ -183,13 +186,32 @@ def render_card(
     max_text_width = width - tx - margin - 30
 
     label = "WELCOME" if kind == "join" else "GOODBYE"
-    _tracked_text(draw, (tx, 104), label, _font(FONT_BOLD, 28), (*light_accent, 255), tracking=7)
+    _tracked_text(
+        draw,
+        (tx, 104),
+        label,
+        _font(FONT_BOLD, 28),
+        (*light_accent, 255),
+        tracking=7,
+    )
 
     name_font, name_text = _fit_text(draw, name, FONT_BOLD, max_text_width, start=68)
-    draw.text((tx, 182), name_text, font=name_font, fill=(255, 255, 255, 255), anchor="ls")
+    draw.text(
+        (tx, 182),
+        name_text,
+        font=name_font,
+        fill=(255, 255, 255, 255),
+        anchor="ls",
+    )
 
     sub_font, sub_text = _fit_text(draw, subtitle, FONT_REGULAR, max_text_width, start=32, minimum=20)
-    draw.text((tx, 228), sub_text, font=sub_font, fill=(214, 218, 230, 255), anchor="ls")
+    draw.text(
+        (tx, 228),
+        sub_text,
+        font=sub_font,
+        fill=(214, 218, 230, 255),
+        anchor="ls",
+    )
 
     # Member-count pill
     pill_font = _font(FONT_BOLD, 22)
@@ -329,7 +351,10 @@ class Welcomer(commands.Cog):
             embed.title = f"Welcome, {member.display_name}!" if kind == "join" else f"{member.display_name} has left"
             embed.set_thumbnail(url=member.display_avatar.url)
 
-        kwargs = {"embed": embed, "allowed_mentions": discord.AllowedMentions.none()}
+        kwargs = {
+            "embed": embed,
+            "allowed_mentions": discord.AllowedMentions.none(),
+        }
         kwargs["file"] = file or discord.utils.MISSING
         args = []
         if text is not None:
@@ -350,7 +375,11 @@ class Welcomer(commands.Cog):
         try:
             avatar = await member.display_avatar.replace(size=256, static_format="png").read()
         except discord.DiscordException:
-            _log.warning("Could not fetch avatar for %s; falling back to embed.", member.id, exc_info=True)
+            _log.warning(
+                "Could not fetch avatar for %s; falling back to embed.",
+                member.id,
+                exc_info=True,
+            )
             return None
 
         background_url = await self.bot.database.get_welcome_banner_url(guild.id)  # str | None
@@ -371,7 +400,11 @@ class Welcomer(commands.Cog):
                 background=background,
             )
         except Exception:
-            _log.warning("Failed to render welcome card in guild %s.", guild.id, exc_info=True)
+            _log.warning(
+                "Failed to render welcome card in guild %s.",
+                guild.id,
+                exc_info=True,
+            )
             return None
 
         return discord.File(buffer, filename="welcome.png")
@@ -392,7 +425,11 @@ class Welcomer(commands.Cog):
             return None
 
         if len(data) > MAX_BACKGROUND_BYTES:
-            _log.warning("Welcome background %s exceeds %d bytes; ignoring.", url, MAX_BACKGROUND_BYTES)
+            _log.warning(
+                "Welcome background %s exceeds %d bytes; ignoring.",
+                url,
+                MAX_BACKGROUND_BYTES,
+            )
             return None
 
         previous = self._background_cache.pop(url, None)

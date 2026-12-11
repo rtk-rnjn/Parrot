@@ -23,7 +23,13 @@ from jishaku.exception_handling import ReplResponseReactor
 from jishaku.features.baseclass import Feature
 from rapidfuzz import fuzz, process
 
-__lazy_modules__ = {"aiohttp", "matplotlib.dates", "jishaku.codeblocks", "matplotlib.backends.backend_agg", "matplotlib.figure"}
+__lazy_modules__ = {
+    "aiohttp",
+    "matplotlib.dates",
+    "jishaku.codeblocks",
+    "matplotlib.backends.backend_agg",
+    "matplotlib.figure",
+}
 
 import aiohttp
 import matplotlib.dates as mdates
@@ -68,7 +74,9 @@ PALETTE = [
 _log = logging.getLogger(__name__)
 
 
-def pool_snapshot(session: aiohttp.ClientSession | None) -> tuple[int, int, bool]:
+def pool_snapshot(
+    session: aiohttp.ClientSession | None,
+) -> tuple[int, int, bool]:
     """Returns (connections in use, idle keep-alive connections, session closed).
 
     Uses private connector attributes (no public API for this), so it is defensive.
@@ -157,7 +165,13 @@ def _plot_socket(ax: Axes, samples: list[Sample], top_n: int, events: list[str] 
         ys = [s.socket_delta.get(name, 0) for s in samples]
         ceiling = max(ceiling, *ys)
         color = PALETTE[i % len(PALETTE)]
-        ax.plot(xs, ys, color=color, linewidth=1.4, label=f"{name} ({totals[name]:,})")
+        ax.plot(
+            xs,
+            ys,
+            color=color,
+            linewidth=1.4,
+            label=f"{name} ({totals[name]:,})",
+        )
         if len(names) == 1:
             ax.fill_between(xs, ys, color=color, alpha=0.15)
             _annotate_peak(ax, xs, ys, color)
@@ -197,8 +211,18 @@ DrawFn = Callable[[Any, "list[Sample]"], None]
 def _draw_cpu(ax: Axes, samples: list[Sample]) -> None:
     xs: list = [s.ts for s in samples]
     _style(ax, "CPU", "%")
-    ax.plot(xs, [s.proc_cpu for s in samples], color=PALETTE[0], label="bot (% of 1 core)")
-    ax.plot(xs, [s.sys_cpu for s in samples], color=PALETTE[1], label="system (% total)")
+    ax.plot(
+        xs,
+        [s.proc_cpu for s in samples],
+        color=PALETTE[0],
+        label="bot (% of 1 core)",
+    )
+    ax.plot(
+        xs,
+        [s.sys_cpu for s in samples],
+        color=PALETTE[1],
+        label="system (% total)",
+    )
     _legend(ax, loc="upper left")
 
 
@@ -207,7 +231,13 @@ def _draw_memory(ax: Axes, samples: list[Sample]) -> None:
     _style(ax, "Memory", "bot RSS (MB)")
     ax.plot(xs, [s.rss_mb for s in samples], color=PALETTE[0], label="bot RSS")
     ax2 = ax.twinx()
-    ax2.plot(xs, [s.sys_mem_pct for s in samples], color=PALETTE[2], label="system %", linestyle="--")
+    ax2.plot(
+        xs,
+        [s.sys_mem_pct for s in samples],
+        color=PALETTE[2],
+        label="system %",
+        linestyle="--",
+    )
     ax2.set_ylabel("system used (%)", color=FG, fontsize=8)
     ax2.tick_params(colors=FG, labelsize=8)
     for spine in ax2.spines.values():
@@ -219,8 +249,18 @@ def _draw_memory(ax: Axes, samples: list[Sample]) -> None:
 def _draw_latency(ax: Axes, samples: list[Sample]) -> None:
     xs: list = [s.ts for s in samples]
     _style(ax, "Latency & event-loop lag", "ms")
-    ax.plot(xs, [s.latency_ms for s in samples], color=PALETTE[5], label="gateway latency")
-    ax.plot(xs, [s.loop_lag_ms for s in samples], color=PALETTE[4], label="worst loop lag")
+    ax.plot(
+        xs,
+        [s.latency_ms for s in samples],
+        color=PALETTE[5],
+        label="gateway latency",
+    )
+    ax.plot(
+        xs,
+        [s.loop_lag_ms for s in samples],
+        color=PALETTE[4],
+        label="worst loop lag",
+    )
     _legend(ax, loc="upper left")
 
 
@@ -232,11 +272,31 @@ def _draw_socket(ax: Axes, samples: list[Sample], top_n: int = 6) -> None:
 def _draw_http(ax: Axes, samples: list[Sample]) -> None:
     xs: list = [s.ts for s in samples]
     _style(ax, "aiohttp / min", "count")
-    ax.plot(xs, [s.http_requests for s in samples], color=PALETTE[0], label="requests")
-    ax.plot(xs, [s.http_new_conns for s in samples], color=PALETTE[1], label="new conns")
-    ax.plot(xs, [s.http_reused_conns for s in samples], color=PALETTE[2], label="reused conns")
+    ax.plot(
+        xs,
+        [s.http_requests for s in samples],
+        color=PALETTE[0],
+        label="requests",
+    )
+    ax.plot(
+        xs,
+        [s.http_new_conns for s in samples],
+        color=PALETTE[1],
+        label="new conns",
+    )
+    ax.plot(
+        xs,
+        [s.http_reused_conns for s in samples],
+        color=PALETTE[2],
+        label="reused conns",
+    )
     ax.plot(xs, [s.http_errors for s in samples], color=PALETTE[4], label="errors")
-    ax.plot(xs, [s.http_queued for s in samples], color=PALETTE[6], label="queued (pool full)")
+    ax.plot(
+        xs,
+        [s.http_queued for s in samples],
+        color=PALETTE[6],
+        label="queued (pool full)",
+    )
     _legend(ax, loc="upper left", ncol=2)
 
 
@@ -245,7 +305,12 @@ def _draw_runtime(ax: Axes, samples: list[Sample]) -> None:
     _style(ax, "Runtime gauges", "count")
     ax.plot(xs, [s.tasks for s in samples], color=PALETTE[3], label="asyncio tasks")
     ax.plot(xs, [s.threads for s in samples], color=PALETTE[6], label="threads")
-    ax.plot(xs, [s.http_in_use + s.http_idle for s in samples], color=PALETTE[8], label="http pool conns")
+    ax.plot(
+        xs,
+        [s.http_in_use + s.http_idle for s in samples],
+        color=PALETTE[8],
+        label="http pool conns",
+    )
     _legend(ax, loc="upper left")
 
 
@@ -399,10 +464,19 @@ class OwnerFeature(Feature):
         """Shared body for every single-graph subcommand."""
         samples, label = self._window(window)
         async with ctx.typing():
-            file = await self._render(partial(render_panel, draw), samples, f"{name}, last {label} (UTC)")
+            file = await self._render(
+                partial(render_panel, draw),
+                samples,
+                f"{name}, last {label} (UTC)",
+            )
         await ctx.reply(file=file)
 
-    @Feature.Command(parent="jsk", name="perf", aliases=["vitals"], invoke_without_command=True)
+    @Feature.Command(
+        parent="jsk",
+        name="perf",
+        aliases=["vitals"],
+        invoke_without_command=True,
+    )
     async def metrics(self, ctx: commands.Context[Bot], window: str = DEFAULT_WINDOW) -> None:
         """Runtime dashboard (CPU, RAM, latency, loop lag, gateway events, aiohttp)."""
         samples, label = self._window(window)
@@ -410,13 +484,26 @@ class OwnerFeature(Feature):
         in_use, idle, closed = pool_snapshot(self.bot.http_session)
 
         async with ctx.typing():
-            file = await self._render(render_dashboard, samples, f"Bot metrics, last {label} ({len(samples)} samples, UTC)")
+            file = await self._render(
+                render_dashboard,
+                samples,
+                f"Bot metrics, last {label} ({len(samples)} samples, UTC)",
+            )
 
         embed = (
             discord.Embed(color=discord.Color.blurple(), timestamp=discord.utils.utcnow())
-            .add_field(name="CPU", value=f"{last.proc_cpu:.1f}% bot / {last.sys_cpu:.1f}% sys")
-            .add_field(name="RAM", value=f"{last.rss_mb:.0f} MB / {last.sys_mem_pct:.0f}% sys")
-            .add_field(name="Latency", value=f"{last.latency_ms:.0f} ms (lag {last.loop_lag_ms:.0f} ms)")
+            .add_field(
+                name="CPU",
+                value=f"{last.proc_cpu:.1f}% bot / {last.sys_cpu:.1f}% sys",
+            )
+            .add_field(
+                name="RAM",
+                value=f"{last.rss_mb:.0f} MB / {last.sys_mem_pct:.0f}% sys",
+            )
+            .add_field(
+                name="Latency",
+                value=f"{last.latency_ms:.0f} ms (lag {last.loop_lag_ms:.0f} ms)",
+            )
             .add_field(name="Tasks / threads", value=f"{last.tasks} / {last.threads}")
             .add_field(name="Gateway", value=f"{last.socket_total} events/min")
             .add_field(
@@ -485,7 +572,12 @@ class OwnerFeature(Feature):
         return resolved, problems
 
     @Feature.Command(parent="metrics", name="socket", aliases=["sockets", "gateway"])
-    async def metrics_socket(self, ctx: commands.Context[Bot], window: str = DEFAULT_WINDOW, *events: str) -> None:
+    async def metrics_socket(
+        self,
+        ctx: commands.Context[Bot],
+        window: str = DEFAULT_WINDOW,
+        *events: str,
+    ) -> None:
         """Gateway events per minute as lines, optionally filtered.
 
         Examples: `socket`, `socket 6h`, `socket 1h MESSAGE_CREATE`,
@@ -502,7 +594,11 @@ class OwnerFeature(Feature):
 
         if not events:
             async with ctx.typing():
-                file = await self._render(render_socket_chart, samples, f"Gateway events, last {label} (UTC)")
+                file = await self._render(
+                    render_socket_chart,
+                    samples,
+                    f"Gateway events, last {label} (UTC)",
+                )
             await ctx.reply(file=file)
             return
 
@@ -582,7 +678,12 @@ class OwnerFeature(Feature):
 
         await ctx.reply(file=discord.File(io.BytesIO(output.encode()), filename=filename))
 
-    @Feature.Command(parent="jsk", name="redis", invoke_without_command=True, ignore_extra=False)
+    @Feature.Command(
+        parent="jsk",
+        name="redis",
+        invoke_without_command=True,
+        ignore_extra=False,
+    )
     async def jsk_redis(self, ctx: commands.Context[Bot], *, query: str) -> None:
         """Run one inline Redis command, e.g. `jsk redis GET some:key`."""
         try:

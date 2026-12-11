@@ -213,7 +213,14 @@ class SupercellClient:
             return payload
 
         reason = payload.get("reason", "") if isinstance(payload, dict) else ""
-        _log.warning("%s API %s %s -> %s %s", self.game.name, method, path, status, reason)
+        _log.warning(
+            "%s API %s %s -> %s %s",
+            self.game.name,
+            method,
+            path,
+            status,
+            reason,
+        )
 
         match status:
             case 400:

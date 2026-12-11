@@ -2,7 +2,15 @@ from __future__ import annotations
 
 import discord
 
-from .base import NOT_SET, Interaction, NoticeLevel, Page, channel_text, role_text, role_warning
+from .base import (
+    NOT_SET,
+    Interaction,
+    NoticeLevel,
+    Page,
+    channel_text,
+    role_text,
+    role_warning,
+)
 
 __all__ = ("ModerationPage",)
 
@@ -51,13 +59,26 @@ class ModerationPage(Page):
                 [
                     ("Mute role", role_text(self.guild, self.mute_role_id)),
                     ("Moderator roles", self._moderator_roles_text()),
-                    ("Mod log channel", channel_text(self.guild, self.logs_channel_id)),
+                    (
+                        "Mod log channel",
+                        channel_text(self.guild, self.logs_channel_id),
+                    ),
                 ]
             ),
             self.text("-# Automod rules have their own builder: use the `automod` command."),
-            self.row(self.channel_select("Mod log channel\N{HORIZONTAL ELLIPSIS}", self.set_logs_channel, current=self.logs_channel_id)),
             self.row(
-                self.role_select("Mute role\N{HORIZONTAL ELLIPSIS}", self.set_mute_role, current=[self.mute_role_id] if self.mute_role_id else ())
+                self.channel_select(
+                    "Mod log channel\N{HORIZONTAL ELLIPSIS}",
+                    self.set_logs_channel,
+                    current=self.logs_channel_id,
+                )
+            ),
+            self.row(
+                self.role_select(
+                    "Mute role\N{HORIZONTAL ELLIPSIS}",
+                    self.set_mute_role,
+                    current=[self.mute_role_id] if self.mute_role_id else (),
+                )
             ),
             self.row(
                 self.role_select(
@@ -74,27 +95,46 @@ class ModerationPage(Page):
         channel_id = channel_ids[0] if channel_ids else None
         await self.db.edit_moderator_config(guild_id=self.guild.id, moderator_logs_channel_id=channel_id)
         if channel_id is None:
-            await self.commit(interaction, "Mod log channel cleared. Cases are still recorded, just not posted.")
+            await self.commit(
+                interaction,
+                "Mod log channel cleared. Cases are still recorded, just not posted.",
+            )
         else:
-            await self.commit(interaction, f"Moderation cases will be posted in {channel_text(self.guild, channel_id)}.")
+            await self.commit(
+                interaction,
+                f"Moderation cases will be posted in {channel_text(self.guild, channel_id)}.",
+            )
 
     async def set_mute_role(self, interaction: Interaction, roles: list[discord.Role]) -> None:
         if not roles:
             await self.db.delete_mute_role(guild_id=self.guild.id)
-            await self.commit(interaction, "Mute role cleared. The list of muted members was cleared with it.")
+            await self.commit(
+                interaction,
+                "Mute role cleared. The list of muted members was cleared with it.",
+            )
             return
 
         role = roles[0]
         await self.db.edit_mute_config(guild_id=self.guild.id, mute_role_id=role.id)
         warning = role_warning(self.guild, role)
         if warning:
-            await self.commit(interaction, f"Mute role saved, but {warning}", level=NoticeLevel.WARNING)
+            await self.commit(
+                interaction,
+                f"Mute role saved, but {warning}",
+                level=NoticeLevel.WARNING,
+            )
         else:
             await self.commit(interaction, f"Mute role set to {role.mention}.")
 
     async def set_moderator_roles(self, interaction: Interaction, roles: list[discord.Role]) -> None:
-        await self.db.edit_moderator_config(guild_id=self.guild.id, moderator_role_ids=[role.id for role in roles])
+        await self.db.edit_moderator_config(
+            guild_id=self.guild.id,
+            moderator_role_ids=[role.id for role in roles],
+        )
         if not roles:
             await self.commit(interaction, "Moderator roles cleared.")
         else:
-            await self.commit(interaction, f"Moderator roles: {', '.join(role.mention for role in roles)}.")
+            await self.commit(
+                interaction,
+                f"Moderator roles: {', '.join(role.mention for role in roles)}.",
+            )

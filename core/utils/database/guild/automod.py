@@ -8,7 +8,13 @@ from pymongo.errors import DuplicateKeyError
 
 from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
-from ..models import AutomodConfig, ConditionDict, EffectDict, RuleDict, TriggerDict
+from ..models import (
+    AutomodConfig,
+    ConditionDict,
+    EffectDict,
+    RuleDict,
+    TriggerDict,
+)
 
 try:
     MISSING: Any = sentinel("MISSING")
@@ -32,11 +38,26 @@ class _GuildAutomodMixin(DatabaseMixin):
                 fmt = {"guild_id": guild_id, "rule_name": rule["name"]}
                 pipe.srem(rules_key, _NO_RULES)
                 pipe.sadd(rules_key, rule["name"])
-                pipe.set(RedisKeys.GUILD_AUTOMOD_RULE_TRIGGER.format(**fmt), json.dumps(rule["trigger"]))
-                pipe.set(RedisKeys.GUILD_AUTOMOD_RULE_CONDITIONS.format(**fmt), json.dumps(rule["conditions"]))
-                pipe.set(RedisKeys.GUILD_AUTOMOD_RULE_EFFECTS.format(**fmt), json.dumps(rule["effects"]))
-                pipe.set(RedisKeys.GUILD_AUTOMOD_RULE_ENABLED.format(**fmt), int(rule["enabled"]))
-                pipe.set(RedisKeys.GUILD_AUTOMOD_RULE_PRIORITY.format(**fmt), rule["priority"])
+                pipe.set(
+                    RedisKeys.GUILD_AUTOMOD_RULE_TRIGGER.format(**fmt),
+                    json.dumps(rule["trigger"]),
+                )
+                pipe.set(
+                    RedisKeys.GUILD_AUTOMOD_RULE_CONDITIONS.format(**fmt),
+                    json.dumps(rule["conditions"]),
+                )
+                pipe.set(
+                    RedisKeys.GUILD_AUTOMOD_RULE_EFFECTS.format(**fmt),
+                    json.dumps(rule["effects"]),
+                )
+                pipe.set(
+                    RedisKeys.GUILD_AUTOMOD_RULE_ENABLED.format(**fmt),
+                    int(rule["enabled"]),
+                )
+                pipe.set(
+                    RedisKeys.GUILD_AUTOMOD_RULE_PRIORITY.format(**fmt),
+                    rule["priority"],
+                )
             await pipe.execute()
 
     async def __read_cached_rules(self, *, guild_id: int, names: list[str]) -> list[RuleDict] | None:
@@ -175,7 +196,10 @@ class _GuildAutomodMixin(DatabaseMixin):
         if not updates:
             return False
 
-        query = {"_id": guild_id, "automod.rules": {"$elemMatch": {"name": name}}}
+        query = {
+            "_id": guild_id,
+            "automod.rules": {"$elemMatch": {"name": name}},
+        }
         if new_name is not MISSING and new_name != name:
             query["automod.rules.name"] = {"$ne": new_name}
 
@@ -238,7 +262,10 @@ class _GuildAutomodMixin(DatabaseMixin):
         if not self.__is_valid_custom_list_name(list_name):
             return False
         result = await self.guilds_collection.update_one(
-            {"_id": guild_id, f"automod.custom_lists.{list_name}": {"$exists": False}},
+            {
+                "_id": guild_id,
+                f"automod.custom_lists.{list_name}": {"$exists": False},
+            },
             {"$set": {f"automod.custom_lists.{list_name}": items or []}},
             upsert=True,
         )
@@ -248,7 +275,10 @@ class _GuildAutomodMixin(DatabaseMixin):
         if not self.__is_valid_custom_list_name(list_name):
             return False
         result = await self.guilds_collection.update_one(
-            {"_id": guild_id, f"automod.custom_lists.{list_name}": {"$exists": True}},
+            {
+                "_id": guild_id,
+                f"automod.custom_lists.{list_name}": {"$exists": True},
+            },
             {"$unset": {f"automod.custom_lists.{list_name}": ""}},
         )
         return result.modified_count > 0
@@ -257,7 +287,10 @@ class _GuildAutomodMixin(DatabaseMixin):
         if not self.__is_valid_custom_list_name(list_name):
             return None
         guild = await self.guilds_collection.find_one(
-            {"_id": guild_id, f"automod.custom_lists.{list_name}": {"$exists": True}},
+            {
+                "_id": guild_id,
+                f"automod.custom_lists.{list_name}": {"$exists": True},
+            },
             {f"automod.custom_lists.{list_name}": 1},
         )
         if guild is None:
@@ -268,7 +301,10 @@ class _GuildAutomodMixin(DatabaseMixin):
         if not self.__is_valid_custom_list_name(list_name):
             return False
         result = await self.guilds_collection.update_one(
-            {"_id": guild_id, f"automod.custom_lists.{list_name}": {"$exists": True}},
+            {
+                "_id": guild_id,
+                f"automod.custom_lists.{list_name}": {"$exists": True},
+            },
             {"$addToSet": {f"automod.custom_lists.{list_name}": item}},
         )
         return result.modified_count > 0

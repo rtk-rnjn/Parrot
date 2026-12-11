@@ -70,7 +70,10 @@ def assemble_board_image(board: Sequence[tuple[int]], rows: int, columns: int) -
         top, left = row * CARD_HEIGHT, col * CARD_WIDTH
         new_im.paste(card_image, (left, top))
         draw.text(
-            xy=(left + 5, top + 5),  # magic numbers are buffers for the card labels
+            xy=(
+                left + 5,
+                top + 5,
+            ),  # magic numbers are buffers for the card labels
             text=str(idx),
             fill=(0, 0, 0),
             font=LABEL_FONT,

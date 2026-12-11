@@ -39,7 +39,14 @@ FOOTER = "Chess.com \N{BULLET} Published Data API"
 USERNAME_RE = re.compile(r"[A-Za-z0-9_-]{3,25}")
 HTML_RE = re.compile(r"<[^>]+>")
 
-DRAWS = {"agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"}
+DRAWS = {
+    "agreed",
+    "repetition",
+    "stalemate",
+    "insufficient",
+    "50move",
+    "timevsinsufficient",
+}
 
 RATINGS = (
     ("Rapid", "chess_rapid"),
@@ -91,7 +98,10 @@ def _slug(value: str) -> str:
     return value.strip().rstrip("/").rsplit("/", 1)[-1]
 
 
-def _when(timestamp: int | None, style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R") -> str:
+def _when(
+    timestamp: int | None,
+    style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R",
+) -> str:
     if not timestamp:
         return "-"
     return discord.utils.format_dt(arrow.get(timestamp).datetime, style)
@@ -140,7 +150,10 @@ class ChessClient:
         headers = {"Accept": "application/json"}
 
         try:
-            async with self._gate, self.bot.http_session.get(f"{API_BASE}{path}", headers=headers, timeout=TIMEOUT) as response:
+            async with (
+                self._gate,
+                self.bot.http_session.get(f"{API_BASE}{path}", headers=headers, timeout=TIMEOUT) as response,
+            ):
                 status = response.status
                 payload = await response.json(content_type=None) if status == HTTP_OK else None
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
@@ -198,7 +211,12 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
         self.api = ChessClient(bot)
         self.images = self.bot.image_store
 
-    async def resolve_username(self, ctx: commands.Context[Bot], username: str | None, user: discord.User | None) -> str:
+    async def resolve_username(
+        self,
+        ctx: commands.Context[Bot],
+        username: str | None,
+        user: discord.User | None,
+    ) -> str:
         if username:
             return username
 
@@ -222,7 +240,14 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
             return None
         return "Linked to " + ", ".join(f"<@{user_id}>" + (" \N{WHITE HEAVY CHECK MARK}" if verified else "") for user_id, verified in owners)
 
-    async def paginate(self, ctx: commands.Context[Bot], title: str, lines: list[str], *, per_page: int = 10) -> None:
+    async def paginate(
+        self,
+        ctx: commands.Context[Bot],
+        title: str,
+        lines: list[str],
+        *,
+        per_page: int = 10,
+    ) -> None:
         if not lines:
             message = "Nothing to show."
             raise ChessNotFound(message)
@@ -236,12 +261,19 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
         )
         await layout.start(ctx, allowed_mentions=NO_MENTIONS)
 
-    @commands.group(name="chess.com", aliases=["chesscom", "chessdotcom"], invoke_without_command=True)
+    @commands.group(
+        name="chess.com",
+        aliases=["chesscom", "chessdotcom"],
+        invoke_without_command=True,
+    )
     async def chess(
         self,
         ctx: commands.Context[Bot],
         username: Annotated[str | None, Username] = commands.parameter(description="chess.com username or profile link.", default=None),
-        user: discord.User = commands.parameter(description="Use this member's linked account.", default=lambda ctx: ctx.author),  # noqa: B008
+        user: discord.User = commands.parameter(
+            description="Use this member's linked account.",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
     ) -> None:
         """Show a chess.com player profile."""
         async with ctx.typing():
@@ -294,7 +326,13 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
             raise ChessError(message)
 
         if account.get("verified"):
-            await ctx.reply(view=NoticeLayout.info("This account is already verified.", title="Already verified"), ephemeral=True)
+            await ctx.reply(
+                view=NoticeLayout.info(
+                    "This account is already verified.",
+                    title="Already verified",
+                ),
+                ephemeral=True,
+            )
             return
 
         chessdotcom = self.chess.name
@@ -307,7 +345,10 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
                 f"Set the **Location** field on your chess.com profile to `{code}`, then run "
                 f"`{ctx.clean_prefix}{chessdotcom} verify` again. You can change it back afterwards."
             )
-            await ctx.reply(view=NoticeLayout.info(body, title="Verify your account"), ephemeral=True)
+            await ctx.reply(
+                view=NoticeLayout.info(body, title="Verify your account"),
+                ephemeral=True,
+            )
             return
 
         async with ctx.typing():
@@ -318,7 +359,10 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
             raise ChessError(message)
 
         await database.set_chess_verification(ctx.author.id, verified=True, code=None)
-        await ctx.reply(view=NoticeLayout.success("Your chess.com account is verified.", title="Verified"), ephemeral=True)
+        await ctx.reply(
+            view=NoticeLayout.success("Your chess.com account is verified.", title="Verified"),
+            ephemeral=True,
+        )
 
     @chess.command(name="club")
     async def club(
@@ -341,13 +385,22 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
     async def puzzle(
         self,
         ctx: commands.Context[Bot],
-        random: bool = commands.parameter(description="Show a random puzzle instead of the daily one.", default=False),
+        random: bool = commands.parameter(
+            description="Show a random puzzle instead of the daily one.",
+            default=False,
+        ),
     ) -> None:
         """Show the daily puzzle, or a random one."""
         async with ctx.typing():
-            data = await self.api.get("/puzzle/random" if random else "/puzzle", ttl=1 if random else 600)
+            data = await self.api.get(
+                "/puzzle/random" if random else "/puzzle",
+                ttl=1 if random else 600,
+            )
 
-        lines = [f"### {data.get('title', 'Puzzle')}", f"[Solve on chess.com]({data['url']})"]
+        lines = [
+            f"### {data.get('title', 'Puzzle')}",
+            f"[Solve on chess.com]({data['url']})",
+        ]
         published = data.get("publish_time")
         if published:
             lines.append(f"-# Published {_when(published, 'D')}")
@@ -454,7 +507,10 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
             ("Status", str(profile.get("status", "-")).title()),
         ]
         location = profile.get("location") or ""
-        parts = [profile.get("name"), "" if location.startswith("verify-") else location]
+        parts = [
+            profile.get("name"),
+            "" if location.startswith("verify-") else location,
+        ]
         image = await asyncio.to_thread(
             render.profile_card,
             THEME,
@@ -525,7 +581,11 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
 
     async def _clubs(self, username: str) -> Page:
         data = await self.api.get(f"/player/{quote(username)}/clubs", ttl=900)
-        clubs = sorted(data.get("clubs", []), key=lambda c: c.get("last_activity", 0), reverse=True)[:15]
+        clubs = sorted(
+            data.get("clubs", []),
+            key=lambda c: c.get("last_activity", 0),
+            reverse=True,
+        )[:15]
         if not clubs:
             return Page(text="Not a member of any clubs.")
 
@@ -569,7 +629,11 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
             f"**This week** {len(data.get('weekly', []))} \N{MIDDLE DOT} **This month** {len(data.get('monthly', []))} \N{MIDDLE DOT} **All time** {len(data.get('all_time', []))}",
         ]
         if admins:
-            lines += ["", "**Admins**", ", ".join(discord.utils.escape_markdown(a) for a in admins)]
+            lines += [
+                "",
+                "**Admins**",
+                ", ".join(discord.utils.escape_markdown(a) for a in admins),
+            ]
         return Page(text="\n".join(lines))
 
 

@@ -359,7 +359,11 @@ def preview(response: str) -> str:
 
 
 class PanelButton(discord.ui.Button):
-    def __init__(self, handler: Callable[[discord.Interaction[Bot]], Awaitable[None]], **kwargs) -> None:
+    def __init__(
+        self,
+        handler: Callable[[discord.Interaction[Bot]], Awaitable[None]],
+        **kwargs,
+    ) -> None:
         super().__init__(**kwargs)
         self.handler = handler
 
@@ -372,7 +376,11 @@ class CustomCommandVariablesButton(discord.ui.Button):
         super().__init__(label="Variables", style=discord.ButtonStyle.gray)
 
     async def callback(self, interaction: discord.Interaction[Bot]) -> None:
-        view = PaginationView(author=interaction.user, items=CUSTOM_COMMAND_VARIABLES_PAGES, hide_quit_button=True)
+        view = PaginationView(
+            author=interaction.user,
+            items=CUSTOM_COMMAND_VARIABLES_PAGES,
+            hide_quit_button=True,
+        )
         await interaction.response.send_message(embed=CUSTOM_COMMAND_VARIABLES_PAGES[0], view=view, ephemeral=True)
 
 
@@ -381,7 +389,11 @@ class CustomCommandExamplesButton(discord.ui.Button):
         super().__init__(label="Examples", style=discord.ButtonStyle.gray)
 
     async def callback(self, interaction: discord.Interaction[Bot]) -> None:
-        view = PaginationView(author=interaction.user, items=CUSTOM_COMMAND_EXAMPLES_PAGES, hide_quit_button=True)
+        view = PaginationView(
+            author=interaction.user,
+            items=CUSTOM_COMMAND_EXAMPLES_PAGES,
+            hide_quit_button=True,
+        )
         await interaction.response.send_message(embed=CUSTOM_COMMAND_EXAMPLES_PAGES[0], view=view, ephemeral=True)
 
 
@@ -459,7 +471,13 @@ class CommandEditorModal(discord.ui.Modal):
             )
         )
 
-    def validate(self, interaction: discord.Interaction[Bot], name: str, response: str, require_prefix: bool) -> str | None:
+    def validate(
+        self,
+        interaction: discord.Interaction[Bot],
+        name: str,
+        response: str,
+        require_prefix: bool,
+    ) -> str | None:
         if not VALID_COMMAND_NAME.match(name):
             return f"`{name}` is not a valid command name. Use only letters, numbers, underscores, and hyphens."
 
@@ -544,7 +562,10 @@ class CustomCommandPanel(BaseLayoutView):
         self.build()
 
     def find(self, name: str | None) -> CustomCommandModel | None:
-        return next((command for command in self.custom_commands if command["name"] == name), None)
+        return next(
+            (command for command in self.custom_commands if command["name"] == name),
+            None,
+        )
 
     def build(self) -> None:
         self.clear_items()
@@ -585,7 +606,10 @@ class CustomCommandPanel(BaseLayoutView):
         items.extend(
             discord.ui.Section(
                 self.describe(command),
-                accessory=PanelButton(functools.partial(self.open_detail, command["name"]), label="Manage"),
+                accessory=PanelButton(
+                    functools.partial(self.open_detail, command["name"]),
+                    label="Manage",
+                ),
             )
             for command in chunk
         )
@@ -593,9 +617,17 @@ class CustomCommandPanel(BaseLayoutView):
         if pages > 1:
             items.append(
                 discord.ui.ActionRow(
-                    PanelButton(self.previous_page, label="\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.page == 0),
+                    PanelButton(
+                        self.previous_page,
+                        label="\N{BLACK LEFT-POINTING TRIANGLE}",
+                        disabled=self.page == 0,
+                    ),
                     discord.ui.Button(label=f"{self.page + 1}/{pages}", disabled=True),
-                    PanelButton(self.next_page, label="\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.page >= pages - 1),
+                    PanelButton(
+                        self.next_page,
+                        label="\N{BLACK RIGHT-POINTING TRIANGLE}",
+                        disabled=self.page >= pages - 1,
+                    ),
                 )
             )
 
@@ -647,16 +679,28 @@ class CustomCommandPanel(BaseLayoutView):
             items.append(discord.ui.TextDisplay("**Delete this command?** This can't be undone."))
             items.append(
                 discord.ui.ActionRow(
-                    PanelButton(self.delete_confirmed, label="Confirm delete", style=discord.ButtonStyle.red),
+                    PanelButton(
+                        self.delete_confirmed,
+                        label="Confirm delete",
+                        style=discord.ButtonStyle.red,
+                    ),
                     PanelButton(self.cancel_delete, label="Cancel"),
                 )
             )
         else:
             items.append(
                 discord.ui.ActionRow(
-                    PanelButton(self.edit, label="Edit", style=discord.ButtonStyle.blurple),
+                    PanelButton(
+                        self.edit,
+                        label="Edit",
+                        style=discord.ButtonStyle.blurple,
+                    ),
                     PanelButton(self.toggle, label="Disable" if enabled else "Enable"),
-                    PanelButton(self.ask_delete, label="Delete", style=discord.ButtonStyle.red),
+                    PanelButton(
+                        self.ask_delete,
+                        label="Delete",
+                        style=discord.ButtonStyle.red,
+                    ),
                     PanelButton(self.back, label="Back"),
                 )
             )
@@ -671,7 +715,12 @@ class CustomCommandPanel(BaseLayoutView):
             discord.ui.Separator(),
             discord.ui.ActionRow(
                 PanelButton(self.back, label="Back"),
-                PanelButton(self.clear_logs, label="Clear logs", style=discord.ButtonStyle.red, disabled=not self.logs),
+                PanelButton(
+                    self.clear_logs,
+                    label="Clear logs",
+                    style=discord.ButtonStyle.red,
+                    disabled=not self.logs,
+                ),
             ),
         ]
 
@@ -843,7 +892,12 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         try:
             return await render_sandboxed(response, **self.prepare_context(ctx))
         except Exception as error:
-            _log.warning("Custom command %r failed in guild %s", name, ctx.guild.id, exc_info=error)
+            _log.warning(
+                "Custom command %r failed in guild %s",
+                name,
+                ctx.guild.id,
+                exc_info=error,
+            )
             reason = str(error) if isinstance(error, SandboxRenderError) else f"{type(error).__name__}: {error}"
             await self.bot.database.push_custom_command_log(
                 guild_id=ctx.guild.id,
@@ -884,7 +938,11 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         ignored_roles = await self.bot.database.get_custom_command_ignored_roles(guild_id=message.guild.id, name=name)
 
         channel = message.channel
-        channel_ids = {channel.id, getattr(channel, "parent_id", None), getattr(channel, "category_id", None)}
+        channel_ids = {
+            channel.id,
+            getattr(channel, "parent_id", None),
+            getattr(channel, "category_id", None),
+        }
         if channel_ids.intersection(ignored_channels):
             return
         if any(role.id in ignored_roles for role in message.author.roles):

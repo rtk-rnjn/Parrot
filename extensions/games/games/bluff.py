@@ -9,7 +9,18 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from .card_core import RANK_ORDER, ButtonSpec, CardGame, PromptSpec, SeatView, SelectSpec, TableView, label, new_deck, sort_hand
+from .card_core import (
+    RANK_ORDER,
+    ButtonSpec,
+    CardGame,
+    PromptSpec,
+    SeatView,
+    SelectSpec,
+    TableView,
+    label,
+    new_deck,
+    sort_hand,
+)
 
 if TYPE_CHECKING:
     from .blackjack_table import Kind
@@ -172,7 +183,10 @@ class Bluff(CardGame):
         honest = all(card[0] == self.claim for card in cards)
         loser, winner = (caller, accused) if honest else (accused, caller)
         self.reveal = tuple(cards)
-        self.status = {accused: Status("HONEST", "good") if honest else Status("CAUGHT", "bad"), caller: Status("CALLED", "info")}
+        self.status = {
+            accused: Status("HONEST", "good") if honest else Status("CAUGHT", "bad"),
+            caller: Status("CALLED", "info"),
+        }
         pile, self.pile = self.pile, []
         self.hands[loser] = sort_hand(self.hands[loser] + pile)
 
@@ -188,7 +202,14 @@ class Bluff(CardGame):
         self.starter = self.seats.index(winner)
         return None
 
-    def _turn_prompt(self, hand: list[str], chosen: dict[str, str | None], *, starting: bool, waiting: bool) -> PromptSpec:
+    def _turn_prompt(
+        self,
+        hand: list[str],
+        chosen: dict[str, str | None],
+        *,
+        starting: bool,
+        waiting: bool,
+    ) -> PromptSpec:
         rank = self.claim or chosen["rank"]
         buttons: list[ButtonSpec] = []
         local = {}
@@ -200,12 +221,25 @@ class Bluff(CardGame):
         else:
             buttons.append(ButtonSpec("pass", "Pass", discord.ButtonStyle.secondary))
         if self.last is not None:
-            buttons.append(ButtonSpec("call", "Call Bluff!", discord.ButtonStyle.danger, emoji="\N{LYING FACE}"))
+            buttons.append(
+                ButtonSpec(
+                    "call",
+                    "Call Bluff!",
+                    discord.ButtonStyle.danger,
+                    emoji="\N{LYING FACE}",
+                )
+            )
 
         select = None
         if not waiting:
             confirm = f"Play as {plural(rank)}" if rank else "Play"
-            select = SelectSpec("Choose up to four cards", 1, self.MAX_PLAY, [(i, label(card)) for i, card in enumerate(hand)], confirm)
+            select = SelectSpec(
+                "Choose up to four cards",
+                1,
+                self.MAX_PLAY,
+                [(i, label(card)) for i, card in enumerate(hand)],
+                confirm,
+            )
 
         if waiting:
             assert self.last is not None
@@ -216,9 +250,23 @@ class Bluff(CardGame):
             assert self.last is not None
             caption = f"Claim: **{plural(self.claim or '')}** \N{MIDDLE DOT} **{self.last.seat.name}** just played **{len(self.last.cards)}**."
         caption += f"\nPile: **{len(self.pile)}** cards \N{MIDDLE DOT} claimed so far: **{self.claimed}**"
-        return PromptSpec(cards=hand, caption=caption, select=select, buttons=buttons, local=local)
+        return PromptSpec(
+            cards=hand,
+            caption=caption,
+            select=select,
+            buttons=buttons,
+            local=local,
+        )
 
-    def _validate_turn(self, action: Action, hand: list[str], chosen: dict[str, str | None], *, starting: bool, waiting: bool) -> str | None:
+    def _validate_turn(
+        self,
+        action: Action,
+        hand: list[str],
+        chosen: dict[str, str | None],
+        *,
+        starting: bool,
+        waiting: bool,
+    ) -> str | None:
         kind, picks = action
         if kind == "call":
             return None if self.last is not None else "There's nothing to call yet."
@@ -251,7 +299,14 @@ class Bluff(CardGame):
             self.claim = chosen["rank"]
         return "play", [hand[i] for i in dict.fromkeys(picks)]
 
-    def bot_move(self, seat: Seat, chosen: dict[str, str | None], *, starting: bool, waiting: bool) -> Action:
+    def bot_move(
+        self,
+        seat: Seat,
+        chosen: dict[str, str | None],
+        *,
+        starting: bool,
+        waiting: bool,
+    ) -> Action:
         hand = self.hands[seat]
         if waiting:
             return ("call", ()) if random.random() < self.CALL_ON_EMPTY else ("pass", ())

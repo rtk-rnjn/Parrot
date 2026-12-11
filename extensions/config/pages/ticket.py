@@ -47,18 +47,31 @@ class TicketPage(Page):
             self.status(
                 [
                     ("Status", status_text(self.enabled)),
-                    ("Ticket channel", channel_text(self.guild, self.channel_id)),
+                    (
+                        "Ticket channel",
+                        channel_text(self.guild, self.channel_id),
+                    ),
                     ("Panel message", self._panel_text()),
                 ]
             ),
             self.text("-# New tickets are created as private threads under the ticket channel."),
             self.row(self.toggle(self.enabled, self.set_enabled), self.reset_button()),
-            self.row(self.channel_select("Ticket channel\N{HORIZONTAL ELLIPSIS}", self.set_channel, current=self.channel_id)),
+            self.row(
+                self.channel_select(
+                    "Ticket channel\N{HORIZONTAL ELLIPSIS}",
+                    self.set_channel,
+                    current=self.channel_id,
+                )
+            ),
         ]
 
     async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
         if enabled and self.channel_id is None:
-            await self.commit(interaction, "Pick a ticket channel first, then enable tickets.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                "Pick a ticket channel first, then enable tickets.",
+                level=NoticeLevel.ERROR,
+            )
             return
         await self.db.edit_ticket_config(guild_id=self.guild.id, enabled=enabled)
         await self.commit(interaction, "Tickets enabled." if enabled else "Tickets disabled.")
@@ -72,5 +85,6 @@ class TicketPage(Page):
 
         await self.db.edit_ticket_config(guild_id=self.guild.id, channel_id=channel_id)
         await self.commit(
-            interaction, f"Tickets will open under {channel_text(self.guild, channel_id)}. Run `ticket setup` there to post a fresh panel."
+            interaction,
+            f"Tickets will open under {channel_text(self.guild, channel_id)}. Run `ticket setup` there to post a fresh panel.",
         )

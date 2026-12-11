@@ -438,7 +438,10 @@ class SnakeAndLaddersGame:
         """
         for p in self.players:
             if user == p:
-                await self.channel.send(f"{user.mention} You are already in the game.", delete_after=10)
+                await self.channel.send(
+                    f"{user.mention} You are already in the game.",
+                    delete_after=10,
+                )
                 return
         if self.state != "waiting":
             await self.channel.send(f"{user.mention} You cannot join at this time.", delete_after=10)
@@ -602,7 +605,10 @@ class SnakeAndLaddersGame:
             await self.channel.send(f"{user.mention} You are not in the match.", delete_after=10)
             return
         if self.state != "roll":
-            await self.channel.send(f"{user.mention} You may not roll at this time.", delete_after=10)
+            await self.channel.send(
+                f"{user.mention} You may not roll at this time.",
+                delete_after=10,
+            )
             return
         if self.round_has_rolled[user.id]:
             return
@@ -619,7 +625,10 @@ class SnakeAndLaddersGame:
                     delete_after=15,
                 )
             else:
-                await self.channel.send(f"{user.mention} climbs a ladder to **{target}**", delete_after=15)
+                await self.channel.send(
+                    f"{user.mention} climbs a ladder to **{target}**",
+                    delete_after=15,
+                )
             next_tile = target
 
         self.player_tiles[user.id] = min(100, next_tile)

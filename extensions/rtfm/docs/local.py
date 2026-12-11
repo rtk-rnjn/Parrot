@@ -63,7 +63,10 @@ def project_url(root: str) -> str:
         label, _, url = item.partition(",")
         urls[label.strip().lower()] = url.strip()
     urls["home"] = urls.get("home") or meta.get("Home-page") or ""
-    return next((urls[label] for label in HOME_LABELS if urls.get(label, "").startswith("http")), pypi)
+    return next(
+        (urls[label] for label in HOME_LABELS if urls.get(label, "").startswith("http")),
+        pypi,
+    )
 
 
 def version_of(root: str) -> str | None:
@@ -145,8 +148,16 @@ def build_local_entries(root: str) -> Entries:
                 continue
             try:
                 queue.append(importlib.import_module(info.name))
-            except Exception, SystemExit:  # optional dependencies, platform modules, scripts that exit
-                log.debug("Failed to import %r: %s", info.name, info.module_finder, exc_info=True)
+            except (
+                Exception,
+                SystemExit,
+            ):  # optional dependencies, platform modules, scripts that exit
+                log.debug(
+                    "Failed to import %r: %s",
+                    info.name,
+                    info.module_finder,
+                    exc_info=True,
+                )
                 continue
             imported += 1
     return entries

@@ -11,9 +11,26 @@ import discord
 from discord.ext import commands
 
 from .utils.image_animation import render_animated_effect
-from .utils.image_ascii import ascii_from_bytes, braille_from_bytes, colored_ascii_from_bytes, emoji_mosaic_from_bytes
-from .utils.image_cards import CARD_STYLES, render_card_template, render_compare, render_profile_card, render_ship
-from .utils.image_effects import EFFECT_REGISTRY, process_effect_chain, process_image_bytes, render_before_after, render_contact_sheet
+from .utils.image_ascii import (
+    ascii_from_bytes,
+    braille_from_bytes,
+    colored_ascii_from_bytes,
+    emoji_mosaic_from_bytes,
+)
+from .utils.image_cards import (
+    CARD_STYLES,
+    render_card_template,
+    render_compare,
+    render_profile_card,
+    render_ship,
+)
+from .utils.image_effects import (
+    EFFECT_REGISTRY,
+    process_effect_chain,
+    process_image_bytes,
+    render_before_after,
+    render_contact_sheet,
+)
 from .utils.image_generator import (
     GENERATORS,
     palette_wallpaper_from_bytes,
@@ -44,7 +61,15 @@ from .utils.image_utils import (
     speed_gif_bytes,
     stack_images_bytes,
 )
-from .utils.image_validators import MAX_DOWNLOAD_BYTES, ImageValidationError, clamp_float, clamp_int, inspect_image, parse_color_list, parse_hex_color
+from .utils.image_validators import (
+    MAX_DOWNLOAD_BYTES,
+    ImageValidationError,
+    clamp_float,
+    clamp_int,
+    inspect_image,
+    parse_color_list,
+    parse_hex_color,
+)
 
 MAX_IMAGECOG_SURPRISE_CMD_RNG_RANDOM_THRESHOLD = 0.35
 
@@ -204,7 +229,11 @@ class ImageCogBase:
         embed.set_image(url=f"attachment://{filename}")
         kind = f"{enc.frame_count} frames" if enc.frame_count > 1 else enc.format
         embed.set_footer(text=f"{enc.width}\N{MULTIPLICATION SIGN}{enc.height} \N{BULLET} {kind}")
-        await ctx.send(embed=embed, file=file, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.send(
+            embed=embed,
+            file=file,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
     async def _run_effect(
         self,
@@ -268,24 +297,44 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         ctx: commands.Context[Bot],
         pixel_size: commands.Range[int, 2, 128] = commands.parameter(description="Block size in pixels (2-128)", default=8),  # noqa: B008
         *,
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
     ) -> None:
         """Pixelate an avatar or image."""
         size = _num("pixel_size", pixel_size)
-        await self._run_effect(ctx, member, "pixelate", "Pixelate", {"pixel_size": size}, {"Pixel size": size})
+        await self._run_effect(
+            ctx,
+            member,
+            "pixelate",
+            "Pixelate",
+            {"pixel_size": size},
+            {"Pixel size": size},
+        )
 
     @commands.command(name="glitch")
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def glitch(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
         intensity: commands.Range[float, 0.0, 1.0] = commands.parameter(description="0.0 (subtle) to 1.0 (heavy)", default=0.5),  # noqa: B008
         seed: int | None = commands.parameter(description="Reuse a seed to reproduce a result", default=None),
     ) -> None:
         """Apply a digital glitch effect."""
         level = _num("intensity", intensity)
-        await self._run_effect(ctx, member, "glitch", "Glitch", {"intensity": level, "seed": seed}, {"Intensity": f"{level:.2f}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "glitch",
+            "Glitch",
+            {"intensity": level, "seed": seed},
+            {"Intensity": f"{level:.2f}"},
+        )
 
     @commands.command(name="invert")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -293,7 +342,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         *,
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
     ) -> None:
         """Invert colours (transparency is kept)."""
         await self._run_effect(ctx, member, "invert", "Invert", {}, {})
@@ -304,7 +356,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         *,
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
     ) -> None:
         """Convert an avatar to grayscale."""
         await self._run_effect(ctx, member, "grayscale", "Grayscale", {}, {})
@@ -314,7 +369,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def posterize(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
         levels: commands.Range[int, 2, 32] = commands.parameter(description="Levels per colour channel (2-32)", default=4),  # noqa: B008
     ) -> None:
         """Reduces the number of colour intensity levels in an image, creating a simplified, flat-colour appearance similar to printed posters and pop art.
@@ -329,7 +387,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def duotone(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
         shadow_color: str = commands.parameter(description="Dark colour, e.g. #140a3c", default="#140a3c"),
         highlight_color: str = commands.parameter(description="Light colour, e.g. #ffc850", default="#ffc850"),
     ) -> None:
@@ -342,7 +403,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             "duotone",
             "Duotone",
             {"shadow_color": shadow, "highlight_color": light},
-            {"Shadow": "#{:02x}{:02x}{:02x}".format(*shadow), "Highlight": "#{:02x}{:02x}{:02x}".format(*light)},
+            {
+                "Shadow": "#{:02x}{:02x}{:02x}".format(*shadow),
+                "Highlight": "#{:02x}{:02x}{:02x}".format(*light),
+            },
         )
 
     @commands.command(name="mirror")
@@ -350,7 +414,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def mirror(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
         mode: Literal["left", "right", "top", "bottom", "quad"] = commands.parameter(description="Which half to mirror", default="left"),
     ) -> None:
         """Create a mirrored composition."""
@@ -361,12 +428,22 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def spin(
         self,
         ctx: commands.Context[Bot],
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
         angle: commands.Range[float, -360.0, 360.0] = commands.parameter(description="Counter-clockwise degrees (-360 to 360)", default=90.0),  # noqa: B008
     ) -> None:
         """Rotate an avatar with transparent padding."""
         deg = _num("angle", angle)
-        await self._run_effect(ctx, member, "spin", "Spin", {"angle": deg, "expand": True}, {"Angle": f"{deg:g}\N{DEGREE SIGN}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "spin",
+            "Spin",
+            {"angle": deg, "expand": True},
+            {"Angle": f"{deg:g}\N{DEGREE SIGN}"},
+        )
 
     @commands.command(name="edge")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -523,7 +600,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             "noise",
             "Noise",
             params,
-            {"Kind": kind, "Scale": sc, "Size": f"{w}\N{MULTIPLICATION SIGN}{h}"},
+            {
+                "Kind": kind,
+                "Scale": sc,
+                "Size": f"{w}\N{MULTIPLICATION SIGN}{h}",
+            },
         )
 
     @commands.command(name="plasma")
@@ -574,7 +655,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             "plasma",
             "Plasma",
             params,
-            {"Complexity": c, "Scale": f"{sc:g}", "Size": f"{w}\N{MULTIPLICATION SIGN}{h}"},
+            {
+                "Complexity": c,
+                "Scale": f"{sc:g}",
+                "Size": f"{w}\N{MULTIPLICATION SIGN}{h}",
+            },
         )
 
     @commands.command(name="fractal")
@@ -717,7 +802,15 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             "seed": seed,
         }
         await self._run_generator(
-            ctx, "geometric", "Geometric art", params, {"Shapes": count, "Symmetry": symmetry, "Size": f"{w}\N{MULTIPLICATION SIGN}{h}"}
+            ctx,
+            "geometric",
+            "Geometric art",
+            params,
+            {
+                "Shapes": count,
+                "Symmetry": symmetry,
+                "Size": f"{w}\N{MULTIPLICATION SIGN}{h}",
+            },
         )
 
     @commands.command(name="pattern")
@@ -726,7 +819,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         kind: Literal["checkerboard", "waves", "concentric", "tiles"] = commands.parameter(description="Pattern type", default="checkerboard"),
-        cell_size: commands.Range[int, 4, 256] = commands.parameter(description="Cell / wavelength / ring width in pixels (4-256)", default=64),  # noqa: B008
+        cell_size: commands.Range[int, 4, 256] = commands.parameter(
+            description="Cell / wavelength / ring width in pixels (4-256)",
+            default=64,
+        ),  # noqa: B008
         colors: str | None = commands.parameter(description="Optional palette", default=None),
         width: commands.Range[int, 16, 2048] = commands.parameter(description="Pixels (16-2048)", default=768),  # noqa: B008
         height: commands.Range[int, 16, 2048] = commands.parameter(description="Pixels (16-2048)", default=768),  # noqa: B008
@@ -743,7 +839,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             "colors": parse_color_list(colors, min_count=1) or None,
             "seed": seed,
         }
-        await self._run_generator(ctx, "pattern", f"Pattern: {kind}", params, {"Cell size": cs, "Size": f"{w}\N{MULTIPLICATION SIGN}{h}"})
+        await self._run_generator(
+            ctx,
+            "pattern",
+            f"Pattern: {kind}",
+            params,
+            {"Cell size": cs, "Size": f"{w}\N{MULTIPLICATION SIGN}{h}"},
+        )
 
     @commands.command(name="avatarframe")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -751,8 +853,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         style: Literal["neon", "plasma", "geometric", "rainbow", "gold"] = commands.parameter(description="Frame style", default="neon"),
-        member: discord.Member | None = commands.parameter(description="Whose avatar to use (default: you)", default=lambda ctx: ctx.author),  # noqa: B008
-        seed: int | None = commands.parameter(description="Reuse a seed to reproduce plasma / geometric backgrounds", default=None),
+        member: discord.Member | None = commands.parameter(
+            description="Whose avatar to use (default: you)",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
+        seed: int | None = commands.parameter(
+            description="Reuse a seed to reproduce plasma / geometric backgrounds",
+            default=None,
+        ),
     ) -> None:
         """Put an avatar in a decorative generated frame."""
         await ctx.typing()
@@ -760,7 +868,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             seed = secrets.randbelow(2**31)
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(render_avatar_frame, data, style, seed)
-        await self._send_image(ctx, enc, "Avatar frame", {"Style": style, "Seed": seed}, stem="avatarframe")
+        await self._send_image(
+            ctx,
+            enc,
+            "Avatar frame",
+            {"Style": style, "Seed": seed},
+            stem="avatarframe",
+        )
 
     @commands.command(name="pfpcollage")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -769,9 +883,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         ctx: commands.Context[Bot],
         layout: Literal["grid", "row", "column", "circle"] = commands.parameter(description="Collage layout", default="grid"),
         members: Annotated[list[discord.Member], commands.Greedy[discord.Member]] = commands.parameter(  # noqa: B008
-            description="Mentions or IDs (up to 16). Empty = you plus random members", default=[]
+            description="Mentions or IDs (up to 16). Empty = you plus random members",
+            default=[],
         ),
-        seed: int | None = commands.parameter(description="Shuffles order / random picks; reuse to reproduce", default=None),
+        seed: int | None = commands.parameter(
+            description="Shuffles order / random picks; reuse to reproduce",
+            default=None,
+        ),
     ) -> None:
         """Combine server members' avatars into a collage."""
         await ctx.typing()
@@ -803,7 +921,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     ) -> None:
         """Apply a smooth Gaussian blur."""
         r = clamp_float(radius, 0.5, 32.0, "radius")
-        await self._run_effect(ctx, member, "gaussian", "Gaussian Blur", {"radius": r}, {"Radius": f"{r:g}px"})
+        await self._run_effect(
+            ctx,
+            member,
+            "gaussian",
+            "Gaussian Blur",
+            {"radius": r},
+            {"Radius": f"{r:g}px"},
+        )
 
     @commands.command(name="motionblur")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -816,7 +941,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member = commands.parameter(description="Whose avatar to use", default=lambda ctx: ctx.author),  # noqa: B008
     ) -> None:
         """Apply directional motion blur."""
-        await self._run_effect(ctx, member, "motionblur", "Motion Blur", {"size": size, "angle": angle}, {"Size": size, "Angle": f"{angle:g}°"})
+        await self._run_effect(
+            ctx,
+            member,
+            "motionblur",
+            "Motion Blur",
+            {"size": size, "angle": angle},
+            {"Size": size, "Angle": f"{angle:g}°"},
+        )
 
     @commands.command(name="zoomblur")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -828,7 +960,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Apply a radial centre zoom blur."""
-        await self._run_effect(ctx, member, "zoomblur", "Zoom Blur", {"strength": strength}, {"Strength": f"{strength:.2f}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "zoomblur",
+            "Zoom Blur",
+            {"strength": strength},
+            {"Strength": f"{strength:.2f}"},
+        )
 
     @commands.command(name="radialblur")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -840,7 +979,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Apply a rotational spin blur."""
-        await self._run_effect(ctx, member, "radialblur", "Radial Blur", {"angle": angle}, {"Angle": f"{angle:g}°"})
+        await self._run_effect(
+            ctx,
+            member,
+            "radialblur",
+            "Radial Blur",
+            {"angle": angle},
+            {"Angle": f"{angle:g}°"},
+        )
 
     @commands.command(name="tiltshift")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -854,7 +1000,12 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     ) -> None:
         """Apply a miniature tilt-shift focus effect."""
         await self._run_effect(
-            ctx, member, "tiltshift", "Tilt-Shift", {"focus_y": focus_y, "dof": dof}, {"Focus Y": f"{focus_y:.2f}", "DOF": f"{dof:.2f}"}
+            ctx,
+            member,
+            "tiltshift",
+            "Tilt-Shift",
+            {"focus_y": focus_y, "dof": dof},
+            {"Focus Y": f"{focus_y:.2f}", "DOF": f"{dof:.2f}"},
         )
 
     @commands.command(name="swirl", aliases=["twirl"])
@@ -867,7 +1018,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Swirl / twirl the centre of an image."""
-        await self._run_effect(ctx, member, "swirl", "Swirl", {"strength": strength}, {"Strength": f"{strength:g}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "swirl",
+            "Swirl",
+            {"strength": strength},
+            {"Strength": f"{strength:g}"},
+        )
 
     @commands.command(name="bulge", aliases=["pinch"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -881,7 +1039,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Bulge or pinch an image."""
-        await self._run_effect(ctx, member, "bulge", "Bulge / Pinch", {"strength": strength}, {"Strength": f"{strength:g}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "bulge",
+            "Bulge / Pinch",
+            {"strength": strength},
+            {"Strength": f"{strength:g}"},
+        )
 
     @commands.command(name="fisheye")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -893,7 +1058,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Apply a wide-angle fisheye lens distortion."""
-        await self._run_effect(ctx, member, "fisheye", "Fisheye", {"strength": strength}, {"Strength": f"{strength:g}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "fisheye",
+            "Fisheye",
+            {"strength": strength},
+            {"Strength": f"{strength:g}"},
+        )
 
     @commands.command(name="ripple", aliases=["wave"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -915,7 +1087,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             "ripple",
             "Ripple",
             {"amplitude": amplitude, "wavelength": wavelength, "mode": mode},
-            {"Amplitude": f"{amplitude:g}px", "Wavelength": f"{wavelength:g}px", "Mode": mode},
+            {
+                "Amplitude": f"{amplitude:g}px",
+                "Wavelength": f"{wavelength:g}px",
+                "Mode": mode,
+            },
         )
 
     @commands.command(name="melt")
@@ -929,7 +1105,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Melt vertical columns downward."""
-        await self._run_effect(ctx, member, "melt", "Melt", {"intensity": intensity, "seed": seed}, {"Intensity": f"{intensity:.2f}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "melt",
+            "Melt",
+            {"intensity": intensity, "seed": seed},
+            {"Intensity": f"{intensity:.2f}"},
+        )
 
     @commands.command(name="crt")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -962,7 +1145,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Apply retro VHS tape tracking and chroma bleed."""
-        await self._run_effect(ctx, member, "vhs", "VHS Tape", {"intensity": intensity, "seed": seed}, {"Intensity": f"{intensity:.2f}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "vhs",
+            "VHS Tape",
+            {"intensity": intensity, "seed": seed},
+            {"Intensity": f"{intensity:.2f}"},
+        )
 
     @commands.command(name="chromatic", aliases=["rgbsplit"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -994,20 +1184,37 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Render a comic-book halftone dot pattern."""
-        await self._run_effect(ctx, member, "halftone", "Halftone", {"dot_size": dot_size}, {"Dot size": f"{dot_size}px"})
+        await self._run_effect(
+            ctx,
+            member,
+            "halftone",
+            "Halftone",
+            {"dot_size": dot_size},
+            {"Dot size": f"{dot_size}px"},
+        )
 
     @commands.command(name="dither")
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def dither_cmd(
         self,
         ctx: commands.Context[Bot],
-        mode: Literal["bayer", "floyd"] = commands.parameter(description="Bayer ordered matrix or Floyd-Steinberg", default="bayer"),
+        mode: Literal["bayer", "floyd"] = commands.parameter(
+            description="Bayer ordered matrix or Floyd-Steinberg",
+            default="bayer",
+        ),
         levels: commands.Range[int, 2, 8] = commands.parameter(description="Levels per channel (2-8)", default=3),  # noqa: B008
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Apply retro Bayer or Floyd-Steinberg dithering."""
-        await self._run_effect(ctx, member, "dither", "Dither", {"mode": mode, "levels": levels}, {"Mode": mode, "Levels": levels})
+        await self._run_effect(
+            ctx,
+            member,
+            "dither",
+            "Dither",
+            {"mode": mode, "levels": levels},
+            {"Mode": mode, "Levels": levels},
+        )
 
     @commands.command(name="gameboy")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1039,7 +1246,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Stylize an image with toon shading and ink outlines."""
-        await self._run_effect(ctx, member, "cartoon", "Cartoon / Toon", {"levels": levels}, {"Levels": levels})
+        await self._run_effect(
+            ctx,
+            member,
+            "cartoon",
+            "Cartoon / Toon",
+            {"levels": levels},
+            {"Levels": levels},
+        )
 
     @commands.command(name="sketch")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1051,7 +1265,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Convert an image into a pencil sketch."""
-        await self._run_effect(ctx, member, "sketch", "Pencil Sketch", {"shade": shade}, {"Shade": f"{shade:.2f}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "sketch",
+            "Pencil Sketch",
+            {"shade": shade},
+            {"Shade": f"{shade:.2f}"},
+        )
 
     @commands.command(name="oilpaint")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1063,7 +1284,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Give an image an oil-painting texture."""
-        await self._run_effect(ctx, member, "oilpaint", "Oil Paint", {"radius": radius}, {"Brush radius": radius})
+        await self._run_effect(
+            ctx,
+            member,
+            "oilpaint",
+            "Oil Paint",
+            {"radius": radius},
+            {"Brush radius": radius},
+        )
 
     @commands.command(name="emboss")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1075,7 +1303,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Carve an image into a raised relief emboss."""
-        await self._run_effect(ctx, member, "emboss", "Emboss", {"strength": strength}, {"Strength": f"{strength:g}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "emboss",
+            "Emboss",
+            {"strength": strength},
+            {"Strength": f"{strength:g}"},
+        )
 
     @commands.command(name="sepia")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1087,7 +1322,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Apply a warm vintage sepia tone."""
-        await self._run_effect(ctx, member, "sepia", "Sepia", {"intensity": intensity}, {"Intensity": f"{intensity:.2f}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "sepia",
+            "Sepia",
+            {"intensity": intensity},
+            {"Intensity": f"{intensity:.2f}"},
+        )
 
     @commands.command(name="solarize")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1099,7 +1341,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Solarize tones above the given threshold."""
-        await self._run_effect(ctx, member, "solarize", "Solarize", {"threshold": threshold}, {"Threshold": threshold})
+        await self._run_effect(
+            ctx,
+            member,
+            "solarize",
+            "Solarize",
+            {"threshold": threshold},
+            {"Threshold": threshold},
+        )
 
     @commands.command(name="thermal", aliases=["heatmap"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1122,7 +1371,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Render glowing cyberpunk neon edges."""
-        await self._run_effect(ctx, member, "neon", "Neon Glow Edges", {"glow": glow}, {"Glow": f"{glow:g}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "neon",
+            "Neon Glow Edges",
+            {"glow": glow},
+            {"Glow": f"{glow:g}"},
+        )
 
     @commands.command(name="hueshift")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1134,7 +1390,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Shift all colours around the hue wheel."""
-        await self._run_effect(ctx, member, "hueshift", "Hue Shift", {"degrees": degrees}, {"Degrees": f"{degrees:g}°"})
+        await self._run_effect(
+            ctx,
+            member,
+            "hueshift",
+            "Hue Shift",
+            {"degrees": degrees},
+            {"Degrees": f"{degrees:g}°"},
+        )
 
     @commands.command(name="bcs")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1153,8 +1416,16 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             member,
             "bcs",
             "Brightness / Contrast / Saturation",
-            {"brightness": brightness, "contrast": contrast, "saturation": saturation},
-            {"Brightness": f"{brightness:g}", "Contrast": f"{contrast:g}", "Saturation": f"{saturation:g}"},
+            {
+                "brightness": brightness,
+                "contrast": contrast,
+                "saturation": saturation,
+            },
+            {
+                "Brightness": f"{brightness:g}",
+                "Contrast": f"{contrast:g}",
+                "Saturation": f"{saturation:g}",
+            },
         )
 
     @commands.command(name="channelswap")
@@ -1167,7 +1438,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Swap the Red, Green, and Blue colour channels."""
-        await self._run_effect(ctx, member, "channelswap", "Channel Swap", {"order": order}, {"Order": order.upper()})
+        await self._run_effect(
+            ctx,
+            member,
+            "channelswap",
+            "Channel Swap",
+            {"order": order},
+            {"Order": order.upper()},
+        )
 
     @commands.command(name="threshold")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1179,7 +1457,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Convert to stark 1-bit black and white."""
-        await self._run_effect(ctx, member, "threshold", "Threshold", {"cutoff": cutoff}, {"Cutoff": cutoff})
+        await self._run_effect(
+            ctx,
+            member,
+            "threshold",
+            "Threshold",
+            {"cutoff": cutoff},
+            {"Cutoff": cutoff},
+        )
 
     @commands.command(name="colorize", aliases=["tint"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1199,7 +1484,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             "colorize",
             "Colorize",
             {"color": rgb, "strength": strength},
-            {"Color": "#{:02x}{:02x}{:02x}".format(*rgb), "Strength": f"{strength:.2f}"},
+            {
+                "Color": "#{:02x}{:02x}{:02x}".format(*rgb),
+                "Strength": f"{strength:.2f}",
+            },
         )
 
     @commands.command(name="pixelsort")
@@ -1236,7 +1524,12 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     ) -> None:
         """Apply macroblock datamosh displacement."""
         await self._run_effect(
-            ctx, member, "datamosh", "Datamosh", {"blocks": blocks, "shift": shift, "seed": seed}, {"Blocks": blocks, "Shift": f"{shift}px"}
+            ctx,
+            member,
+            "datamosh",
+            "Datamosh",
+            {"blocks": blocks, "shift": shift, "seed": seed},
+            {"Blocks": blocks, "Shift": f"{shift}px"},
         )
 
     @commands.command(name="jpegcrush")
@@ -1250,7 +1543,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Heavily compress an image with multi-pass JPEG artifacts."""
-        await self._run_effect(ctx, member, "jpegcrush", "JPEG Crush", {"quality": quality, "passes": passes}, {"Quality": quality, "Passes": passes})
+        await self._run_effect(
+            ctx,
+            member,
+            "jpegcrush",
+            "JPEG Crush",
+            {"quality": quality, "passes": passes},
+            {"Quality": quality, "Passes": passes},
+        )
 
     @commands.command(name="deepfry")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1263,7 +1563,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Deep-fry an image with extreme contrast, saturation, and crunch."""
-        await self._run_effect(ctx, member, "deepfry", "Deep Fry", {"intensity": intensity, "seed": seed}, {"Intensity": f"{intensity:.2f}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "deepfry",
+            "Deep Fry",
+            {"intensity": intensity, "seed": seed},
+            {"Intensity": f"{intensity:.2f}"},
+        )
 
     @commands.command(name="kaleidoscope")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1277,7 +1584,12 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     ) -> None:
         """Reflect an image through a multi-fold kaleidoscope."""
         await self._run_effect(
-            ctx, member, "kaleidoscope", "Kaleidoscope", {"folds": folds, "angle": angle}, {"Folds": folds, "Angle": f"{angle:g}°"}
+            ctx,
+            member,
+            "kaleidoscope",
+            "Kaleidoscope",
+            {"folds": folds, "angle": angle},
+            {"Folds": folds, "Angle": f"{angle:g}°"},
         )
 
     @commands.command(name="tile")
@@ -1290,7 +1602,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Repeat an image in a NxN tiled grid."""
-        await self._run_effect(ctx, member, "tile", "Tile Repeat", {"tiles": tiles}, {"Grid": f"{tiles}\N{MULTIPLICATION SIGN}{tiles}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "tile",
+            "Tile Repeat",
+            {"tiles": tiles},
+            {"Grid": f"{tiles}\N{MULTIPLICATION SIGN}{tiles}"},
+        )
 
     @commands.command(name="lowpoly")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1303,7 +1622,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Render a triangulated low-poly mesh of the image."""
-        await self._run_effect(ctx, member, "lowpoly", "Low-Poly Mesh", {"points": points, "seed": seed}, {"Points": points})
+        await self._run_effect(
+            ctx,
+            member,
+            "lowpoly",
+            "Low-Poly Mesh",
+            {"points": points, "seed": seed},
+            {"Points": points},
+        )
 
     @commands.command(name="stainedglass")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1318,7 +1644,12 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     ) -> None:
         """Turn an image into a Voronoi stained-glass window."""
         await self._run_effect(
-            ctx, member, "stainedglass", "Stained Glass", {"cells": cells, "border": border, "seed": seed}, {"Cells": cells, "Border": f"{border}px"}
+            ctx,
+            member,
+            "stainedglass",
+            "Stained Glass",
+            {"cells": cells, "border": border, "seed": seed},
+            {"Cells": cells, "Border": f"{border}px"},
         )
 
     @commands.command(name="circlecrop")
@@ -1342,7 +1673,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Clip an image with smooth rounded corners."""
-        await self._run_effect(ctx, member, "rounded", "Rounded Corners", {"radius_ratio": radius_ratio}, {"Radius": f"{radius_ratio:.2f}"})
+        await self._run_effect(
+            ctx,
+            member,
+            "rounded",
+            "Rounded Corners",
+            {"radius_ratio": radius_ratio},
+            {"Radius": f"{radius_ratio:.2f}"},
+        )
 
     @commands.command(name="sticker")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1362,7 +1700,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             "sticker",
             "Die-Cut Sticker",
             {"outline": outline, "color": rgb, "shadow": True},
-            {"Outline": f"{outline}px", "Color": "#{:02x}{:02x}{:02x}".format(*rgb)},
+            {
+                "Outline": f"{outline}px",
+                "Color": "#{:02x}{:02x}{:02x}".format(*rgb),
+            },
         )
 
     @commands.command(name="bgremove")
@@ -1375,7 +1716,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Remove a solid/uniform background based on corner colour sampling."""
-        await self._run_effect(ctx, member, "bgremove", "Background Removal", {"tolerance": tolerance}, {"Tolerance": tolerance})
+        await self._run_effect(
+            ctx,
+            member,
+            "bgremove",
+            "Background Removal",
+            {"tolerance": tolerance},
+            {"Tolerance": tolerance},
+        )
 
     @commands.command(name="colorascii")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1390,7 +1738,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         text = await asyncio.to_thread(colored_ascii_from_bytes, data, columns)
-        await ctx.send(f"```ansi\n{text}\n```", allowed_mentions=discord.AllowedMentions.none())
+        await ctx.send(
+            f"```ansi\n{text}\n```",
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
     @commands.command(name="braille")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1436,63 +1787,117 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         target = member or ctx.author
         data, _ = await self._load_source(target, animated=True, ctx=ctx)
         seed = secrets.randbelow(2**31)
-        enc = await asyncio.to_thread(render_animated_effect, data, kind, sweep_effect=sweep_effect, seed=seed)
-        fields: dict[str, object] = {"Animation": kind, "Frames": enc.frame_count}
+        enc = await asyncio.to_thread(
+            render_animated_effect,
+            data,
+            kind,
+            sweep_effect=sweep_effect,
+            seed=seed,
+        )
+        fields: dict[str, object] = {
+            "Animation": kind,
+            "Frames": enc.frame_count,
+        }
         if kind == "sweep":
             fields["Effect"] = sweep_effect
         await self._send_image(ctx, enc, title, fields, stem=f"{kind}_anim")
 
     @commands.command(name="spingif")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def spingif_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def spingif_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Continuously rotate an avatar in a smooth looping GIF."""
         await self._run_anim(ctx, member, "spin", "Spinning GIF")
 
     @commands.command(name="pixelpulse")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def pixelpulse_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def pixelpulse_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Pixelate in and out in a looping GIF."""
         await self._run_anim(ctx, member, "pixelate", "Pixelate In/Out")
 
     @commands.command(name="rainbowgif", aliases=["party"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def rainbowgif_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def rainbowgif_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Cycle an avatar through a full 360° rainbow hue rotation."""
         await self._run_anim(ctx, member, "rainbow", "Rainbow Hue GIF")
 
     @commands.command(name="shake", aliases=["triggered"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def shake_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def shake_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Vibrate / shake an avatar rapidly."""
         await self._run_anim(ctx, member, "shake", "Shake GIF")
 
     @commands.command(name="bounce")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def bounce_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def bounce_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Bounce an avatar with squash-and-stretch physics."""
         await self._run_anim(ctx, member, "bounce", "Bounce GIF")
 
     @commands.command(name="pulse", aliases=["heartbeat"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def pulse_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def pulse_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Animate a rhythmic heartbeat pulse."""
         await self._run_anim(ctx, member, "pulse", "Heartbeat Pulse")
 
     @commands.command(name="petpet", aliases=["pat"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def petpet_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def petpet_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Pet-pet style patting animation."""
         await self._run_anim(ctx, member, "petpet", "Pet-Pet")
 
     @commands.command(name="wiggle")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def wiggle_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def wiggle_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Wiggle an image like a sine wave."""
         await self._run_anim(ctx, member, "wiggle", "Wiggle GIF")
 
     @commands.command(name="zoomgif")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def zoomgif_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def zoomgif_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Dramatically zoom into the centre of an avatar."""
         await self._run_anim(ctx, member, "zoom", "Zoom-In GIF")
 
@@ -1506,7 +1911,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         member: discord.Member | None = None,
     ) -> None:
         """Animate a parameter sweep ramping an effect up and down."""
-        await self._run_anim(ctx, member, "sweep", f"Parameter Sweep: {effect}", sweep_effect=effect)
+        await self._run_anim(
+            ctx,
+            member,
+            "sweep",
+            f"Parameter Sweep: {effect}",
+            sweep_effect=effect,
+        )
 
     @commands.command(name="flowfield")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1518,7 +1929,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate Perlin/value-noise driven flow field streamlines."""
-        params = {"particles": particles, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
+        params = {
+            "particles": particles,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
         await self._run_generator(ctx, "flowfield", "Flow Field", params, {"Particles": particles})
 
     @commands.command(name="cellular")
@@ -1532,8 +1947,19 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate Cellular Automata (Rule 30/90/110 or Conway's Game of Life)."""
-        params = {"kind": kind, "cell_size": cell_size, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
-        await self._run_generator(ctx, "cellular", f"Cellular Automaton: {kind}", params, {"Rule": kind, "Cell size": cell_size})
+        params = {
+            "kind": kind,
+            "cell_size": cell_size,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
+        await self._run_generator(
+            ctx,
+            "cellular",
+            f"Cellular Automaton: {kind}",
+            params,
+            {"Rule": kind, "Cell size": cell_size},
+        )
 
     @commands.command(name="spirograph", aliases=["lissajous"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1546,8 +1972,19 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate Spirograph or Lissajous harmonic curves."""
-        params = {"kind": kind, "petals": petals, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
-        await self._run_generator(ctx, "spirograph", kind.title(), params, {"Kind": kind, "Petals": petals})
+        params = {
+            "kind": kind,
+            "petals": petals,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
+        await self._run_generator(
+            ctx,
+            "spirograph",
+            kind.title(),
+            params,
+            {"Kind": kind, "Petals": petals},
+        )
 
     @commands.command(name="truchet")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1559,7 +1996,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate quarter-circle Truchet tiles."""
-        params = {"cell_size": cell_size, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
+        params = {
+            "cell_size": cell_size,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
         await self._run_generator(ctx, "truchet", "Truchet Tiles", params, {"Cell size": cell_size})
 
     @commands.command(name="maze")
@@ -1573,8 +2014,22 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate a solvable procedural maze."""
-        params = {"cell_size": cell_size, "solve": solve, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
-        await self._run_generator(ctx, "maze", "Procedural Maze", params, {"Cell size": cell_size, "Solution": "shown" if solve else "hidden"})
+        params = {
+            "cell_size": cell_size,
+            "solve": solve,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
+        await self._run_generator(
+            ctx,
+            "maze",
+            "Procedural Maze",
+            params,
+            {
+                "Cell size": cell_size,
+                "Solution": "shown" if solve else "hidden",
+            },
+        )
 
     @commands.command(name="circlepack")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1586,7 +2041,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate a non-overlapping circle packing composition."""
-        params = {"count": count, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
+        params = {
+            "count": count,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
         await self._run_generator(ctx, "circlepack", "Circle Packing", params, {"Circles": count})
 
     @commands.command(name="hexgrid")
@@ -1599,7 +2058,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate a shaded hexagonal honeycomb tessellation."""
-        params = {"cell_size": cell_size, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
+        params = {
+            "cell_size": cell_size,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
         await self._run_generator(ctx, "hexgrid", "Hex Grid", params, {"Hex radius": cell_size})
 
     @commands.command(name="lsystem", aliases=["sierpinski"])
@@ -1613,8 +2076,19 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate a fractal L-system tree or Sierpinski triangle."""
-        params = {"kind": kind, "depth": depth, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
-        await self._run_generator(ctx, "lsystem", f"L-System: {kind.title()}", params, {"Kind": kind, "Depth": depth})
+        params = {
+            "kind": kind,
+            "depth": depth,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
+        await self._run_generator(
+            ctx,
+            "lsystem",
+            f"L-System: {kind.title()}",
+            params,
+            {"Kind": kind, "Depth": depth},
+        )
 
     @commands.command(name="starfield")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1626,7 +2100,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate a deep-space nebula and starfield."""
-        params = {"stars": stars, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
+        params = {
+            "stars": stars,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
         await self._run_generator(ctx, "starfield", "Starfield & Nebula", params, {"Stars": stars})
 
     @commands.command(name="sunburst")
@@ -1639,7 +2117,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate radial sunburst rays."""
-        params = {"rays": rays, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
+        params = {
+            "rays": rays,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
         await self._run_generator(ctx, "sunburst", "Sunburst Rays", params, {"Rays": rays})
 
     @commands.command(name="moire")
@@ -1652,8 +2134,18 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate wave interference moiré patterns."""
-        params = {"wavelength": wavelength, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
-        await self._run_generator(ctx, "moire", "Moiré Interference", params, {"Wavelength": f"{wavelength:g}px"})
+        params = {
+            "wavelength": wavelength,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
+        await self._run_generator(
+            ctx,
+            "moire",
+            "Moiré Interference",
+            params,
+            {"Wavelength": f"{wavelength:g}px"},
+        )
 
     @commands.command(name="topographic")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1665,8 +2157,18 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate a topographic elevation contour map."""
-        params = {"levels": levels, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
-        await self._run_generator(ctx, "topographic", "Topographic Contours", params, {"Levels": levels})
+        params = {
+            "levels": levels,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
+        await self._run_generator(
+            ctx,
+            "topographic",
+            "Topographic Contours",
+            params,
+            {"Levels": levels},
+        )
 
     @commands.command(name="reaction")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1678,7 +2180,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate Gray-Scott reaction-diffusion Turing patterns."""
-        params = {"steps": steps, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
+        params = {
+            "steps": steps,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
         await self._run_generator(ctx, "reaction", "Reaction-Diffusion", params, {"Steps": steps})
 
     @commands.command(name="mesh")
@@ -1691,7 +2197,11 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:
         """Generate a smooth multi-anchor gradient mesh wallpaper."""
-        params = {"anchors": anchors, "colors": parse_color_list(colors, min_count=2) or None, "seed": seed}
+        params = {
+            "anchors": anchors,
+            "colors": parse_color_list(colors, min_count=2) or None,
+            "seed": seed,
+        }
         await self._run_generator(ctx, "mesh", "Gradient Mesh Wallpaper", params, {"Anchors": anchors})
 
     @commands.command(name="avatarwallpaper")
@@ -1711,7 +2221,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             seed = secrets.randbelow(2**31)
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(palette_wallpaper_from_bytes, data, 1024, 576, style, seed)
-        await self._send_image(ctx, enc, "Avatar Palette Wallpaper", {"Style": style, "Seed": seed}, stem="wallpaper")
+        await self._send_image(
+            ctx,
+            enc,
+            "Avatar Palette Wallpaper",
+            {"Style": style, "Seed": seed},
+            stem="wallpaper",
+        )
 
     @commands.command(name="ship")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1729,9 +2245,19 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             self._fetch_avatar(user_a, animated=False, size=256),
             self._fetch_avatar(user_b, animated=False, size=256),
         )
-        enc = await asyncio.to_thread(render_ship, data_a, data_b, user_a.display_name, user_b.display_name)
+        enc = await asyncio.to_thread(
+            render_ship,
+            data_a,
+            data_b,
+            user_a.display_name,
+            user_b.display_name,
+        )
         await self._send_image(
-            ctx, enc, "Ship Compatibility", {"Pair": f"{user_a.display_name} \N{HEAVY BLACK HEART} {user_b.display_name}"}, stem="ship"
+            ctx,
+            enc,
+            "Ship Compatibility",
+            {"Pair": f"{user_a.display_name} \N{HEAVY BLACK HEART} {user_b.display_name}"},
+            stem="ship",
         )
 
     @commands.command(name="compare", aliases=["versus", "vs"])
@@ -1740,7 +2266,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         member_a: discord.Member = commands.parameter(description="First member to compare"),  # noqa: B008
-        member_b: discord.Member = commands.parameter(description="Second member to compare", default=lambda ctx: ctx.author),  # noqa: B008
+        member_b: discord.Member = commands.parameter(
+            description="Second member to compare",
+            default=lambda ctx: ctx.author,
+        ),  # noqa: B008
     ) -> None:
         """Place two avatars side-by-side in a VS matchup card."""
         await ctx.typing()
@@ -1750,8 +2279,20 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             self._fetch_avatar(user_a, animated=False, size=256),
             self._fetch_avatar(user_b, animated=False, size=256),
         )
-        enc = await asyncio.to_thread(render_compare, data_a, data_b, user_a.display_name, user_b.display_name)
-        await self._send_image(ctx, enc, "VS Matchup", {"Match": f"{user_a.display_name} vs {user_b.display_name}"}, stem="versus")
+        enc = await asyncio.to_thread(
+            render_compare,
+            data_a,
+            data_b,
+            user_a.display_name,
+            user_b.display_name,
+        )
+        await self._send_image(
+            ctx,
+            enc,
+            "VS Matchup",
+            {"Match": f"{user_a.display_name} vs {user_b.display_name}"},
+            stem="versus",
+        )
 
     @commands.command(name="profilecard")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1780,16 +2321,28 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             created,
             accent,
         )
-        await self._send_image(ctx, enc, f"Profile: {target.display_name}", {"Roles": len(roles), "Created": created}, stem="profilecard")
+        await self._send_image(
+            ctx,
+            enc,
+            f"Profile: {target.display_name}",
+            {"Roles": len(roles), "Created": created},
+            stem="profilecard",
+        )
 
-    @commands.command(name="card", aliases=["wanted", "idcard", "tradingcard", "polaroid", "magazine"])
+    @commands.command(
+        name="card",
+        aliases=["wanted", "idcard", "tradingcard", "polaroid", "magazine"],
+    )
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def card_cmd(
         self,
         ctx: commands.Context[Bot],
         member: discord.Member = commands.parameter(description="Target member", default=lambda ctx: ctx.author),  # noqa: B008
         *,
-        subtitle: str = commands.parameter(description="Custom caption or reward text", default="DEAD OR ALIVE • $1,000,000,000"),
+        subtitle: str = commands.parameter(
+            description="Custom caption or reward text",
+            default="DEAD OR ALIVE • $1,000,000,000",
+        ),
     ) -> None:
         """Place an avatar into a Wanted poster, ID card, Trading card, Polaroid, or Magazine cover."""
         await ctx.typing()
@@ -1802,20 +2355,32 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             style = "wanted"
         data, _ = await self._load_source(member, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(render_card_template, data, style, member.display_name, subtitle)
-        await self._send_image(ctx, enc, f"Card: {style.title()}", {"Style": style, "Subject": member.display_name}, stem=style)
+        await self._send_image(
+            ctx,
+            enc,
+            f"Card: {style.title()}",
+            {"Style": style, "Subject": member.display_name},
+            stem=style,
+        )
 
     @commands.command(name="photomosaic", aliases=["servermosaic"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def photomosaic_cmd(
         self,
         ctx: commands.Context[Bot],
-        target_kind: Literal["avatar", "server"] = commands.parameter(description="Rebuild your avatar or the server icon", default="avatar"),
+        target_kind: Literal["avatar", "server"] = commands.parameter(
+            description="Rebuild your avatar or the server icon",
+            default="avatar",
+        ),
         role: discord.Role | None = commands.parameter(description="Optional role to filter member tiles", default=None),  # noqa: B008
     ) -> None:
         """Rebuild an avatar or the server icon as a photomosaic made of member avatars."""
         await ctx.typing()
         if target_kind == "server" and ctx.guild and ctx.guild.icon:
-            target_data = await asyncio.wait_for(ctx.guild.icon.replace(size=256, format="png").read(), DOWNLOAD_TIMEOUT)
+            target_data = await asyncio.wait_for(
+                ctx.guild.icon.replace(size=256, format="png").read(),
+                DOWNLOAD_TIMEOUT,
+            )
         else:
             target_data, _ = await self._load_source(ctx.author, animated=False, ctx=ctx)
         pool = list(role.members) if role is not None else (list(ctx.guild.members) if ctx.guild else [ctx.author])
@@ -1823,7 +2388,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         sample = random.sample(pool, min(20, len(pool)))
         fetched = await asyncio.gather(*(self._fetch_avatar(m, animated=False, size=128) for m in sample))
         enc = await asyncio.to_thread(render_photomosaic, target_data, [d for d, _ in fetched])
-        await self._send_image(ctx, enc, "Avatar Photomosaic", {"Target": target_kind, "Tiles sampled": len(sample)}, stem="photomosaic")
+        await self._send_image(
+            ctx,
+            enc,
+            "Avatar Photomosaic",
+            {"Target": target_kind, "Tiles sampled": len(sample)},
+            stem="photomosaic",
+        )
 
     @commands.command(name="avatarswap")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1838,8 +2409,20 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             self._fetch_avatar(ctx.author, animated=False, size=256),
             self._fetch_avatar(other, animated=False, size=256),
         )
-        enc = await asyncio.to_thread(render_avatar_swap, data_a, data_b, ctx.author.display_name, other.display_name)
-        await self._send_image(ctx, enc, "Avatar Swap", {"Swapped": f"{ctx.author.display_name} <-> {other.display_name}"}, stem="avatarswap")
+        enc = await asyncio.to_thread(
+            render_avatar_swap,
+            data_a,
+            data_b,
+            ctx.author.display_name,
+            other.display_name,
+        )
+        await self._send_image(
+            ctx,
+            enc,
+            "Avatar Swap",
+            {"Swapped": f"{ctx.author.display_name} <-> {other.display_name}"},
+            stem="avatarswap",
+        )
 
     @commands.command(name="pride")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1849,8 +2432,14 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         flag: Literal["rainbow", "trans", "bi", "pan", "nonbinary", "lesbian", "ace"] = commands.parameter(
             description="Pride flag palette", default="rainbow"
         ),
-        mode: Literal["ring", "overlay"] = commands.parameter(description="Border ring or full translucent overlay", default="ring"),
-        opacity: commands.Range[float, 0.1, 0.9] = commands.parameter(description="Ring thickness or overlay opacity (0.1-0.9)", default=0.45),  # noqa: B008
+        mode: Literal["ring", "overlay"] = commands.parameter(
+            description="Border ring or full translucent overlay",
+            default="ring",
+        ),
+        opacity: commands.Range[float, 0.1, 0.9] = commands.parameter(
+            description="Ring thickness or overlay opacity (0.1-0.9)",
+            default=0.45,
+        ),  # noqa: B008
         *,
         member: discord.Member | None = None,
     ) -> None:
@@ -1858,7 +2447,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(render_pride_overlay, data, flag, opacity, mode)
-        await self._send_image(ctx, enc, f"Pride: {flag.title()}", {"Flag": flag, "Mode": mode, "Opacity": f"{opacity:.2f}"}, stem="pride")
+        await self._send_image(
+            ctx,
+            enc,
+            f"Pride: {flag.title()}",
+            {"Flag": flag, "Mode": mode, "Opacity": f"{opacity:.2f}"},
+            stem="pride",
+        )
 
     @commands.command(name="meme")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1875,7 +2470,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         bottom = parts[1] if len(parts) > 1 else ""
         data, _ = await self._load_source(ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(render_meme, data, top, bottom)
-        await self._send_image(ctx, enc, "Meme Caption", {"Top": top or "—", "Bottom": bottom or "—"}, stem="meme")
+        await self._send_image(
+            ctx,
+            enc,
+            "Meme Caption",
+            {"Top": top or "—", "Bottom": bottom or "—"},
+            stem="meme",
+        )
 
     @commands.command(name="speechbubble")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1889,7 +2490,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(render_speech_bubble, data, text)
-        await self._send_image(ctx, enc, "Speech Bubble", {"Text": text[:60] if text else "(blank)"}, stem="speechbubble")
+        await self._send_image(
+            ctx,
+            enc,
+            "Speech Bubble",
+            {"Text": text[:60] if text else "(blank)"},
+            stem="speechbubble",
+        )
 
     @commands.command(name="quotecard")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1905,7 +2512,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         target = member or ctx.author
         data, _ = await self._fetch_avatar(target, animated=False, size=256)
         enc = await asyncio.to_thread(render_quote_card, data, quote, target.display_name)
-        await self._send_image(ctx, enc, "Quote Card", {"Author": target.display_name}, stem="quotecard")
+        await self._send_image(
+            ctx,
+            enc,
+            "Quote Card",
+            {"Author": target.display_name},
+            stem="quotecard",
+        )
 
     @commands.command(name="colorinfo")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1917,7 +2530,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         """Inspect a colour with RGB, HSL, complement, and analogous swatches."""
         await ctx.typing()
         enc, info = await asyncio.to_thread(render_colorinfo, color)
-        await self._send_image(ctx, enc, f"Colour Info: {info['Hex']}", cast(dict, info), stem="colorinfo")
+        await self._send_image(
+            ctx,
+            enc,
+            f"Colour Info: {info['Hex']}",
+            cast(dict, info),
+            stem="colorinfo",
+        )
 
     @commands.command(name="palette")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1932,7 +2551,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         enc, hexes = await asyncio.to_thread(render_palette_swatches, data, count)
-        await self._send_image(ctx, enc, "Dominant Palette", {"Colours": ", ".join(hexes)}, stem="palette")
+        await self._send_image(
+            ctx,
+            enc,
+            "Dominant Palette",
+            {"Colours": ", ".join(hexes)},
+            stem="palette",
+        )
 
     @commands.command(name="imageinfo")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1949,22 +2574,41 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         embed = (
             discord.Embed(title="Image Inspector", colour=discord.Colour.blurple())
             .add_field(name="Format", value=info.format, inline=True)
-            .add_field(name="Dimensions", value=f"{info.width}\N{MULTIPLICATION SIGN}{info.height}", inline=True)
+            .add_field(
+                name="Dimensions",
+                value=f"{info.width}\N{MULTIPLICATION SIGN}{info.height}",
+                inline=True,
+            )
             .add_field(name="Frames", value=str(info.frames), inline=True)
             .add_field(name="Mode", value=info.mode, inline=True)
-            .add_field(name="Size", value=f"{info.size_bytes / 1024:.1f} KB", inline=True)
+            .add_field(
+                name="Size",
+                value=f"{info.size_bytes / 1024:.1f} KB",
+                inline=True,
+            )
         )
         await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="banner")
-    async def banner_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def banner_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Fetch a user's full-resolution profile banner."""
         target = member or ctx.author
         fetched = await self.bot.fetch_user(target.id)
         if not fetched.banner:
-            await ctx.send("That user does not have a profile banner set.", allowed_mentions=discord.AllowedMentions.none())
+            await ctx.send(
+                "That user does not have a profile banner set.",
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
             return
-        embed = discord.Embed(title=f"{target.display_name}'s Banner", colour=discord.Colour.blurple())
+        embed = discord.Embed(
+            title=f"{target.display_name}'s Banner",
+            colour=discord.Colour.blurple(),
+        )
         embed.set_image(url=fetched.banner.with_size(1024).url)
         await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
@@ -1972,7 +2616,10 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
     async def serverpfp_cmd(self, ctx: commands.Context) -> None:
         """Fetch this server's full-resolution icon."""
         if not ctx.guild or not ctx.guild.icon:
-            await ctx.send("This server does not have an icon.", allowed_mentions=discord.AllowedMentions.none())
+            await ctx.send(
+                "This server does not have an icon.",
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
             return
         embed = discord.Embed(title=f"{ctx.guild.name} Icon", colour=discord.Colour.blurple())
         embed.set_image(url=ctx.guild.icon.with_size(1024).url)
@@ -1987,12 +2634,23 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
 
     @commands.command(name="emojify")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def emojify_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def emojify_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Resize an image or avatar down to a crisp 128\N{MULTIPLICATION SIGN}128 Discord-emoji ready asset."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
         enc = await asyncio.to_thread(resize_image_bytes, data, 128, 128)
-        await self._send_image(ctx, enc, "Emoji-Sized Image (128\N{MULTIPLICATION SIGN}128)", {"Size": "128\N{MULTIPLICATION SIGN}128"}, stem="emoji")
+        await self._send_image(
+            ctx,
+            enc,
+            "Emoji-Sized Image (128\N{MULTIPLICATION SIGN}128)",
+            {"Size": "128\N{MULTIPLICATION SIGN}128"},
+            stem="emoji",
+        )
 
     @commands.command(name="resize")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -2008,7 +2666,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
         enc = await asyncio.to_thread(resize_image_bytes, data, width, height)
-        await self._send_image(ctx, enc, "Resized Image", {"Dimensions": f"{width}\N{MULTIPLICATION SIGN}{height}"}, stem="resized")
+        await self._send_image(
+            ctx,
+            enc,
+            "Resized Image",
+            {"Dimensions": f"{width}\N{MULTIPLICATION SIGN}{height}"},
+            stem="resized",
+        )
 
     @commands.command(name="crop")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -2024,7 +2688,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
         enc = await asyncio.to_thread(crop_image_bytes, data, aspect, anchor)
-        await self._send_image(ctx, enc, "Cropped Image", {"Aspect": aspect, "Anchor": anchor}, stem="cropped")
+        await self._send_image(
+            ctx,
+            enc,
+            "Cropped Image",
+            {"Aspect": aspect, "Anchor": anchor},
+            stem="cropped",
+        )
 
     @commands.command(name="convert")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -2039,7 +2709,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
         enc = await asyncio.to_thread(convert_image_bytes, data, fmt)
-        await self._send_image(ctx, enc, f"Converted to {fmt.upper()}", {"Format": enc.format}, stem="converted")
+        await self._send_image(
+            ctx,
+            enc,
+            f"Converted to {fmt.upper()}",
+            {"Format": enc.format},
+            stem="converted",
+        )
 
     @commands.command(name="compress")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -2054,16 +2730,33 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(compress_image_bytes, data, quality)
-        await self._send_image(ctx, enc, "Compressed JPEG", {"Quality": quality, "Size": f"{len(enc.data) / 1024:.1f} KB"}, stem="compressed")
+        await self._send_image(
+            ctx,
+            enc,
+            "Compressed JPEG",
+            {"Quality": quality, "Size": f"{len(enc.data) / 1024:.1f} KB"},
+            stem="compressed",
+        )
 
     @commands.command(name="reversegif")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def reversegif_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def reversegif_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Reverse the playback order of an animated GIF."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
         enc = await asyncio.to_thread(reverse_gif_bytes, data)
-        await self._send_image(ctx, enc, "Reversed Animation", {"Frames": enc.frame_count}, stem="reversed")
+        await self._send_image(
+            ctx,
+            enc,
+            "Reversed Animation",
+            {"Frames": enc.frame_count},
+            stem="reversed",
+        )
 
     @commands.command(name="speedgif")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -2078,11 +2771,22 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
         enc = await asyncio.to_thread(speed_gif_bytes, data, factor)
-        await self._send_image(ctx, enc, "Adjusted Animation Speed", {"Speed": f"{factor:g}\N{MULTIPLICATION SIGN}"}, stem="speed")
+        await self._send_image(
+            ctx,
+            enc,
+            "Adjusted Animation Speed",
+            {"Speed": f"{factor:g}\N{MULTIPLICATION SIGN}"},
+            stem="speed",
+        )
 
     @commands.command(name="frames")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def frames_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def frames_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Extract frames from an animation onto a numbered contact sheet."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=True, ctx=ctx)
@@ -2102,7 +2806,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(render_colorblind_sim, data, kind)
-        await self._send_image(ctx, enc, f"Colorblind Simulation: {kind.title()}", {"Type": kind}, stem=kind)
+        await self._send_image(
+            ctx,
+            enc,
+            f"Colorblind Simulation: {kind.title()}",
+            {"Type": kind},
+            stem=kind,
+        )
 
     @commands.command(name="contrast")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -2146,7 +2856,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             self._fetch_avatar(ub, animated=False, size=512),
         )
         enc = await asyncio.to_thread(stack_images_bytes, da, db, direction)
-        await self._send_image(ctx, enc, f"Image Stack ({direction})", {"Direction": direction}, stem=direction)
+        await self._send_image(
+            ctx,
+            enc,
+            f"Image Stack ({direction})",
+            {"Direction": direction},
+            stem=direction,
+        )
 
     @commands.command(name="fx", aliases=["chain"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -2160,7 +2876,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(ctx.author, animated=True, ctx=ctx)
         enc, names = await asyncio.to_thread(process_effect_chain, data, pipeline)
-        await self._send_image(ctx, enc, "Effect Chain", {"Pipeline": " → ".join(names)}, stem="fxchain")
+        await self._send_image(
+            ctx,
+            enc,
+            "Effect Chain",
+            {"Pipeline": " → ".join(names)},
+            stem="fxchain",
+        )
 
     @commands.command(name="surprise", aliases=["randomfx"])
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -2176,27 +2898,57 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         pick_gen = kind == "generator" or (kind == "any" and rng.random() < MAX_IMAGECOG_SURPRISE_CMD_RNG_RANDOM_THRESHOLD)
         if pick_gen:
             gname = rng.choice(list(GENERATORS.keys()))
-            await self._run_generator(ctx, gname, f"Surprise Generator: {gname.title()}", {"seed": secrets.randbelow(2**31)}, {"Generator": gname})
+            await self._run_generator(
+                ctx,
+                gname,
+                f"Surprise Generator: {gname.title()}",
+                {"seed": secrets.randbelow(2**31)},
+                {"Generator": gname},
+            )
         else:
             ename = rng.choice(list(EFFECT_REGISTRY.keys()))
-            await self._run_effect(ctx, member, ename, f"Surprise Effect: {ename.title()}", {}, {"Effect": ename})
+            await self._run_effect(
+                ctx,
+                member,
+                ename,
+                f"Surprise Effect: {ename.title()}",
+                {},
+                {"Effect": ename},
+            )
 
     @commands.command(name="contactsheet")
     @commands.max_concurrency(1, per=commands.BucketType.user)
-    async def contactsheet_cmd(self, ctx: commands.Context[Bot], *, member: discord.Member | None = None) -> None:
+    async def contactsheet_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        member: discord.Member | None = None,
+    ) -> None:
         """Render a labeled contact sheet showing your avatar run through 24 effects."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(render_contact_sheet, data)
-        await self._send_image(ctx, enc, "Effect Contact Sheet", {"Effects": 24}, stem="contactsheet")
+        await self._send_image(
+            ctx,
+            enc,
+            "Effect Contact Sheet",
+            {"Effects": 24},
+            stem="contactsheet",
+        )
 
     @commands.command(name="beforeafter")
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def beforeafter_cmd(
         self,
         ctx: commands.Context[Bot],
-        effect: str = commands.parameter(description="Effect name, e.g. cartoon, glitch, neon", default="cartoon"),
-        mode: Literal["side", "slider"] = commands.parameter(description="Side-by-side PNG or animated slider GIF", default="side"),
+        effect: str = commands.parameter(
+            description="Effect name, e.g. cartoon, glitch, neon",
+            default="cartoon",
+        ),
+        mode: Literal["side", "slider"] = commands.parameter(
+            description="Side-by-side PNG or animated slider GIF",
+            default="side",
+        ),
         *,
         member: discord.Member | None = None,
     ) -> None:
@@ -2204,7 +2956,13 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         enc = await asyncio.to_thread(render_before_after, data, effect.lower(), None, mode)
-        await self._send_image(ctx, enc, f"Before / After: {effect}", {"Effect": effect, "Mode": mode}, stem="beforeafter")
+        await self._send_image(
+            ctx,
+            enc,
+            f"Before / After: {effect}",
+            {"Effect": effect, "Mode": mode},
+            stem="beforeafter",
+        )
 
 
 async def setup(bot: Bot) -> None:

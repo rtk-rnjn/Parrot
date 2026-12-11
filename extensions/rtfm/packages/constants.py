@@ -23,7 +23,13 @@ MAX_GROUPS = 8
 
 EXTRA_MARKER = re.compile(r"""extra\s*==\s*["']([^"']+)["']""")
 VERSION_PATTERN = re.compile(r"[0-9A-Za-z.+_~^!*-]{1,64}")
-REPO_HOSTS = ("github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "sr.ht")
+REPO_HOSTS = (
+    "github.com",
+    "gitlab.com",
+    "bitbucket.org",
+    "codeberg.org",
+    "sr.ht",
+)
 
 GO_MOD_DIRECTIVE = re.compile(r"^go\s+(\S+)", re.MULTILINE)
 GO_REQUIRE_BLOCK = re.compile(r"require\s*\((.*?)\)", re.DOTALL)

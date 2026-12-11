@@ -39,7 +39,13 @@ from core.utils import HumanDate, PaginationView
 
 from .birthday_card import birthday_card_file
 from .chemistry import Chemistry
-from .constants import HTTP_STATUS_CODES, LANGUAGE_CODES, TRANSLATE_API, TRANSLATE_HEADERS, TRANSLATION_FLAG_MAP
+from .constants import (
+    HTTP_STATUS_CODES,
+    LANGUAGE_CODES,
+    TRANSLATE_API,
+    TRANSLATE_HEADERS,
+    TRANSLATION_FLAG_MAP,
+)
 from .dictionary_parser import build_definition_embed
 from .events import PingMessageListner, SnipeMessageListener
 from .graphing import boxplot, plotfn
@@ -97,36 +103,116 @@ for _word in DICTIONARY:
         ANAGRAM_INDEX.setdefault("".join(sorted(_clean)), []).append(_word)
 
 TAROT_DECK: list[tuple[str, str, str]] = [
-    ("0 - The Fool", "New beginnings, innocence, spontaneity, a free spirit", "Holding back, recklessness, risk-taking"),
-    ("I - The Magician", "Manifestation, resourcefulness, power, inspired action", "Manipulation, poor planning, untapped talents"),
+    (
+        "0 - The Fool",
+        "New beginnings, innocence, spontaneity, a free spirit",
+        "Holding back, recklessness, risk-taking",
+    ),
+    (
+        "I - The Magician",
+        "Manifestation, resourcefulness, power, inspired action",
+        "Manipulation, poor planning, untapped talents",
+    ),
     (
         "II - The High Priestess",
         "Intuition, sacred knowledge, divine feminine, the subconscious mind",
         "Secrets, disconnected from intuition, withdrawal",
     ),
-    ("III - The Empress", "Femininity, beauty, nature, nurturing, abundance", "Creative block, dependence on others"),
-    ("IV - The Emperor", "Authority, establishment, structure, a father figure", "Domination, excessive control, lack of discipline"),
-    ("V - The Hierophant", "Spiritual wisdom, religious beliefs, conformity, tradition", "Personal beliefs, freedom, challenging the status quo"),
-    ("VI - The Lovers", "Love, harmony, relationships, values alignment, choices", "Self-love, disharmony, imbalance, misalignment of values"),
-    ("VII - The Chariot", "Control, willpower, success, action, determination", "Self-discipline, opposition, lack of direction"),
-    ("VIII - Strength", "Strength, courage, persuasion, influence, compassion", "Inner strength, self-doubt, low energy, raw emotion"),
-    ("IX - The Hermit", "Soul-searching, introspection, being alone, inner guidance", "Isolation, loneliness, withdrawal"),
-    ("X - Wheel of Fortune", "Good luck, karma, life cycles, destiny, a turning point", "Bad luck, resistance to change, breaking cycles"),
-    ("XI - Justice", "Justice, fairness, truth, cause and effect, law", "Unfairness, lack of accountability, dishonesty"),
-    ("XII - The Hanged Man", "Pause, surrender, letting go, new perspectives", "Delays, resistance, stalling, indecision"),
-    ("XIII - Death", "Endings, change, transformation, transition", "Resistance to change, personal transformation, inner purging"),
-    ("XIV - Temperance", "Balance, moderation, patience, purpose", "Imbalance, excess, self-healing, Re-alignment"),
+    (
+        "III - The Empress",
+        "Femininity, beauty, nature, nurturing, abundance",
+        "Creative block, dependence on others",
+    ),
+    (
+        "IV - The Emperor",
+        "Authority, establishment, structure, a father figure",
+        "Domination, excessive control, lack of discipline",
+    ),
+    (
+        "V - The Hierophant",
+        "Spiritual wisdom, religious beliefs, conformity, tradition",
+        "Personal beliefs, freedom, challenging the status quo",
+    ),
+    (
+        "VI - The Lovers",
+        "Love, harmony, relationships, values alignment, choices",
+        "Self-love, disharmony, imbalance, misalignment of values",
+    ),
+    (
+        "VII - The Chariot",
+        "Control, willpower, success, action, determination",
+        "Self-discipline, opposition, lack of direction",
+    ),
+    (
+        "VIII - Strength",
+        "Strength, courage, persuasion, influence, compassion",
+        "Inner strength, self-doubt, low energy, raw emotion",
+    ),
+    (
+        "IX - The Hermit",
+        "Soul-searching, introspection, being alone, inner guidance",
+        "Isolation, loneliness, withdrawal",
+    ),
+    (
+        "X - Wheel of Fortune",
+        "Good luck, karma, life cycles, destiny, a turning point",
+        "Bad luck, resistance to change, breaking cycles",
+    ),
+    (
+        "XI - Justice",
+        "Justice, fairness, truth, cause and effect, law",
+        "Unfairness, lack of accountability, dishonesty",
+    ),
+    (
+        "XII - The Hanged Man",
+        "Pause, surrender, letting go, new perspectives",
+        "Delays, resistance, stalling, indecision",
+    ),
+    (
+        "XIII - Death",
+        "Endings, change, transformation, transition",
+        "Resistance to change, personal transformation, inner purging",
+    ),
+    (
+        "XIV - Temperance",
+        "Balance, moderation, patience, purpose",
+        "Imbalance, excess, self-healing, Re-alignment",
+    ),
     (
         "XV - The Devil",
         "Shadow self, attachment, addiction, restriction, sexuality",
         "Releasing limiting beliefs, exploring dark thoughts, detachment",
     ),
-    ("XVI - The Tower", "Sudden change, upheaval, chaos, revelation, awakening", "Personal transformation, fear of change, averting disaster"),
-    ("XVII - The Star", "Hope, faith, purpose, renewal, spirituality", "Lack of faith, despair, self-trust, disconnection"),
-    ("XVIII - The Moon", "Illusion, fear, anxiety, subconscious, intuition", "Release of fear, repressed emotion, inner confusion"),
-    ("XIX - The Sun", "Positivity, fun, warmth, success, vitality", "Inner child, feeling down, overly optimistic"),
-    ("XX - Judgement", "Judgement, rebirth, inner calling, absolution", "Self-doubt, inner critic, ignoring the call"),
-    ("XXI - The World", "Completion, integration, accomplishment, travel", "Seeking personal closure, short-cuts, delays"),
+    (
+        "XVI - The Tower",
+        "Sudden change, upheaval, chaos, revelation, awakening",
+        "Personal transformation, fear of change, averting disaster",
+    ),
+    (
+        "XVII - The Star",
+        "Hope, faith, purpose, renewal, spirituality",
+        "Lack of faith, despair, self-trust, disconnection",
+    ),
+    (
+        "XVIII - The Moon",
+        "Illusion, fear, anxiety, subconscious, intuition",
+        "Release of fear, repressed emotion, inner confusion",
+    ),
+    (
+        "XIX - The Sun",
+        "Positivity, fun, warmth, success, vitality",
+        "Inner child, feeling down, overly optimistic",
+    ),
+    (
+        "XX - Judgement",
+        "Judgement, rebirth, inner calling, absolution",
+        "Self-doubt, inner critic, ignoring the call",
+    ),
+    (
+        "XXI - The World",
+        "Completion, integration, accomplishment, travel",
+        "Seeking personal closure, short-cuts, delays",
+    ),
 ]
 
 ROMAN_NUMERAL_MAP: list[tuple[str, int]] = [
@@ -207,7 +293,9 @@ def roman_to_int(s: str) -> int:
     return total
 
 
-def calculate_moon_phase(dt: datetime.datetime) -> tuple[str, str, float, float]:
+def calculate_moon_phase(
+    dt: datetime.datetime,
+) -> tuple[str, str, float, float]:
     """Return (phase_name, emoji, illumination_pct, age_days)."""
     ref = datetime.datetime(2000, 1, 6, 18, 14, tzinfo=datetime.UTC)
     synodic_month = 29.53058867
@@ -254,7 +342,12 @@ async def resolve_public_host(hostname: str, port: int):
     loop = asyncio.get_running_loop()
     try:
         results = await asyncio.wait_for(
-            loop.getaddrinfo(hostname, port, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP),
+            loop.getaddrinfo(
+                hostname,
+                port,
+                type=socket.SOCK_STREAM,
+                proto=socket.IPPROTO_TCP,
+            ),
             timeout=5,
         )
     except OSError as exc:
@@ -349,7 +442,10 @@ async def fetch_public_url_status(url: str, *, timeout: float = 10, headers: dic
 
 def fetch_ssl_cert(hostname: str, address: str, port: int = 443) -> dict:
     ctx = ssl.create_default_context()
-    with socket.create_connection((address, port), timeout=8) as sock, ctx.wrap_socket(sock, server_hostname=hostname) as ssock:
+    with (
+        socket.create_connection((address, port), timeout=8) as sock,
+        ctx.wrap_socket(sock, server_hostname=hostname) as ssock,
+    ):
         cert = ssock.getpeercert()
         cipher = ssock.cipher()
         version = ssock.version()
@@ -496,7 +592,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
             content=f"{interaction.user.mention} completed command interpretation. It took {end - ini:.2f} seconds."
         )
 
-    @commands.command(name="bookmark", aliases=["bm", "pin"], extras={"examples": ["bookmark"]})
+    @commands.command(
+        name="bookmark",
+        aliases=["bm", "pin"],
+        extras={"examples": ["bookmark"]},
+    )
     async def bookmark(
         self,
         ctx: commands.Context[Bot],
@@ -577,7 +677,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
             await reaction_message.delete(delay=0)
             raise e
 
-        message = await self.action_bookmark(channel=ctx.channel, user=user, target_message=target_message, title=title)
+        message = await self.action_bookmark(
+            channel=ctx.channel,
+            user=user,
+            target_message=target_message,
+            title=title,
+        )
         bookmarked_users.append(user.id)
 
         return message
@@ -622,7 +727,9 @@ class Misc(commands.Cog, name="Miscellaneous"):
         await interaction.response.send_modal(bookmark_title_form)
 
     @staticmethod
-    def build_error_embed(user: discord.Member | discord.User | str) -> discord.Embed:
+    def build_error_embed(
+        user: discord.Member | discord.User | str,
+    ) -> discord.Embed:
         """Builds an error embed for when a bookmark requester has DMs disabled."""
         if isinstance(user, str):
             return discord.Embed(title="You DM(s) are closed!", description=user)
@@ -671,7 +778,10 @@ class Misc(commands.Cog, name="Miscellaneous"):
         self,
         ctx: commands.Context[Bot],
         *,
-        index: int = commands.parameter(description="Index of the message to snipe, with 1 being the most recent.", default=1),
+        index: int = commands.parameter(
+            description="Index of the message to snipe, with 1 being the most recent.",
+            default=1,
+        ),
     ) -> discord.Message:
         """Snipes someone's message that's deleted.
 
@@ -712,13 +822,20 @@ class Misc(commands.Cog, name="Miscellaneous"):
         snipes.delete_snipe(channel, index=index)
         return message
 
-    @commands.command(name="editsnipe", aliases=["esnipe"], extras={"examples": ["editsnipe", "editsnipe 2"]})
+    @commands.command(
+        name="editsnipe",
+        aliases=["esnipe"],
+        extras={"examples": ["editsnipe", "editsnipe 2"]},
+    )
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def edit_snipe_message(
         self,
         ctx: commands.Context[Bot],
         *,
-        index: int = commands.parameter(description="Index of the message to snipe, with 1 being the most recent.", default=1),
+        index: int = commands.parameter(
+            description="Index of the message to snipe, with 1 being the most recent.",
+            default=1,
+        ),
     ) -> discord.Message:
         """Snipes someone's message that's deleted.
 
@@ -733,7 +850,10 @@ class Misc(commands.Cog, name="Miscellaneous"):
 
         emb = (
             discord.Embed(color=snipe[0].author.color, timestamp=snipe[0].created_at)
-            .set_author(name=snipe[0].author, icon_url=snipe[0].author.display_avatar.url)
+            .set_author(
+                name=snipe[0].author,
+                icon_url=snipe[0].author.display_avatar.url,
+            )
             .set_footer(
                 text=f"Message sniped by {ctx.author!s}",
                 icon_url=ctx.author.display_avatar.url,
@@ -746,7 +866,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         snipes.delete_edit_snipe(channel, index=index)
         return message
 
-    @commands.command(name="define", aliases=["dictionary", "dict"], extras={"examples": ["define serendipity", "define photosynthesis"]})
+    @commands.command(
+        name="define",
+        aliases=["dictionary", "dict"],
+        extras={"examples": ["define serendipity", "define photosynthesis"]},
+    )
     async def define(
         self,
         ctx: commands.Context[Bot],
@@ -769,7 +893,10 @@ class Misc(commands.Cog, name="Miscellaneous"):
             view = discord.ui.View()
             view.add_item(show_definition_button)
 
-            return await ctx.reply(embed=build_definition_embed(term.capitalize(), definition), view=view)
+            return await ctx.reply(
+                embed=build_definition_embed(term.capitalize(), definition),
+                view=view,
+            )
         except KeyError:
             pass
 
@@ -787,13 +914,20 @@ class Misc(commands.Cog, name="Miscellaneous"):
         pagination_view.add_item(show_definition_button)
 
         async def callback(interaction: discord.Interaction[Bot]) -> None:
-            await interaction.response.send_message(DICTIONARY[matches[pagination_view.current_index][0]], ephemeral=True)
+            await interaction.response.send_message(
+                DICTIONARY[matches[pagination_view.current_index][0]],
+                ephemeral=True,
+            )
 
         show_definition_button.callback = callback
 
         return await pagination_view.start(ctx)
 
-    @commands.command(name="ghostping", aliases=["gp", "ghost-ping"], extras={"examples": ["ghostping"]})
+    @commands.command(
+        name="ghostping",
+        aliases=["gp", "ghost-ping"],
+        extras={"examples": ["ghostping"]},
+    )
     async def ghost_ping(self, ctx: commands.Context[Bot]) -> discord.Message | None:
         """Check if someone ghost pinged you."""
         cog: PingMessageListner = self.bot.get_cog("PingMessageListner")  # pyright: ignore[reportAssignmentType]
@@ -815,7 +949,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         await view.start(ctx)
         return None
 
-    @commands.command(name="boxplot", aliases=["box", "boxwhisker", "numsetdata"], extras={"examples": ["boxplot 4 7 9 12 15"]})
+    @commands.command(
+        name="boxplot",
+        aliases=["box", "boxwhisker", "numsetdata"],
+        extras={"examples": ["boxplot 4 7 9 12 15"]},
+    )
     async def _boxplot(self, ctx: commands.Context[Bot], *numbers: float) -> None:
         """Plots the providednumber data set in a box & whisker plot.
 
@@ -825,7 +963,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         file = await boxplot(numbers)
         await ctx.reply(file=file)
 
-    @commands.command(name="plot", aliases=["line-graph", "graph"], extras={"examples": ["plot 2x+1", "plot x^2-4"]})
+    @commands.command(
+        name="plot",
+        aliases=["line-graph", "graph"],
+        extras={"examples": ["plot 2x+1", "plot x^2-4"]},
+    )
     async def _plot(
         self,
         ctx: commands.Context[Bot],
@@ -856,7 +998,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
-    @turtle.command(name="run", aliases=["execute", "eval", "evaluate", "draw"], extras={"examples": ["logo run REPEAT 4 [FD 100 RT 90]"]})
+    @turtle.command(
+        name="run",
+        aliases=["execute", "eval", "evaluate", "draw"],
+        extras={"examples": ["logo run REPEAT 4 [FD 100 RT 90]"]},
+    )
     async def turtle_run(
         self,
         ctx: commands.Context[Bot],
@@ -904,7 +1050,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_image(url="attachment://turtle.png")
         await ctx.reply(file=file, content=output, embed=embed)
 
-    @turtle.command(name="animate", aliases=["gif", "draw-gif"], extras={"examples": ["logo animate REPEAT 36 [FD 10 RT 10]"]})
+    @turtle.command(
+        name="animate",
+        aliases=["gif", "draw-gif"],
+        extras={"examples": ["logo animate REPEAT 36 [FD 10 RT 10]"]},
+    )
     async def turtle_animate(
         self,
         ctx: commands.Context[Bot],
@@ -952,14 +1102,21 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_image(url="attachment://turtle.gif")
         await ctx.reply(file=file, content=output, embed=embed)
 
-    @turtle.command(name="guide", aliases=["help", "tutorial"], extras={"examples": ["logo guide"]})
+    @turtle.command(
+        name="guide",
+        aliases=["help", "tutorial"],
+        extras={"examples": ["logo guide"]},
+    )
     async def turtle_guide(self, ctx: commands.Context[Bot]) -> None:
         """Sends a guide on how to use the Logo programming language."""
         embeds = build_logo_guide()
         view = PaginationView(author=ctx.author, items=embeds)
         await view.start(ctx)
 
-    @commands.command(aliases=["trutht", "tt", "ttable"], extras={"examples": ["truthtable", "truthtable --var p,q --con p and q"]})
+    @commands.command(
+        aliases=["trutht", "tt", "ttable"],
+        extras={"examples": ["truthtable", "truthtable --var p,q --con p and q"]},
+    )
     async def truthtable(
         self,
         ctx: commands.Context[Bot],
@@ -1023,7 +1180,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
             raise LatexError(msg)
         return out
 
-    @commands.command(name="latex", aliases=["tex"], extras={"examples": [r"latex \frac{-b \pm \sqrt{b^2-4ac}}{2a}"]})
+    @commands.command(
+        name="latex",
+        aliases=["tex"],
+        extras={"examples": [r"latex \frac{-b \pm \sqrt{b^2-4ac}}{2a}"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     @commands.max_concurrency(2, commands.BucketType.guild, wait=False)
     async def latex(
@@ -1139,7 +1300,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
         await ctx.reply(f"Your birthday is set to **{birthday}**.")
 
     @birthday.command(name="set", extras={"examples": ["birthday set 14 October"]})
-    async def set_birthday(self, ctx: commands.Context[Bot], *, date: str = commands.parameter(description="Your birthday, e.g. 14 October")) -> None:
+    async def set_birthday(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        date: str = commands.parameter(description="Your birthday, e.g. 14 October"),
+    ) -> None:
         """Set your birthday."""
         try:
             birthday = parse_birthday(date)
@@ -1189,7 +1355,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
     async def before_check_birthdays(self) -> None:
         await self.bot.wait_until_ready()
 
-    async def _send_wish(self, channel: discord.TextChannel, member: discord.Member, birthday: str) -> None:
+    async def _send_wish(
+        self,
+        channel: discord.TextChannel,
+        member: discord.Member,
+        birthday: str,
+    ) -> None:
         avatar = None
         try:
             avatar = Image.open(io.BytesIO(await member.display_avatar.read()))
@@ -1208,7 +1379,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 channel.guild.id,
             )
 
-    @commands.command(name="news", aliases=["headlines"], extras={"examples": ["news", "news science"]})
+    @commands.command(
+        name="news",
+        aliases=["headlines"],
+        extras={"examples": ["news", "news science"]},
+    )
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def news(
         self,
@@ -1281,15 +1456,33 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 data = await response.json(content_type=None)
                 source = str(data.get("src") or "auto")
                 translated = "".join(sentence.get("trans", "") for sentence in data.get("sentences") or [])
-        except aiohttp.ClientError, TimeoutError, ValueError, AttributeError, TypeError:
+        except (
+            aiohttp.ClientError,
+            TimeoutError,
+            ValueError,
+            AttributeError,
+            TypeError,
+        ):
             return None
         return (source, translated) if translated.strip() else None
 
-    @commands.command(name="translate", aliases=["tr"], extras={"examples": ["translate es Hello, how are you?", "translate ja Good morning"]})
+    @commands.command(
+        name="translate",
+        aliases=["tr"],
+        extras={
+            "examples": [
+                "translate es Hello, how are you?",
+                "translate ja Good morning",
+            ]
+        },
+    )
     async def translate(
         self,
         ctx: commands.Context[Bot],
-        to: str = commands.parameter(description="The language code to translate to, e.g. 'en' for English.", default="en"),
+        to: str = commands.parameter(
+            description="The language code to translate to, e.g. 'en' for English.",
+            default="en",
+        ),
         *,
         text: str | None = commands.parameter(
             description="The text to translate. If not provided, the command will attempt to translate the message being replied to.",
@@ -1321,23 +1514,36 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     text = message.content
 
         if not text or not text.strip():
-            await ctx.reply("There is nothing to translate. Give me some text or reply to a message.", mention_author=False)
+            await ctx.reply(
+                "There is nothing to translate. Give me some text or reply to a message.",
+                mention_author=False,
+            )
             return
 
         bucket = self.translate_message_limit.get_bucket(ctx.author.id)
         if bucket is None:
-            await ctx.reply("Translation is not available right now. Please try again later.", mention_author=False)
+            await ctx.reply(
+                "Translation is not available right now. Please try again later.",
+                mention_author=False,
+            )
             return
 
         retry = bucket.update_rate_limit()
         if retry:
-            raise commands.CommandOnCooldown(self.translate_user_limit._cooldown, retry, commands.BucketType.user)  # pyright: ignore[reportArgumentType]
+            raise commands.CommandOnCooldown(
+                self.translate_user_limit._cooldown,
+                retry,
+                commands.BucketType.user,
+            )  # pyright: ignore[reportArgumentType]
 
         async with ctx.typing():
             result = await self.google_translate(text, to)
 
         if result is None:
-            await ctx.reply("I couldn't translate that right now. Try again later.", mention_author=False)
+            await ctx.reply(
+                "I couldn't translate that right now. Try again later.",
+                mention_author=False,
+            )
             return
 
         source, translated = result
@@ -1390,7 +1596,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         except discord.HTTPException:
             return
 
-    @commands.command(name="rhyme", aliases=["rhymes"], extras={"examples": ["rhyme orange", "rhyme light"]})
+    @commands.command(
+        name="rhyme",
+        aliases=["rhymes"],
+        extras={"examples": ["rhyme orange", "rhyme light"]},
+    )
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def rhyme(
         self,
@@ -1427,7 +1637,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="synonyms", aliases=["synonym", "syn", "thesaurus"], extras={"examples": ["synonyms happy", "synonyms quick"]})
+    @commands.command(
+        name="synonyms",
+        aliases=["synonym", "syn", "thesaurus"],
+        extras={"examples": ["synonyms happy", "synonyms quick"]},
+    )
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def synonyms(
         self,
@@ -1459,7 +1673,10 @@ class Misc(commands.Cog, name="Miscellaneous"):
             await ctx.reply(f"No synonyms or antonyms found for **{discord.utils.escape_markdown(word)}**.")
             return
 
-        embed = discord.Embed(title=f"Thesaurus: {word.capitalize()}", color=discord.Color.blurple())
+        embed = discord.Embed(
+            title=f"Thesaurus: {word.capitalize()}",
+            color=discord.Color.blurple(),
+        )
         if syns:
             embed.add_field(
                 name="Synonyms",
@@ -1474,7 +1691,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
             )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="anagram", aliases=["anagrams", "unscramble"], extras={"examples": ["anagram listen", "anagram triangle"]})
+    @commands.command(
+        name="anagram",
+        aliases=["anagrams", "unscramble"],
+        extras={"examples": ["anagram listen", "anagram triangle"]},
+    )
     async def anagram(
         self,
         ctx: commands.Context[Bot],
@@ -1519,7 +1740,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
             )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="grammar", aliases=["grammarcheck", "proofread"], extras={"examples": ["grammar This sentence have an error."]})
+    @commands.command(
+        name="grammar",
+        aliases=["grammarcheck", "proofread"],
+        extras={"examples": ["grammar This sentence have an error."]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def grammar(
         self,
@@ -1605,7 +1830,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.title = f"\N{OPEN BOOK} Word of the Day ({today_str}): {word}"
         await ctx.reply(embed=embed)
 
-    @commands.command(name="ip", aliases=["iplookup", "geoip"], extras={"examples": ["ip 8.8.8.8", "ip example.com"]})
+    @commands.command(
+        name="ip",
+        aliases=["iplookup", "geoip"],
+        extras={"examples": ["ip 8.8.8.8", "ip example.com"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def ip_lookup(
         self,
@@ -1634,7 +1863,12 @@ class Misc(commands.Cog, name="Miscellaneous"):
             await ctx.reply(f"Lookup failed: {data.get('message', 'Unknown error')}.")
             return
 
-        location = ", ".join(filter(None, [data.get("city"), data.get("regionName"), data.get("country")]))
+        location = ", ".join(
+            filter(
+                None,
+                [data.get("city"), data.get("regionName"), data.get("country")],
+            )
+        )
 
         embed = (
             discord.Embed(
@@ -1642,21 +1876,40 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 color=discord.Color.blue(),
             )
             .add_field(name="Location", value=location or "Unknown", inline=True)
-            .add_field(name="Coordinates", value=f"{data.get('lat')}, {data.get('lon')}", inline=True)
-            .add_field(name="Timezone", value=data.get("timezone") or "Unknown", inline=True)
+            .add_field(
+                name="Coordinates",
+                value=f"{data.get('lat')}, {data.get('lon')}",
+                inline=True,
+            )
+            .add_field(
+                name="Timezone",
+                value=data.get("timezone") or "Unknown",
+                inline=True,
+            )
             .add_field(name="ISP", value=data.get("isp") or "Unknown", inline=True)
-            .add_field(name="Organization", value=data.get("org") or "Unknown", inline=True)
+            .add_field(
+                name="Organization",
+                value=data.get("org") or "Unknown",
+                inline=True,
+            )
             .add_field(name="ASN", value=data.get("as") or "Unknown", inline=False)
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="dns", aliases=["dig", "nslookup"], extras={"examples": ["dns example.com", "dns example.com MX"]})
+    @commands.command(
+        name="dns",
+        aliases=["dig", "nslookup"],
+        extras={"examples": ["dns example.com", "dns example.com MX"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def dns_lookup(
         self,
         ctx: commands.Context[Bot],
         domain: str = commands.parameter(description="The domain name to query."),
-        record_type: str = commands.parameter(description="Record type (A, AAAA, MX, TXT, NS, CNAME) or 'ALL'.", default="ALL"),
+        record_type: str = commands.parameter(
+            description="Record type (A, AAAA, MX, TXT, NS, CNAME) or 'ALL'.",
+            default="ALL",
+        ),
     ) -> None:
         """Perform a DNS lookup for a domain using Cloudflare DNS-over-HTTPS."""
         domain = domain.strip().lower()
@@ -1684,7 +1937,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     answers = data.get("Answer", [])
                     if answers:
                         values = [f"`{ans.get('data')}` (TTL {ans.get('TTL')}s)" for ans in answers[:10]]
-                        embed.add_field(name=rtype, value="\n".join(values)[:1024], inline=False)
+                        embed.add_field(
+                            name=rtype,
+                            value="\n".join(values)[:1024],
+                            inline=False,
+                        )
                 except aiohttp.ClientError, TimeoutError:
                     continue
 
@@ -1748,7 +2005,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_footer(text=f"Server: {whois_server}")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="ssl", aliases=["cert", "sslcheck"], extras={"examples": ["ssl example.com"]})
+    @commands.command(
+        name="ssl",
+        aliases=["cert", "sslcheck"],
+        extras={"examples": ["ssl example.com"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def ssl_lookup(
         self,
@@ -1783,19 +2044,42 @@ class Misc(commands.Cog, name="Miscellaneous"):
         sans = [val for _, val in cert.get("subjectAltName", [])]
 
         embed = (
-            discord.Embed(title=f"SSL Certificate: {hostname}", color=discord.Color.green())
-            .add_field(name="Common Name (CN)", value=subject.get("commonName", hostname), inline=True)
-            .add_field(name="Issuer", value=issuer.get("organizationName") or issuer.get("commonName") or "Unknown", inline=True)
-            .add_field(name="Protocol / Cipher", value=f"{info['version']} ({info['cipher'][0] if info['cipher'] else 'Unknown'})", inline=True)
+            discord.Embed(
+                title=f"SSL Certificate: {hostname}",
+                color=discord.Color.green(),
+            )
+            .add_field(
+                name="Common Name (CN)",
+                value=subject.get("commonName", hostname),
+                inline=True,
+            )
+            .add_field(
+                name="Issuer",
+                value=issuer.get("organizationName") or issuer.get("commonName") or "Unknown",
+                inline=True,
+            )
+            .add_field(
+                name="Protocol / Cipher",
+                value=f"{info['version']} ({info['cipher'][0] if info['cipher'] else 'Unknown'})",
+                inline=True,
+            )
             .add_field(name="Valid From", value=not_before, inline=True)
             .add_field(name="Valid Until", value=not_after, inline=True)
         )
         if sans:
-            embed.add_field(name=f"Subject Alt Names ({len(sans)})", value=", ".join(sans[:15])[:1024], inline=False)
+            embed.add_field(
+                name=f"Subject Alt Names ({len(sans)})",
+                value=", ".join(sans[:15])[:1024],
+                inline=False,
+            )
 
         await ctx.reply(embed=embed)
 
-    @commands.command(name="isup", aliases=["updown", "pingweb", "statuscheck"], extras={"examples": ["isup https://example.com"]})
+    @commands.command(
+        name="isup",
+        aliases=["updown", "pingweb", "statuscheck"],
+        extras={"examples": ["isup https://example.com"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def website_up_check(
         self,
@@ -1839,12 +2123,20 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 color=color,
             )
             .add_field(name="HTTP Status", value=f"`{status}`", inline=True)
-            .add_field(name="Response Time", value=f"`{elapsed_ms:.0f} ms`", inline=True)
+            .add_field(
+                name="Response Time",
+                value=f"`{elapsed_ms:.0f} ms`",
+                inline=True,
+            )
             .add_field(name="Final URL", value=final_url, inline=False)
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="screenshot", aliases=["ss", "webshot"], extras={"examples": ["screenshot https://example.com"]})
+    @commands.command(
+        name="screenshot",
+        aliases=["ss", "webshot"],
+        extras={"examples": ["screenshot https://example.com"]},
+    )
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def screenshot_url(
         self,
@@ -1878,16 +2170,27 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 return
 
         file = discord.File(io.BytesIO(img_bytes), filename="screenshot.png")
-        embed = discord.Embed(title=f"Screenshot: {parsed.hostname}", url=url, color=discord.Color.blurple())
+        embed = discord.Embed(
+            title=f"Screenshot: {parsed.hostname}",
+            url=url,
+            color=discord.Color.blurple(),
+        )
         embed.set_image(url="attachment://screenshot.png")
         await ctx.reply(embed=embed, file=file)
 
-    @commands.command(name="moon", aliases=["moonphase"], extras={"examples": ["moon", "moon 2026-01-01"]})
+    @commands.command(
+        name="moon",
+        aliases=["moonphase"],
+        extras={"examples": ["moon", "moon 2026-01-01"]},
+    )
     async def moon_phase(
         self,
         ctx: commands.Context[Bot],
         *,
-        date: str | None = commands.parameter(description="Optional date (YYYY-MM-DD) to check moon phase for.", default=None),
+        date: str | None = commands.parameter(
+            description="Optional date (YYYY-MM-DD) to check moon phase for.",
+            default=None,
+        ),
     ) -> None:
         """Calculate the current moon phase, illumination, and lunar age."""
         try:
@@ -1908,11 +2211,19 @@ class Misc(commands.Cog, name="Miscellaneous"):
             )
             .add_field(name="Illumination", value=f"`{illumination:.1f}%`", inline=True)
             .add_field(name="Lunar Age", value=f"`{age:.1f} days`", inline=True)
-            .add_field(name="Next Full Moon", value=f"In `{(14.765 - age) % 29.53:.1f} days`", inline=True)
+            .add_field(
+                name="Next Full Moon",
+                value=f"In `{(14.765 - age) % 29.53:.1f} days`",
+                inline=True,
+            )
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="sun", aliases=["sunrise", "sunset", "daylight"], extras={"examples": ["sun London", "sun 40.7128, -74.0060"]})
+    @commands.command(
+        name="sun",
+        aliases=["sunrise", "sunset", "daylight"],
+        extras={"examples": ["sun London", "sun 40.7128, -74.0060"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def sunrise_sunset(
         self,
@@ -1964,15 +2275,39 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 title=f"\N{SUNRISE OVER MOUNTAINS} Solar Times: {display_name[:180]}",
                 color=discord.Color.gold(),
             )
-            .add_field(name="Sunrise", value=discord.utils.format_dt(sunrise_dt, style="t"), inline=True)
-            .add_field(name="Sunset", value=discord.utils.format_dt(sunset_dt, style="t"), inline=True)
-            .add_field(name="Solar Noon", value=discord.utils.format_dt(noon_dt, style="t"), inline=True)
-            .add_field(name="Day Length", value=f"`{hours}h {minutes}m {seconds}s`", inline=True)
-            .add_field(name="Coordinates", value=f"`{float(lat):.4f}, {float(lon):.4f}`", inline=True)
+            .add_field(
+                name="Sunrise",
+                value=discord.utils.format_dt(sunrise_dt, style="t"),
+                inline=True,
+            )
+            .add_field(
+                name="Sunset",
+                value=discord.utils.format_dt(sunset_dt, style="t"),
+                inline=True,
+            )
+            .add_field(
+                name="Solar Noon",
+                value=discord.utils.format_dt(noon_dt, style="t"),
+                inline=True,
+            )
+            .add_field(
+                name="Day Length",
+                value=f"`{hours}h {minutes}m {seconds}s`",
+                inline=True,
+            )
+            .add_field(
+                name="Coordinates",
+                value=f"`{float(lat):.4f}, {float(lon):.4f}`",
+                inline=True,
+            )
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="iss", aliases=["issloc", "spacestation"], extras={"examples": ["iss"]})
+    @commands.command(
+        name="iss",
+        aliases=["issloc", "spacestation"],
+        extras={"examples": ["iss"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def iss_location(self, ctx: commands.Context[Bot]) -> None:
         """Track the current real-time position and velocity of the International Space Station."""
@@ -2012,7 +2347,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="launches", aliases=["rocket", "rockets", "spacelaunch"], extras={"examples": ["launches"]})
+    @commands.command(
+        name="launches",
+        aliases=["rocket", "rockets", "spacelaunch"],
+        extras={"examples": ["launches"]},
+    )
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def rocket_launches(self, ctx: commands.Context[Bot]) -> None:
         """View upcoming orbital rocket launches around the world."""
@@ -2047,7 +2386,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
             status_name = (item.get("status") or {}).get("name", "Scheduled")
             mission_desc = (item.get("mission") or {}).get("description") or "No mission description available."
 
-            emb = discord.Embed(title=f"\N{ROCKET} {name}", description=mission_desc[:1000], color=discord.Color.orange())
+            emb = discord.Embed(
+                title=f"\N{ROCKET} {name}",
+                description=mission_desc[:1000],
+                color=discord.Color.orange(),
+            )
             emb.add_field(name="Provider", value=provider, inline=True)
             emb.add_field(name="Status", value=status_name, inline=True)
             if net_str:
@@ -2068,7 +2411,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         view = PaginationView(author=ctx.author, items=embeds)
         await view.start(ctx)
 
-    @commands.command(name="prime", aliases=["factor", "factors", "isprime"], extras={"examples": ["prime 97", "prime 360"]})
+    @commands.command(
+        name="prime",
+        aliases=["factor", "factors", "isprime"],
+        extras={"examples": ["prime 97", "prime 360"]},
+    )
     async def prime_factor_check(
         self,
         ctx: commands.Context[Bot],
@@ -2088,12 +2435,24 @@ class Misc(commands.Cog, name="Miscellaneous"):
             title=f"Number Analysis: {number:,}",
             color=discord.Color.green() if is_p else discord.Color.blurple(),
         )
-        embed.add_field(name="Is Prime?", value="\N{WHITE HEAVY CHECK MARK} Yes" if is_p else "\N{CROSS MARK} No", inline=True)
+        embed.add_field(
+            name="Is Prime?",
+            value="\N{WHITE HEAVY CHECK MARK} Yes" if is_p else "\N{CROSS MARK} No",
+            inline=True,
+        )
         embed.add_field(name="Total Divisors", value=f"`{divisor_count:,}`", inline=True)
-        embed.add_field(name="Prime Factorization", value=f"`{' \N{MULTIPLICATION SIGN} '.join(factor_parts)}`", inline=False)
+        embed.add_field(
+            name="Prime Factorization",
+            value=f"`{' \N{MULTIPLICATION SIGN} '.join(factor_parts)}`",
+            inline=False,
+        )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="roman", aliases=["numeral", "romannumeral"], extras={"examples": ["roman 2026", "roman MMXXVI"]})
+    @commands.command(
+        name="roman",
+        aliases=["numeral", "romannumeral"],
+        extras={"examples": ["roman 2026", "roman MMXXVI"]},
+    )
     async def roman_numeral(
         self,
         ctx: commands.Context[Bot],
@@ -2142,7 +2501,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_footer(text=f"Requested by {ctx.author.display_name}")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="onthisday", aliases=["otd", "historytoday"], extras={"examples": ["onthisday", "onthisday 7 20"]})
+    @commands.command(
+        name="onthisday",
+        aliases=["otd", "historytoday"],
+        extras={"examples": ["onthisday", "onthisday 7 20"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def on_this_day(
         self,
@@ -2197,7 +2560,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         await ctx.reply(embed=embed)
 
-    @commands.command(name="funfact", aliases=["fact", "randomfact"], extras={"examples": ["funfact"]})
+    @commands.command(
+        name="funfact",
+        aliases=["fact", "randomfact"],
+        extras={"examples": ["funfact"]},
+    )
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def fun_fact(self, ctx: commands.Context[Bot]) -> None:
         """Fetch a random verified fun fact."""
@@ -2225,23 +2592,39 @@ class Misc(commands.Cog, name="Miscellaneous"):
             embed.url = data["source_url"]
         await ctx.reply(embed=embed)
 
-    @commands.command(name="animal", aliases=["pet", "cat", "dog", "fox", "duck"], extras={"examples": ["animal", "animal shiba"]})
+    @commands.command(
+        name="animal",
+        aliases=["pet", "cat", "dog", "fox", "duck"],
+        extras={"examples": ["animal", "animal shiba"]},
+    )
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def random_animal(
         self,
         ctx: commands.Context[Bot],
-        species: str | None = commands.parameter(description="Animal species: cat, dog, fox, duck, or shiba.", default=None),
+        species: str | None = commands.parameter(
+            description="Animal species: cat, dog, fox, duck, or shiba.",
+            default=None,
+        ),
     ) -> None:
         """Fetch a random cute animal picture (cat, dog, fox, duck, or shiba)."""
         invoked = ctx.invoked_with.lower() if ctx.invoked_with else ""
         choice = (species or (invoked if invoked in ("cat", "dog", "fox", "duck") else random.choice(["cat", "dog", "fox", "duck"]))).lower()
 
         endpoints = {
-            "cat": ("https://api.thecatapi.com/v1/images/search", lambda d: d[0]["url"]),
-            "dog": ("https://dog.ceo/api/breeds/image/random", lambda d: d["message"]),
+            "cat": (
+                "https://api.thecatapi.com/v1/images/search",
+                lambda d: d[0]["url"],
+            ),
+            "dog": (
+                "https://dog.ceo/api/breeds/image/random",
+                lambda d: d["message"],
+            ),
             "fox": ("https://randomfox.ca/floof/", lambda d: d["image"]),
             "duck": ("https://random-d.uk/api/v2/random", lambda d: d["url"]),
-            "shiba": ("https://shibe.online/api/shibes?count=1", lambda d: d[0]),
+            "shiba": (
+                "https://shibe.online/api/shibes?count=1",
+                lambda d: d[0],
+            ),
         }
         if choice not in endpoints:
             await ctx.reply(f"Unsupported animal `{choice}`. Choose from: `cat`, `dog`, `fox`, `duck`, `shiba`.")
@@ -2264,7 +2647,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.set_image(url=img_url)
         await ctx.reply(embed=embed)
 
-    @commands.command(name="tmdb", aliases=["movie", "tv", "show", "series"], extras={"examples": ["tmdb The Matrix", "tmdb Breaking Bad"]})
+    @commands.command(
+        name="tmdb",
+        aliases=["movie", "tv", "show", "series"],
+        extras={"examples": ["tmdb The Matrix", "tmdb Breaking Bad"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def media_lookup(
         self,
@@ -2279,7 +2666,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 try:
                     resp = await self.bot.http_session.get(
                         "https://api.themoviedb.org/3/search/multi",
-                        params={"api_key": TMDB_API_KEY, "query": query, "include_adult": "false"},
+                        params={
+                            "api_key": TMDB_API_KEY,
+                            "query": query,
+                            "include_adult": "false",
+                        },
                         timeout=aiohttp.ClientTimeout(total=10),
                     )
                     data = await resp.json(loads=discord.utils._from_json) if resp.status == HTTP_OK_STATUS else {}
@@ -2309,7 +2700,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     color=discord.Color.blue(),
                 )
                 embed.add_field(name="Release Date", value=date_str, inline=True)
-                embed.add_field(name="Rating", value=f"\N{WHITE MEDIUM STAR} `{rating:.1f}/10` ({votes:,} votes)", inline=True)
+                embed.add_field(
+                    name="Rating",
+                    value=f"\N{WHITE MEDIUM STAR} `{rating:.1f}/10` ({votes:,} votes)",
+                    inline=True,
+                )
                 if poster:
                     embed.set_thumbnail(url=f"https://image.tmdb.org/t/p/w500{poster}")
                 await ctx.reply(embed=embed)
@@ -2343,9 +2738,21 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 description=summary[:2000],
                 color=discord.Color.blue(),
             )
-            .add_field(name="Premiered", value=show.get("premiered") or "Unknown", inline=True)
-            .add_field(name="Status", value=show.get("status") or "Unknown", inline=True)
-            .add_field(name="Rating", value=f"\N{WHITE MEDIUM STAR} `{rating}`", inline=True)
+            .add_field(
+                name="Premiered",
+                value=show.get("premiered") or "Unknown",
+                inline=True,
+            )
+            .add_field(
+                name="Status",
+                value=show.get("status") or "Unknown",
+                inline=True,
+            )
+            .add_field(
+                name="Rating",
+                value=f"\N{WHITE MEDIUM STAR} `{rating}`",
+                inline=True,
+            )
             .add_field(name="Genres", value=genres, inline=False)
         )
         image_url = (show.get("image") or {}).get("original") or (show.get("image") or {}).get("medium")
@@ -2358,7 +2765,13 @@ class Misc(commands.Cog, name="Miscellaneous"):
             try:
                 resp = await self.bot.http_session.post(
                     "https://graphql.anilist.co",
-                    json={"query": ANILIST_QUERY, "variables": {"search": query.strip(), "type": media_type}},
+                    json={
+                        "query": ANILIST_QUERY,
+                        "variables": {
+                            "search": query.strip(),
+                            "type": media_type,
+                        },
+                    },
                     timeout=aiohttp.ClientTimeout(total=10),
                 )
                 if resp.status != HTTP_OK_STATUS:
@@ -2390,7 +2803,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         embed.add_field(name="Status", value=status, inline=True)
         embed.add_field(name="Score", value=f"`{score}%`" if score else "N/A", inline=True)
         if media_type == "ANIME":
-            embed.add_field(name="Episodes", value=str(media.get("episodes") or "?"), inline=True)
+            embed.add_field(
+                name="Episodes",
+                value=str(media.get("episodes") or "?"),
+                inline=True,
+            )
         else:
             embed.add_field(
                 name="Chapters / Volumes",
@@ -2403,7 +2820,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
             embed.set_thumbnail(url=cover)
         await ctx.reply(embed=embed)
 
-    @commands.command(name="anime", aliases=["ani"], extras={"examples": ["anime Frieren: Beyond Journey's End"]})
+    @commands.command(
+        name="anime",
+        aliases=["ani"],
+        extras={"examples": ["anime Frieren: Beyond Journey's End"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def anime_lookup(
         self,
@@ -2425,7 +2846,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Search for a manga on AniList."""
         await self._query_anilist(ctx, query, "MANGA")
 
-    @commands.command(name="book", aliases=["books", "openlibrary"], extras={"examples": ["book Dune Frank Herbert"]})
+    @commands.command(
+        name="book",
+        aliases=["books", "openlibrary"],
+        extras={"examples": ["book Dune Frank Herbert"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def book_lookup(
         self,
@@ -2472,7 +2897,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         )
         embed.add_field(name="Author(s)", value=authors[:1024], inline=True)
         embed.add_field(name="First Published", value=str(first_year), inline=True)
-        embed.add_field(name="Median Pages / Editions", value=f"{pages} pages ({editions} editions)", inline=True)
+        embed.add_field(
+            name="Median Pages / Editions",
+            value=f"{pages} pages ({editions} editions)",
+            inline=True,
+        )
         embed.add_field(name="Subjects", value=subjects[:1024], inline=False)
         if book.get("cover_i"):
             embed.set_thumbnail(url=f"https://covers.openlibrary.org/b/id/{book['cover_i']}-L.jpg")
@@ -2516,8 +2945,16 @@ class Misc(commands.Cog, name="Miscellaneous"):
                                 url=tr.get("url"),
                                 color=discord.Color.red(),
                             )
-                            embed.add_field(name="Artist", value=tr.get("artist", "Unknown"), inline=True)
-                            embed.add_field(name="Listeners", value=f"{int(tr.get('listeners', 0)):,}", inline=True)
+                            embed.add_field(
+                                name="Artist",
+                                value=tr.get("artist", "Unknown"),
+                                inline=True,
+                            )
+                            embed.add_field(
+                                name="Listeners",
+                                value=f"{int(tr.get('listeners', 0)):,}",
+                                inline=True,
+                            )
                             await ctx.reply(embed=embed)
                             return
                 except aiohttp.ClientError, TimeoutError, ValueError:
@@ -2639,7 +3076,11 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Display an HTTP status code with an HTTP dog image (http.dog)."""
         await ctx.reply(embed=self._build_http_embed(code, animal="dog"))
 
-    @commands.command(name="httpdog", aliases=["doghttp"], extras={"examples": ["httpdog", "httpdog 418"]})
+    @commands.command(
+        name="httpdog",
+        aliases=["doghttp"],
+        extras={"examples": ["httpdog", "httpdog 418"]},
+    )
     async def httpdog_shortcut(
         self,
         ctx: commands.Context[Bot],

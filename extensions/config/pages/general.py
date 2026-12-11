@@ -29,10 +29,18 @@ class PrefixModal(PageModal):
     async def on_submit(self, interaction: Interaction) -> None:
         prefix = self.prefix_input.value.strip()
         if not prefix:
-            await self.page.commit(interaction, "The prefix cannot be blank.", level=NoticeLevel.ERROR)
+            await self.page.commit(
+                interaction,
+                "The prefix cannot be blank.",
+                level=NoticeLevel.ERROR,
+            )
             return
         if any(character.isspace() for character in prefix):
-            await self.page.commit(interaction, "The prefix cannot contain spaces.", level=NoticeLevel.ERROR)
+            await self.page.commit(
+                interaction,
+                "The prefix cannot contain spaces.",
+                level=NoticeLevel.ERROR,
+            )
             return
 
         await self.page.db.edit_prefix_config(guild_id=self.page.guild.id, command_prefix=prefix)
@@ -61,12 +69,20 @@ class GeneralPage(Page):
             self.status(
                 [
                     ("Command prefix", f"`{self.prefix}`"),
-                    ("Also accepted", f"{self.bot.user.mention} followed by a command"),
+                    (
+                        "Also accepted",
+                        f"{self.bot.user.mention} followed by a command",
+                    ),
                 ]
             ),
             self.text("-# Text-command prefixes are being phased out in favour of slash commands."),
             self.row(
-                self.button("Change prefix\N{HORIZONTAL ELLIPSIS}", self.open_prefix_modal, style=discord.ButtonStyle.primary, emoji="\N{PENCIL}"),
+                self.button(
+                    "Change prefix\N{HORIZONTAL ELLIPSIS}",
+                    self.open_prefix_modal,
+                    style=discord.ButtonStyle.primary,
+                    emoji="\N{PENCIL}",
+                ),
                 self.reset_button(),
             ),
         ]

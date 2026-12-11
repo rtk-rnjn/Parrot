@@ -47,7 +47,10 @@ PERIODS: dict[str, Period] = {
 DEFAULT_PERIOD = PERIODS["7d"]
 
 # metric -> (daily collection attr, summed field)
-_METRIC = {"messages": ("messages_daily", "count"), "voice": ("voice_daily", "duration_ms")}
+_METRIC = {
+    "messages": ("messages_daily", "count"),
+    "voice": ("voice_daily", "duration_ms"),
+}
 
 
 def _range(guild_id: str, start: datetime | None, end: datetime, **extra: Any) -> dict:
@@ -144,7 +147,20 @@ class StatsRepository:
             ],
         )
         return [
-            {"command": r["_id"], **{k: int(r.get(k, 0)) for k in ("attempts", "success", "failed", "rejected", "timed", "duration_ms")}}
+            {
+                "command": r["_id"],
+                **{
+                    k: int(r.get(k, 0))
+                    for k in (
+                        "attempts",
+                        "success",
+                        "failed",
+                        "rejected",
+                        "timed",
+                        "duration_ms",
+                    )
+                },
+            }
             for r in rows
         ]
 
@@ -169,7 +185,12 @@ class StatsRepository:
             coll,
             [
                 {"$match": _range(guild_id, start, end, **extra)},
-                {"$group": {"_id": "$bucket_start", "v": {"$sum": f"${field}"}}},
+                {
+                    "$group": {
+                        "_id": "$bucket_start",
+                        "v": {"$sum": f"${field}"},
+                    }
+                },
                 {"$sort": {"_id": 1}},
             ],
         )
@@ -189,7 +210,18 @@ class StatsRepository:
         filter_criteria = {"$match": _range(guild_id, start, end, **extra)}
 
         async def total(coll: str, **fields: str) -> dict[str, int]:
-            rows = await self._aggregate(coll, [filter_criteria, {"$group": {"_id": None, **{k: {"$sum": f"${v}"} for k, v in fields.items()}}}])
+            rows = await self._aggregate(
+                coll,
+                [
+                    filter_criteria,
+                    {
+                        "$group": {
+                            "_id": None,
+                            **{k: {"$sum": f"${v}"} for k, v in fields.items()},
+                        }
+                    },
+                ],
+            )
             return {k: int(rows[0][k]) if rows else 0 for k in fields}
 
         out = {
@@ -197,5 +229,13 @@ class StatsRepository:
             **await total(self.collection.voice_daily, voice_ms="duration_ms"),
         }
         if channel_id is None:
-            out.update(await total(self.collection.commands_daily, commands="attempts", success="success", failed="failed", rejected="rejected"))
+            out.update(
+                await total(
+                    self.collection.commands_daily,
+                    commands="attempts",
+                    success="success",
+                    failed="failed",
+                    rejected="rejected",
+                )
+            )
         return out

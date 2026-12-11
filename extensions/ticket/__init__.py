@@ -20,7 +20,10 @@ class TicketCreateView(discord.ui.View):
     )
     async def create_ticket_button(self, interaction: discord.Interaction[Bot], button: discord.ui.Button) -> None:
         if interaction.guild is None:
-            await interaction.response.send_message("This command can only be used in a server (guild).", ephemeral=True)
+            await interaction.response.send_message(
+                "This command can only be used in a server (guild).",
+                ephemeral=True,
+            )
             return
 
         await interaction.response.defer()
@@ -34,7 +37,10 @@ class TicketCreateView(discord.ui.View):
             )
             await thread.add_user(interaction.user)
             await thread.send(f"{interaction.user.mention} Your ticket has been created. A staff member will assist you shortly.")
-            await interaction.followup.send(f"Your ticket has been created: {thread.mention}", ephemeral=True)
+            await interaction.followup.send(
+                f"Your ticket has been created: {thread.mention}",
+                ephemeral=True,
+            )
             return
 
         await interaction.followup.send(
@@ -68,7 +74,10 @@ class Ticket(commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         *,
-        message: str | None = commands.parameter(default=None, description="Text shown on the panel; Bot uses a standard message otherwise"),
+        message: str | None = commands.parameter(
+            default=None,
+            description="Text shown on the panel; Bot uses a standard message otherwise",
+        ),
     ) -> None:
         """Post the ticket panel in the configured ticket channel, or in the current one if none is set."""
         if TYPE_CHECKING:
@@ -124,7 +133,10 @@ class Ticket(commands.Cog, command_attrs={"hidden": True}):
             )
             await thread.add_user(ctx.author)
             await thread.send(f"{ctx.author.mention} Your ticket has been created. A staff member will assist you shortly.")
-            await ctx.reply(f"Your ticket has been created: {thread.mention}", ephemeral=True)
+            await ctx.reply(
+                f"Your ticket has been created: {thread.mention}",
+                ephemeral=True,
+            )
             return
 
     @ticket.command(name="delete")

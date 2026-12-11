@@ -50,7 +50,14 @@ def main() -> int:
             return 3
 
         buf = io.BytesIO()
-        fig.savefig(buf, format="png", dpi=DPI, transparent=False, bbox_inches="tight", pad_inches=0.1)
+        fig.savefig(
+            buf,
+            format="png",
+            dpi=DPI,
+            transparent=False,
+            bbox_inches="tight",
+            pad_inches=0.1,
+        )
     except Exception:
         return 2
 

@@ -47,21 +47,37 @@ class GlobalChatPage(Page):
             self.status(
                 [
                     ("Status", status_text(self.enabled)),
-                    ("Global chat channel", channel_text(self.guild, self.channel_id)),
+                    (
+                        "Global chat channel",
+                        channel_text(self.guild, self.channel_id),
+                    ),
                     ("Webhook", webhook),
                 ]
             ),
             self.text("-# Bot needs the **Manage Webhooks** permission in the channel you pick."),
             self.row(self.toggle(self.enabled, self.set_enabled), self.reset_button()),
-            self.row(self.channel_select("Global chat channel\N{HORIZONTAL ELLIPSIS}", self.set_channel, current=self.channel_id)),
+            self.row(
+                self.channel_select(
+                    "Global chat channel\N{HORIZONTAL ELLIPSIS}",
+                    self.set_channel,
+                    current=self.channel_id,
+                )
+            ),
         ]
 
     async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
         if enabled and (self.channel_id is None or self.webhook_uri is None):
-            await self.commit(interaction, "Pick a global chat channel first, then enable it.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                "Pick a global chat channel first, then enable it.",
+                level=NoticeLevel.ERROR,
+            )
             return
         await self.db.edit_global_chat_config(guild_id=self.guild.id, enabled=enabled)
-        await self.commit(interaction, "Global chat enabled. Messages in the channel are now relayed." if enabled else "Global chat disabled.")
+        await self.commit(
+            interaction,
+            "Global chat enabled. Messages in the channel are now relayed." if enabled else "Global chat disabled.",
+        )
 
     async def set_channel(self, interaction: Interaction, channel_ids: list[int]) -> None:
         await self.dashboard.acknowledge(interaction)
@@ -69,33 +85,59 @@ class GlobalChatPage(Page):
 
         channel_id = channel_ids[0] if channel_ids else None
         if channel_id is None:
-            await self.db.edit_global_chat_config(guild_id=self.guild.id, enabled=False, channel_id=None, webhook_uri=None)
+            await self.db.edit_global_chat_config(
+                guild_id=self.guild.id,
+                enabled=False,
+                channel_id=None,
+                webhook_uri=None,
+            )
             if previous_uri:
                 await delete_webhook(self.bot, previous_uri)
-            await self.commit(interaction, "Global chat channel cleared and global chat disabled.")
+            await self.commit(
+                interaction,
+                "Global chat channel cleared and global chat disabled.",
+            )
             return
 
         if channel_id == self.channel_id and previous_uri:
-            await self.commit(interaction, f"Global chat already uses {channel_text(self.guild, channel_id)}.", level=NoticeLevel.INFO)
+            await self.commit(
+                interaction,
+                f"Global chat already uses {channel_text(self.guild, channel_id)}.",
+                level=NoticeLevel.INFO,
+            )
             return
 
         channel = self.guild.get_channel(channel_id)
         if not isinstance(channel, discord.TextChannel):
-            await self.commit(interaction, "Global chat needs a regular text channel.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                "Global chat needs a regular text channel.",
+                level=NoticeLevel.ERROR,
+            )
             return
         if not can_manage_webhooks(channel):
-            await self.commit(interaction, f"Bot needs **Manage Webhooks** in {channel.mention} to set that up.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                f"Bot needs **Manage Webhooks** in {channel.mention} to set that up.",
+                level=NoticeLevel.ERROR,
+            )
             return
 
         try:
             webhook = await create_webhook(self.bot, channel, name=WEBHOOK_NAME)
         except discord.HTTPException as error:
             await self.commit(
-                interaction, f"Discord refused to create a webhook in {channel.mention}: {error.text or error.status}", level=NoticeLevel.ERROR
+                interaction,
+                f"Discord refused to create a webhook in {channel.mention}: {error.text or error.status}",
+                level=NoticeLevel.ERROR,
             )
             return
 
-        await self.db.edit_global_chat_config(guild_id=self.guild.id, channel_id=channel.id, webhook_uri=webhook.url)
+        await self.db.edit_global_chat_config(
+            guild_id=self.guild.id,
+            channel_id=channel.id,
+            webhook_uri=webhook.url,
+        )
         if previous_uri and previous_uri != webhook.url:
             await delete_webhook(self.bot, previous_uri)
 

@@ -59,7 +59,11 @@ class PyPIRegistry(Registry):
         data, stats = await asyncio.gather(
             self.project(name),
             self.attempt(
-                self.fetch.json(f"https://pypistats.org/api/packages/{quote(name.lower(), safe='')}/recent", source="PyPI Stats", missing="")
+                self.fetch.json(
+                    f"https://pypistats.org/api/packages/{quote(name.lower(), safe='')}/recent",
+                    source="PyPI Stats",
+                    missing="",
+                )
             ),
         )
         info = data["info"]
@@ -68,17 +72,38 @@ class PyPIRegistry(Registry):
 
         latest_files = data.get("urls") or []
         latest_times = [file["upload_time_iso_8601"] for file in latest_files if file.get("upload_time_iso_8601")]
-        artifact = next((file for file in latest_files if file.get("packagetype") == "bdist_wheel"), latest_files[0] if latest_files else None)
+        artifact = next(
+            (file for file in latest_files if file.get("packagetype") == "bdist_wheel"),
+            latest_files[0] if latest_files else None,
+        )
 
         requires = [item for item in info.get("requires_dist") or [] if not EXTRA_MARKER.search(item)]
         urls = info.get("project_urls") or {}
         homepage = pick_url(urls, ("homepage", "home", "home page")) or info.get("home_page") or None
-        repository = pick_url(urls, ("source", "source code", "repository", "code", "github", "git", "gitlab"))
+        repository = pick_url(
+            urls,
+            (
+                "source",
+                "source code",
+                "repository",
+                "code",
+                "github",
+                "git",
+                "gitlab",
+            ),
+        )
         if repository is None and homepage and any(host in homepage for host in REPO_HOSTS):
             repository = homepage
 
         keywords_raw = (info.get("keywords") or "").strip()
-        keywords = [word for word in re.split(r"[,\s]+" if "," not in keywords_raw else r"\s*,\s*", keywords_raw) if word]
+        keywords = [
+            word
+            for word in re.split(
+                r"[,\s]+" if "," not in keywords_raw else r"\s*,\s*",
+                keywords_raw,
+            )
+            if word
+        ]
 
         email = info.get("author_email") or ""
         vulnerabilities = data.get("vulnerabilities") or []
@@ -120,13 +145,26 @@ class PyPIRegistry(Registry):
             if not files:  # every file of this release was deleted, so it cannot be installed
                 continue
             times = [file["upload_time_iso_8601"] for file in files if file.get("upload_time_iso_8601")]
-            entries.append(VersionEntry(version, min(times, default=None), prerelease(version), yanked=all(file.get("yanked") for file in files)))
+            entries.append(
+                VersionEntry(
+                    version,
+                    min(times, default=None),
+                    prerelease(version),
+                    yanked=all(file.get("yanked") for file in files),
+                )
+            )
         if not entries:
             entries = await self.simple_versions(name)
 
         entries.sort(key=lambda entry: version_key(entry.version), reverse=True)
         canonical = data["info"]["name"]
-        return VersionList(canonical, data["info"]["version"], entries, len(entries), f"{PYPI.page_url(canonical)}#history")
+        return VersionList(
+            canonical,
+            data["info"]["version"],
+            entries,
+            len(entries),
+            f"{PYPI.page_url(canonical)}#history",
+        )
 
     async def simple_versions(self, name: str) -> list[VersionEntry]:
         """Fallback for when the JSON API stops including ``releases``: the PEP 691 simple index lists versions without dates."""
@@ -161,17 +199,30 @@ class PyPIRegistry(Registry):
                 groups.setdefault("Required", []).append(label + (f" ; {truncate(marker, 40)}" if marker else ""))
 
         def order(item: tuple[str, list[str]]) -> tuple[int, str]:
-            return (0 if item[0] == "Required" else 2 if item[0] == "Other" else 1, item[0])
+            return (
+                0 if item[0] == "Required" else 2 if item[0] == "Other" else 1,
+                item[0],
+            )
 
         ordered = {group: sorted(entries, key=str.lower) for group, entries in sorted(groups.items(), key=order)}
-        return DependencyList(info["name"], info["version"], ordered, PYPI.page_url(info["name"]), info.get("requires_python") or None)
+        return DependencyList(
+            info["name"],
+            info["version"],
+            ordered,
+            PYPI.page_url(info["name"]),
+            info.get("requires_python") or None,
+        )
 
     async def search(self, query: str) -> SearchResult:
         """PyPI has no JSON search API, so this reads the HTML search page and degrades to an exact match if that is blocked."""
         hits: list[SearchHit] = []
         try:
             html = await self.fetch.text(
-                "https://pypi.org/search/", params={"q": query}, headers={"Accept": "text/html"}, source="PyPI", missing="PyPI search is unavailable."
+                "https://pypi.org/search/",
+                params={"q": query},
+                headers={"Accept": "text/html"},
+                source="PyPI",
+                missing="PyPI search is unavailable.",
             )
             hits = await asyncio.to_thread(self.parse_search, html)
         except RegistryError:
@@ -186,8 +237,16 @@ class PyPIRegistry(Registry):
                 data = None
             if data:
                 info = data["info"]
-                hit = SearchHit(info["name"], info["version"], info.get("summary"), PYPI.page_url(info["name"]))
-                return SearchResult([hit], note="PyPI's full-text search is unavailable right now, so only an exact name match is shown.")
+                hit = SearchHit(
+                    info["name"],
+                    info["version"],
+                    info.get("summary"),
+                    PYPI.page_url(info["name"]),
+                )
+                return SearchResult(
+                    [hit],
+                    note="PyPI's full-text search is unavailable right now, so only an exact name match is shown.",
+                )
         msg = f"No packages matched {code(query)} on PyPI, or PyPI search is unavailable right now."
         raise RegistryError(msg)
 

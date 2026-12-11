@@ -27,7 +27,15 @@ from bs4 import BeautifulSoup, Tag
 from discord.ext import commands
 from rapidfuzz.process import extractOne
 
-from core.utils import BaseLayoutView, NoticeLayout, code, dated, safe, truncate, when
+from core.utils import (
+    BaseLayoutView,
+    NoticeLayout,
+    code,
+    dated,
+    safe,
+    truncate,
+    when,
+)
 
 from ..language_utils import collect, facts, header, pack, text, valid_url
 from ..utils import SphinxEntry, parse_sphinx_inventory
@@ -74,7 +82,15 @@ if TYPE_CHECKING:
 
     from core import Bot
 
-    from .knowledge import ComplexityInfo, DunderInfo, GotchaInfo, IdiomInfo, OperatorInfo, StdlibMeta, TypingInfo
+    from .knowledge import (
+        ComplexityInfo,
+        DunderInfo,
+        GotchaInfo,
+        IdiomInfo,
+        OperatorInfo,
+        StdlibMeta,
+        TypingInfo,
+    )
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
 
@@ -135,10 +151,27 @@ VERSION_ADDED_PATTERN = re.compile(r"(?:Added|New) in version ([\d.]+)")
 
 # `inspect_source` imports the module it is asked about, so anything with import-time side effects is refused.
 SOURCE_BLOCKLIST = frozenset(
-    {"__main__", "__hello__", "__phello__", "antigravity", "this", "idlelib", "turtle", "turtledemo", "tkinter", "test", "pydoc_data"}
+    {
+        "__main__",
+        "__hello__",
+        "__phello__",
+        "antigravity",
+        "this",
+        "idlelib",
+        "turtle",
+        "turtledemo",
+        "tkinter",
+        "test",
+        "pydoc_data",
+    }
 )
 
-NOTE_CLASSES = ("versionadded", "versionchanged", "deprecated", "versionremoved")
+NOTE_CLASSES = (
+    "versionadded",
+    "versionchanged",
+    "deprecated",
+    "versionremoved",
+)
 NOTE_LABELS = {
     "versionadded": "\N{HEAVY PLUS SIGN} Added",
     "versionchanged": "\N{ANTICLOCKWISE DOWNWARDS AND UPWARDS OPEN CIRCLE ARROWS} Changed",
@@ -242,7 +275,13 @@ class Page:
 class PythonView(BaseLayoutView):
     """A single container with the page content, optional Previous/Next buttons and link buttons."""
 
-    def __init__(self, author: discord.User | discord.Member, pages: Sequence[Page], *, timeout: float = 180) -> None:
+    def __init__(
+        self,
+        author: discord.User | discord.Member,
+        pages: Sequence[Page],
+        *,
+        timeout: float = 180,
+    ) -> None:
         super().__init__(author, timeout=timeout)
         self.pages = list(pages)
         self.index = 0
@@ -261,9 +300,22 @@ class PythonView(BaseLayoutView):
         if len(self.pages) > 1:
             rows.append(
                 discord.ui.ActionRow(
-                    self._nav_button("Previous", -1, "\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.index == 0),
-                    discord.ui.Button(label=f"{self.index + 1} / {len(self.pages)}", disabled=True),
-                    self._nav_button("Next", 1, "\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.index >= len(self.pages) - 1),
+                    self._nav_button(
+                        "Previous",
+                        -1,
+                        "\N{BLACK LEFT-POINTING TRIANGLE}",
+                        disabled=self.index == 0,
+                    ),
+                    discord.ui.Button(
+                        label=f"{self.index + 1} / {len(self.pages)}",
+                        disabled=True,
+                    ),
+                    self._nav_button(
+                        "Next",
+                        1,
+                        "\N{BLACK RIGHT-POINTING TRIANGLE}",
+                        disabled=self.index >= len(self.pages) - 1,
+                    ),
                 )
             )
 
@@ -362,7 +414,11 @@ def extract_sphinx_doc_section(html: str, page_url: str, anchor: str | None) -> 
             members.append(dt_id)
 
     body = "\n\n".join(paragraphs) if paragraphs else "*Open the documentation link below to read the full specification.*"
-    return signature, truncate(discord.utils.escape_mentions(body), 1100), members
+    return (
+        signature,
+        truncate(discord.utils.escape_mentions(body), 1100),
+        members,
+    )
 
 
 def tutorial_items(name: str, content: str, score: float | None = None) -> list[discord.ui.Item]:
@@ -404,11 +460,17 @@ def pep_items(pep: dict[str, Any], abstract: str | None) -> list[discord.ui.Item
     details = facts(
         ("Author(s)", safe(pep.get("authors"), 160)),
         ("Status", f"`{status}` ({kind})"),
-        ("Python Version", f"`{pep['python_version']}`" if pep.get("python_version") else None),
+        (
+            "Python Version",
+            f"`{pep['python_version']}`" if pep.get("python_version") else None,
+        ),
         ("Created", safe(pep.get("created"), 40)),
         ("Requires", f"PEP {pep['requires']}" if pep.get("requires") else None),
         ("Replaces", f"PEP {pep['replaces']}" if pep.get("replaces") else None),
-        ("Superseded By", f"PEP {pep['superseded_by']}" if pep.get("superseded_by") else None),
+        (
+            "Superseded By",
+            f"PEP {pep['superseded_by']}" if pep.get("superseded_by") else None,
+        ),
     )
     return collect(top, discord.ui.Separator(), text(body), discord.ui.Separator(), details)
 
@@ -463,8 +525,14 @@ def stdlib_items(
 
     details = facts(
         ("Import", f"`import {name}`"),
-        ("Implementation", "Built-in C Extension" if is_builtin_c else "Python Standard Library"),
-        ("CPython Source", f"[`{curated.source_path}`]({source_url})" if curated and curated.source_path and source_url else None),
+        (
+            "Implementation",
+            "Built-in C Extension" if is_builtin_c else "Python Standard Library",
+        ),
+        (
+            "CPython Source",
+            f"[`{curated.source_path}`]({source_url})" if curated and curated.source_path and source_url else None,
+        ),
     )
     return collect(
         top,
@@ -542,7 +610,10 @@ def operator_items(info: OperatorInfo, doc_url: str) -> list[discord.ui.Item]:
         ("Symbol / Syntax", f"`{info.symbol}`"),
         ("Precedence", info.precedence),
         ("Special Methods (Dunder)", f"`{info.dunder}`"),
-        ("`operator` Module", f"`{info.operator_func}`" if info.operator_func else None),
+        (
+            "`operator` Module",
+            f"`{info.operator_func}`" if info.operator_func else None,
+        ),
         ("Aliases", ", ".join(f"`{a}`" for a in info.aliases[:6])),
     )
     return collect(
@@ -652,7 +723,11 @@ def curated_names(items: Sequence[Any]) -> dict[str, Any]:
 
 def cycle_phase(cycle: dict[str, Any]) -> str:
     today = today_iso()
-    released, eol, support = cycle.get("releaseDate"), cycle.get("eol"), cycle.get("support")
+    released, eol, support = (
+        cycle.get("releaseDate"),
+        cycle.get("eol"),
+        cycle.get("support"),
+    )
     if isinstance(released, str) and released > today:
         return "prerelease"
     if isinstance(eol, str) and eol <= today:
@@ -700,12 +775,20 @@ def parse_glossary(html: str) -> dict[str, GlossaryTerm]:
                 pending.append(child)
                 continue
             paragraphs = [clean_text(p) for p in child.find_all("p", recursive=False)] or [clean_text(child)]
-            definition = truncate(discord.utils.escape_mentions("\n\n".join(p for p in paragraphs[:3] if p)), 1100)
+            definition = truncate(
+                discord.utils.escape_mentions("\n\n".join(p for p in paragraphs[:3] if p)),
+                1100,
+            )
             names = [clean_text(dt) for dt in pending]
             for dt, name in zip(pending, names, strict=True):
                 anchor = dt.get("id")
                 if name and isinstance(anchor, str):
-                    terms[name.casefold()] = GlossaryTerm(name, definition, anchor, tuple(n for n in names if n and n != name))
+                    terms[name.casefold()] = GlossaryTerm(
+                        name,
+                        definition,
+                        anchor,
+                        tuple(n for n in names if n and n != name),
+                    )
             pending = []
     return terms
 
@@ -763,7 +846,12 @@ def extract_whatsnew(html: str) -> WhatsNew:
         name = clean_text(h2)
         if name and isinstance(anchor, str):
             sections.append((name, anchor))
-    return WhatsNew(title, tuple(highlights), tuple(f for f in features if f), tuple(sections))
+    return WhatsNew(
+        title,
+        tuple(highlights),
+        tuple(f for f in features if f),
+        tuple(sections),
+    )
 
 
 def parse_release_schedule(html: str, series: str) -> list[tuple[str, str]]:
@@ -787,7 +875,12 @@ def parse_release_schedule(html: str, series: str) -> list[tuple[str, str]]:
 
 
 def cvss_of(metrics: dict[str, Any]) -> tuple[float | None, str | None]:
-    for key in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
+    for key in (
+        "cvssMetricV40",
+        "cvssMetricV31",
+        "cvssMetricV30",
+        "cvssMetricV2",
+    ):
         entries = metrics.get(key) or []
         if not entries:
             continue
@@ -806,7 +899,10 @@ def parse_nvd(data: dict[str, Any]) -> list[CveRecord]:
         cve_id = cve.get("id")
         if not isinstance(cve_id, str):
             continue
-        summary = next((d.get("value", "") for d in cve.get("descriptions") or [] if d.get("lang") == "en"), "")
+        summary = next(
+            (d.get("value", "") for d in cve.get("descriptions") or [] if d.get("lang") == "en"),
+            "",
+        )
         score, severity = cvss_of(cve.get("metrics") or {})
         records.append(CveRecord(cve_id, summary, cve.get("published"), score, severity))
     records.sort(key=lambda r: r.published or "", reverse=True)
@@ -886,7 +982,17 @@ def inspect_source(target: str) -> SourceInfo:  # noqa: PLR0912, PLR0915
     doc = (inspect.getdoc(obj) or "").split("\n\n", 1)[0].strip()
     preview = truncate("".join(lines[:14]).rstrip().replace("```", "'''"), 850)
     url = f"{CPYTHON_REPO_URL}/blob/{cpython_ref()}/Lib/{relative.as_posix()}#L{start}-L{end}"
-    return SourceInfo(target, kind, signature, doc, relative.as_posix(), start, end, preview, url)
+    return SourceInfo(
+        target,
+        kind,
+        signature,
+        doc,
+        relative.as_posix(),
+        start,
+        end,
+        preview,
+        url,
+    )
 
 
 def glossary_items(entry: GlossaryTerm) -> list[discord.ui.Item]:
@@ -902,20 +1008,31 @@ def glossary_items(entry: GlossaryTerm) -> list[discord.ui.Item]:
 def keyword_items(name: str, info: KeywordInfo, *, soft: bool, doc_url: str) -> list[discord.ui.Item]:
     check = f"keyword.issoftkeyword({name!r})" if soft else f"keyword.iskeyword({name!r})"
     return collect(
-        header(f"[`{name}`]({doc_url})", f"Python {'Soft Keyword' if soft else 'Keyword'}", info.summary),
+        header(
+            f"[`{name}`]({doc_url})",
+            f"Python {'Soft Keyword' if soft else 'Keyword'}",
+            info.summary,
+        ),
         discord.ui.Separator(),
         text(f"**Example**\n```py\n{info.example}\n```"),
         facts(
             ("Introduced", f"Python {info.since}" if info.since else None),
             ("Runtime check", f"`{check}`"),
-            ("Soft keyword", "only special in some contexts, still a valid identifier elsewhere" if soft else None),
+            (
+                "Soft keyword",
+                "only special in some contexts, still a valid identifier elsewhere" if soft else None,
+            ),
         ),
     )
 
 
 def dunder_items(info: DunderInfo, doc_url: str, see_also: str | None) -> list[discord.ui.Item]:
     return collect(
-        header(f"[`{info.name}`]({doc_url})", f"Python Data Model{DOT}{info.group}", info.summary),
+        header(
+            f"[`{info.name}`]({doc_url})",
+            f"Python Data Model{DOT}{info.group}",
+            info.summary,
+        ),
         discord.ui.Separator(),
         facts(
             ("Signature", f"`{info.signature}`"),
@@ -933,7 +1050,10 @@ def whatsnew_highlight_items(series: str, wn: WhatsNew, cycle: dict[str, Any] | 
     released = dated(cycle.get("releaseDate")) if cycle else None
     listing = "\n".join(f"\N{BULLET} {line}" for line in wn.highlights) or "*This page has no release-highlights section.*"
     return collect(
-        header(f"[{safe(wn.title, 90)}]({url})", f"Release Highlights{DOT}Python {series}"),
+        header(
+            f"[{safe(wn.title, 90)}]({url})",
+            f"Release Highlights{DOT}Python {series}",
+        ),
         discord.ui.Separator(),
         text(listing),
         facts(("Released", released), ("Status", f"`{phase}`" if phase else None)),
@@ -944,7 +1064,10 @@ def whatsnew_detail_items(series: str, wn: WhatsNew, url: str) -> list[discord.u
     features = "\n".join(f"\N{BULLET} {safe(f, 120)}" for f in wn.features)
     sections = DOT.join(f"[{safe(name, 40)}]({url}#{anchor})" for name, anchor in wn.sections[:12])
     return collect(
-        header(f"Python {series}: New Features", f"Sections of the What's New page{DOT}{len(wn.features)} headline features"),
+        header(
+            f"Python {series}: New Features",
+            f"Sections of the What's New page{DOT}{len(wn.features)} headline features",
+        ),
         discord.ui.Separator(),
         text(f"**Headline Features**\n{features}") if features else None,
         text(f"**Jump To**\n{sections}") if sections else None,
@@ -963,9 +1086,15 @@ def since_items(entry: SphinxEntry, notes: list[tuple[str, str]]) -> list[discor
     else:
         lines = "*The docs page has no version notes for this name, so it is probably old (3.x since early on) or documented as part of its parent.*"
     return collect(
-        header(f"[`{entry.name}`]({entry.url})", f"Version History{DOT}{entry.role_label}"),
+        header(
+            f"[`{entry.name}`]({entry.url})",
+            f"Version History{DOT}{entry.role_label}",
+        ),
         discord.ui.Separator(),
-        facts(("Added in", f"Python `{added}`" if added else None), ("Bot runtime", f"Python `{platform.python_version()}`")),
+        facts(
+            ("Added in", f"Python `{added}`" if added else None),
+            ("Bot runtime", f"Python `{platform.python_version()}`"),
+        ),
         discord.ui.Separator(),
         text(lines),
     )
@@ -997,11 +1126,22 @@ def pypi_license(info: dict[str, Any]) -> str | None:
 
 
 def pypi_links(info: dict[str, Any], page_url: str) -> list[tuple[str, str]]:
-    preferred = ("source", "repository", "homepage", "documentation", "docs", "changelog", "issues")
+    preferred = (
+        "source",
+        "repository",
+        "homepage",
+        "documentation",
+        "docs",
+        "changelog",
+        "issues",
+    )
     urls: dict[str, str] = {str(k): str(v) for k, v in (info.get("project_urls") or {}).items() if isinstance(v, str)}
     if info.get("home_page"):
         urls.setdefault("Homepage", str(info["home_page"]))
-    ordered = sorted(urls.items(), key=lambda kv: preferred.index(kv[0].casefold()) if kv[0].casefold() in preferred else len(preferred))
+    ordered = sorted(
+        urls.items(),
+        key=lambda kv: preferred.index(kv[0].casefold()) if kv[0].casefold() in preferred else len(preferred),
+    )
     links: list[tuple[str, str]] = []
     for label, url in ordered:
         if valid_url(url) and url != page_url and url not in {u for _, u in links}:
@@ -1015,14 +1155,20 @@ def pypi_items(data: dict[str, Any]) -> list[discord.ui.Item]:
     page_url = str(info.get("package_url") or f"https://pypi.org/project/{quote(str(info.get('name') or ''), safe='')}/")
 
     files = data.get("urls") or []
-    released = next((f.get("upload_time_iso_8601") for f in files if f.get("upload_time_iso_8601")), None)
+    released = next(
+        (f.get("upload_time_iso_8601") for f in files if f.get("upload_time_iso_8601")),
+        None,
+    )
     kinds = sorted({str(f.get("packagetype", "")).replace("bdist_wheel", "wheel").replace("sdist", "sdist") for f in files if f.get("packagetype")})
     versions_set = set()
     for classifier in info.get("classifiers") or []:
         match = PYPI_CLASSIFIER_PATTERN.match(str(classifier))
         if match:
             versions_set.add(match[1])
-    versions = sorted(versions_set, key=lambda version: tuple(int(part) for part in version.split(".")))
+    versions = sorted(
+        versions_set,
+        key=lambda version: tuple(int(part) for part in version.split(".")),
+    )
     deps = pypi_dependencies(info.get("requires_dist"))
     vulns = data.get("vulnerabilities") or []
     author = info.get("author") or info.get("maintainer")
@@ -1036,18 +1182,28 @@ def pypi_items(data: dict[str, Any]) -> list[discord.ui.Item]:
         warnings.append(f"\N{WARNING SIGN} **{len(vulns)}** known vulnerabilit{'y' if len(vulns) == 1 else 'ies'} for this version: {ids}")
 
     return collect(
-        header(f"[{name}]({page_url})", f"PyPI{DOT}v{version}", safe(info.get("summary"), 220)),
+        header(
+            f"[{name}]({page_url})",
+            f"PyPI{DOT}v{version}",
+            safe(info.get("summary"), 220),
+        ),
         discord.ui.Separator(),
         text("\n".join(warnings)) if warnings else None,
         facts(
             ("Version", f"`{version}`"),
             ("Released", dated(released)),
-            ("Requires Python", f"`{safe(info.get('requires_python'), 40)}`" if info.get("requires_python") else None),
+            (
+                "Requires Python",
+                f"`{safe(info.get('requires_python'), 40)}`" if info.get("requires_python") else None,
+            ),
             ("License", pypi_license(info)),
             ("Author", safe(author, 80) if author else None),
             ("Supports", pack(versions, 300) if versions else None),
             ("Files", ", ".join(f"`{k}`" for k in kinds) if kinds else None),
-            ("Dependencies", f"{len(deps)}: {pack(deps[:10], 400)}" if deps else "none"),
+            (
+                "Dependencies",
+                f"{len(deps)}: {pack(deps[:10], 400)}" if deps else "none",
+            ),
         ),
         discord.ui.Separator(),
         text(f"**Install**\n```sh\npip install {name}\nuv add {name}\n```"),
@@ -1077,7 +1233,12 @@ def cve_items(label: str, chunk: Sequence[CveRecord], number: int, pages: int, t
     )
 
 
-def download_items(version: str, cycle: dict[str, Any] | None, release_url: str, found: Sequence[str]) -> list[discord.ui.Item]:
+def download_items(
+    version: str,
+    cycle: dict[str, Any] | None,
+    release_url: str,
+    found: Sequence[str],
+) -> list[discord.ui.Item]:
     phase = cycle_phase(cycle) if cycle else "unknown"
     notes = {
         "bugfix": "Binaries are published for bugfix releases.",
@@ -1090,9 +1251,18 @@ def download_items(version: str, cycle: dict[str, Any] | None, release_url: str,
         discord.ui.Separator(),
         facts(
             ("Series", f"`{cycle.get('cycle')}`" if cycle else None),
-            ("Series released", dated(cycle.get("releaseDate")) if cycle else None),
-            ("End of life", dated(cycle.get("eol")) if cycle and isinstance(cycle.get("eol"), str) else None),
-            ("Available files", ", ".join(found) if found else "see the release page"),
+            (
+                "Series released",
+                dated(cycle.get("releaseDate")) if cycle else None,
+            ),
+            (
+                "End of life",
+                dated(cycle.get("eol")) if cycle and isinstance(cycle.get("eol"), str) else None,
+            ),
+            (
+                "Available files",
+                ", ".join(found) if found else "see the release page",
+            ),
         ),
         text(notes.get(phase, "")) if notes.get(phase) else None,
         text(f"-# Version managers: `uv python install {version}`{DOT}`pyenv install {version}`"),
@@ -1101,7 +1271,13 @@ def download_items(version: str, cycle: dict[str, Any] | None, release_url: str,
 
 def milestone_kind(label: str) -> str:
     lowered = label.lower()
-    for word, kind in (("development begins", "start"), ("alpha", "alpha"), ("beta", "beta"), ("candidate", "rc"), ("final", "final")):
+    for word, kind in (
+        ("development begins", "start"),
+        ("alpha", "alpha"),
+        ("beta", "beta"),
+        ("candidate", "rc"),
+        ("final", "final"),
+    ):
         if word in lowered:
             return kind
     return "bugfix"
@@ -1137,13 +1313,23 @@ def countdown_items(series: str, pep_number: int, milestones: Sequence[tuple[str
 
 def source_items(info: SourceInfo) -> list[discord.ui.Item]:
     return collect(
-        header(f"[`{info.name}`]({info.url})", f"CPython Source{DOT}{info.kind}", safe(info.doc, 260)),
+        header(
+            f"[`{info.name}`]({info.url})",
+            f"CPython Source{DOT}{info.kind}",
+            safe(info.doc, 260),
+        ),
         discord.ui.Separator(),
         text(f"```py\n{info.signature}\n```") if info.signature else None,
         facts(
             ("File", f"`Lib/{info.relative_path}`"),
-            ("Lines", f"`{info.start}\N{EN DASH}{info.end}` ({info.end - info.start + 1} lines)"),
-            ("Git ref", f"`{cpython_ref()}` (the bot's own Python {platform.python_version()})"),
+            (
+                "Lines",
+                f"`{info.start}\N{EN DASH}{info.end}` ({info.end - info.start + 1} lines)",
+            ),
+            (
+                "Git ref",
+                f"`{cpython_ref()}` (the bot's own Python {platform.python_version()})",
+            ),
         ),
         text(f"**Preview**\n```py\n{info.preview}\n```"),
     )
@@ -1161,7 +1347,11 @@ def gotcha_items(info: GotchaInfo) -> list[discord.ui.Item]:
 
 def idiom_items(info: IdiomInfo) -> list[discord.ui.Item]:
     return collect(
-        header(info.title, f"Python Idiom{DOT}Python {info.since}+" if info.since else "Python Idiom", info.summary),
+        header(
+            info.title,
+            f"Python Idiom{DOT}Python {info.since}+" if info.since else "Python Idiom",
+            info.summary,
+        ),
         discord.ui.Separator(),
         text(f"```py\n{info.example}\n```"),
         facts(("Note", info.notes or None)),
@@ -1170,7 +1360,11 @@ def idiom_items(info: IdiomInfo) -> list[discord.ui.Item]:
 
 def typing_items(info: TypingInfo, doc_url: str) -> list[discord.ui.Item]:
     return collect(
-        header(f"[{info.title}]({doc_url})", f"Python Typing{DOT}Python {info.since}+" if info.since else "Python Typing", info.summary),
+        header(
+            f"[{info.title}]({doc_url})",
+            f"Python Typing{DOT}Python {info.since}+" if info.since else "Python Typing",
+            info.summary,
+        ),
         discord.ui.Separator(),
         text(f"```py\n{info.example}\n```"),
     )
@@ -1225,7 +1419,12 @@ class Python(commands.Cog):
 
         return self.__python_tags
 
-    async def __fetch_bytes(self, url: str, *, missing: str = "Python documentation could not find that.") -> bytes:
+    async def __fetch_bytes(
+        self,
+        url: str,
+        *,
+        missing: str = "Python documentation could not find that.",
+    ) -> bytes:
         try:
             response = await self.bot.http_session.get(url, timeout=REQUEST_TIMEOUT)
             if response.status == HTTP_NOT_FOUND_STATUS:
@@ -1238,7 +1437,12 @@ class Python(commands.Cog):
             msg = "Could not reach Python documentation servers right now. Try again in a moment."
             raise PythonError(msg) from error
 
-    async def __fetch_json(self, url: str, *, missing: str = "Requested Python resource was not found.") -> Any:
+    async def __fetch_json(
+        self,
+        url: str,
+        *,
+        missing: str = "Requested Python resource was not found.",
+    ) -> Any:
         headers = {"Accept": "application/json"}
         try:
             response = await self.bot.http_session.get(url, headers=headers, timeout=REQUEST_TIMEOUT)
@@ -1264,7 +1468,10 @@ class Python(commands.Cog):
             return self.__peps_cache
         async with self.__cache_lock:
             if self.__peps_cache is None:
-                data = await self.__fetch_json(PEPS_API_URL, missing="Could not load the PEP index from peps.python.org.")
+                data = await self.__fetch_json(
+                    PEPS_API_URL,
+                    missing="Could not load the PEP index from peps.python.org.",
+                )
                 if isinstance(data, dict):
                     self.__peps_cache = data
                 else:
@@ -1277,7 +1484,10 @@ class Python(commands.Cog):
             return self.__sphinx_cache
         async with self.__cache_lock:
             if self.__sphinx_cache is None:
-                raw = await self.__fetch_bytes(f"{PYTHON_DOCS_URL}/objects.inv", missing="Could not load Python 3 Sphinx inventory.")
+                raw = await self.__fetch_bytes(
+                    f"{PYTHON_DOCS_URL}/objects.inv",
+                    missing="Could not load Python 3 Sphinx inventory.",
+                )
                 entries = await asyncio.to_thread(parse_sphinx_inventory, raw, PYTHON_DOCS_URL)
                 if not entries:
                     msg = "Could not parse the Python 3 documentation inventory."
@@ -1292,7 +1502,10 @@ class Python(commands.Cog):
             try:
                 view = await producer
             except PythonError as error:
-                return await ctx.reply(view=NoticeLayout.error(str(error), title="Python"), allowed_mentions=none)
+                return await ctx.reply(
+                    view=NoticeLayout.error(str(error), title="Python"),
+                    allowed_mentions=none,
+                )
 
         message = await ctx.reply(view=view, allowed_mentions=none)
         view.message = message
@@ -1333,7 +1546,12 @@ class Python(commands.Cog):
     @python.command(
         name="tutorial",
         aliases=["tut"],
-        extras={"examples": ["python tutorial list-comprehension", "python tutorial decorators"]},
+        extras={
+            "examples": [
+                "python tutorial list-comprehension",
+                "python tutorial decorators",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_tutorial(
@@ -1390,7 +1608,12 @@ class Python(commands.Cog):
 
         pages = [
             Page(
-                partial(tutorial_list_items, names, names[start : start + ITEMS_PER_PAGE], len(names)),
+                partial(
+                    tutorial_list_items,
+                    names,
+                    names[start : start + ITEMS_PER_PAGE],
+                    len(names),
+                ),
                 url=f"{PYTHON_DOCS_URL}/tutorial/index.html",
                 label="Official Python Tutorial",
             )
@@ -1473,7 +1696,13 @@ class Python(commands.Cog):
     @commands.command(
         name="pydoc",
         aliases=["pydocs"],
-        extras={"examples": ["pydoc asyncio.gather", "pydoc pathlib.Path", "pydoc json.loads"]},
+        extras={
+            "examples": [
+                "pydoc asyncio.gather",
+                "pydoc pathlib.Path",
+                "pydoc json.loads",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def pydoc_command(
@@ -1488,7 +1717,12 @@ class Python(commands.Cog):
     @python.command(
         name="doc",
         aliases=["docs", "pydoc"],
-        extras={"examples": ["python doc asyncio.TaskGroup", "python doc itertools.batched"]},
+        extras={
+            "examples": [
+                "python doc asyncio.TaskGroup",
+                "python doc itertools.batched",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_doc(
@@ -1540,22 +1774,44 @@ class Python(commands.Cog):
         if html:
             signature, description, members = await asyncio.to_thread(extract_sphinx_doc_section, html, page_url, anchor or None)
         else:
-            signature, description, members = None, "*Documentation preview unavailable.*", []
+            signature, description, members = (
+                None,
+                "*Documentation preview unavailable.*",
+                [],
+            )
 
         return self.__build_python_page_view(
             ctx,
             Page(
-                partial(pydoc_items, primary, signature, description, members, matches[1:6]),
+                partial(
+                    pydoc_items,
+                    primary,
+                    signature,
+                    description,
+                    members,
+                    matches[1:6],
+                ),
                 url=primary.url,
                 label="Open on docs.python.org",
-                links=[("Library Reference", f"{PYTHON_DOCS_URL}/library/index.html")],
+                links=[
+                    (
+                        "Library Reference",
+                        f"{PYTHON_DOCS_URL}/library/index.html",
+                    )
+                ],
             ),
         )
 
     @commands.command(
         name="stdlib",
         aliases=["pylib"],
-        extras={"examples": ["stdlib pathlib", "stdlib itertools", "stdlib collections"]},
+        extras={
+            "examples": [
+                "stdlib pathlib",
+                "stdlib itertools",
+                "stdlib collections",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def stdlib_command(
@@ -1615,7 +1871,16 @@ class Python(commands.Cog):
         return self.__build_python_page_view(
             ctx,
             Page(
-                partial(stdlib_items, cleaned, doc_url, curated, synopsis, exports, source_url, is_builtin_c),
+                partial(
+                    stdlib_items,
+                    cleaned,
+                    doc_url,
+                    curated,
+                    synopsis,
+                    exports,
+                    source_url,
+                    is_builtin_c,
+                ),
                 url=doc_url,
                 label=f"Open {cleaned} Docs",
                 links=links,
@@ -1623,7 +1888,9 @@ class Python(commands.Cog):
         )
 
     @staticmethod
-    def __inspect_stdlib_module(name: str) -> tuple[str | None, list[str], bool]:
+    def __inspect_stdlib_module(
+        name: str,
+    ) -> tuple[str | None, list[str], bool]:
         """Safely extract docstring and public symbol names from a stdlib module."""
         is_builtin_c = name in sys.builtin_module_names
         if name in sys.modules:
@@ -1693,17 +1960,28 @@ class Python(commands.Cog):
         if active:
             pages.append(
                 Page(
-                    partial(generate_python_release_info, active[:8], active_view=True),
+                    partial(
+                        generate_python_release_info,
+                        active[:8],
+                        active_view=True,
+                    ),
                     url="https://devguide.python.org/versions/",
                     label="Python Developer's Guide",
                     colour=ACTIVE_COLOUR,
-                    links=[("Downloads", "https://www.python.org/downloads/"), ("endoflife.date", "https://endoflife.date/python")],
+                    links=[
+                        ("Downloads", "https://www.python.org/downloads/"),
+                        ("endoflife.date", "https://endoflife.date/python"),
+                    ],
                 )
             )
         if eol_list:
             pages.append(
                 Page(
-                    partial(generate_python_release_info, eol_list, active_view=False),
+                    partial(
+                        generate_python_release_info,
+                        eol_list,
+                        active_view=False,
+                    ),
                     url="https://devguide.python.org/versions/",
                     label="Python Developer's Guide",
                     colour=EOL_COLOUR,
@@ -1715,7 +1993,13 @@ class Python(commands.Cog):
     @python.command(
         name="error",
         aliases=["exception", "exc", "err", "errors"],
-        extras={"examples": ["python error KeyError", "python error TypeError", "python error UnboundLocalError"]},
+        extras={
+            "examples": [
+                "python error KeyError",
+                "python error TypeError",
+                "python error UnboundLocalError",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_error(
@@ -1789,7 +2073,14 @@ class Python(commands.Cog):
     @python.command(
         name="operator",
         aliases=["op", "operators", "ops"],
-        extras={"examples": ["python operator :=", "python operator //", "python operator @", "python operator is"]},
+        extras={
+            "examples": [
+                "python operator :=",
+                "python operator //",
+                "python operator @",
+                "python operator is",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_operator(
@@ -1829,14 +2120,26 @@ class Python(commands.Cog):
                 partial(operator_items, selected, doc_url),
                 url=doc_url,
                 label="Language Reference",
-                links=[("operator Module", f"{PYTHON_DOCS_URL}/library/operator.html")],
+                links=[
+                    (
+                        "operator Module",
+                        f"{PYTHON_DOCS_URL}/library/operator.html",
+                    )
+                ],
             ),
         )
 
     @python.command(
         name="builtin",
         aliases=["builtins", "bi", "func"],
-        extras={"examples": ["python builtin enumerate", "python builtin zip", "python builtin sorted", "python builtin dict"]},
+        extras={
+            "examples": [
+                "python builtin enumerate",
+                "python builtin zip",
+                "python builtin sorted",
+                "python builtin dict",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_builtin(
@@ -1904,17 +2207,37 @@ class Python(commands.Cog):
         return self.__build_python_page_view(
             ctx,
             Page(
-                partial(builtin_items, canonical, kind, sig, doc_summary, methods, doc_url),
+                partial(
+                    builtin_items,
+                    canonical,
+                    kind,
+                    sig,
+                    doc_summary,
+                    methods,
+                    doc_url,
+                ),
                 url=doc_url,
                 label="Built-in Functions Docs",
-                links=[("Built-in Types", f"{PYTHON_DOCS_URL}/library/stdtypes.html")],
+                links=[
+                    (
+                        "Built-in Types",
+                        f"{PYTHON_DOCS_URL}/library/stdtypes.html",
+                    )
+                ],
             ),
         )
 
     @python.command(
         name="complexity",
         aliases=["bigo", "timecomplexity", "alg", "algorithm"],
-        extras={"examples": ["python complexity list", "python complexity dict", "python complexity timsort", "python complexity dijkstra"]},
+        extras={
+            "examples": [
+                "python complexity list",
+                "python complexity dict",
+                "python complexity timsort",
+                "python complexity dijkstra",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_complexity(
@@ -1958,7 +2281,12 @@ class Python(commands.Cog):
                 url="https://wiki.python.org/moin/TimeComplexity",
                 label="Python TimeComplexity Wiki",
                 colour=PYTHON_GOLD,
-                links=[("Collections Docs", f"{PYTHON_DOCS_URL}/library/collections.html")],
+                links=[
+                    (
+                        "Collections Docs",
+                        f"{PYTHON_DOCS_URL}/library/collections.html",
+                    )
+                ],
             ),
         )
 
@@ -2033,7 +2361,10 @@ class Python(commands.Cog):
             return self.__glossary_cache
         async with self.__cache_lock:
             if self.__glossary_cache is None:
-                raw = await self.__fetch_bytes(f"{PYTHON_DOCS_URL}/glossary.html", missing="Could not load the Python glossary.")
+                raw = await self.__fetch_bytes(
+                    f"{PYTHON_DOCS_URL}/glossary.html",
+                    missing="Could not load the Python glossary.",
+                )
                 terms = await asyncio.to_thread(parse_glossary, raw.decode("utf-8", "replace"))
                 if not terms:
                     msg = "Could not parse the Python glossary."
@@ -2076,7 +2407,13 @@ class Python(commands.Cog):
     @python.command(
         name="glossary",
         aliases=["gloss", "term", "define"],
-        extras={"examples": ["python glossary decorator", "python glossary GIL", "python glossary duck-typing"]},
+        extras={
+            "examples": [
+                "python glossary decorator",
+                "python glossary GIL",
+                "python glossary duck-typing",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_glossary(
@@ -2111,7 +2448,14 @@ class Python(commands.Cog):
     @python.command(
         name="keyword",
         aliases=["kw", "kwd", "keywords"],
-        extras={"examples": ["python keyword yield", "python keyword match", "python keyword nonlocal", "python keyword type"]},
+        extras={
+            "examples": [
+                "python keyword yield",
+                "python keyword match",
+                "python keyword nonlocal",
+                "python keyword type",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_keyword(
@@ -2136,7 +2480,10 @@ class Python(commands.Cog):
             name = match[0]
 
         info = KEYWORDS_DB.get(name) or KeywordInfo(
-            name, "A reserved word in this version of Python.", name, "reference/lexical_analysis.html#keywords"
+            name,
+            "A reserved word in this version of Python.",
+            name,
+            "reference/lexical_analysis.html#keywords",
         )
         is_soft = name in soft and name not in hard
         doc_url = f"{PYTHON_DOCS_URL}/{info.doc}"
@@ -2146,14 +2493,26 @@ class Python(commands.Cog):
                 partial(keyword_items, name, info, soft=is_soft, doc_url=doc_url),
                 url=doc_url,
                 label="Language Reference",
-                links=[("All Keywords", f"{PYTHON_DOCS_URL}/reference/lexical_analysis.html#keywords")],
+                links=[
+                    (
+                        "All Keywords",
+                        f"{PYTHON_DOCS_URL}/reference/lexical_analysis.html#keywords",
+                    )
+                ],
             ),
         )
 
     @python.command(
         name="dunder",
         aliases=["magic", "special", "datamodel", "dunders"],
-        extras={"examples": ["python dunder __enter__", "python dunder getitem", "python dunder radd", "python dunder __eq__"]},
+        extras={
+            "examples": [
+                "python dunder __enter__",
+                "python dunder getitem",
+                "python dunder radd",
+                "python dunder __eq__",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_dunder(
@@ -2183,20 +2542,34 @@ class Python(commands.Cog):
                 partial(dunder_items, info, doc_url, see_also),
                 url=doc_url,
                 label="Data Model Docs",
-                links=[("Special Method Names", f"{PYTHON_DOCS_URL}/reference/datamodel.html#special-method-names")],
+                links=[
+                    (
+                        "Special Method Names",
+                        f"{PYTHON_DOCS_URL}/reference/datamodel.html#special-method-names",
+                    )
+                ],
             ),
         )
 
     @python.command(
         name="whatsnew",
         aliases=["new", "wn", "whats-new"],
-        extras={"examples": ["python whatsnew", "python whatsnew 3.13", "python whatsnew 3.12"]},
+        extras={
+            "examples": [
+                "python whatsnew",
+                "python whatsnew 3.13",
+                "python whatsnew 3.12",
+            ]
+        },
     )
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def python_whatsnew(
         self,
         ctx: commands.Context[Bot],
-        version: str | None = commands.parameter(default=None, description="The Python series (e.g. `3.13`). Defaults to the newest release."),
+        version: str | None = commands.parameter(
+            default=None,
+            description="The Python series (e.g. `3.13`). Defaults to the newest release.",
+        ),
     ) -> discord.Message:
         """Show the headline features of a Python release."""
         return await self.__dispatch_python_view(ctx, self.__get_python_release_notes(ctx, version))
@@ -2217,22 +2590,41 @@ class Python(commands.Cog):
         wn = await asyncio.to_thread(extract_whatsnew, raw.decode("utf-8", "replace"))
         cycle = next((c for c in cycles if c.get("cycle") == series), None)
 
-        links = [("All What's New", f"{PYTHON_DOCS_URL}/whatsnew/index.html"), ("Changelog", f"{PYTHON_DOCS_URL}/whatsnew/changelog.html")]
+        links = [
+            ("All What's New", f"{PYTHON_DOCS_URL}/whatsnew/index.html"),
+            ("Changelog", f"{PYTHON_DOCS_URL}/whatsnew/changelog.html"),
+        ]
         pages = [
             Page(
-                partial(whatsnew_highlight_items, series, wn, cycle, url), url=url, label=f"What's New in {series}", colour=ACTIVE_COLOUR, links=links
+                partial(whatsnew_highlight_items, series, wn, cycle, url),
+                url=url,
+                label=f"What's New in {series}",
+                colour=ACTIVE_COLOUR,
+                links=links,
             )
         ]
         if wn.features or wn.sections:
             pages.append(
-                Page(partial(whatsnew_detail_items, series, wn, url), url=url, label=f"What's New in {series}", colour=PYTHON_COLOUR, links=links)
+                Page(
+                    partial(whatsnew_detail_items, series, wn, url),
+                    url=url,
+                    label=f"What's New in {series}",
+                    colour=PYTHON_COLOUR,
+                    links=links,
+                )
             )
         return PythonView(ctx.author, pages)
 
     @python.command(
         name="since",
         aliases=["added", "changed", "history"],
-        extras={"examples": ["python since itertools.batched", "python since asyncio.TaskGroup", "python since str.removeprefix"]},
+        extras={
+            "examples": [
+                "python since itertools.batched",
+                "python since asyncio.TaskGroup",
+                "python since str.removeprefix",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_since(
@@ -2270,14 +2662,23 @@ class Python(commands.Cog):
     @python.command(
         name="pypi",
         aliases=["pip", "package", "pkg"],
-        extras={"examples": ["python pypi requests", "python pypi numpy 1.26.4", "python pypi discord.py"]},
+        extras={
+            "examples": [
+                "python pypi requests",
+                "python pypi numpy 1.26.4",
+                "python pypi discord.py",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_pypi(
         self,
         ctx: commands.Context[Bot],
         package: str = commands.parameter(description="The PyPI project name (e.g. `requests`)."),
-        version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
+        version: str | None = commands.parameter(
+            default=None,
+            description="A specific version. Defaults to the latest.",
+        ),
     ) -> discord.Message:
         """Look up a package on PyPI."""
         return await self.__dispatch_python_view(ctx, self.__pypi_view(ctx, package, version))
@@ -2294,7 +2695,8 @@ class Python(commands.Cog):
                 raise PythonError(msg)
             path += f"/{quote(version.strip(), safe='')}"
         data = await self.__fetch_json(
-            f"{PYPI_JSON_URL}/{path}/json", missing=f"PyPI has no package {code(name, 40)}{' at that version' if version else ''}."
+            f"{PYPI_JSON_URL}/{path}/json",
+            missing=f"PyPI has no package {code(name, 40)}{' at that version' if version else ''}.",
         )
         if not isinstance(data, dict) or not isinstance(data.get("info"), dict):
             msg = "PyPI returned an unexpected response."
@@ -2304,20 +2706,34 @@ class Python(commands.Cog):
         page_url = str(info.get("package_url") or f"https://pypi.org/project/{quote(name, safe='')}/")
         return self.__build_python_page_view(
             ctx,
-            Page(partial(pypi_items, data), url=page_url, label="Open on PyPI", colour=PYTHON_GOLD, links=pypi_links(info, page_url)),
+            Page(
+                partial(pypi_items, data),
+                url=page_url,
+                label="Open on PyPI",
+                colour=PYTHON_GOLD,
+                links=pypi_links(info, page_url),
+            ),
         )
 
     @python.command(
         name="cve",
         aliases=["vuln", "security", "vulns"],
-        extras={"examples": ["python cve", "python cve 3.12", "python cve 3.11.4", "python cve CVE-2023-24329"]},
+        extras={
+            "examples": [
+                "python cve",
+                "python cve 3.12",
+                "python cve 3.11.4",
+                "python cve CVE-2023-24329",
+            ]
+        },
     )
     @commands.cooldown(1, 15, commands.BucketType.user)
     async def python_cve(
         self,
         ctx: commands.Context[Bot],
         target: str | None = commands.parameter(
-            default=None, description="A Python version (`3.12`, `3.12.4`) or a CVE id. Defaults to the newest release."
+            default=None,
+            description="A Python version (`3.12`, `3.12.4`) or a CVE id. Defaults to the newest release.",
         ),
     ) -> discord.Message:
         """List known CVEs affecting a Python release, or look up one CVE."""
@@ -2333,13 +2749,19 @@ class Python(commands.Cog):
             version, _ = await self.__resolve_release(cleaned or None)
             records = await self.__retrieve_cached_nvd_records(
                 f"cpe:{version}",
-                {"cpeName": f"cpe:2.3:a:python:python:{version}:*:*:*:*:*:*:*", "resultsPerPage": 200},
+                {
+                    "cpeName": f"cpe:2.3:a:python:python:{version}:*:*:*:*:*:*:*",
+                    "resultsPerPage": 200,
+                },
             )
             label = f"Python {version}"
 
         chunks = [records[i : i + CVES_PER_PAGE] for i in range(0, len(records), CVES_PER_PAGE)] or [[]]
         severe = any(r.severity in {"CRITICAL", "HIGH"} for r in records)
-        links = [("NVD", "https://nvd.nist.gov/"), ("Python Security", "https://www.python.org/dev/security/")]
+        links = [
+            ("NVD", "https://nvd.nist.gov/"),
+            ("Python Security", "https://www.python.org/dev/security/"),
+        ]
         pages = [
             Page(
                 partial(cve_items, label, chunk, number, len(chunks), len(records)),
@@ -2355,13 +2777,22 @@ class Python(commands.Cog):
     @python.command(
         name="download",
         aliases=["dl", "install", "get"],
-        extras={"examples": ["python download", "python download 3.13", "python download 3.12.8"]},
+        extras={
+            "examples": [
+                "python download",
+                "python download 3.13",
+                "python download 3.12.8",
+            ]
+        },
     )
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def python_download(
         self,
         ctx: commands.Context[Bot],
-        version: str | None = commands.parameter(default=None, description="A series (`3.13`) or exact release (`3.13.5`). Defaults to the newest."),
+        version: str | None = commands.parameter(
+            default=None,
+            description="A series (`3.13`) or exact release (`3.13.5`). Defaults to the newest.",
+        ),
     ) -> discord.Message:
         """Link the installers and source for a Python release."""
         return await self.__dispatch_python_view(ctx, self.__fetch_python_download_links(ctx, version))
@@ -2375,7 +2806,10 @@ class Python(commands.Cog):
             "macOS installer": f"{PYTHON_FTP_URL}/{version}/python-{version}-macos11.pkg",
         }
         # Only offer links that really exist: security-only releases ship no binaries.
-        results = await asyncio.gather(self.__url_exists(release_url), *(self.__url_exists(u) for u in candidates.values()))
+        results = await asyncio.gather(
+            self.__url_exists(release_url),
+            *(self.__url_exists(u) for u in candidates.values()),
+        )
         if not results[0]:
             msg = f"python.org has no release page for Python {version}."
             raise PythonError(msg)
@@ -2383,11 +2817,21 @@ class Python(commands.Cog):
         links = [(label, url) for (label, url), ok in zip(candidates.items(), results[1:], strict=True) if ok]
         links.append(("All Downloads", "https://www.python.org/downloads/"))
         phase = cycle_phase(cycle) if cycle else "security"
-        colour = {"bugfix": ACTIVE_COLOUR, "security": SECURITY_COLOUR, "end-of-life": EOL_COLOUR}.get(phase, PYTHON_COLOUR)
+        colour = {
+            "bugfix": ACTIVE_COLOUR,
+            "security": SECURITY_COLOUR,
+            "end-of-life": EOL_COLOUR,
+        }.get(phase, PYTHON_COLOUR)
         return self.__build_python_page_view(
             ctx,
             Page(
-                partial(download_items, version, cycle, release_url, [label for label, _ in links[:-1]]),
+                partial(
+                    download_items,
+                    version,
+                    cycle,
+                    release_url,
+                    [label for label, _ in links[:-1]],
+                ),
                 url=release_url,
                 label=f"Python {version}",
                 colour=colour,
@@ -2436,14 +2880,25 @@ class Python(commands.Cog):
                 url=pep_url,
                 label=f"Open PEP {number}",
                 colour=PYTHON_GOLD,
-                links=[("Developer's Guide", "https://devguide.python.org/versions/")],
+                links=[
+                    (
+                        "Developer's Guide",
+                        "https://devguide.python.org/versions/",
+                    )
+                ],
             ),
         )
 
     @python.command(
         name="source",
         aliases=["src", "code"],
-        extras={"examples": ["python source asyncio.run", "python source pathlib.Path.glob", "python source functools.lru_cache"]},
+        extras={
+            "examples": [
+                "python source asyncio.run",
+                "python source pathlib.Path.glob",
+                "python source functools.lru_cache",
+            ]
+        },
     )
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def python_source(
@@ -2474,14 +2929,24 @@ class Python(commands.Cog):
     @python.command(
         name="gotcha",
         aliases=["pitfall", "trap", "gotchas", "pitfalls"],
-        extras={"examples": ["python gotcha", "python gotcha mutable-default", "python gotcha late binding", "python gotcha is vs =="]},
+        extras={
+            "examples": [
+                "python gotcha",
+                "python gotcha mutable-default",
+                "python gotcha late binding",
+                "python gotcha is vs ==",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_gotcha(
         self,
         ctx: commands.Context[Bot],
         *,
-        topic: str | None = commands.parameter(default=None, description="The pitfall (e.g. `mutable-default`). Leave empty to list them all."),
+        topic: str | None = commands.parameter(
+            default=None,
+            description="The pitfall (e.g. `mutable-default`). Leave empty to list them all.",
+        ),
     ) -> discord.Message:
         """Show a classic Python pitfall with the fix."""
         return await self.__dispatch_python_view(ctx, self.__python_gotcha_view(ctx, topic))
@@ -2490,7 +2955,16 @@ class Python(commands.Cog):
         if not topic or not topic.strip():
             entries = [(g.key, g.title) for g in GOTCHAS_DB]
             return self.__build_python_page_view(
-                ctx, Page(partial(topic_list_items, "Python Gotchas", "python gotcha", entries), colour=SECURITY_COLOUR)
+                ctx,
+                Page(
+                    partial(
+                        topic_list_items,
+                        "Python Gotchas",
+                        "python gotcha",
+                        entries,
+                    ),
+                    colour=SECURITY_COLOUR,
+                ),
             )
         info = await self.__python_find_curated(GOTCHAS_DB, topic, "gotcha")
         return self.__build_python_page_view(
@@ -2506,14 +2980,24 @@ class Python(commands.Cog):
     @python.command(
         name="idiom",
         aliases=["recipe", "snippet", "howto", "idioms", "recipes"],
-        extras={"examples": ["python idiom", "python idiom flatten", "python idiom group-by", "python idiom read-file"]},
+        extras={
+            "examples": [
+                "python idiom",
+                "python idiom flatten",
+                "python idiom group-by",
+                "python idiom read-file",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_idiom(
         self,
         ctx: commands.Context[Bot],
         *,
-        topic: str | None = commands.parameter(default=None, description="The recipe (e.g. `flatten`, `dedupe`). Leave empty to list them all."),
+        topic: str | None = commands.parameter(
+            default=None,
+            description="The recipe (e.g. `flatten`, `dedupe`). Leave empty to list them all.",
+        ),
     ) -> discord.Message:
         """Show an idiomatic Python recipe."""
         return await self.__dispatch_python_view(ctx, self.__python_idiom_view(ctx, topic))
@@ -2521,7 +3005,18 @@ class Python(commands.Cog):
     async def __python_idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> PythonView:
         if not topic or not topic.strip():
             entries = [(i.key, i.title) for i in IDIOMS_DB]
-            return self.__build_python_page_view(ctx, Page(partial(topic_list_items, "Python Idioms", "python idiom", entries), colour=ACTIVE_COLOUR))
+            return self.__build_python_page_view(
+                ctx,
+                Page(
+                    partial(
+                        topic_list_items,
+                        "Python Idioms",
+                        "python idiom",
+                        entries,
+                    ),
+                    colour=ACTIVE_COLOUR,
+                ),
+            )
         info = await self.__python_find_curated(IDIOMS_DB, topic, "idiom")
         return self.__build_python_page_view(
             ctx,
@@ -2530,14 +3025,26 @@ class Python(commands.Cog):
                 url=f"{PYTHON_DOCS_URL}/howto/index.html",
                 label="Python HOWTOs",
                 colour=ACTIVE_COLOUR,
-                links=[("itertools Recipes", f"{PYTHON_DOCS_URL}/library/itertools.html#itertools-recipes")],
+                links=[
+                    (
+                        "itertools Recipes",
+                        f"{PYTHON_DOCS_URL}/library/itertools.html#itertools-recipes",
+                    )
+                ],
             ),
         )
 
     @python.command(
         name="typing",
         aliases=["hint", "hints", "types", "annotation"],
-        extras={"examples": ["python typing", "python typing protocol", "python typing paramspec", "python typing TypedDict"]},
+        extras={
+            "examples": [
+                "python typing",
+                "python typing protocol",
+                "python typing paramspec",
+                "python typing TypedDict",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def python_typing(
@@ -2545,7 +3052,8 @@ class Python(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         topic: str | None = commands.parameter(
-            default=None, description="The typing feature (e.g. `Protocol`, `TypeVar`). Leave empty to list them."
+            default=None,
+            description="The typing feature (e.g. `Protocol`, `TypeVar`). Leave empty to list them.",
         ),
     ) -> discord.Message:
         """Cheat sheet for Python's typing features."""
@@ -2554,7 +3062,17 @@ class Python(commands.Cog):
     async def __python_typing_view(self, ctx: commands.Context[Bot], topic: str | None) -> PythonView:
         if not topic or not topic.strip():
             entries = [(t.key, t.title) for t in TYPING_DB]
-            return self.__build_python_page_view(ctx, Page(partial(topic_list_items, "Python Typing", "python typing", entries)))
+            return self.__build_python_page_view(
+                ctx,
+                Page(
+                    partial(
+                        topic_list_items,
+                        "Python Typing",
+                        "python typing",
+                        entries,
+                    )
+                ),
+            )
         info = await self.__python_find_curated(TYPING_DB, topic, "typing topic")
         doc_url = f"{PYTHON_DOCS_URL}/{info.doc}"
         return self.__build_python_page_view(
@@ -2563,7 +3081,12 @@ class Python(commands.Cog):
                 partial(typing_items, info, doc_url),
                 url=doc_url,
                 label="Typing Docs",
-                links=[("Typing Cheat Sheet", "https://mypy.readthedocs.io/en/stable/cheat_sheet_py3.html")],
+                links=[
+                    (
+                        "Typing Cheat Sheet",
+                        "https://mypy.readthedocs.io/en/stable/cheat_sheet_py3.html",
+                    )
+                ],
             ),
         )
 

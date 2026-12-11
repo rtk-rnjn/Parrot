@@ -13,7 +13,13 @@ from core.utils import PaginationView
 
 from .builder import RuleBuilderView
 from .condition import first_failed
-from .effect.runner import EffectContext, EffectOutcome, EffectStore, Status, run_effects
+from .effect.runner import (
+    EffectContext,
+    EffectOutcome,
+    EffectStore,
+    Status,
+    run_effects,
+)
 from .guide import automod_embeds
 from .management import ConfirmDeleteView, RuleListView, name_error, notice
 from .rule import Rule
@@ -35,7 +41,15 @@ class _ViolationManager:
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
 
-    async def add_violation(self, guild_id: int, user_id: int, name: str, *, rule_name: str, at: datetime) -> None:
+    async def add_violation(
+        self,
+        guild_id: int,
+        user_id: int,
+        name: str,
+        *,
+        rule_name: str,
+        at: datetime,
+    ) -> None:
         await self.bot.database.add_violation(
             guild_id=guild_id,
             user_id=user_id,

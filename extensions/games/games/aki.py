@@ -69,7 +69,11 @@ class Akinator:
         embed.add_field(name="- Question -", value=self.aki.question)
 
         if instructions:
-            embed.add_field(name="\N{ZERO WIDTH SPACE}", value=self.instructions, inline=False)
+            embed.add_field(
+                name="\N{ZERO WIDTH SPACE}",
+                value=self.instructions,
+                inline=False,
+            )
 
         embed.set_footer(text="Figuring out the next question | This may take a second")
         return embed

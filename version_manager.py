@@ -45,7 +45,15 @@ class VersionManager:
         temp_file.replace(self.file_path)
 
     def _validate(self, data: typing.Any):
-        required = {"version_name", "major", "minor", "patch", "stage", "stage_number", "build"}
+        required = {
+            "version_name",
+            "major",
+            "minor",
+            "patch",
+            "stage",
+            "stage_number",
+            "build",
+        }
 
         if not isinstance(data, dict):
             msg = "Version data must be a JSON object"

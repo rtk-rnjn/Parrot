@@ -18,7 +18,13 @@ __lazy_modules__ = {"sympy", "sympy.parsing.sympy_parser"}
 
 import sympy
 from sympy import Expr, Integer
-from sympy.parsing.sympy_parser import auto_number, auto_symbol, convert_xor, implicit_multiplication, parse_expr
+from sympy.parsing.sympy_parser import (
+    auto_number,
+    auto_symbol,
+    convert_xor,
+    implicit_multiplication,
+    parse_expr,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -117,7 +123,12 @@ _INTERNAL_NAMES = frozenset(PARSER_GLOBALS) - {"__builtins__"}
 
 # Implicit multiplication (2x, 3(x + 1), (x + 1)(x - 1), 2pi) is enabled.
 # Splitting of names (xy -> x*y) is deliberately *not*: ``xy`` is one variable.
-TRANSFORMATIONS = (auto_symbol, auto_number, convert_xor, implicit_multiplication)
+TRANSFORMATIONS = (
+    auto_symbol,
+    auto_number,
+    convert_xor,
+    implicit_multiplication,
+)
 
 
 NUM, NAME, OP = "num", "name", "op"
@@ -170,7 +181,13 @@ def _is_variable(name: str, known: frozenset[str]) -> bool:
     return name in known or _VARIABLE_RE.fullmatch(name) is not None
 
 
-def _valid_shape_token(kind: str, token: str, following: str | None, depth: int, known: frozenset[str]) -> int | None:
+def _valid_shape_token(
+    kind: str,
+    token: str,
+    following: str | None,
+    depth: int,
+    known: frozenset[str],
+) -> int | None:
     if kind == NAME:
         if token in FUNCTIONS and following != OPENING_BRACKET:
             return None
@@ -642,7 +659,11 @@ class Math(commands.Cog):
             # Committed here, on the event loop, and only after success, so a
             # timed-out worker thread can never change anybody's variables.
             if evaluation.assignment is not None:
-                self.store.set(scope, evaluation.assignment.name, evaluation.assignment.value)
+                self.store.set(
+                    scope,
+                    evaluation.assignment.name,
+                    evaluation.assignment.value,
+                )
         except MathError as exc:
             return f"Math error: {exc}"
         except TimeoutError:

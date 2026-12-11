@@ -100,17 +100,38 @@ MAP_LAYERS: dict[str, tuple[str, str, tuple[tuple[int, int, int], ...]]] = {
     "precipitation_new": (
         "Precipitation",
         "0 mm|140 mm",
-        ((110, 180, 255), (60, 120, 240), (80, 220, 140), (250, 210, 60), (255, 90, 60)),
+        (
+            (110, 180, 255),
+            (60, 120, 240),
+            (80, 220, 140),
+            (250, 210, 60),
+            (255, 90, 60),
+        ),
     ),
     "temp_new": (
         "Temperature",
         "-40 \N{DEGREE SIGN}C|+40 \N{DEGREE SIGN}C",
-        ((160, 130, 255), (90, 170, 255), (80, 215, 200), (130, 225, 120), (250, 215, 70), (255, 130, 50), (255, 70, 70)),
+        (
+            (160, 130, 255),
+            (90, 170, 255),
+            (80, 215, 200),
+            (130, 225, 120),
+            (250, 215, 70),
+            (255, 130, 50),
+            (255, 70, 70),
+        ),
     ),
     "wind_new": (
         "Wind speed",
         "0 m/s|60 m/s",
-        ((200, 230, 255), (100, 190, 255), (100, 230, 160), (250, 200, 70), (255, 90, 90), (200, 90, 230)),
+        (
+            (200, 230, 255),
+            (100, 190, 255),
+            (100, 230, 160),
+            (250, 200, 70),
+            (255, 90, 90),
+            (200, 90, 230),
+        ),
     ),
     "clouds_new": (
         "Cloud cover",
@@ -120,7 +141,13 @@ MAP_LAYERS: dict[str, tuple[str, str, tuple[tuple[int, int, int], ...]]] = {
     "pressure_new": (
         "Sea-level pressure",
         "950 hPa|1050 hPa",
-        ((90, 130, 255), (90, 215, 200), (140, 225, 120), (250, 210, 70), (255, 100, 70)),
+        (
+            (90, 130, 255),
+            (90, 215, 200),
+            (140, 225, 120),
+            (250, 210, 70),
+            (255, 100, 70),
+        ),
     ),
 }
 
@@ -156,7 +183,11 @@ class Units:
 
     @property
     def symbol(self) -> str:
-        return {"metric": "\N{DEGREE SIGN}C", "imperial": "\N{DEGREE SIGN}F", "standard": "K"}[self.key]
+        return {
+            "metric": "\N{DEGREE SIGN}C",
+            "imperial": "\N{DEGREE SIGN}F",
+            "standard": "K",
+        }[self.key]
 
     @property
     def label(self) -> str:
@@ -213,16 +244,34 @@ class Place:
         return ", ".join(part for part in (self.name, self.state, self.country) if part)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"name": self.name, "lat": self.lat, "lon": self.lon, "country": self.country, "state": self.state}
+        return {
+            "name": self.name,
+            "lat": self.lat,
+            "lon": self.lon,
+            "country": self.country,
+            "state": self.state,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Place:
-        return cls(data["name"], float(data["lat"]), float(data["lon"]), data.get("country", ""), data.get("state", ""))
+        return cls(
+            data["name"],
+            float(data["lat"]),
+            float(data["lon"]),
+            data.get("country", ""),
+            data.get("state", ""),
+        )
 
     @classmethod
     def from_geo(cls, data: dict[str, Any], lang: str = "en") -> Place:
         name = (data.get("local_names") or {}).get(lang) or data.get("name") or "Unknown"
-        return cls(name, float(data["lat"]), float(data["lon"]), data.get("country", ""), data.get("state", ""))
+        return cls(
+            name,
+            float(data["lat"]),
+            float(data["lon"]),
+            data.get("country", ""),
+            data.get("state", ""),
+        )
 
 
 def _dew_point(temp: float, humidity: float, units: Units) -> float:
@@ -233,7 +282,10 @@ def _dew_point(temp: float, humidity: float, units: Units) -> float:
 
 def _hour(entry: dict[str, Any], units: Units) -> dict[str, Any]:
     main, wind = entry["main"], entry.get("wind", {})
-    rain, snow = (entry.get("rain") or {}).get("3h"), (entry.get("snow") or {}).get("3h")
+    rain, snow = (
+        (entry.get("rain") or {}).get("3h"),
+        (entry.get("snow") or {}).get("3h"),
+    )
     return {
         "dt": entry["dt"],
         "temp": main["temp"],
@@ -285,7 +337,12 @@ def _synthesize_minutely(now: dict[str, Any], hourly: list[dict[str, Any]]) -> l
     return points
 
 
-def _aggregate(hourly: list[dict[str, Any]], offset: int, current: dict[str, Any], units: Units) -> list[dict[str, Any]]:
+def _aggregate(
+    hourly: list[dict[str, Any]],
+    offset: int,
+    current: dict[str, Any],
+    units: Units,
+) -> list[dict[str, Any]]:
     days: dict[Any, list[dict[str, Any]]] = {}
     for entry in hourly:
         days.setdefault(datetime.fromtimestamp(entry["dt"] + offset, UTC).date(), []).append(entry)
@@ -296,7 +353,10 @@ def _aggregate(hourly: list[dict[str, Any]], offset: int, current: dict[str, Any
     for day, items in days.items():
 
         def near(hour: int, items: list[dict[str, Any]] = items) -> dict[str, Any]:
-            return min(items, key=lambda weather_item: abs(datetime.fromtimestamp(weather_item["dt"] + offset, UTC).hour - hour))
+            return min(
+                items,
+                key=lambda weather_item: abs(datetime.fromtimestamp(weather_item["dt"] + offset, UTC).hour - hour),
+            )
 
         temps = [h["temp"] for h in items]
         shift = (day - today).days * 86_400
@@ -460,7 +520,13 @@ def build_fallback_overview(
 
     if air and air.get("current"):
         aqi = air["current"]["main"]["aqi"]
-        aqi_labels = {1: "Good", 2: "Fair", 3: "Moderate", 4: "Poor", 5: "Very Poor"}
+        aqi_labels = {
+            1: "Good",
+            2: "Fair",
+            3: "Moderate",
+            4: "Poor",
+            5: "Very Poor",
+        }
         pm25 = air["current"]["components"].get("pm2_5", 0.0)
         sentences.append(
             f"Air quality is currently **{aqi_labels.get(aqi, 'Unknown')} (AQI {aqi}/5)** with PM2.5 at **{pm25:.1f} \N{MICRO SIGN}g/m\N{SUPERSCRIPT THREE}**."
@@ -504,17 +570,59 @@ def from_day_summary(payload: dict[str, Any], units: Units, offset: int = 0) -> 
     night_temp = float(temps.get("night", min_temp))
 
     if precip >= MIN_FROM_DAY_SUMMARY_PRECIP_LIMIT:
-        weather = [{"id": 502, "main": "Rain", "description": "heavy intensity rain", "icon": "10d"}]
+        weather = [
+            {
+                "id": 502,
+                "main": "Rain",
+                "description": "heavy intensity rain",
+                "icon": "10d",
+            }
+        ]
     elif precip >= MIN_FROM_DAY_SUMMARY_PRECIP_THRESHOLD:
-        weather = [{"id": 500, "main": "Rain", "description": "light rain", "icon": "10d"}]
+        weather = [
+            {
+                "id": 500,
+                "main": "Rain",
+                "description": "light rain",
+                "icon": "10d",
+            }
+        ]
     elif clouds >= MIN_FROM_DAY_SUMMARY_CLOUDS_LIMIT:
-        weather = [{"id": 804, "main": "Clouds", "description": "overcast clouds", "icon": "04d"}]
+        weather = [
+            {
+                "id": 804,
+                "main": "Clouds",
+                "description": "overcast clouds",
+                "icon": "04d",
+            }
+        ]
     elif clouds >= MIN_FROM_DAY_SUMMARY_CLOUDS_LIMIT_50:
-        weather = [{"id": 803, "main": "Clouds", "description": "broken clouds", "icon": "03d"}]
+        weather = [
+            {
+                "id": 803,
+                "main": "Clouds",
+                "description": "broken clouds",
+                "icon": "03d",
+            }
+        ]
     elif clouds >= MIN_FROM_DAY_SUMMARY_CLOUDS_LIMIT_20:
-        weather = [{"id": 801, "main": "Clouds", "description": "few clouds", "icon": "02d"}]
+        weather = [
+            {
+                "id": 801,
+                "main": "Clouds",
+                "description": "few clouds",
+                "icon": "02d",
+            }
+        ]
     else:
-        weather = [{"id": 800, "main": "Clear", "description": "clear sky", "icon": "01d"}]
+        weather = [
+            {
+                "id": 800,
+                "main": "Clear",
+                "description": "clear sky",
+                "icon": "01d",
+            }
+        ]
 
     return {
         "dt": midday,
@@ -575,7 +683,14 @@ class WeatherClient:
     def _mark_onecall_blocked(self) -> None:
         self._onecall_blocked_until = time.monotonic() + ONECALL_BLOCK_TTL
 
-    async def get(self, path: str, params: dict[str, Any], *, ttl: int = 600, fresh: bool = False) -> Any:
+    async def get(
+        self,
+        path: str,
+        params: dict[str, Any],
+        *,
+        ttl: int = 600,
+        fresh: bool = False,
+    ) -> Any:
         return await self._send(path, params)
 
     async def _send(self, path: str, params: dict[str, Any]) -> Any:
@@ -585,7 +700,14 @@ class WeatherClient:
             raise Unavailable(message)
 
         try:
-            async with self._gate, self.bot.http_session.get(f"{BASE}{path}", params={**params, "appid": token}, timeout=TIMEOUT) as response:
+            async with (
+                self._gate,
+                self.bot.http_session.get(
+                    f"{BASE}{path}",
+                    params={**params, "appid": token},
+                    timeout=TIMEOUT,
+                ) as response,
+            ):
                 status = response.status
                 payload = await response.json(content_type=None, loads=discord.utils._from_json)
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
@@ -599,7 +721,10 @@ class WeatherClient:
 
         match status:
             case 401 if path.startswith("/data/3.0"):
-                _log.debug("OpenWeather 3.0 not subscribed (%s); falling back to 2.5 free tier.", path)
+                _log.debug(
+                    "OpenWeather 3.0 not subscribed (%s); falling back to 2.5 free tier.",
+                    path,
+                )
                 message = "This API key uses the free OpenWeather 2.5 tier (One Call 3.0 is not enabled)."
                 raise PlanRequired(message)
             case 401:
@@ -622,9 +747,18 @@ class WeatherClient:
                 message = f"OpenWeather returned an unexpected error ({status})."
                 raise Unavailable(message)
 
-    async def _fetch_bytes(self, url: str, *, params: dict[str, Any] | None = None, ttl: int = 86_400) -> bytes | None:
+    async def _fetch_bytes(
+        self,
+        url: str,
+        *,
+        params: dict[str, Any] | None = None,
+        ttl: int = 86_400,
+    ) -> bytes | None:
         try:
-            async with self._gate, self.bot.http_session.get(url, params=params, timeout=TIMEOUT) as response:
+            async with (
+                self._gate,
+                self.bot.http_session.get(url, params=params, timeout=TIMEOUT) as response,
+            ):
                 if response.status != HTTP_OK_STATUS:
                     return None
                 raw = await response.read()
@@ -656,7 +790,11 @@ class WeatherClient:
         return Place.from_geo(await self.get("/geo/1.0/zip", {"zip": query}, ttl=604_800), lang)
 
     async def reverse(self, lat: float, lon: float, lang: str = "en") -> Place | None:
-        data = await self.get("/geo/1.0/reverse", {"lat": lat, "lon": lon, "limit": 1}, ttl=604_800)
+        data = await self.get(
+            "/geo/1.0/reverse",
+            {"lat": lat, "lon": lon, "limit": 1},
+            ttl=604_800,
+        )
         return Place.from_geo(data[0], lang) if data else None
 
     async def resolve(self, query: str, lang: str = "en", limit: int = 5) -> list[Place]:
@@ -668,7 +806,10 @@ class WeatherClient:
 
         coordinate_match = _COORD_RE.match(cleaned)
         if coordinate_match:
-            lat, lon = float(coordinate_match.group(1)), float(coordinate_match.group(2))
+            lat, lon = (
+                float(coordinate_match.group(1)),
+                float(coordinate_match.group(2)),
+            )
             if not (
                 MIN_VALID_LATITUDE <= lat <= MAX_WEATHERCLIENT_RESOLVE_LAT_LIMIT and MIN_VALID_LONGITUDE <= lon <= MAX_WEATHERCLIENT_RESOLVE_LON_LIMIT
             ):
@@ -699,7 +840,12 @@ class WeatherClient:
 
     async def bundle(self, place: Place, units: Units, lang: str, *, fresh: bool = False) -> dict[str, Any]:
         """Everything for a place in One Call layout, falling back cleanly to the free 2.5 endpoints."""
-        params = {"lat": place.lat, "lon": place.lon, "units": units.key, "lang": lang}
+        params = {
+            "lat": place.lat,
+            "lon": place.lon,
+            "units": units.key,
+            "lang": lang,
+        }
 
         if not self._is_onecall_blocked():
             try:
@@ -722,29 +868,56 @@ class WeatherClient:
         params = {"lat": place.lat, "lon": place.lon}
         current, forecast = await asyncio.gather(
             self.get("/data/2.5/air_pollution", params, ttl=1800, fresh=fresh),
-            self.get("/data/2.5/air_pollution/forecast", params, ttl=3600, fresh=fresh),
+            self.get(
+                "/data/2.5/air_pollution/forecast",
+                params,
+                ttl=3600,
+                fresh=fresh,
+            ),
         )
 
         end = int(time.time()) // 3600 * 3600
         try:
-            history = (await self.get("/data/2.5/air_pollution/history", {**params, "start": end - 86_400, "end": end}, ttl=3600))["list"]
+            history = (
+                await self.get(
+                    "/data/2.5/air_pollution/history",
+                    {**params, "start": end - 86_400, "end": end},
+                    ttl=3600,
+                )
+            )["list"]
         except WeatherError:
             history = []
 
-        return {"current": current["list"][0], "forecast": forecast["list"], "history": history}
+        return {
+            "current": current["list"][0],
+            "forecast": forecast["list"],
+            "history": history,
+        }
 
     async def day_summary(self, place: Place, date: str, units: Units, lang: str) -> dict[str, Any]:
         if self._is_onecall_blocked():
             msg = "This API key uses the free OpenWeather 2.5 tier."
             raise PlanRequired(msg)
-        params = {"lat": place.lat, "lon": place.lon, "date": date, "units": units.key, "lang": lang}
+        params = {
+            "lat": place.lat,
+            "lon": place.lon,
+            "date": date,
+            "units": units.key,
+            "lang": lang,
+        }
         return await self.get("/data/3.0/onecall/day_summary", params, ttl=3600)
 
     async def timemachine(self, place: Place, timestamp: int, units: Units, lang: str) -> dict[str, Any]:
         if self._is_onecall_blocked():
             msg = "This API key uses the free OpenWeather 2.5 tier."
             raise PlanRequired(msg)
-        params = {"lat": place.lat, "lon": place.lon, "dt": timestamp, "units": units.key, "lang": lang}
+        params = {
+            "lat": place.lat,
+            "lon": place.lon,
+            "dt": timestamp,
+            "units": units.key,
+            "lang": lang,
+        }
         return await self.get("/data/3.0/onecall/timemachine", params, ttl=86_400)
 
     async def overview(

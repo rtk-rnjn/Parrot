@@ -7,7 +7,14 @@ from typing import TYPE_CHECKING, ClassVar
 
 import discord
 
-from core.utils import CallbackButton, CallbackChannelSelect, CallbackMentionableSelect, CallbackRoleSelect, CallbackStringSelect, truncate
+from core.utils import (
+    CallbackButton,
+    CallbackChannelSelect,
+    CallbackMentionableSelect,
+    CallbackRoleSelect,
+    CallbackStringSelect,
+    truncate,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -50,7 +57,10 @@ NOT_SET = "*Not set*"
 WARNING = "\N{WARNING SIGN}\N{VARIATION SELECTOR-16}"
 
 PREVIEW_LENGTH = 70
-TEXT_CHANNELS: tuple[discord.ChannelType, ...] = (discord.ChannelType.text, discord.ChannelType.news)
+TEXT_CHANNELS: tuple[discord.ChannelType, ...] = (
+    discord.ChannelType.text,
+    discord.ChannelType.news,
+)
 
 
 class NoticeLevel(Enum):
@@ -205,7 +215,13 @@ class Page(abc.ABC):
         if self.section is not None:
             await self.db.reset_guild_setting(guild_id=self.guild.id, section=self.section)
 
-    async def commit(self, interaction: Interaction, notice: str | None = None, *, level: NoticeLevel = NoticeLevel.OK) -> None:
+    async def commit(
+        self,
+        interaction: Interaction,
+        notice: str | None = None,
+        *,
+        level: NoticeLevel = NoticeLevel.OK,
+    ) -> None:
         await self.dashboard.commit(interaction, notice, level=level)
 
     @staticmethod
@@ -239,8 +255,18 @@ class Page(abc.ABC):
             await handler(interaction, not enabled)
 
         if enabled:
-            return Button(flip, label="Disable", style=discord.ButtonStyle.secondary, emoji="\N{BLACK SQUARE FOR STOP}\N{VARIATION SELECTOR-16}")
-        return Button(flip, label="Enable", style=discord.ButtonStyle.success, emoji="\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}")
+            return Button(
+                flip,
+                label="Disable",
+                style=discord.ButtonStyle.secondary,
+                emoji="\N{BLACK SQUARE FOR STOP}\N{VARIATION SELECTOR-16}",
+            )
+        return Button(
+            flip,
+            label="Enable",
+            style=discord.ButtonStyle.success,
+            emoji="\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}",
+        )
 
     def reset_button(self) -> Button:
         return Button(

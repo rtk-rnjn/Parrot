@@ -17,7 +17,15 @@ from .extra import (
     all_keywords,
     keyword_kind,
 )
-from .references import COLLECTION_COMPLEXITY, EDITION_SUMMARIES, GOTCHAS, IDIOMS, SYNTAX, RustReference, RustTip
+from .references import (
+    COLLECTION_COMPLEXITY,
+    EDITION_SUMMARIES,
+    GOTCHAS,
+    IDIOMS,
+    SYNTAX,
+    RustReference,
+    RustTip,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +74,15 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "let zeros: [i32; 4] = [0; 4];"
         ),
         "https://doc.rust-lang.org/book/ch03-02-data-types.html",
-        ("primitives", "integers", "overflow", "tuples", "arrays", "unit type", "never type"),
+        (
+            "primitives",
+            "integers",
+            "overflow",
+            "tuples",
+            "arrays",
+            "unit type",
+            "never type",
+        ),
     ),
     RustConcept(
         "control-flow",
@@ -86,7 +102,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "}"
         ),
         "https://doc.rust-lang.org/book/ch03-05-control-flow.html",
-        ("if expression", "loop", "while let", "if let", "let else", "loop labels"),
+        (
+            "if expression",
+            "loop",
+            "while let",
+            "if let",
+            "let else",
+            "loop labels",
+        ),
     ),
     RustConcept(
         "slices",
@@ -197,7 +220,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "data.push(4);       // mutable borrow is now allowed (NLL)"
         ),
         "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html",
-        ("references", "mutable borrow", "immutable borrow", "nll", "aliasing xor mutability", "borrow checker"),
+        (
+            "references",
+            "mutable borrow",
+            "immutable borrow",
+            "nll",
+            "aliasing xor mutability",
+            "borrow checker",
+        ),
     ),
     RustConcept(
         "copy-and-clone",
@@ -257,7 +287,12 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "}"
         ),
         "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html",
-        ("lifetime elision", "dangling reference", "static lifetime", "borrow scope"),
+        (
+            "lifetime elision",
+            "dangling reference",
+            "static lifetime",
+            "borrow scope",
+        ),
     ),
     RustConcept(
         "phantom-data",
@@ -278,7 +313,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "let user_id: Id<User> = Id { raw: 7, _tag: PhantomData };"
         ),
         "https://doc.rust-lang.org/nomicon/phantom-data.html",
-        ("phantomdata", "variance", "covariance", "invariance", "drop check", "type tag"),
+        (
+            "phantomdata",
+            "variance",
+            "covariance",
+            "invariance",
+            "drop check",
+            "type tag",
+        ),
     ),
     RustConcept(
         "enums",
@@ -304,7 +346,13 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "}"
         ),
         "https://doc.rust-lang.org/book/ch06-00-enums.html",
-        ("enum", "sum types", "tagged union", "exhaustiveness", "niche optimization"),
+        (
+            "enum",
+            "sum types",
+            "tagged union",
+            "exhaustiveness",
+            "niche optimization",
+        ),
     ),
     RustConcept(
         "option",
@@ -342,7 +390,13 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "}"
         ),
         "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html",
-        ("errors", "result", "question mark operator", "try operator", "error trait"),
+        (
+            "errors",
+            "result",
+            "question mark operator",
+            "try operator",
+            "error trait",
+        ),
     ),
     RustConcept(
         "pattern-matching",
@@ -364,7 +418,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "}"
         ),
         "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html",
-        ("match", "destructuring", "match guards", "at binding", "slice patterns", "refutable"),
+        (
+            "match",
+            "destructuring",
+            "match guards",
+            "at binding",
+            "slice patterns",
+            "refutable",
+        ),
     ),
     RustConcept(
         "panic",
@@ -397,7 +458,13 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "let arr = pad::<u32, 3>(parsed);"
         ),
         "https://doc.rust-lang.org/book/ch10-01-syntax.html",
-        ("generic", "monomorphization", "turbofish", "const generics", "zero cost"),
+        (
+            "generic",
+            "monomorphization",
+            "turbofish",
+            "const generics",
+            "zero cost",
+        ),
     ),
     RustConcept(
         "traits",
@@ -419,7 +486,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "}"
         ),
         "https://doc.rust-lang.org/book/ch10-02-traits.html",
-        ("trait bounds", "impl trait", "interfaces", "where clause", "orphan rule", "coherence"),
+        (
+            "trait bounds",
+            "impl trait",
+            "interfaces",
+            "where clause",
+            "orphan rule",
+            "coherence",
+        ),
     ),
     RustConcept(
         "trait-objects",
@@ -437,7 +511,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "let pets: Vec<Box<dyn Speak>> = vec![Box::new(Dog), Box::new(Cat)];"
         ),
         "https://doc.rust-lang.org/book/ch18-02-trait-objects.html",
-        ("dyn", "dyn trait", "dynamic dispatch", "vtable", "object safety", "dyn compatible"),
+        (
+            "dyn",
+            "dyn trait",
+            "dynamic dispatch",
+            "vtable",
+            "object safety",
+            "dyn compatible",
+        ),
     ),
     RustConcept(
         "associated-types",
@@ -450,7 +531,12 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
         ),
         ("trait LendingIter {\n    type Item<'a> where Self: 'a;\n    fn next(&mut self) -> Option<Self::Item<'_>>;\n}"),
         "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html",
-        ("associated type", "gat", "generic associated types", "lending iterator"),
+        (
+            "associated type",
+            "gat",
+            "generic associated types",
+            "lending iterator",
+        ),
     ),
     RustConcept(
         "derive-and-common-traits",
@@ -470,7 +556,16 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             'println!("{empty:?}");'
         ),
         "https://doc.rust-lang.org/book/appendix-03-derivable-traits.html",
-        ("derive", "debug", "display", "partialeq", "eq", "ord", "hash", "default"),
+        (
+            "derive",
+            "debug",
+            "display",
+            "partialeq",
+            "eq",
+            "ord",
+            "hash",
+            "default",
+        ),
     ),
     RustConcept(
         "conversions",
@@ -489,7 +584,15 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "let byte = u8::try_from(200_i32).unwrap();"
         ),
         "https://doc.rust-lang.org/rust-by-example/conversion/from_into.html",
-        ("from", "into", "tryfrom", "tryinto", "asref", "asmut", "borrow trait"),
+        (
+            "from",
+            "into",
+            "tryfrom",
+            "tryinto",
+            "asref",
+            "asmut",
+            "borrow trait",
+        ),
     ),
     RustConcept(
         "deref-coercion",
@@ -617,7 +720,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "assert_eq!(parsed, Ok(vec![1, 2, 3]));"
         ),
         "https://doc.rust-lang.org/book/ch13-02-iterators.html",
-        ("iterator adapters", "map", "filter", "collect", "intoiterator", "fold"),
+        (
+            "iterator adapters",
+            "map",
+            "filter",
+            "collect",
+            "intoiterator",
+            "fold",
+        ),
     ),
     RustConcept(
         "smart-pointers",
@@ -635,7 +745,15 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             'assert_eq!(weak.upgrade().as_deref().map(String::as_str), Some("node"));'
         ),
         "https://doc.rust-lang.org/book/ch15-00-smart-pointers.html",
-        ("box", "rc", "arc", "weak", "heap allocation", "reference counting", "reference cycle"),
+        (
+            "box",
+            "rc",
+            "arc",
+            "weak",
+            "heap allocation",
+            "reference counting",
+            "reference cycle",
+        ),
     ),
     RustConcept(
         "interior-mutability",
@@ -656,7 +774,15 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             'let cfg = CONFIG.get_or_init(|| "default".into());'
         ),
         "https://doc.rust-lang.org/book/ch15-05-interior-mutability.html",
-        ("refcell", "cell", "borrowmut", "unsafecell", "oncelock", "lazylock", "runtime borrowing"),
+        (
+            "refcell",
+            "cell",
+            "borrowmut",
+            "unsafecell",
+            "oncelock",
+            "lazylock",
+            "runtime borrowing",
+        ),
     ),
     RustConcept(
         "cow",
@@ -716,7 +842,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "});"
         ),
         "https://doc.rust-lang.org/book/ch16-00-concurrency.html",
-        ("threads", "send", "sync", "data races", "scoped threads", "fearless concurrency"),
+        (
+            "threads",
+            "send",
+            "sync",
+            "data races",
+            "scoped threads",
+            "fearless concurrency",
+        ),
     ),
     RustConcept(
         "channels",
@@ -736,7 +869,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             'assert_eq!(rx.recv().unwrap(), "hello from worker");'
         ),
         "https://doc.rust-lang.org/book/ch16-02-message-passing.html",
-        ("mpsc", "channel", "sync_channel", "message passing", "sender", "receiver"),
+        (
+            "mpsc",
+            "channel",
+            "sync_channel",
+            "message passing",
+            "sender",
+            "receiver",
+        ),
     ),
     RustConcept(
         "shared-state",
@@ -755,7 +895,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "assert_eq!(*counter.lock().unwrap(), 1);"
         ),
         "https://doc.rust-lang.org/book/ch16-03-shared-state.html",
-        ("mutex", "rwlock", "arc mutex", "lock poisoning", "deadlock", "condvar"),
+        (
+            "mutex",
+            "rwlock",
+            "arc mutex",
+            "lock poisoning",
+            "deadlock",
+            "condvar",
+        ),
     ),
     RustConcept(
         "atomics",
@@ -774,7 +921,15 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "assert!(current > prev);"
         ),
         "https://doc.rust-lang.org/std/sync/atomic/index.html",
-        ("atomic", "memory ordering", "relaxed", "acquire", "release", "seqcst", "lock free"),
+        (
+            "atomic",
+            "memory ordering",
+            "relaxed",
+            "acquire",
+            "release",
+            "seqcst",
+            "lock free",
+        ),
     ),
     RustConcept(
         "async",
@@ -788,7 +943,15 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
         ),
         ("async fn fetch_value() -> u32 {\n    42\n}\n\nasync fn doubled() -> u32 {\n    fetch_value().await * 2\n}"),
         "https://doc.rust-lang.org/book/ch17-01-futures-and-syntax.html",
-        ("futures", "await", "asynchronous", "tokio", "poll", "executor", "runtime"),
+        (
+            "futures",
+            "await",
+            "asynchronous",
+            "tokio",
+            "poll",
+            "executor",
+            "runtime",
+        ),
     ),
     RustConcept(
         "modules-and-visibility",
@@ -814,7 +977,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
         ),
         ('[package]\nname = "my_app"\nversion = "0.1.0"\nedition = "2024"\n\n[features]\ndefault = []\nserde = ["dep:serde"]'),
         "https://doc.rust-lang.org/cargo/reference/manifest.html",
-        ("cargo", "cargo.toml", "workspace", "features", "dependencies", "semver"),
+        (
+            "cargo",
+            "cargo.toml",
+            "workspace",
+            "features",
+            "dependencies",
+            "semver",
+        ),
     ),
     RustConcept(
         "testing",
@@ -837,7 +1007,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "}"
         ),
         "https://doc.rust-lang.org/book/ch11-01-writing-tests.html",
-        ("test", "cargo test", "unit test", "integration test", "doctest", "should_panic"),
+        (
+            "test",
+            "cargo test",
+            "unit test",
+            "integration test",
+            "doctest",
+            "should_panic",
+        ),
     ),
     RustConcept(
         "macros",
@@ -859,7 +1036,13 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             'let m = map!("a" => 1, "b" => 2);'
         ),
         "https://doc.rust-lang.org/book/ch20-05-macros.html",
-        ("macro_rules", "proc macro", "procedural macro", "hygiene", "metaprogramming"),
+        (
+            "macro_rules",
+            "proc macro",
+            "procedural macro",
+            "hygiene",
+            "metaprogramming",
+        ),
     ),
     RustConcept(
         "attributes-and-cfg",
@@ -877,7 +1060,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             'fn platform() -> &\'static str { "linux" }'
         ),
         "https://doc.rust-lang.org/reference/conditional-compilation.html",
-        ("cfg", "attributes", "must_use", "lints", "conditional compilation", "inline"),
+        (
+            "cfg",
+            "attributes",
+            "must_use",
+            "lints",
+            "conditional compilation",
+            "inline",
+        ),
     ),
     RustConcept(
         "unsafe",
@@ -929,7 +1119,14 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
         ),
         ("#[repr(C)]\nstruct Header {\n    version: u8,\n    flags: u8,\n    length: u16,\n}\n\nassert_eq!(std::mem::size_of::<Header>(), 4);"),
         "https://doc.rust-lang.org/reference/type-layout.html",
-        ("repr", "repr c", "repr transparent", "alignment", "padding", "size_of"),
+        (
+            "repr",
+            "repr c",
+            "repr transparent",
+            "alignment",
+            "padding",
+            "size_of",
+        ),
     ),
     RustConcept(
         "undefined-behavior",
@@ -949,7 +1146,13 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "assert_eq!(value, 123);"
         ),
         "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
-        ("ub", "maybeuninit", "miri", "uninitialized memory", "validity invariant"),
+        (
+            "ub",
+            "maybeuninit",
+            "miri",
+            "uninitialized memory",
+            "validity invariant",
+        ),
     ),
     RustConcept(
         "editions",
@@ -968,7 +1171,13 @@ KNOWLEDGE: tuple[RustConcept, ...] = (
             "// - RPIT (`impl Trait`) lifetime capture rules (`use<...>`) simplified"
         ),
         "https://doc.rust-lang.org/edition-guide/editions/index.html",
-        ("edition", "rust 2021", "rust 2024", "cargo fix", "backwards compatibility"),
+        (
+            "edition",
+            "rust 2021",
+            "rust 2024",
+            "cargo fix",
+            "backwards compatibility",
+        ),
     ),
 )
 

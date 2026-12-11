@@ -12,7 +12,13 @@ PROGRESS_BAR_WIDTH = 12
 MAX_TITLE_LENGTH = 80
 
 
-def format_progress(position: float, length: float, *, is_stream: bool = False, width: int = PROGRESS_BAR_WIDTH) -> str:
+def format_progress(
+    position: float,
+    length: float,
+    *,
+    is_stream: bool = False,
+    width: int = PROGRESS_BAR_WIDTH,
+) -> str:
     """A slider with timestamps. Streams and unknown lengths get no slider."""
     if is_stream:
         return f"\N{LARGE RED CIRCLE} LIVE \N{MIDDLE DOT} {format_clock_duration(position)}"

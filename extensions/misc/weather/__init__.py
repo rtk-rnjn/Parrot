@@ -12,7 +12,19 @@ from discord import ui
 from discord.ext import commands
 
 from . import render
-from .api import LANGUAGES, MAP_LAYERS, UNITS, LocationNotFound, Place, Units, WeatherClient, WeatherError, from_day_summary, icon_url, lunar_phase
+from .api import (
+    LANGUAGES,
+    MAP_LAYERS,
+    UNITS,
+    LocationNotFound,
+    Place,
+    Units,
+    WeatherClient,
+    WeatherError,
+    from_day_summary,
+    icon_url,
+    lunar_phase,
+)
 
 MIN_RAIN_OUTLOOK_OR_0_THRESHOLD = 0.01
 MAX_RAIN_OUTLOOK_OR_0_THRESHOLD = 0.01
@@ -30,12 +42,36 @@ if TYPE_CHECKING:
 PageKey = Literal["current", "hourly", "daily", "day", "minutely", "air", "alerts"]
 
 PAGE_META: dict[str, tuple[str, str, str]] = {
-    "current": ("Current conditions", "\N{WHITE SUN WITH SMALL CLOUD}", "Live temperature, wind, UV, sun arc & 9-tile metrics"),
-    "hourly": ("Hourly forecast", "\N{CLOCK FACE THREE OCLOCK}", "Temperature curve, wind speeds & rain probability"),
-    "daily": ("Daily forecast", "\N{SPIRAL CALENDAR PAD}", "Multi-day temperature range bars & daily breakdown"),
-    "minutely": ("Next-hour precipitation", "\N{CLOUD WITH RAIN}", "Minute-by-minute precipitation radar for 60 minutes"),
-    "air": ("Air quality", "\N{LEAF FLUTTERING IN WIND}", "AQI gauge, 8 pollutant concentrations & 5-day trend"),
-    "alerts": ("Weather alerts", "\N{WARNING SIGN}", "Active government severe weather advisories"),
+    "current": (
+        "Current conditions",
+        "\N{WHITE SUN WITH SMALL CLOUD}",
+        "Live temperature, wind, UV, sun arc & 9-tile metrics",
+    ),
+    "hourly": (
+        "Hourly forecast",
+        "\N{CLOCK FACE THREE OCLOCK}",
+        "Temperature curve, wind speeds & rain probability",
+    ),
+    "daily": (
+        "Daily forecast",
+        "\N{SPIRAL CALENDAR PAD}",
+        "Multi-day temperature range bars & daily breakdown",
+    ),
+    "minutely": (
+        "Next-hour precipitation",
+        "\N{CLOUD WITH RAIN}",
+        "Minute-by-minute precipitation radar for 60 minutes",
+    ),
+    "air": (
+        "Air quality",
+        "\N{LEAF FLUTTERING IN WIND}",
+        "AQI gauge, 8 pollutant concentrations & 5-day trend",
+    ),
+    "alerts": (
+        "Weather alerts",
+        "\N{WARNING SIGN}",
+        "Active government severe weather advisories",
+    ),
 }
 
 LAYER_EMOJIS: dict[str, str] = {
@@ -70,7 +106,10 @@ def rain_outlook(minutely: list[dict[str, Any]], now: int, units: Units) -> str:
     peak_str = f"{units.precip(peak)}/h"
 
     if wet[0] == 0:
-        dry_after = next((i for i, m in enumerate(points) if (m.get("precipitation") or 0) <= MAX_RAIN_OUTLOOK_OR_0_THRESHOLD), None)
+        dry_after = next(
+            (i for i, m in enumerate(points) if (m.get("precipitation") or 0) <= MAX_RAIN_OUTLOOK_OR_0_THRESHOLD),
+            None,
+        )
         if dry_after is None or dry_after >= MIN_RAIN_OUTLOOK_DRY_AFTER_LIMIT:
             return f"Precipitation continuing for the next hour (peak {peak_str})."
         return f"Precipitation ending in ~{dry_after} min (peak {peak_str})."
@@ -275,7 +314,10 @@ class _PageSelect(ui.Select["WeatherDashboard"]):
                     default=is_current,
                 )
             )
-        super().__init__(placeholder="Switch weather view\N{HORIZONTAL ELLIPSIS}", options=options)
+        super().__init__(
+            placeholder="Switch weather view\N{HORIZONTAL ELLIPSIS}",
+            options=options,
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
@@ -315,7 +357,10 @@ class _DaySelect(ui.Select["WeatherDashboard"]):
                     default=dashboard.page == "day" and dashboard.day_index == idx,
                 )
             )
-        super().__init__(placeholder="Inspect a specific day\N{HORIZONTAL ELLIPSIS}", options=options)
+        super().__init__(
+            placeholder="Inspect a specific day\N{HORIZONTAL ELLIPSIS}",
+            options=options,
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
@@ -341,7 +386,10 @@ class _LayerSelect(ui.Select["WeatherDashboard"]):
             )
             for key, (title, scale, _) in MAP_LAYERS.items()
         ]
-        super().__init__(placeholder="Select map overlay layer\N{HORIZONTAL ELLIPSIS}", options=options)
+        super().__init__(
+            placeholder="Select map overlay layer\N{HORIZONTAL ELLIPSIS}",
+            options=options,
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
@@ -362,7 +410,10 @@ class _AlertSelect(ui.Select["WeatherDashboard"]):
             )
             for idx, alert in enumerate(alerts[:25])
         ]
-        super().__init__(placeholder="Select weather alert\N{HORIZONTAL ELLIPSIS}", options=options)
+        super().__init__(
+            placeholder="Select weather alert\N{HORIZONTAL ELLIPSIS}",
+            options=options,
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
@@ -382,7 +433,10 @@ class _PlaceSelect(ui.Select["WeatherDashboard"]):
             )
             for idx, place in enumerate(dashboard.candidates[:25])
         ]
-        super().__init__(placeholder="Multiple matching locations found\N{HORIZONTAL ELLIPSIS}", options=options)
+        super().__init__(
+            placeholder="Multiple matching locations found\N{HORIZONTAL ELLIPSIS}",
+            options=options,
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
@@ -513,7 +567,11 @@ class WeatherDashboard(ui.LayoutView):
         loc_btn.callback = self._on_location_modal
         primary_row.add_item(loc_btn)
 
-        unit_cycle = {"metric": "imperial", "imperial": "standard", "standard": "metric"}[self.units.key]
+        unit_cycle = {
+            "metric": "imperial",
+            "imperial": "standard",
+            "standard": "metric",
+        }[self.units.key]
         unit_btn = ui.Button(
             label=f"Units: {self.units.symbol}",
             style=discord.ButtonStyle.secondary,
@@ -608,7 +666,13 @@ class WeatherDashboard(ui.LayoutView):
         self.candidates = places if len(places) > 1 else []
         await self.switch_place(interaction, places[0], deferred=True)
 
-    async def switch_place(self, interaction: discord.Interaction, place: Place, *, deferred: bool = False) -> None:
+    async def switch_place(
+        self,
+        interaction: discord.Interaction,
+        place: Place,
+        *,
+        deferred: bool = False,
+    ) -> None:
         if not deferred and not interaction.response.is_done():
             await interaction.response.defer()
         try:
@@ -695,7 +759,10 @@ class WeatherDashboard(ui.LayoutView):
         event = alert.get("event") or "Weather Advisory"
         sender = alert.get("sender_name") or "National Weather Service"
         start, end = alert.get("start"), alert.get("end")
-        lines = [f"**\N{WARNING SIGN} {event} ({index + 1}/{len(alerts)})**", f"**Issued by:** {sender}"]
+        lines = [
+            f"**\N{WARNING SIGN} {event} ({index + 1}/{len(alerts)})**",
+            f"**Issued by:** {sender}",
+        ]
         if start and end:
             lines.append(f"**Window:** <t:{int(start)}:f> \N{RIGHTWARDS ARROW} <t:{int(end)}:f> (<t:{int(end)}:R>)")
         tags = ", ".join(alert.get("tags") or [])
@@ -734,7 +801,10 @@ class WeatherDashboard(ui.LayoutView):
         night: bool,
     ) -> tuple[bytes, str]:
         air = await self._ensure_air()
-        daily, hourly = self.data.get("daily") or [], self.data.get("hourly") or []
+        daily, hourly = (
+            self.data.get("daily") or [],
+            self.data.get("hourly") or [],
+        )
         if raw is None:
             icon = await self.client.icon(weather["icon"])
             raw = await asyncio.to_thread(
@@ -765,17 +835,35 @@ class WeatherDashboard(ui.LayoutView):
         return raw, "\n".join(summary_parts)
 
     async def _render_hourly_card(
-        self, cache_key: tuple[Any, ...], raw: bytes | None, weather: dict[str, Any], offset: int, night: bool, colour: discord.Colour, thumb: str
+        self,
+        cache_key: tuple[Any, ...],
+        raw: bytes | None,
+        weather: dict[str, Any],
+        offset: int,
+        night: bool,
+        colour: discord.Colour,
+        thumb: str,
     ) -> tuple[bytes, str] | None:
         points = (self.data.get("hourly") or [])[:24]
         if not points:
-            self._build_layout(summary="Hourly forecast data is unavailable for this location.", filename=None, colour=colour, thumb_url=thumb)
+            self._build_layout(
+                summary="Hourly forecast data is unavailable for this location.",
+                filename=None,
+                colour=colour,
+                thumb_url=thumb,
+            )
             return None
         step = points[1]["dt"] - points[0]["dt"] if len(points) > 1 else 3600
         if raw is None:
             icons = await self.client.icons(point["weather"][0]["icon"] for point in points)
             raw = await asyncio.to_thread(
-                render.hourly_card, place=self.place.title, points=points, icons=icons, units=self.units, offset=offset, step=step
+                render.hourly_card,
+                place=self.place.title,
+                points=points,
+                icons=icons,
+                units=self.units,
+                offset=offset,
+                step=step,
             )
             if self.animated:
                 raw = await asyncio.to_thread(render.animate, raw, weather["id"], night)
@@ -790,16 +878,33 @@ class WeatherDashboard(ui.LayoutView):
         return raw, summary
 
     async def _render_daily_card(
-        self, cache_key: tuple[Any, ...], raw: bytes | None, current: dict[str, Any], offset: int, colour: discord.Colour, thumb: str
+        self,
+        cache_key: tuple[Any, ...],
+        raw: bytes | None,
+        current: dict[str, Any],
+        offset: int,
+        colour: discord.Colour,
+        thumb: str,
     ) -> tuple[bytes, str] | None:
         days = (self.data.get("daily") or [])[:8]
         if not days:
-            self._build_layout(summary="Daily forecast data is unavailable for this location.", filename=None, colour=colour, thumb_url=thumb)
+            self._build_layout(
+                summary="Daily forecast data is unavailable for this location.",
+                filename=None,
+                colour=colour,
+                thumb_url=thumb,
+            )
             return None
         if raw is None:
             icons = await self.client.icons(day["weather"][0]["icon"] for day in days)
             raw = await asyncio.to_thread(
-                render.daily_card, place=self.place.title, days=days, icons=icons, units=self.units, offset=offset, today=current["dt"]
+                render.daily_card,
+                place=self.place.title,
+                days=days,
+                icons=icons,
+                units=self.units,
+                offset=offset,
+                today=current["dt"],
             )
             self._card_cache[cache_key] = raw
         lowest = min(day["temp"]["min"] for day in days)
@@ -813,17 +918,34 @@ class WeatherDashboard(ui.LayoutView):
         return raw, summary
 
     async def _render_day_card(
-        self, cache_key: tuple[Any, ...], raw: bytes | None, offset: int, colour: discord.Colour, thumb: str
+        self,
+        cache_key: tuple[Any, ...],
+        raw: bytes | None,
+        offset: int,
+        colour: discord.Colour,
+        thumb: str,
     ) -> tuple[bytes, str] | None:
         days = self.data.get("daily") or []
         if not days:
-            self._build_layout(summary="Daily forecast data is unavailable for this location.", filename=None, colour=colour, thumb_url=thumb)
+            self._build_layout(
+                summary="Daily forecast data is unavailable for this location.",
+                filename=None,
+                colour=colour,
+                thumb_url=thumb,
+            )
             return None
         day = days[min(self.day_index or 0, len(days) - 1)]
         weather = day["weather"][0]
         if raw is None:
             icon = await self.client.icon(weather["icon"])
-            raw = await asyncio.to_thread(render.day_card, place=self.place.title, day=day, icon=icon, units=self.units, offset=offset)
+            raw = await asyncio.to_thread(
+                render.day_card,
+                place=self.place.title,
+                day=day,
+                icon=icon,
+                units=self.units,
+                offset=offset,
+            )
             if self.animated:
                 raw = await asyncio.to_thread(render.animate, raw, weather["id"], False)
             self._card_cache[cache_key] = raw
@@ -835,12 +957,20 @@ class WeatherDashboard(ui.LayoutView):
         return raw, f"**{date:%A, %d %B %Y}** \N{EM DASH} {summary}"
 
     async def _render_minutely_card(
-        self, cache_key: tuple[Any, ...], raw: bytes | None, current: dict[str, Any], weather: dict[str, Any]
+        self,
+        cache_key: tuple[Any, ...],
+        raw: bytes | None,
+        current: dict[str, Any],
+        weather: dict[str, Any],
     ) -> tuple[bytes, str]:
         minutely = self.data.get("minutely") or []
         headline = rain_outlook(minutely, current["dt"], self.units)
         synthesized = minutely or [
-            {"dt": current["dt"] + minute * 60, "precipitation": float((current.get("rain") or {}).get("1h", 0))} for minute in range(60)
+            {
+                "dt": current["dt"] + minute * 60,
+                "precipitation": float((current.get("rain") or {}).get("1h", 0)),
+            }
+            for minute in range(60)
         ]
         if raw is None:
             raw = await asyncio.to_thread(
@@ -856,14 +986,31 @@ class WeatherDashboard(ui.LayoutView):
         return raw, headline
 
     async def _render_air_card(
-        self, cache_key: tuple[Any, ...], raw: bytes | None, weather: dict[str, Any], offset: int, colour: discord.Colour, thumb: str
+        self,
+        cache_key: tuple[Any, ...],
+        raw: bytes | None,
+        weather: dict[str, Any],
+        offset: int,
+        colour: discord.Colour,
+        thumb: str,
     ) -> tuple[bytes, str] | None:
         air = await self._ensure_air()
         if air is None:
-            self._build_layout(summary="Air quality data is currently unavailable for this location.", filename=None, colour=colour, thumb_url=thumb)
+            self._build_layout(
+                summary="Air quality data is currently unavailable for this location.",
+                filename=None,
+                colour=colour,
+                thumb_url=thumb,
+            )
             return None
         if raw is None:
-            raw = await asyncio.to_thread(render.air_card, place=self.place.title, air=air, weather=weather, offset=offset)
+            raw = await asyncio.to_thread(
+                render.air_card,
+                place=self.place.title,
+                air=air,
+                weather=weather,
+                offset=offset,
+            )
             self._card_cache[cache_key] = raw
         aqi = air["current"]["main"]["aqi"]
         components = air["current"]["components"]
@@ -942,7 +1089,10 @@ class _UnitsSelect(ui.Select["SettingsView"]):
             )
             for key, u in UNITS.items()
         ]
-        super().__init__(placeholder="Preferred measurement units\N{HORIZONTAL ELLIPSIS}", options=options)
+        super().__init__(
+            placeholder="Preferred measurement units\N{HORIZONTAL ELLIPSIS}",
+            options=options,
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
@@ -963,7 +1113,10 @@ class _LanguageSelect(ui.Select["SettingsView"]):
             )
             for code, name in LANGUAGES.items()
         ]
-        super().__init__(placeholder="Preferred weather language\N{HORIZONTAL ELLIPSIS}", options=options)
+        super().__init__(
+            placeholder="Preferred weather language\N{HORIZONTAL ELLIPSIS}",
+            options=options,
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
@@ -984,7 +1137,10 @@ class _SettingsPlaceSelect(ui.Select["SettingsView"]):
             )
             for idx, place in enumerate(candidates[:25])
         ]
-        super().__init__(placeholder="Select which matching location to save\N{HORIZONTAL ELLIPSIS}", options=options)
+        super().__init__(
+            placeholder="Select which matching location to save\N{HORIZONTAL ELLIPSIS}",
+            options=options,
+        )
         self.candidates = candidates
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -1253,7 +1409,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View live weather conditions, forecasts, air quality, and interactive radar maps."""
         await self._launch_dashboard(ctx, location, page="current")
 
-    @weather.command(name="hourly", aliases=("hours", "24h"), extras={"examples": ["weather hourly London"]})
+    @weather.command(
+        name="hourly",
+        aliases=("hours", "24h"),
+        extras={"examples": ["weather hourly London"]},
+    )
     async def weather_hourly(
         self,
         ctx: commands.Context[Bot],
@@ -1266,7 +1426,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View the hourly temperature curve, wind speeds, and rain probability chart."""
         await self._launch_dashboard(ctx, location, page="hourly")
 
-    @weather.command(name="daily", aliases=("week", "7day", "days"), extras={"examples": ["weather daily Tokyo"]})
+    @weather.command(
+        name="daily",
+        aliases=("week", "7day", "days"),
+        extras={"examples": ["weather daily Tokyo"]},
+    )
     async def weather_daily(
         self,
         ctx: commands.Context[Bot],
@@ -1279,7 +1443,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View the multi-day forecast with temperature range bars and per-day breakdown."""
         await self._launch_dashboard(ctx, location, page="daily")
 
-    @weather.command(name="rain", aliases=("minutely", "precip", "precipitation"), extras={"examples": ["weather rain Seattle"]})
+    @weather.command(
+        name="rain",
+        aliases=("minutely", "precip", "precipitation"),
+        extras={"examples": ["weather rain Seattle"]},
+    )
     async def weather_rain(
         self,
         ctx: commands.Context[Bot],
@@ -1292,7 +1460,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View the next-60-minute precipitation radar bar chart."""
         await self._launch_dashboard(ctx, location, page="minutely")
 
-    @weather.command(name="air", aliases=("aqi", "pollution"), extras={"examples": ["weather air Delhi"]})
+    @weather.command(
+        name="air",
+        aliases=("aqi", "pollution"),
+        extras={"examples": ["weather air Delhi"]},
+    )
     async def weather_air(
         self,
         ctx: commands.Context[Bot],
@@ -1305,7 +1477,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View the Air Quality Index gauge, 8 pollutant levels, and 5-day AQI timeline."""
         await self._launch_dashboard(ctx, location, page="air")
 
-    @weather.command(name="alerts", aliases=("advisories", "warnings"), extras={"examples": ["weather alerts Miami"]})
+    @weather.command(
+        name="alerts",
+        aliases=("advisories", "warnings"),
+        extras={"examples": ["weather alerts Miami"]},
+    )
     async def weather_alerts(
         self,
         ctx: commands.Context[Bot],
@@ -1318,7 +1494,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View active government severe weather alerts for a location."""
         await self._launch_dashboard(ctx, location, page="alerts")
 
-    @weather.command(name="animate", aliases=("gif", "live"), extras={"examples": ["weather animate Reykjavik"]})
+    @weather.command(
+        name="animate",
+        aliases=("gif", "live"),
+        extras={"examples": ["weather animate Reykjavik"]},
+    )
     async def weather_animate(
         self,
         ctx: commands.Context[Bot],
@@ -1331,7 +1511,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """View an animated GIF weather card with particle rain, snow, lightning, stars, and mist."""
         await self._launch_dashboard(ctx, location, page="current", animated=True)
 
-    @weather.command(name="overview", aliases=("ai", "summary"), extras={"examples": ["weather overview Singapore"]})
+    @weather.command(
+        name="overview",
+        aliases=("ai", "summary"),
+        extras={"examples": ["weather overview Singapore"]},
+    )
     async def weather_overview(
         self,
         ctx: commands.Context[Bot],
@@ -1381,13 +1565,19 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
     @weather.command(
         name="history",
         aliases=("timemachine", "archive", "past"),
-        extras={"examples": ["weather history 2024-01-15 London", "weather history 2024-01-15 12:00 London"]},
+        extras={
+            "examples": [
+                "weather history 2024-01-15 London",
+                "weather history 2024-01-15 12:00 London",
+            ]
+        },
     )
     async def weather_history(
         self,
         ctx: commands.Context[Bot],
         date: str = commands.parameter(
-            description="Date in YYYY-MM-DD format (from 1979-01-01 onwards)", default=lambda _: datetime.now(UTC).strftime("%Y-%m-%d")
+            description="Date in YYYY-MM-DD format (from 1979-01-01 onwards)",
+            default=lambda _: datetime.now(UTC).strftime("%Y-%m-%d"),
         ),
         time: str | None = commands.parameter(
             description="Optional 24h local time in HH:MM format (uses Time Machine if given, or Daily Summary if omitted)",
@@ -1415,7 +1605,11 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         )
         await ctx.send(view=view, file=file)
 
-    @weather.command(name="settings", aliases=("config", "preferences", "set"), extras={"examples": ["weather settings"]})
+    @weather.command(
+        name="settings",
+        aliases=("config", "preferences", "set"),
+        extras={"examples": ["weather settings"]},
+    )
     async def weather_settings(self, ctx: commands.Context[Bot]) -> None:
         """Configure your default weather location, measurement units, and language."""
         settings = await self.bot.database.get_weather_settings(ctx.author.id)

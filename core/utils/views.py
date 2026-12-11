@@ -65,7 +65,10 @@ def _disable_items(view: discord.ui.View | discord.ui.LayoutView) -> None:
             item.disabled = True
 
 
-async def _push_to_message(view: discord.ui.View | discord.ui.LayoutView, message: discord.Message | None) -> None:
+async def _push_to_message(
+    view: discord.ui.View | discord.ui.LayoutView,
+    message: discord.Message | None,
+) -> None:
     """Edit ``message`` to show the view's current state, ignoring messages that are gone or no longer editable."""
     if message is None:
         return
@@ -91,7 +94,11 @@ class BaseView(discord.ui.View):
         self.required_permission = required_permission
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        return await _authorise(interaction, author=self.author, required_permission=self.required_permission)
+        return await _authorise(
+            interaction,
+            author=self.author,
+            required_permission=self.required_permission,
+        )
 
     def disable_all_items(self) -> None:
         _disable_items(self)
@@ -122,7 +129,11 @@ class BaseLayoutView(discord.ui.LayoutView):
         self.required_permission = required_permission
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        return await _authorise(interaction, author=self.author, required_permission=self.required_permission)
+        return await _authorise(
+            interaction,
+            author=self.author,
+            required_permission=self.required_permission,
+        )
 
     def disable_all_items(self) -> None:
         _disable_items(self)
@@ -212,20 +223,72 @@ class NoticeLayout(discord.ui.LayoutView):
         self.add_item(self.container)
 
     @classmethod
-    def info(cls, body: str, *, title: str | None = None, footer: str | None = None, thumbnail: str | None = None) -> Self:
-        return cls(body, title=title, colour=discord.Colour.blurple(), footer=footer, thumbnail=thumbnail)
+    def info(
+        cls,
+        body: str,
+        *,
+        title: str | None = None,
+        footer: str | None = None,
+        thumbnail: str | None = None,
+    ) -> Self:
+        return cls(
+            body,
+            title=title,
+            colour=discord.Colour.blurple(),
+            footer=footer,
+            thumbnail=thumbnail,
+        )
 
     @classmethod
-    def success(cls, body: str, *, title: str | None = None, footer: str | None = None, thumbnail: str | None = None) -> Self:
-        return cls(body, title=title, colour=discord.Colour.green(), footer=footer, thumbnail=thumbnail)
+    def success(
+        cls,
+        body: str,
+        *,
+        title: str | None = None,
+        footer: str | None = None,
+        thumbnail: str | None = None,
+    ) -> Self:
+        return cls(
+            body,
+            title=title,
+            colour=discord.Colour.green(),
+            footer=footer,
+            thumbnail=thumbnail,
+        )
 
     @classmethod
-    def warning(cls, body: str, *, title: str | None = None, footer: str | None = None, thumbnail: str | None = None) -> Self:
-        return cls(body, title=title, colour=discord.Colour.orange(), footer=footer, thumbnail=thumbnail)
+    def warning(
+        cls,
+        body: str,
+        *,
+        title: str | None = None,
+        footer: str | None = None,
+        thumbnail: str | None = None,
+    ) -> Self:
+        return cls(
+            body,
+            title=title,
+            colour=discord.Colour.orange(),
+            footer=footer,
+            thumbnail=thumbnail,
+        )
 
     @classmethod
-    def error(cls, body: str, *, title: str | None = None, footer: str | None = None, thumbnail: str | None = None) -> Self:
-        return cls(body, title=title, colour=discord.Colour.red(), footer=footer, thumbnail=thumbnail)
+    def error(
+        cls,
+        body: str,
+        *,
+        title: str | None = None,
+        footer: str | None = None,
+        thumbnail: str | None = None,
+    ) -> Self:
+        return cls(
+            body,
+            title=title,
+            colour=discord.Colour.red(),
+            footer=footer,
+            thumbnail=thumbnail,
+        )
 
 
 class DisambiguatorView[T](BaseView):
@@ -274,7 +337,13 @@ class ConfirmationLayout(BaseLayoutView):
     A components v2 message cannot be edited back to plain ``content``, so every outcome is rendered as a layout.
     """
 
-    def __init__(self, author: discord.User | discord.Member, prompt: str, *, timeout: float | None = 30) -> None:
+    def __init__(
+        self,
+        author: discord.User | discord.Member,
+        prompt: str,
+        *,
+        timeout: float | None = 30,
+    ) -> None:
         super().__init__(author, timeout=timeout)
         self.prompt = prompt
         self.value: bool | None = None
@@ -297,7 +366,13 @@ class ConfirmationLayout(BaseLayoutView):
         self.container.add_item(discord.ui.TextDisplay(f"{self.prompt}\n-# {outcome}"))
         self.container.accent_colour = colour
 
-    async def _settle(self, interaction: discord.Interaction[Bot], value: bool, outcome: str, colour: discord.Colour) -> None:
+    async def _settle(
+        self,
+        interaction: discord.Interaction[Bot],
+        value: bool,
+        outcome: str,
+        colour: discord.Colour,
+    ) -> None:
         if self.value is None:
             self.value = value
 

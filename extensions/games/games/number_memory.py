@@ -23,7 +23,12 @@ if TYPE_CHECKING:
 
 
 class NumModal(discord.ui.Modal, title="Answer"):
-    word = discord.ui.TextInput(label="number", style=discord.TextStyle.short, required=True, min_length=1)
+    word = discord.ui.TextInput(
+        label="number",
+        style=discord.TextStyle.short,
+        required=True,
+        min_length=1,
+    )
 
     def __init__(self, view: NumView) -> None:
         super().__init__()
@@ -127,7 +132,12 @@ class NumberMemory:
 
         with Image.new("RGBA", (int(w) + MARGIN * 2, int(h) + MARGIN * 2), 0) as img:
             draw = ImageDraw.Draw(img)
-            draw.text((MARGIN, MARGIN), self.number, font=self._font, color=(255, 255, 255))
+            draw.text(
+                (MARGIN, MARGIN),
+                self.number,
+                font=self._font,
+                color=(255, 255, 255),
+            )
             buf = BytesIO()
             img.save(buf, "PNG")
         buf.seek(0)

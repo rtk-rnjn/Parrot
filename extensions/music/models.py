@@ -138,7 +138,12 @@ PRESETS: dict[str, Preset] = {
             "Bass Boost",
             "Heavier low end.",
             "\N{SPEAKER WITH THREE SOUND WAVES}",
-            lambda: [pomice.Equalizer(tag="bassboost", levels=[(0, 0.3), (1, 0.25), (2, 0.2), (3, 0.1), (4, 0.05)])],
+            lambda: [
+                pomice.Equalizer(
+                    tag="bassboost",
+                    levels=[(0, 0.3), (1, 0.25), (2, 0.2), (3, 0.1), (4, 0.05)],
+                )
+            ],
             "bass=g=8",
         ),
         Preset(
@@ -172,7 +177,15 @@ PRESETS: dict[str, Preset] = {
             "Karaoke",
             "Pulls vocals down.",
             "\N{MICROPHONE}",
-            lambda: [pomice.Karaoke(tag="karaoke", level=1.0, mono_level=1.0, filter_band=220.0, filter_width=100.0)],
+            lambda: [
+                pomice.Karaoke(
+                    tag="karaoke",
+                    level=1.0,
+                    mono_level=1.0,
+                    filter_band=220.0,
+                    filter_width=100.0,
+                )
+            ],
             "stereotools=mlev=0.03",
         ),
         Preset(

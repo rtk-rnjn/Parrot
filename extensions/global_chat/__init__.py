@@ -119,7 +119,14 @@ class GlobalChat(commands.Cog):
         ]
         await asyncio.gather(*tasks)
 
-    async def _relay(self, guild_id: int, webhook_url: str, content: str, username: str, avatar_url: str) -> None:
+    async def _relay(
+        self,
+        guild_id: int,
+        webhook_url: str,
+        content: str,
+        username: str,
+        avatar_url: str,
+    ) -> None:
         webhook = discord.Webhook.from_url(webhook_url, client=self.bot)
         async with self._send_semaphore:
             try:
@@ -130,9 +137,16 @@ class GlobalChat(commands.Cog):
                     allowed_mentions=discord.AllowedMentions.none(),
                 )
             except discord.NotFound:
-                _log.warning("Global chat webhook for guild %s was deleted; consider disabling it.", guild_id)
+                _log.warning(
+                    "Global chat webhook for guild %s was deleted; consider disabling it.",
+                    guild_id,
+                )
             except discord.HTTPException:
-                _log.warning("Failed to relay global chat message to guild %s", guild_id, exc_info=True)
+                _log.warning(
+                    "Failed to relay global chat message to guild %s",
+                    guild_id,
+                    exc_info=True,
+                )
 
     @staticmethod
     def _moderate(content: str) -> str:

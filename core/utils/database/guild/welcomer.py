@@ -186,7 +186,10 @@ class _GuildWelcomerMixin(DatabaseMixin):
         )
 
     async def __get_welcome_config_value(self, *, guild_id: int, field: str, query_field: str):
-        config = await self.guilds_collection.find_one({"_id": guild_id, query_field: {"$exists": True}}, {"welcome_config": 1})
+        config = await self.guilds_collection.find_one(
+            {"_id": guild_id, query_field: {"$exists": True}},
+            {"welcome_config": 1},
+        )
         if config is None:
             return None
 

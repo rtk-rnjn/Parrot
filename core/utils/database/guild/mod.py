@@ -157,7 +157,10 @@ class _GuildModActionMixin(DatabaseMixin):
 
         # Case ids only ever grow, so "older than the newest N" is a cheap indexed range delete.
         await self.mod_actions_collection.delete_many(
-            {"guild_id": guild_id, "case_id": {"$lte": case_id - MAX_MOD_ACTIONS_PER_GUILD}},
+            {
+                "guild_id": guild_id,
+                "case_id": {"$lte": case_id - MAX_MOD_ACTIONS_PER_GUILD},
+            },
         )
         return document
 

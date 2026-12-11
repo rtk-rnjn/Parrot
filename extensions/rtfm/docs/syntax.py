@@ -56,7 +56,26 @@ HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 NAV_WORDS = frozenset({"Next", "Prev", "Previous", "Up", "Home", "Contents", "Index"})
 NUMBERING = re.compile(r"^\d+(?:\.\d+)*\.?\s+")
 TOC_SCRIPT = re.compile(r"innerHTML\s*=\s*'(.*?)';", re.S)
-STOPWORDS = frozenset({"a", "an", "the", "of", "in", "to", "and", "or", "how", "do", "i", "is", "what", "with", "use", "using"})
+STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "of",
+        "in",
+        "to",
+        "and",
+        "or",
+        "how",
+        "do",
+        "i",
+        "is",
+        "what",
+        "with",
+        "use",
+        "using",
+    }
+)
 MAX_SNIPPET = 160
 WEB_RESULTS = 8
 DDG_URL = "https://html.duckduckgo.com/html/"
@@ -90,7 +109,10 @@ EXTRACTORS: dict[str, Extractor] = {
     "sphinx": Extractor("div.body, [role=main]"),
     "oracle": Extractor("#PageContent"),
     "jls": Extractor("div.chapter, body", ".navheader, .navfooter"),
-    "cppreference": Extractor("#mw-content-text .mw-parser-output, #mw-content-text", ".t-navbar, .toc, .t-example-live-link"),
+    "cppreference": Extractor(
+        "#mw-content-text .mw-parser-output, #mw-content-text",
+        ".t-navbar, .toc, .t-example-live-link",
+    ),
     "mdbook": Extractor("main", ".rule, .grammar-railroad, .buttons, .boring"),
     "go": Extractor("article, main"),
 }
@@ -115,7 +137,10 @@ async def load_sphinx_areas(session: aiohttp.ClientSession, base: str, areas: di
         if kind not in ("label", "term"):
             continue
         path = found.url.removeprefix(f"{base}/")
-        role = next((label for prefix, label in areas.items() if path.startswith(prefix)), None)
+        role = next(
+            (label for prefix, label in areas.items() if path.startswith(prefix)),
+            None,
+        )
         if role is not None:
             entries[unique_name(entries, name, role)] = Entry(url=found.url, role=role, detail="sphinx")
     return entries
@@ -145,7 +170,13 @@ async def load_links(
     return entries
 
 
-async def load_headings(session: aiohttp.ClientSession, page_url: str, root: str, role: str, kind: str) -> Entries | None:
+async def load_headings(
+    session: aiohttp.ClientSession,
+    page_url: str,
+    root: str,
+    role: str,
+    kind: str,
+) -> Entries | None:
     """One long page whose headings carry ids, such as the Go specification."""
     data = await fetch(session, page_url)
     if not data:
@@ -225,7 +256,12 @@ LANGUAGES: dict[str, Language] = {
             functools.partial(
                 load_sphinx_areas,
                 base=PYTHON,
-                areas={"reference/": "language reference", "tutorial/": "tutorial", "glossary": "glossary", "faq/": "FAQ"},
+                areas={
+                    "reference/": "language reference",
+                    "tutorial/": "tutorial",
+                    "glossary": "glossary",
+                    "faq/": "FAQ",
+                },
             ),
         ),
         ("docs.python.org", "peps.python.org"),
@@ -242,7 +278,12 @@ LANGUAGES: dict[str, Language] = {
                 resolve=tutorial_url,
             ),
             functools.partial(
-                load_links, page_url=f"{JLS}index.html", selector="a[href^='jls-']", role="JLS", kind="jls", resolve=lambda href: urljoin(JLS, href)
+                load_links,
+                page_url=f"{JLS}index.html",
+                selector="a[href^='jls-']",
+                role="JLS",
+                kind="jls",
+                resolve=lambda href: urljoin(JLS, href),
             ),
         ),
         ("docs.oracle.com", "dev.java"),
@@ -284,12 +325,28 @@ LANGUAGES: dict[str, Language] = {
         ),
         ("doc.rust-lang.org",),
     ),
-    "js": Language(("javascript", "ecmascript", "es"), (load_mdn_language,), ("developer.mozilla.org", "javascript.info")),
+    "js": Language(
+        ("javascript", "ecmascript", "es"),
+        (load_mdn_language,),
+        ("developer.mozilla.org", "javascript.info"),
+    ),
     "go": Language(
         ("golang",),
         (
-            functools.partial(load_headings, page_url="https://go.dev/ref/spec", root="article", role="specification", kind="go"),
-            functools.partial(load_headings, page_url="https://go.dev/doc/effective_go", root="article", role="Effective Go", kind="go"),
+            functools.partial(
+                load_headings,
+                page_url="https://go.dev/ref/spec",
+                root="article",
+                role="specification",
+                kind="go",
+            ),
+            functools.partial(
+                load_headings,
+                page_url="https://go.dev/doc/effective_go",
+                root="article",
+                role="Effective Go",
+                kind="go",
+            ),
         ),
         ("go.dev", "pkg.go.dev"),
     ),
@@ -303,7 +360,10 @@ for _name, _language in LANGUAGES.items():
 
 
 async def build_language(session: aiohttp.ClientSession, name: str) -> SiteIndex | None:
-    results = await asyncio.gather(*(loader(session) for loader in LANGUAGES[name].sources), return_exceptions=True)
+    results = await asyncio.gather(
+        *(loader(session) for loader in LANGUAGES[name].sources),
+        return_exceptions=True,
+    )
     entries: Entries = {}
     for loader, result in zip(LANGUAGES[name].sources, results, strict=True):
         if isinstance(result, BaseException):
@@ -334,7 +394,10 @@ def locate(root: Tag, anchor: str) -> Tag | None:
     if heading is not None:
         section = heading.find_parent(is_section)
         return section if section is not None and section.find(HEADINGS) is heading else heading
-    return next((ancestor for ancestor in target.parents if ancestor is root or is_section(ancestor)), None)
+    return next(
+        (ancestor for ancestor in target.parents if ancestor is root or is_section(ancestor)),
+        None,
+    )
 
 
 def part_of(target: Tag) -> tuple[str | None, list[PageElement]]:
@@ -411,7 +474,13 @@ def render_page(data: bytes, url: str, anchor: str, extractor: Extractor, role: 
     if title is None and leading is None:
         heading = page.find("h1") or page.title
         leading = clean_heading(heading) if heading is not None else None
-    return detail(title or leading or url, role=role, signature=None, sections=sections, language="text")
+    return detail(
+        title or leading or url,
+        role=role,
+        signature=None,
+        sections=sections,
+        language="text",
+    )
 
 
 async def search_web(session: aiohttp.ClientSession, query: str, domains: tuple[str, ...]) -> list[tuple[str, Entry]]:
@@ -483,7 +552,13 @@ class SyntaxResults(ResultsView):
 
         self.fetch_entry_callback = fetch_entry_callback
         self.webview_callback = webview_callback
-        super().__init__(site, matches, author_id, footer, fetch_details_callback=fetch_entry_callback)
+        super().__init__(
+            site,
+            matches,
+            author_id,
+            footer,
+            fetch_details_callback=fetch_entry_callback,
+        )
 
     def actions(self) -> list[discord.ui.Item]:
         return [self.button("Search the web", self.on_web)]
@@ -549,15 +624,28 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
         if not matches:
             return None
         footer = f"Requested by {requester} \N{MIDDLE DOT} web results from DuckDuckGo"
-        return ResultsView(f"{language} syntax", matches, requester.id, footer, fetch_details_callback=self.__fetch_entry_detail)
+        return ResultsView(
+            f"{language} syntax",
+            matches,
+            requester.id,
+            footer,
+            fetch_details_callback=self.__fetch_entry_detail,
+        )
 
-    @commands.command(name="syntax", aliases=["lang", "howto"], extras={"examples": ["syntax rust match", "syntax python comprehension"]})
+    @commands.command(
+        name="syntax",
+        aliases=["lang", "howto"],
+        extras={"examples": ["syntax rust match", "syntax python comprehension"]},
+    )
     async def syntax(
         self,
         ctx: commands.Context,
         language: str | None = commands.parameter(description="Which language", default=None),
         *,
-        topic: str | None = commands.parameter(description="The statement, construct or idea to look up", default=None),
+        topic: str | None = commands.parameter(
+            description="The statement, construct or idea to look up",
+            default=None,
+        ),
     ):
         """Look up how something is written in a language: `syntax rust match`, `syntax python comprehension`.
 

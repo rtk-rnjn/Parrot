@@ -8,7 +8,17 @@ from urllib.parse import urlparse
 
 import discord
 
-from .base import Interaction, NoticeLevel, Page, PageModal, channel_text, preview, role_text, role_warning, status_text
+from .base import (
+    Interaction,
+    NoticeLevel,
+    Page,
+    PageModal,
+    channel_text,
+    preview,
+    role_text,
+    role_warning,
+    status_text,
+)
 
 __all__ = ("WelcomePage",)
 
@@ -19,8 +29,16 @@ PLACEHOLDERS = "`$member_mention` `$member_name` `$member_display_name` `$server
 # value -> (label, description, emoji)
 STYLES: dict[str, tuple[str, str, str]] = {
     "text": ("Plain text", "Just the message, no embed.", "\N{SPEECH BALLOON}"),
-    "embed": ("Embed", "The message in a clean embed with the member's avatar.", "\N{CLIPBOARD}"),
-    "card": ("Banner card", "An embed with a generated welcome image.", "\N{FRAME WITH PICTURE}\N{VARIATION SELECTOR-16}"),
+    "embed": (
+        "Embed",
+        "The message in a clean embed with the member's avatar.",
+        "\N{CLIPBOARD}",
+    ),
+    "card": (
+        "Banner card",
+        "An embed with a generated welcome image.",
+        "\N{FRAME WITH PICTURE}\N{VARIATION SELECTOR-16}",
+    ),
 }
 
 WelcomeStyle = Literal["text", "embed", "card"]
@@ -66,7 +84,13 @@ def parse_banner_url(raw: str) -> str | None:
 def _style_select(current: str) -> discord.ui.Select:
     return discord.ui.Select(
         options=[
-            discord.SelectOption(label=label, value=value, description=description, emoji=emoji, default=value == current)
+            discord.SelectOption(
+                label=label,
+                value=value,
+                description=description,
+                emoji=emoji,
+                default=value == current,
+            )
             for value, (label, description, emoji) in STYLES.items()
         ],
     )
@@ -91,9 +115,19 @@ class WelcomeMessagesModal(PageModal):
             required=False,
             max_length=MESSAGE_MAX_LENGTH,
         )
-        self.add_item(discord.ui.Label(text="Join message", description="Leave blank to send nothing when someone joins.", component=self.join_input))
         self.add_item(
-            discord.ui.Label(text="Leave message", description="Leave blank to send nothing when someone leaves.", component=self.leave_input)
+            discord.ui.Label(
+                text="Join message",
+                description="Leave blank to send nothing when someone joins.",
+                component=self.join_input,
+            )
+        )
+        self.add_item(
+            discord.ui.Label(
+                text="Leave message",
+                description="Leave blank to send nothing when someone leaves.",
+                component=self.leave_input,
+            )
         )
         self.add_item(discord.ui.TextDisplay(f"-# Placeholders: {PLACEHOLDERS}"))
 
@@ -126,8 +160,20 @@ class WelcomeAppearanceModal(PageModal):
             required=False,
             max_length=BANNER_URL_MAX_LENGTH,
         )
-        self.add_item(discord.ui.Label(text="Join style", description="How new members are greeted.", component=self.join_style))
-        self.add_item(discord.ui.Label(text="Leave style", description="How departures are announced.", component=self.leave_style))
+        self.add_item(
+            discord.ui.Label(
+                text="Join style",
+                description="How new members are greeted.",
+                component=self.join_style,
+            )
+        )
+        self.add_item(
+            discord.ui.Label(
+                text="Leave style",
+                description="How departures are announced.",
+                component=self.leave_style,
+            )
+        )
         self.add_item(
             discord.ui.Label(
                 text="Accent color",
@@ -137,7 +183,9 @@ class WelcomeAppearanceModal(PageModal):
         )
         self.add_item(
             discord.ui.Label(
-                text="Banner background", description="Optional image behind the card. Blank = generated gradient.", component=self.banner_input
+                text="Banner background",
+                description="Optional image behind the card. Blank = generated gradient.",
+                component=self.banner_input,
             )
         )
 
@@ -146,7 +194,11 @@ class WelcomeAppearanceModal(PageModal):
             color = parse_color(self.color_input.value)
             banner = parse_banner_url(self.banner_input.value)
         except ValueError as exc:
-            await self.page.commit(interaction, f"{exc} Nothing was changed.", level=NoticeLevel.ERROR)
+            await self.page.commit(
+                interaction,
+                f"{exc} Nothing was changed.",
+                level=NoticeLevel.ERROR,
+            )
             return
 
         join_style = self.join_style.values[0]
@@ -208,29 +260,63 @@ class WelcomePage(Page):
             self.status(
                 [
                     ("Status", status_text(self.enabled)),
-                    ("Join channel", channel_text(self.guild, welcome.get("on_member_join_channel_id"))),
-                    ("Join message", preview(welcome.get("on_member_join_message"))),
-                    ("Join role", role_text(self.guild, welcome.get("on_member_join_role_id"))),
-                    ("Leave channel", channel_text(self.guild, welcome.get("on_member_leave_channel_id"))),
-                    ("Leave message", preview(welcome.get("on_member_leave_message"))),
+                    (
+                        "Join channel",
+                        channel_text(self.guild, welcome.get("on_member_join_channel_id")),
+                    ),
+                    (
+                        "Join message",
+                        preview(welcome.get("on_member_join_message")),
+                    ),
+                    (
+                        "Join role",
+                        role_text(self.guild, welcome.get("on_member_join_role_id")),
+                    ),
+                    (
+                        "Leave channel",
+                        channel_text(
+                            self.guild,
+                            welcome.get("on_member_leave_channel_id"),
+                        ),
+                    ),
+                    (
+                        "Leave message",
+                        preview(welcome.get("on_member_leave_message")),
+                    ),
                     ("Join style", STYLES[self.join_style][0]),
                     ("Leave style", STYLES[self.leave_style][0]),
-                    ("Accent color", f"`#{color:06X}`" if color is not None else "*Default*"),
-                    ("Banner background", f"[Custom image](<{banner}>)" if banner else "*Generated gradient*"),
+                    (
+                        "Accent color",
+                        f"`#{color:06X}`" if color is not None else "*Default*",
+                    ),
+                    (
+                        "Banner background",
+                        f"[Custom image](<{banner}>)" if banner else "*Generated gradient*",
+                    ),
                 ]
             ),
             self.text(f"-# Message placeholders: {PLACEHOLDERS}"),
             self.row(
                 self.toggle(self.enabled, self.set_enabled),
-                self.button("Edit messages\N{HORIZONTAL ELLIPSIS}", self.open_messages_modal, style=discord.ButtonStyle.primary, emoji="\N{PENCIL}"),
                 self.button(
-                    "Appearance\N{HORIZONTAL ELLIPSIS}", self.open_appearance_modal, style=discord.ButtonStyle.primary, emoji="\N{ARTIST PALETTE}"
+                    "Edit messages\N{HORIZONTAL ELLIPSIS}",
+                    self.open_messages_modal,
+                    style=discord.ButtonStyle.primary,
+                    emoji="\N{PENCIL}",
+                ),
+                self.button(
+                    "Appearance\N{HORIZONTAL ELLIPSIS}",
+                    self.open_appearance_modal,
+                    style=discord.ButtonStyle.primary,
+                    emoji="\N{ARTIST PALETTE}",
                 ),
                 self.reset_button(),
             ),
             self.row(
                 self.channel_select(
-                    "Join message channel\N{HORIZONTAL ELLIPSIS}", self.set_join_channel, current=welcome.get("on_member_join_channel_id")
+                    "Join message channel\N{HORIZONTAL ELLIPSIS}",
+                    self.set_join_channel,
+                    current=welcome.get("on_member_join_channel_id"),
                 )
             ),
             self.row(
@@ -242,7 +328,9 @@ class WelcomePage(Page):
             ),
             self.row(
                 self.channel_select(
-                    "Leave message channel\N{HORIZONTAL ELLIPSIS}", self.set_leave_channel, current=welcome.get("on_member_leave_channel_id")
+                    "Leave message channel\N{HORIZONTAL ELLIPSIS}",
+                    self.set_leave_channel,
+                    current=welcome.get("on_member_leave_channel_id"),
                 )
             ),
         ]
@@ -260,35 +348,55 @@ class WelcomePage(Page):
             return
 
         welcome = self.config["welcome_config"]
-        configured = any(welcome.get(field) for field in ("on_member_join_channel_id", "on_member_join_role_id", "on_member_leave_channel_id"))
+        configured = any(
+            welcome.get(field)
+            for field in (
+                "on_member_join_channel_id",
+                "on_member_join_role_id",
+                "on_member_leave_channel_id",
+            )
+        )
         if configured:
             await self.commit(interaction, "Welcome and leave messages enabled.")
         else:
-            await self.commit(interaction, "Enabled, but nothing is set up yet. Pick a channel or a join role below.", level=NoticeLevel.WARNING)
+            await self.commit(
+                interaction,
+                "Enabled, but nothing is set up yet. Pick a channel or a join role below.",
+                level=NoticeLevel.WARNING,
+            )
 
     async def set_join_channel(self, interaction: Interaction, channel_ids: list[int]) -> None:
         channel_id = channel_ids[0] if channel_ids else None
         await self.db.edit_welcome_config(guild_id=self.guild.id, on_member_join_channel_id=channel_id)
         await self.commit(
-            interaction, "Join channel cleared." if channel_id is None else f"Join messages go to {channel_text(self.guild, channel_id)}."
+            interaction,
+            "Join channel cleared." if channel_id is None else f"Join messages go to {channel_text(self.guild, channel_id)}.",
         )
 
     async def set_leave_channel(self, interaction: Interaction, channel_ids: list[int]) -> None:
         channel_id = channel_ids[0] if channel_ids else None
         await self.db.edit_welcome_config(guild_id=self.guild.id, on_member_leave_channel_id=channel_id)
         await self.commit(
-            interaction, "Leave channel cleared." if channel_id is None else f"Leave messages go to {channel_text(self.guild, channel_id)}."
+            interaction,
+            "Leave channel cleared." if channel_id is None else f"Leave messages go to {channel_text(self.guild, channel_id)}.",
         )
 
     async def set_join_role(self, interaction: Interaction, roles: list[discord.Role]) -> None:
         role = roles[0] if roles else None
-        await self.db.edit_welcome_config(guild_id=self.guild.id, on_member_join_role_id=role.id if role else None)
+        await self.db.edit_welcome_config(
+            guild_id=self.guild.id,
+            on_member_join_role_id=role.id if role else None,
+        )
         if role is None:
             await self.commit(interaction, "Join role cleared.")
             return
 
         warning = role_warning(self.guild, role)
         if warning:
-            await self.commit(interaction, f"Join role saved, but {warning}", level=NoticeLevel.WARNING)
+            await self.commit(
+                interaction,
+                f"Join role saved, but {warning}",
+                level=NoticeLevel.WARNING,
+            )
         else:
             await self.commit(interaction, f"New members will receive {role.mention}.")

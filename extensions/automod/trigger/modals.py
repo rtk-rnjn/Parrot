@@ -5,7 +5,16 @@ from typing import Protocol
 
 import discord
 
-from .configs import AllCapsConfig, CountConfig, LengthConfig, ListConfig, NoConfig, RegexConfig, TimeWindowConfig, ViolationConfig
+from .configs import (
+    AllCapsConfig,
+    CountConfig,
+    LengthConfig,
+    ListConfig,
+    NoConfig,
+    RegexConfig,
+    TimeWindowConfig,
+    ViolationConfig,
+)
 from .mapping import _CONFIG_TYPES as CONFIG_TYPES
 from .trigger import TriggerConfig, TriggerType
 
@@ -81,7 +90,11 @@ TRIGGER_GROUP_NAMES = {
         "description": "Triggers that fire based on the rate of channel activity.",
         "emoji": "\N{STOPWATCH}",
     },
-    "nickname": {"name": "Nickname", "description": "Triggers that fire based on a user's nickname.", "emoji": "\N{MEMO}"},
+    "nickname": {
+        "name": "Nickname",
+        "description": "Triggers that fire based on a user's nickname.",
+        "emoji": "\N{MEMO}",
+    },
     "join_username": {
         "name": "Join Username",
         "description": "Triggers that fire based on a user's username when they join.",
@@ -91,14 +104,25 @@ TRIGGER_GROUP_NAMES = {
 
 
 class TriggerCallback(Protocol):
-    async def __call__(self, interaction: discord.Interaction[discord.Client], trigger: TriggerType, config: TriggerConfig) -> None: ...
+    async def __call__(
+        self,
+        interaction: discord.Interaction[discord.Client],
+        trigger: TriggerType,
+        config: TriggerConfig,
+    ) -> None: ...
 
 
 class ConfigError(Exception):
     """Raised when modal input is invalid. The message is shown to the user."""
 
 
-def parse_int(field: discord.ui.TextInput, name: str, *, minimum: int = 1, maximum: int | None = None) -> int:
+def parse_int(
+    field: discord.ui.TextInput,
+    name: str,
+    *,
+    minimum: int = 1,
+    maximum: int | None = None,
+) -> int:
     try:
         value = int(field.value.strip())
     except ValueError:
@@ -183,7 +207,11 @@ class CountModal(ConfigModal):
 
 class TimeWindowModal(ConfigModal):
     def __init__(self, trigger: TriggerType, callback: TriggerCallback) -> None:
-        super().__init__(title="Time Window Configuration", trigger=trigger, callback=callback)
+        super().__init__(
+            title="Time Window Configuration",
+            trigger=trigger,
+            callback=callback,
+        )
         self.count = discord.ui.TextInput(
             label="Count",
             placeholder="How many are needed to trigger.",
@@ -321,7 +349,11 @@ def describe(config: TriggerConfig) -> str:  # noqa: PLR0911
             return f"`{flat if len(flat) <= REGEX_LIMIMT else flat[:39] + '\N{HORIZONTAL ELLIPSIS}'}`"
         case LengthConfig(length=length):
             return f"{length} characters"
-        case ViolationConfig(violation_name=name, number_of_violations=count, within_minutes=minutes):
+        case ViolationConfig(
+            violation_name=name,
+            number_of_violations=count,
+            within_minutes=minutes,
+        ):
             return f"{count}\N{MULTIPLICATION SIGN} `{name}` within {minutes} min"
         case _:
             return ""

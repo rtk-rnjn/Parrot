@@ -58,7 +58,11 @@ class Platform:
     fetch: Fetcher
 
 
-async def get_json(session: aiohttp.ClientSession, url: str, headers: dict[str, str] | None = None) -> object:
+async def get_json(
+    session: aiohttp.ClientSession,
+    url: str,
+    headers: dict[str, str] | None = None,
+) -> object:
     async with session.get(url, headers={**HEADERS, **(headers or {})}, timeout=REQUEST_TIMEOUT) as resp:
         resp.raise_for_status()
         return await resp.json(content_type=None, loads=discord.utils._from_json)
@@ -77,7 +81,11 @@ def parse_each[T](items: Iterable[T], parse: Callable[[T], Contest | None], plat
         try:
             contest = parse(item)
         except KeyError, TypeError, ValueError, AttributeError:
-            log.warning("%s: skipping a contest the parser did not understand", platform, exc_info=True)
+            log.warning(
+                "%s: skipping a contest the parser did not understand",
+                platform,
+                exc_info=True,
+            )
             continue
         if contest is not None:
             contests.append(contest)

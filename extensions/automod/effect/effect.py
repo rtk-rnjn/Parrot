@@ -109,7 +109,10 @@ def _parse_alert(data: Mapping[str, object]) -> EffectConfig:
         msg = "'message' must be a string"
         raise EffectParseError(msg)
 
-    return AlertConfig(message=message, channel_id=parser.optional_int_or_none(data, "channel_id", minimum=0))
+    return AlertConfig(
+        message=message,
+        channel_id=parser.optional_int_or_none(data, "channel_id", minimum=0),
+    )
 
 
 Parser = Callable[[Mapping[str, object]], EffectConfig]

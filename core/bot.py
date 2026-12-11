@@ -45,7 +45,14 @@ from .config import (
 )
 from .help import Help
 from .session import create_session
-from .utils import AsyncTimerDispatcher, ConfirmationLayout, DatabaseManager, DisambiguatorView, ImageStore, PastebinClient
+from .utils import (
+    AsyncTimerDispatcher,
+    ConfirmationLayout,
+    DatabaseManager,
+    DisambiguatorView,
+    ImageStore,
+    PastebinClient,
+)
 
 if TYPE_CHECKING:
     from extensions.reminder import Reminder
@@ -175,7 +182,10 @@ class Bot(commands.Bot):
             )
 
             self._start_database_listeners()
-            task = self.loop.create_task(self.connect_lavalink_node(), name=f"{self.__class__.__name__}: connect_lavalink_node")
+            task = self.loop.create_task(
+                self.connect_lavalink_node(),
+                name=f"{self.__class__.__name__}: connect_lavalink_node",
+            )
             self._background_tasks.add(task)
             task.add_done_callback(self._background_tasks.discard)
 
@@ -201,7 +211,10 @@ class Bot(commands.Bot):
             elif spec.origin:
                 path = Path(spec.origin)
             else:
-                _log.warning("Could not resolve source path for loaded cog extension: %s", extension)
+                _log.warning(
+                    "Could not resolve source path for loaded cog extension: %s",
+                    extension,
+                )
                 continue
 
             paths[path.resolve()] = extension
@@ -507,7 +520,11 @@ class Bot(commands.Bot):
         except asyncio.CancelledError:
             raise
         except TimeoutError:
-            _log.warning("Timed out after %ss while shutting down %s", SHUTDOWN_STEP_TIMEOUT, name)
+            _log.warning(
+                "Timed out after %ss while shutting down %s",
+                SHUTDOWN_STEP_TIMEOUT,
+                name,
+            )
         except Exception:  # pylint: disable=broad-exception-caught
             _log.warning("Error while shutting down %s", name, exc_info=True)
 
@@ -600,7 +617,10 @@ class Bot(commands.Bot):
             if self.is_closed():
                 _log.debug("MongoDB change stream closed during shutdown: %s", error)
             else:
-                _log.warning("MongoDB change stream stopped; guild change events will not be dispatched: %s", error)
+                _log.warning(
+                    "MongoDB change stream stopped; guild change events will not be dispatched: %s",
+                    error,
+                )
 
     async def __start_redis_listener(self) -> None:
         pub_sub_client = self.database.pub_sub_client
@@ -638,12 +658,21 @@ class Bot(commands.Bot):
                 _log.debug("Redis listener closed during shutdown: %s", error)
                 raise
 
-            _log.warning("Redis listener stopped; key events will not be dispatched: %s", error)
+            _log.warning(
+                "Redis listener stopped; key events will not be dispatched: %s",
+                error,
+            )
 
     def _start_database_listeners(self) -> None:
         self._database_listener_tasks = [
-            self.loop.create_task(self.__start_mongodb_listener(), name=f"{self.__class__.__name__}: __start_mongodb_listener"),
-            self.loop.create_task(self.__start_redis_listener(), name=f"{self.__class__.__name__}: __start_redis_listener"),
+            self.loop.create_task(
+                self.__start_mongodb_listener(),
+                name=f"{self.__class__.__name__}: __start_mongodb_listener",
+            ),
+            self.loop.create_task(
+                self.__start_redis_listener(),
+                name=f"{self.__class__.__name__}: __start_redis_listener",
+            ),
         ]
 
     async def _stop_database_listeners(self) -> None:
@@ -675,7 +704,12 @@ class Bot(commands.Bot):
 
         enabled = await self.database.is_command_enabled(guild_id=guild_id, command_path=qualified_command)
 
-        ignored_roles, allowed_roles, ignored_channels, allowed_channels = await asyncio.gather(
+        (
+            ignored_roles,
+            allowed_roles,
+            ignored_channels,
+            allowed_channels,
+        ) = await asyncio.gather(
             self.database.get_command_config_ignored_roles(guild_id=guild_id, command_path=qualified_command),
             self.database.get_command_config_allowed_roles(guild_id=guild_id, command_path=qualified_command),
             self.database.get_command_config_ignored_channels(guild_id=guild_id, command_path=qualified_command),
@@ -683,7 +717,10 @@ class Bot(commands.Bot):
         )
 
         user_roles = {r.id for r in getattr(ctx.author, "roles", [])}
-        channel_id_set = {ctx.channel.id, getattr(ctx.channel, "category_id", None)} - {None}
+        channel_id_set = {
+            ctx.channel.id,
+            getattr(ctx.channel, "category_id", None),
+        } - {None}
 
         depth_check = bool(
             (user_roles & set(ignored_roles))

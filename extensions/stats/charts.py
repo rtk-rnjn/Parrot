@@ -16,7 +16,14 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-__lazy_modules__ = {"matplotlib.axes", "matplotlib.backends.backend_agg", "matplotlib.dates", "matplotlib.figure", "matplotlib.ticker", "PIL"}
+__lazy_modules__ = {
+    "matplotlib.axes",
+    "matplotlib.backends.backend_agg",
+    "matplotlib.dates",
+    "matplotlib.figure",
+    "matplotlib.ticker",
+    "PIL",
+}
 
 from matplotlib.axes import Axes
 from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -92,14 +99,30 @@ def _compose(png: bytes, footer: str, theme: Theme) -> bytes:
     pad, foot = 14, 30
     with Image.open(io.BytesIO(png)) as src:
         chart = src.convert("RGB")
-    canvas = Image.new("RGB", (chart.width + 2 * pad, chart.height + 2 * pad + foot), theme.outer)
+    canvas = Image.new(
+        "RGB",
+        (chart.width + 2 * pad, chart.height + 2 * pad + foot),
+        theme.outer,
+    )
     canvas.paste(chart, (pad, pad))
     draw = ImageDraw.Draw(canvas)
-    draw.rectangle((pad - 1, pad - 1, pad + chart.width, pad + chart.height), outline=theme.border, width=2)
-    draw.text((pad + 4, pad + chart.height + 8), truncate(footer, 90), fill=theme.muted, font=_font(14))
+    draw.rectangle(
+        (pad - 1, pad - 1, pad + chart.width, pad + chart.height),
+        outline=theme.border,
+        width=2,
+    )
+    draw.text(
+        (pad + 4, pad + chart.height + 8),
+        truncate(footer, 90),
+        fill=theme.muted,
+        font=_font(14),
+    )
     if canvas.width > MAX_PIXEL_WIDTH:
         ratio = MAX_PIXEL_WIDTH / canvas.width
-        canvas = canvas.resize((MAX_PIXEL_WIDTH, int(canvas.height * ratio)), Image.Resampling.LANCZOS)
+        canvas = canvas.resize(
+            (MAX_PIXEL_WIDTH, int(canvas.height * ratio)),
+            Image.Resampling.LANCZOS,
+        )
     out = io.BytesIO()
     try:
         canvas.save(out, format="PNG", optimize=True)
@@ -111,9 +134,24 @@ def _compose(png: bytes, footer: str, theme: Theme) -> bytes:
 
 
 def _title(fig: Figure, title: str, subtitle: str, theme: Theme) -> None:
-    fig.text(0.04, 0.95, truncate(title, 48), color=theme.text, fontsize=19, fontweight="bold", va="top")
+    fig.text(
+        0.04,
+        0.95,
+        truncate(title, 48),
+        color=theme.text,
+        fontsize=19,
+        fontweight="bold",
+        va="top",
+    )
     if subtitle:
-        fig.text(0.04, 0.875, truncate(subtitle, 70), color=theme.muted, fontsize=12.5, va="top")
+        fig.text(
+            0.04,
+            0.875,
+            truncate(subtitle, 70),
+            color=theme.muted,
+            fontsize=12.5,
+            va="top",
+        )
 
 
 def render_time_series(
@@ -127,14 +165,26 @@ def render_time_series(
 ) -> bytes:
     """Line + area chart for daily trends. Empty input yields an empty-state image."""
     if not series or not any(v for _, v in series):
-        return render_empty(title, "No activity recorded for this period yet.", footer=footer, theme=theme)
+        return render_empty(
+            title,
+            "No activity recorded for this period yet.",
+            footer=footer,
+            theme=theme,
+        )
     fig = Figure(figsize=(FIG_W, FIG_H), facecolor=theme.bg)
     try:
         ax = fig.add_axes((0.11, 0.17, 0.85, 0.60))
         _style_axes(ax, theme)
         xs: list = [d.replace(tzinfo=None) for d, _ in series]  # naive-UTC for matplotlib date handling
         ys = [float(v) for _, v in series]
-        ax.plot(xs, ys, color=theme.accent, linewidth=2.6, marker="o" if len(xs) <= MIN_XS_COUNT else None, markersize=4.5)
+        ax.plot(
+            xs,
+            ys,
+            color=theme.accent,
+            linewidth=2.6,
+            marker="o" if len(xs) <= MIN_XS_COUNT else None,
+            markersize=4.5,
+        )
         ax.fill_between(xs, ys, color=theme.accent, alpha=0.18)
         ax.set_ylim(bottom=0)
         ax.yaxis.set_major_locator(MaxNLocator(nbins=4, integer=(kind == "count")))
@@ -162,7 +212,12 @@ def render_ranking(
 ) -> bytes:
     """Horizontal bars, largest on top. Long labels are truncated; height grows with rows."""
     if not labels or not any(values):
-        return render_empty(title, "Nothing to rank for this period yet.", footer=footer, theme=theme)
+        return render_empty(
+            title,
+            "Nothing to rank for this period yet.",
+            footer=footer,
+            theme=theme,
+        )
 
     n = len(labels)
     height = max(3.2, 1.35 + 0.46 * n)
@@ -175,7 +230,11 @@ def render_ranking(
         ypos = list(range(n))
         ax.barh(ypos, list(values), color=theme.accent, height=0.62)
         ax.set_yticks(ypos)
-        ax.set_yticklabels([truncate(label, 19) for label in labels], color=theme.text, fontsize=13)
+        ax.set_yticklabels(
+            [truncate(label, 19) for label in labels],
+            color=theme.text,
+            fontsize=13,
+        )
         ax.invert_yaxis()
         ax.set_xticks([])
         ax.spines["bottom"].set_visible(False)
@@ -183,10 +242,32 @@ def render_ranking(
         ax.set_xlim(0, top_val * 1.32)
         texts = value_labels or [fmt_count(v) for v in values]
         for y, v, text in zip(ypos, values, texts, strict=False):
-            ax.text(v + top_val * 0.02, y, text, va="center", color=theme.text, fontsize=12.5)
-        fig.text(0.04, 1 - 0.18 / height, truncate(title, 48), color=theme.text, fontsize=19, fontweight="bold", va="top")
+            ax.text(
+                v + top_val * 0.02,
+                y,
+                text,
+                va="center",
+                color=theme.text,
+                fontsize=12.5,
+            )
+        fig.text(
+            0.04,
+            1 - 0.18 / height,
+            truncate(title, 48),
+            color=theme.text,
+            fontsize=19,
+            fontweight="bold",
+            va="top",
+        )
         if subtitle:
-            fig.text(0.04, 1 - 0.58 / height, truncate(subtitle, 70), color=theme.muted, fontsize=12.5, va="top")
+            fig.text(
+                0.04,
+                1 - 0.58 / height,
+                truncate(subtitle, 70),
+                color=theme.muted,
+                fontsize=12.5,
+                va="top",
+            )
         return _compose(_to_png(fig, theme), footer, theme)
     finally:
         fig.clear()
@@ -195,8 +276,24 @@ def render_ranking(
 def render_empty(title: str, message: str, *, footer: str = "UTC", theme: Theme = THEME) -> bytes:
     fig = Figure(figsize=(FIG_W, 2.6), facecolor=theme.bg)
     try:
-        fig.text(0.04, 0.88, truncate(title, 48), color=theme.text, fontsize=19, fontweight="bold", va="top")
-        fig.text(0.5, 0.42, truncate(message, 70), color=theme.muted, fontsize=15, ha="center", va="center")
+        fig.text(
+            0.04,
+            0.88,
+            truncate(title, 48),
+            color=theme.text,
+            fontsize=19,
+            fontweight="bold",
+            va="top",
+        )
+        fig.text(
+            0.5,
+            0.42,
+            truncate(message, 70),
+            color=theme.muted,
+            fontsize=15,
+            ha="center",
+            va="center",
+        )
         return _compose(_to_png(fig, theme), footer, theme)
     finally:
         fig.clear()
@@ -210,7 +307,14 @@ class ChartService:
     Nothing interaction-related is cached.
     """
 
-    def __init__(self, max_concurrent: int = 2, cache_size: int = 64, ttl: float = 120.0, *, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        max_concurrent: int = 2,
+        cache_size: int = 64,
+        ttl: float = 120.0,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._sem = asyncio.Semaphore(max_concurrent)
         self._cache: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
         self._size, self._ttl, self._clock = cache_size, ttl, clock

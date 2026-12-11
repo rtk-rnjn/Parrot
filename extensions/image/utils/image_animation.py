@@ -10,10 +10,30 @@ from PIL import Image, ImageDraw
 
 from .image_effects import glitch, hue_shift, pixelate, spin, swirl
 from .image_effects_basic import _sample_bilinear
-from .image_utils import EncodedImage, Frame, encode_animation, from_array, load_frames, make_rng, resize_rgba, to_array
+from .image_utils import (
+    EncodedImage,
+    Frame,
+    encode_animation,
+    from_array,
+    load_frames,
+    make_rng,
+    resize_rgba,
+    to_array,
+)
 from .image_validators import MAX_OUTPUT_FRAMES, clamp_int, validate_choice
 
-ANIMATION_KINDS = ("spin", "pixelate", "rainbow", "shake", "bounce", "pulse", "petpet", "wiggle", "zoom", "sweep")
+ANIMATION_KINDS = (
+    "spin",
+    "pixelate",
+    "rainbow",
+    "shake",
+    "bounce",
+    "pulse",
+    "petpet",
+    "wiggle",
+    "zoom",
+    "sweep",
+)
 AnimationHandler = Callable[..., Image.Image]
 
 
@@ -78,7 +98,12 @@ def _petpet(img: Image.Image, t: float, **_: object) -> Image.Image:
     hx = w // 2 + round(math.cos(2.0 * math.pi * t) * w * 0.08)
     hy = max(6, ay - round(h * 0.04))
     hr_x, hr_y = max(12, w // 4), max(8, h // 9)
-    draw.ellipse((hx - hr_x, hy - hr_y, hx + hr_x, hy + hr_y), fill=(255, 224, 178, 235), outline=(90, 60, 40, 255), width=2)
+    draw.ellipse(
+        (hx - hr_x, hy - hr_y, hx + hr_x, hy + hr_y),
+        fill=(255, 224, 178, 235),
+        outline=(90, 60, 40, 255),
+        width=2,
+    )
     return canvas
 
 
@@ -98,7 +123,14 @@ def _zoom(img: Image.Image, t: float, **_: object) -> Image.Image:
     return resize_rgba(cropped, (w, h))
 
 
-def _sweep(img: Image.Image, t: float, sweep_effect: str, seed: int, frame_index: int, **_: object) -> Image.Image:
+def _sweep(
+    img: Image.Image,
+    t: float,
+    sweep_effect: str,
+    seed: int,
+    frame_index: int,
+    **_: object,
+) -> Image.Image:
     wave = 0.5 - 0.5 * math.cos(2.0 * math.pi * t)
     handlers = {
         "swirl": lambda: swirl(img, strength=(wave * 2.0 - 1.0) * 6.0),

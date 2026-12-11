@@ -82,7 +82,12 @@ class RustRelease:
     components: tuple[tuple[str, str], ...]
 
 
-async def get_json(session: aiohttp.ClientSession, url: str, *, payload: dict[str, Any] | None = None) -> Any:
+async def get_json(
+    session: aiohttp.ClientSession,
+    url: str,
+    *,
+    payload: dict[str, Any] | None = None,
+) -> Any:
     try:
         request = (
             session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=30))
@@ -161,7 +166,10 @@ async def lookup_vulnerability(session: aiohttp.ClientSession, identifier: str) 
 def advisory_from_json(data: dict[str, Any]) -> Advisory:
     identifier = str(data.get("id") or "Unknown advisory")
     references = data.get("references") or []
-    url = next((entry.get("url") for entry in references if entry.get("type") == "ADVISORY" and entry.get("url")), None)
+    url = next(
+        (entry.get("url") for entry in references if entry.get("type") == "ADVISORY" and entry.get("url")),
+        None,
+    )
     url = url or f"https://osv.dev/vulnerability/{quote(identifier, safe='')}"
     affected_versions = []
     for package in data.get("affected") or []:
@@ -205,7 +213,15 @@ async def search_clippy(session: aiohttp.ClientSession, query: str, limit: int =
         slug = name.removeprefix("clippy::")
         docs = str(entry.get("url") or f"https://rust-lang.github.io/rust-clippy/master/index.html#{slug}")
         explanation = entry.get("explanation") or entry.get("description") or entry.get("desc") or ""
-        lints.append(ClippyLint(name, group, strip_markup(str(explanation)), docs, entry.get("since")))
+        lints.append(
+            ClippyLint(
+                name,
+                group,
+                strip_markup(str(explanation)),
+                docs,
+                entry.get("since"),
+            )
+        )
 
     names = [lint.name for lint in lints]
     matches = await asyncio.to_thread(process.extract, query, names, scorer=fuzz.WRatio, limit=limit)
@@ -233,7 +249,12 @@ async def search_rfcs(session: aiohttp.ClientSession, query: str, limit: int = 8
         number, title = int(match[1]), match[2]
         url = f"https://github.com/rust-lang/rfcs/blob/master/text/{number:04d}-{slugify(title)}.md"
         href = anchor.get("href")
-        if isinstance(href, str) and href.startswith(("https://github.com/rust-lang/rfcs", "https://github.com/rust-lang/rfcs/")):
+        if isinstance(href, str) and href.startswith(
+            (
+                "https://github.com/rust-lang/rfcs",
+                "https://github.com/rust-lang/rfcs/",
+            )
+        ):
             url = href
         entries[number] = RfcRecord(number, title, url)
 
@@ -261,7 +282,10 @@ async def latest_release(session: aiohttp.ClientSession) -> RustRelease:
 async def release_for(session: aiohttp.ClientSession, version: str | None) -> RustRelease:
     if not version:
         return await latest_release(session)
-    source = await get_text(session, f"https://static.rust-lang.org/dist/channel-rust-{quote(version, safe='.-')}.toml")
+    source = await get_text(
+        session,
+        f"https://static.rust-lang.org/dist/channel-rust-{quote(version, safe='.-')}.toml",
+    )
     return parse_release_manifest(source)
 
 
@@ -333,7 +357,11 @@ async def search_keyword(session: aiohttp.ClientSession, query: str) -> tuple[st
         return None
     keyword = match[0]
     description, fragment = candidates[keyword]
-    return keyword, description, f"{url}#{quote(fragment, safe='-')}" if fragment else url
+    return (
+        keyword,
+        description,
+        f"{url}#{quote(fragment, safe='-')}" if fragment else url,
+    )
 
 
 def next_release_date(released: date, *, today: date | None = None) -> date:

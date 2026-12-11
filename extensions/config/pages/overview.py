@@ -23,7 +23,11 @@ class OverviewPage(Page):
         lines = [f"{page.emoji} **{page.label}** - {page.summary()}" for page in self.dashboard.pages.values() if page is not self]
         guild = self.guild
         footer = f"-# {guild.name} \N{MIDDLE DOT} {guild.member_count or 0:,} members \N{MIDDLE DOT} Server ID `{guild.id}`"
-        return [self.text("\n".join(lines)), discord.ui.Separator(), self.text(footer)]
+        return [
+            self.text("\n".join(lines)),
+            discord.ui.Separator(),
+            self.text(footer),
+        ]
 
     async def prepare(self) -> None:
         for page in self.dashboard.pages.values():

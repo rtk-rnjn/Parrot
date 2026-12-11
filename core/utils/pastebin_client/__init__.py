@@ -271,7 +271,16 @@ def _map_api_error(message: str) -> PastebinAPIError:
         return QuotaExceededError(message)
     if "maximum paste file size" in low:
         return PasteTooLargeError(message)
-    if any(s in low for s in ("api_dev_key", "api_user_key", "invalid login", "account not active", "login")):
+    if any(
+        s in low
+        for s in (
+            "api_dev_key",
+            "api_user_key",
+            "invalid login",
+            "account not active",
+            "login",
+        )
+    ):
         return AuthenticationError(message)
     if "api_paste_key" in low or "invalid permission" in low:
         return PasteNotFoundError(message)
@@ -584,7 +593,12 @@ class PastebinClient:
         """
         key = _to_key(paste)
         try:
-            return await self._request("GET", RAW_URL.format(key=key), api_errors=False, not_found_on_404=True)
+            return await self._request(
+                "GET",
+                RAW_URL.format(key=key),
+                api_errors=False,
+                not_found_on_404=True,
+            )
         except PasteNotFoundError:
             user_key = await self._ensure_user_key()
             if not user_key:

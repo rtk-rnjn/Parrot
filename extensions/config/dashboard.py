@@ -51,8 +51,19 @@ class ConfigDashboard(BaseLayoutView):
     page and edits the message that the interaction came from.
     """
 
-    def __init__(self, author: discord.Member | discord.User, *, bot: Bot, guild: discord.Guild, config: GuildConfiguration) -> None:
-        super().__init__(author, timeout=TIMEOUT_SECONDS, required_permission=discord.Permissions(administrator=True))
+    def __init__(
+        self,
+        author: discord.Member | discord.User,
+        *,
+        bot: Bot,
+        guild: discord.Guild,
+        config: GuildConfiguration,
+    ) -> None:
+        super().__init__(
+            author,
+            timeout=TIMEOUT_SECONDS,
+            required_permission=discord.Permissions(administrator=True),
+        )
         self.bot = bot
         self.guild = guild
         self.config = config
@@ -68,8 +79,16 @@ class ConfigDashboard(BaseLayoutView):
 
         self.navigation = NavigationSelect(self)
         self.container = discord.ui.Container(accent_colour=DEFAULT_ACCENT)
-        self.refresh_button = Button(self._refresh_pressed, label="Refresh", emoji="\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS}")
-        self.close_button = Button(self._close_pressed, label="Close", emoji="\N{HEAVY MULTIPLICATION X}\N{VARIATION SELECTOR-16}")
+        self.refresh_button = Button(
+            self._refresh_pressed,
+            label="Refresh",
+            emoji="\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS}",
+        )
+        self.close_button = Button(
+            self._close_pressed,
+            label="Close",
+            emoji="\N{HEAVY MULTIPLICATION X}\N{VARIATION SELECTOR-16}",
+        )
 
         self.add_item(discord.ui.ActionRow(self.navigation))
         self.add_item(self.container)
@@ -106,8 +125,16 @@ class ConfigDashboard(BaseLayoutView):
         )
         self.container.add_item(
             discord.ui.ActionRow(
-                Button(self._confirm_reset, label="Yes, reset", style=discord.ButtonStyle.danger),
-                Button(self._cancel_reset, label="Keep my settings", style=discord.ButtonStyle.secondary),
+                Button(
+                    self._confirm_reset,
+                    label="Yes, reset",
+                    style=discord.ButtonStyle.danger,
+                ),
+                Button(
+                    self._cancel_reset,
+                    label="Keep my settings",
+                    style=discord.ButtonStyle.secondary,
+                ),
             )
         )
 
@@ -143,7 +170,13 @@ class ConfigDashboard(BaseLayoutView):
         if not interaction.response.is_done():
             await interaction.response.defer()
 
-    async def commit(self, interaction: Interaction, notice: str | None = None, *, level: NoticeLevel = NoticeLevel.OK) -> None:
+    async def commit(
+        self,
+        interaction: Interaction,
+        notice: str | None = None,
+        *,
+        level: NoticeLevel = NoticeLevel.OK,
+    ) -> None:
         """Reload the guild document, show ``notice`` and re-render the current page."""
         await self.acknowledge(interaction)
         await self.reload()
@@ -172,7 +205,10 @@ class ConfigDashboard(BaseLayoutView):
     async def _confirm_reset(self, interaction: Interaction) -> None:
         await self.acknowledge(interaction)
         await self.page.reset()
-        await self.commit(interaction, f"{self.page.label} settings were reset to their defaults.")
+        await self.commit(
+            interaction,
+            f"{self.page.label} settings were reset to their defaults.",
+        )
 
     async def _cancel_reset(self, interaction: Interaction) -> None:
         self.pending_reset = False

@@ -10,7 +10,13 @@ from discord.ext import commands
 
 from core.utils import NoticeLayout, truncate
 
-from .arch import ArchScraper, ArchScraperError, AURPackage, NotFoundError, Package
+from .arch import (
+    ArchScraper,
+    ArchScraperError,
+    AURPackage,
+    NotFoundError,
+    Package,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -32,7 +38,10 @@ def _join(items: tuple[str, ...], limit: int = MAX_EMBED_FIELD_LENGTH) -> str:
 
 def _package_option(package: Package) -> discord.SelectOption:
     return discord.SelectOption(
-        label=truncate(f"{package.repo}/{package.name} {package.version}", MAX_SELECT_TEXT_LENGTH),
+        label=truncate(
+            f"{package.repo}/{package.name} {package.version}",
+            MAX_SELECT_TEXT_LENGTH,
+        ),
         description=truncate(package.description, MAX_SELECT_TEXT_LENGTH) or None,
     )
 
@@ -47,7 +56,10 @@ def _aur_option(package: AURPackage) -> discord.SelectOption:
 
 def package_embed(package: Package, *, color: discord.Colour) -> discord.Embed:
     embed = discord.Embed(
-        title=truncate(f"{package.repo}/{package.name} {package.version}", MAX_EMBED_TITLE_LENGTH),
+        title=truncate(
+            f"{package.repo}/{package.name} {package.version}",
+            MAX_EMBED_TITLE_LENGTH,
+        ),
         url=package.url,
         description=package.description or "No description.",
         color=color,
@@ -63,9 +75,15 @@ def package_embed(package: Package, *, color: discord.Colour) -> discord.Embed:
         ),
     )
     if package.last_update:
-        embed.add_field(name="Last updated", value=discord.utils.format_dt(package.last_update, "R"))
+        embed.add_field(
+            name="Last updated",
+            value=discord.utils.format_dt(package.last_update, "R"),
+        )
     if package.flagged_at:
-        embed.add_field(name="\N{WARNING SIGN} Flagged out of date", value=discord.utils.format_dt(package.flagged_at, "R"))
+        embed.add_field(
+            name="\N{WARNING SIGN} Flagged out of date",
+            value=discord.utils.format_dt(package.flagged_at, "R"),
+        )
 
     embed.add_field(name="Depends", value=_join(package.depends), inline=False)
     if package.optdepends:
@@ -90,9 +108,15 @@ def aur_embed(package: AURPackage, *, color: discord.Colour) -> discord.Embed:
     embed.add_field(name="Maintainer", value=package.maintainer or "Orphaned")
     embed.add_field(name="Upstream", value=package.upstream_url or "None")
     if package.last_modified:
-        embed.add_field(name="Last modified", value=discord.utils.format_dt(package.last_modified, "R"))
+        embed.add_field(
+            name="Last modified",
+            value=discord.utils.format_dt(package.last_modified, "R"),
+        )
     if package.out_of_date:
-        embed.add_field(name="\N{WARNING SIGN} Flagged out of date", value=discord.utils.format_dt(package.out_of_date, "R"))
+        embed.add_field(
+            name="\N{WARNING SIGN} Flagged out of date",
+            value=discord.utils.format_dt(package.out_of_date, "R"),
+        )
 
     if package.depends:
         embed.add_field(name="Depends", value=_join(package.depends), inline=False)
@@ -104,7 +128,10 @@ def aur_embed(package: AURPackage, *, color: discord.Colour) -> discord.Embed:
 
 
 async def _reply_unavailable(ctx: commands.Context[Bot]) -> discord.Message:
-    notice = NoticeLayout.error("Arch Linux's servers did not respond. Please try again shortly.", title="Lookup failed")
+    notice = NoticeLayout.error(
+        "Arch Linux's servers did not respond. Please try again shortly.",
+        title="Lookup failed",
+    )
     return await ctx.reply(view=notice)
 
 
@@ -117,12 +144,20 @@ class Arch(commands.Cog):
         self.bot = bot
         self.arch_scraper: ArchScraper = ArchScraper(self.bot.http_session)
 
-    @commands.group(invoke_without_command=True, aliases=["archlinux"], extras={"examples": ["arch package ripgrep", "arch wiki systemd"]})
+    @commands.group(
+        invoke_without_command=True,
+        aliases=["archlinux"],
+        extras={"examples": ["arch package ripgrep", "arch wiki systemd"]},
+    )
     async def arch(self, ctx: commands.Context[Bot]) -> None:
         """Look things up on Arch Linux: packages, the AUR, the wiki and the news."""
         await ctx.send_help(ctx.command)
 
-    @arch.command(name="package", aliases=["pkg"], extras={"examples": ["arch package ripgrep", "arch package web browser"]})
+    @arch.command(
+        name="package",
+        aliases=["pkg"],
+        extras={"examples": ["arch package ripgrep", "arch package web browser"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def arch_package(
         self,
@@ -179,7 +214,11 @@ class Arch(commands.Cog):
 
         return await ctx.reply(embed=aur_embed(package, color=ctx.author.color))
 
-    @arch.command(name="wiki", aliases=["w"], extras={"examples": ["arch wiki systemd", "arch wiki pacman"]})
+    @arch.command(
+        name="wiki",
+        aliases=["w"],
+        extras={"examples": ["arch wiki systemd", "arch wiki pacman"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def arch_wiki(
         self,
@@ -211,7 +250,11 @@ class Arch(commands.Cog):
         )
         if len(results) > 1:
             see_also = "\n".join(f"[{result.title}]({result.url})" for result in results[1:])
-            embed.add_field(name="See also", value=truncate(see_also, MAX_EMBED_FIELD_LENGTH), inline=False)
+            embed.add_field(
+                name="See also",
+                value=truncate(see_also, MAX_EMBED_FIELD_LENGTH),
+                inline=False,
+            )
 
         return await ctx.reply(embed=embed)
 
@@ -235,7 +278,10 @@ class Arch(commands.Cog):
             summary = truncate(item.summary, MAX_NEWS_SUMMARY_LENGTH)
             embed.add_field(
                 name=truncate(item.title, MAX_EMBED_TITLE_LENGTH),
-                value=truncate(f"{published}[Read more]({item.link})\n{summary}", MAX_EMBED_FIELD_LENGTH),
+                value=truncate(
+                    f"{published}[Read more]({item.link})\n{summary}",
+                    MAX_EMBED_FIELD_LENGTH,
+                ),
                 inline=False,
             )
 

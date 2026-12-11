@@ -252,7 +252,10 @@ class TodoPanel(BaseLayoutView):
 
     @property
     def selected(self) -> TodoItem | None:
-        return next((item for item in self.items if item["id"] == self.selected_id), None)
+        return next(
+            (item for item in self.items if item["id"] == self.selected_id),
+            None,
+        )
 
     async def reload(self) -> None:
         self.items = await self.cog.bot.database.get_user_todo_items(user_id=self.author.id)
@@ -306,20 +309,53 @@ class TodoPanel(BaseLayoutView):
             )
             for option in TodoFilter
         ]
-        children.append(discord.ui.ActionRow(make_select("Show\N{HORIZONTAL ELLIPSIS}", filter_options, self._on_filter)))
+        children.append(
+            discord.ui.ActionRow(
+                make_select(
+                    "Show\N{HORIZONTAL ELLIPSIS}",
+                    filter_options,
+                    self._on_filter,
+                )
+            )
+        )
 
         if chunk:
             open_options = [discord.SelectOption(label=clip(item["title"], 100), value=str(item["id"])) for item in chunk]
-            children.append(discord.ui.ActionRow(make_select("Open a task\N{HORIZONTAL ELLIPSIS}", open_options, self._on_open)))
+            children.append(
+                discord.ui.ActionRow(
+                    make_select(
+                        "Open a task\N{HORIZONTAL ELLIPSIS}",
+                        open_options,
+                        self._on_open,
+                    )
+                )
+            )
 
         has_completed = any(item["status"] == TodoStatus.COMPLETED for item in self.items)
         children.append(
             discord.ui.ActionRow(
-                make_button(self._prev, emoji="\N{BLACK LEFT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}", disabled=self.page <= 0),
+                make_button(
+                    self._prev,
+                    emoji="\N{BLACK LEFT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}",
+                    disabled=self.page <= 0,
+                ),
                 make_button(self._noop, label=f"{self.page + 1}/{pages}", disabled=True),
-                make_button(self._next, emoji="\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}", disabled=self.page >= pages - 1),
-                make_button(self._new, label="New task", emoji="\N{HEAVY PLUS SIGN}", style=discord.ButtonStyle.primary),
-                make_button(self._clear_done, emoji="\N{BROOM}", disabled=not has_completed),
+                make_button(
+                    self._next,
+                    emoji="\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}",
+                    disabled=self.page >= pages - 1,
+                ),
+                make_button(
+                    self._new,
+                    label="New task",
+                    emoji="\N{HEAVY PLUS SIGN}",
+                    style=discord.ButtonStyle.primary,
+                ),
+                make_button(
+                    self._clear_done,
+                    emoji="\N{BROOM}",
+                    disabled=not has_completed,
+                ),
             )
         )
         if self.tz == datetime.UTC:
@@ -359,17 +395,31 @@ class TodoPanel(BaseLayoutView):
             children += [
                 discord.ui.TextDisplay("\N{WHITE HEAVY CHECK MARK} **Delete this task permanently?**"),
                 discord.ui.ActionRow(
-                    make_button(self._confirm_delete, label="Delete", style=discord.ButtonStyle.danger),
+                    make_button(
+                        self._confirm_delete,
+                        label="Delete",
+                        style=discord.ButtonStyle.danger,
+                    ),
                     make_button(self._cancel_delete, label="Keep it"),
                 ),
             ]
         else:
             status_options = [
-                discord.SelectOption(label=STATUS_LABELS[option], value=option.value, emoji=STATUS_EMOJI[option], default=option == status)
+                discord.SelectOption(
+                    label=STATUS_LABELS[option],
+                    value=option.value,
+                    emoji=STATUS_EMOJI[option],
+                    default=option == status,
+                )
                 for option in TodoStatus
             ]
             priority_options = [
-                discord.SelectOption(label=PRIORITY_LABELS[option], value=option.value, emoji=PRIORITY_EMOJI[option], default=option == priority)
+                discord.SelectOption(
+                    label=PRIORITY_LABELS[option],
+                    value=option.value,
+                    emoji=PRIORITY_EMOJI[option],
+                    default=option == priority,
+                )
                 for option in TodoPriority
             ]
             due_options = [discord.SelectOption(label=label, value=key) for key, label in DUE_PRESETS.items()]
@@ -379,15 +429,28 @@ class TodoPanel(BaseLayoutView):
                 discord.ui.ActionRow(make_select("Priority", priority_options, self._on_priority)),
                 discord.ui.ActionRow(make_select("Due date", due_options, self._on_due)),
                 discord.ui.ActionRow(
-                    make_button(self._back, label="Back", emoji="\N{BLACK LEFT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}"),
-                    make_button(self._edit, label="Edit", emoji="\N{PENCIL}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.primary),
+                    make_button(
+                        self._back,
+                        label="Back",
+                        emoji="\N{BLACK LEFT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}",
+                    ),
+                    make_button(
+                        self._edit,
+                        label="Edit",
+                        emoji="\N{PENCIL}\N{VARIATION SELECTOR-16}",
+                        style=discord.ButtonStyle.primary,
+                    ),
                     make_button(
                         partial(self._toggle, item),
                         label="Reopen" if done else "Complete",
                         emoji="\N{LEFTWARDS ARROW WITH HOOK}\N{VARIATION SELECTOR-16}" if done else "\N{WHITE HEAVY CHECK MARK}",
                         style=discord.ButtonStyle.secondary if done else discord.ButtonStyle.success,
                     ),
-                    make_button(self._ask_delete, emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.danger),
+                    make_button(
+                        self._ask_delete,
+                        emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}",
+                        style=discord.ButtonStyle.danger,
+                    ),
                 ),
             ]
         return discord.ui.Container(*children, accent_colour=PRIORITY_COLOURS[priority])
@@ -418,17 +481,29 @@ class TodoPanel(BaseLayoutView):
 
     async def _toggle(self, item: TodoItem, interaction: discord.Interaction) -> None:
         done = item["status"] == TodoStatus.COMPLETED
-        await self.cog.update_task(self.author.id, item["id"], status=TodoStatus.PENDING if done else TodoStatus.COMPLETED)
+        await self.cog.update_task(
+            self.author.id,
+            item["id"],
+            status=TodoStatus.PENDING if done else TodoStatus.COMPLETED,
+        )
         await self.refresh(interaction)
 
     async def _on_status(self, interaction: discord.Interaction, values: list[str]) -> None:
         if self.selected:
-            await self.cog.update_task(self.author.id, self.selected["id"], status=TodoStatus(values[0]))
+            await self.cog.update_task(
+                self.author.id,
+                self.selected["id"],
+                status=TodoStatus(values[0]),
+            )
         await self.refresh(interaction)
 
     async def _on_priority(self, interaction: discord.Interaction, values: list[str]) -> None:
         if self.selected:
-            await self.cog.update_task(self.author.id, self.selected["id"], priority=TodoPriority(values[0]))
+            await self.cog.update_task(
+                self.author.id,
+                self.selected["id"],
+                priority=TodoPriority(values[0]),
+            )
         await self.refresh(interaction)
 
     async def _on_due(self, interaction: discord.Interaction, values: list[str]) -> None:
@@ -455,7 +530,14 @@ class TodoPanel(BaseLayoutView):
         if item is None:
             await self.refresh(interaction)
             return
-        await interaction.response.send_modal(TaskModal(heading="Edit task", on_save=self._apply_edit, item=item, tz=self.tz))
+        await interaction.response.send_modal(
+            TaskModal(
+                heading="Edit task",
+                on_save=self._apply_edit,
+                item=item,
+                tz=self.tz,
+            )
+        )
 
     async def _apply_edit(self, interaction: discord.Interaction, draft: TaskDraft) -> None:
         if self.selected_id is not None:
@@ -507,9 +589,22 @@ class TodoDueLayout(BaseLayoutView):
         children += [
             discord.ui.Separator(visible=False),
             discord.ui.ActionRow(
-                make_button(self._complete, label="Mark done", emoji="\N{WHITE HEAVY CHECK MARK}", style=discord.ButtonStyle.success),
-                make_button(partial(self._snooze, datetime.timedelta(hours=1)), label="Snooze 1h", emoji="\N{SLEEPING FACE}"),
-                make_button(partial(self._snooze, datetime.timedelta(days=1)), label="Tomorrow", emoji="\N{CALENDAR}"),
+                make_button(
+                    self._complete,
+                    label="Mark done",
+                    emoji="\N{WHITE HEAVY CHECK MARK}",
+                    style=discord.ButtonStyle.success,
+                ),
+                make_button(
+                    partial(self._snooze, datetime.timedelta(hours=1)),
+                    label="Snooze 1h",
+                    emoji="\N{SLEEPING FACE}",
+                ),
+                make_button(
+                    partial(self._snooze, datetime.timedelta(days=1)),
+                    label="Tomorrow",
+                    emoji="\N{CALENDAR}",
+                ),
             ),
         ]
         self.add_item(discord.ui.Container(*children, accent_colour=PRIORITY_COLOURS[item["priority"]]))
@@ -547,7 +642,11 @@ class Todo(commands.Cog):
             await self.bot.event_scheduler.create_timer(
                 event_name="todo_due",
                 expires_at=due,
-                metadata={"user_id": user_id, "todo_id": str(item["id"]), "due": int(due.timestamp())},
+                metadata={
+                    "user_id": user_id,
+                    "todo_id": str(item["id"]),
+                    "due": int(due.timestamp()),
+                },
             )
 
     async def create_task(self, user_id: int, draft: TaskDraft) -> TodoItem:
@@ -592,7 +691,10 @@ class Todo(commands.Cog):
             if refresh is not None:
                 await refresh(modal_interaction)
                 return
-            await modal_interaction.response.send_message(f"\N{WHITE HEAVY CHECK MARK} Added **{clip(item['title'], 100)}**.", ephemeral=True)
+            await modal_interaction.response.send_message(
+                f"\N{WHITE HEAVY CHECK MARK} Added **{clip(item['title'], 100)}**.",
+                ephemeral=True,
+            )
 
         await interaction.response.send_modal(TaskModal(heading="New task", on_save=save, due_text=due_text))
 
@@ -611,14 +713,31 @@ class Todo(commands.Cog):
         panel = await TodoPanel.open(self, ctx.author)
         await ctx.reply(view=panel)
 
-    @todo.command(name="add", aliases=["create", "new", "+"], extras={"examples": ["todo add Buy groceries", "todo add Finish the project proposal"]})
-    async def add_todo(self, ctx: commands.Context[Bot], *, title: str = commands.parameter(description="The task's title")) -> None:
+    @todo.command(
+        name="add",
+        aliases=["create", "new", "+"],
+        extras={
+            "examples": [
+                "todo add Buy groceries",
+                "todo add Finish the project proposal",
+            ]
+        },
+    )
+    async def add_todo(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        title: str = commands.parameter(description="The task's title"),
+    ) -> None:
         """Quickly add a task, then open it to set a due date, priority or notes."""
         if len(title) > MAX_TITLE_LENGTH:
             await ctx.reply(f"Titles can be at most {MAX_TITLE_LENGTH} characters. Use the **Edit** button to add longer details as notes.")
             return
 
-        item = await self.create_task(ctx.author.id, TaskDraft(title=title, notes=None, due=None, priority=TodoPriority.NONE))
+        item = await self.create_task(
+            ctx.author.id,
+            TaskDraft(title=title, notes=None, due=None, priority=TodoPriority.NONE),
+        )
         panel = await TodoPanel.open(self, ctx.author, selected_id=item["id"])
         await ctx.reply(view=panel)
 

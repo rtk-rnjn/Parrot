@@ -146,7 +146,10 @@ def __leetcode_user_embed(data: dict[str, Any]) -> discord.Embed:
         colour=LC_ORANGE,
     )
     for level in ("Easy", "Medium", "Hard"):
-        embed.add_field(name=level, value=f"{solved.get(level, 0):,} / {totals.get(level, 0):,}")
+        embed.add_field(
+            name=level,
+            value=f"{solved.get(level, 0):,} / {totals.get(level, 0):,}",
+        )
 
     ranking = profile.get("ranking")
     if ranking and ranking > 0:
@@ -174,7 +177,13 @@ def __leetcode_user_embed(data: dict[str, Any]) -> discord.Embed:
 def cf_colour(rating: int | None) -> int:
     if rating is None or rating < MAX_CF_COLOUR_RATING_LIMIT:
         return 0x808080
-    for limit, colour in ((1400, 0x008000), (1600, 0x03A89E), (1900, 0x0000FF), (2100, 0xAA00AA), (2400, 0xFF8C00)):
+    for limit, colour in (
+        (1400, 0x008000),
+        (1600, 0x03A89E),
+        (1900, 0x0000FF),
+        (2100, 0xAA00AA),
+        (2400, 0xFF8C00),
+    ):
         if rating < limit:
             return colour
     return 0xFF0000
@@ -193,7 +202,10 @@ def cf_profile_embed(u: dict[str, Any]) -> discord.Embed:
 
     rank = str(rank)
 
-    embed.add_field(name="Rating", value=f"**{rating}** ({rank.title()})" if rating is not None else "Unrated")
+    embed.add_field(
+        name="Rating",
+        value=f"**{rating}** ({rank.title()})" if rating is not None else "Unrated",
+    )
     peak = u.get("maxRating")
     if peak is not None:
         embed.add_field(name="Peak", value=f"**{peak}** ({u.get('maxRank', '').title()})")
@@ -284,12 +296,21 @@ def render_rating_graph(history: list[dict[str, Any]]) -> bytes:
         a, b = max(band_lo, lo), min(band_hi, hi)
         if a < b:
             draw.rectangle([left, y_of(b), left + plot_w, y_of(a)], fill=colour)
-    for value in sorted({lo, hi, *(edge for lo_, hi_, _ in CF_BANDS for edge in (lo_, hi_) if lo < edge < hi)}):
+    for value in sorted(
+        {
+            lo,
+            hi,
+            *(edge for lo_, hi_, _ in CF_BANDS for edge in (lo_, hi_) if lo < edge < hi),
+        }
+    ):
         y = y_of(value)
         draw.line([(left, y), (left + plot_w, y)], fill="white", width=1)
         text((left - 8, y - 8), str(value), right_align=True)
 
-    first, last = datetime.fromtimestamp(t0, UTC), datetime.fromtimestamp(t1, UTC)
+    first, last = (
+        datetime.fromtimestamp(t0, UTC),
+        datetime.fromtimestamp(t1, UTC),
+    )
     for year in range(first.year + 1, last.year + 1):
         x = x_of(datetime(year, 1, 1, tzinfo=UTC).timestamp())
         draw.line([(x, top), (x, top + plot_h)], fill="white", width=1)
@@ -297,7 +318,11 @@ def render_rating_graph(history: list[dict[str, Any]]) -> bytes:
             text((x - 14, top + plot_h + 8), str(year))
     text((left, top + plot_h + 8), first.strftime("%b %Y"))
     if t1 != t0:
-        text((left + plot_w, top + plot_h + 8), last.strftime("%b %Y"), right_align=True)
+        text(
+            (left + plot_w, top + plot_h + 8),
+            last.strftime("%b %Y"),
+            right_align=True,
+        )
 
     points = [(x_of(t), y_of(r)) for t, r in zip(times, ratings, strict=True)]
     if len(points) > 1:
@@ -329,7 +354,10 @@ class CodingStats(commands.Cog):
         headers = {"Referer": "https://leetcode.com", "User-Agent": USER_AGENT}
         try:
             resp = await self.bot.http_session.post(
-                LC_URL, json={"query": query, "variables": variables or {}}, headers=headers, timeout=HTTP_TIMEOUT
+                LC_URL,
+                json={"query": query, "variables": variables or {}},
+                headers=headers,
+                timeout=HTTP_TIMEOUT,
             )
             if resp.status != HTTP_OK_STATUS:
                 msg = f"LeetCode returned HTTP {resp.status}."
@@ -372,7 +400,12 @@ class CodingStats(commands.Cog):
         self.__lc_cache[key] = data
         return data
 
-    @commands.group(name="leetcode", aliases=["lc"], invoke_without_command=True, extras={"examples": ["leetcode daily", "leetcode user tourist"]})
+    @commands.group(
+        name="leetcode",
+        aliases=["lc"],
+        invoke_without_command=True,
+        extras={"examples": ["leetcode daily", "leetcode user tourist"]},
+    )
     async def leetcode(self, ctx: commands.Context) -> None:
         """LeetCode daily challenge and user stats."""
         await ctx.send_help(ctx.command)
@@ -385,13 +418,24 @@ class CodingStats(commands.Cog):
             daily = await self.__leetcode_daily()
             await ctx.send(embed=__leetcode_daily_embed(daily))
 
-    @leetcode.command(name="user", aliases=["stats", "profile"], extras={"examples": ["leetcode user tourist"]})
+    @leetcode.command(
+        name="user",
+        aliases=["stats", "profile"],
+        extras={"examples": ["leetcode user tourist"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
-    async def leetcode_user(self, ctx: commands.Context, username: str = commands.parameter(description="LeetCode username")) -> None:
+    async def leetcode_user(
+        self,
+        ctx: commands.Context,
+        username: str = commands.parameter(description="LeetCode username"),
+    ) -> None:
         """Show a LeetCode user's solved counts, streak and contest rating."""
         async with _reporting(ctx), ctx.typing():
             data = await self.__leetcode_user(username)
-            await ctx.send(embed=__leetcode_user_embed(data), allowed_mentions=discord.AllowedMentions.none())
+            await ctx.send(
+                embed=__leetcode_user_embed(data),
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
 
     async def __cf_call(self, method: str, params: dict[str, str], handle: str) -> Any:
         """One Codeforces API call, serialised so we never exceed 1 request / 2 seconds."""
@@ -401,7 +445,12 @@ class CodingStats(commands.Cog):
             if wait > 0:
                 await asyncio.sleep(wait)
             try:
-                resp = await self.bot.http_session.get(f"{CF_API}/{method}", params=params, headers={"User-Agent": USER_AGENT}, timeout=HTTP_TIMEOUT)
+                resp = await self.bot.http_session.get(
+                    f"{CF_API}/{method}",
+                    params=params,
+                    headers={"User-Agent": USER_AGENT},
+                    timeout=HTTP_TIMEOUT,
+                )
                 payload = await resp.json(content_type=None, loads=discord.utils._from_json)
             except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
                 msg = "I couldn't reach Codeforces right now."
@@ -459,17 +508,36 @@ class CodingStats(commands.Cog):
         """Codeforces profiles and rating history."""
         await ctx.send_help(ctx.command)
 
-    @codeforces.command(name="user", aliases=["profile", "info"], extras={"examples": ["codeforces user tourist"]})
+    @codeforces.command(
+        name="user",
+        aliases=["profile", "info"],
+        extras={"examples": ["codeforces user tourist"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
-    async def codeforces_user(self, ctx: commands.Context, handle: str = commands.parameter(description="Codeforces handle")) -> None:
+    async def codeforces_user(
+        self,
+        ctx: commands.Context,
+        handle: str = commands.parameter(description="Codeforces handle"),
+    ) -> None:
         """Show a Codeforces profile: rating, rank, peak and activity."""
         async with _reporting(ctx), ctx.typing():
             user = await self.__cf_user(handle)
-            await ctx.send(embed=cf_profile_embed(user), allowed_mentions=discord.AllowedMentions.none())
+            await ctx.send(
+                embed=cf_profile_embed(user),
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
 
-    @codeforces.command(name="rating", aliases=["graph", "history"], extras={"examples": ["codeforces rating tourist"]})
+    @codeforces.command(
+        name="rating",
+        aliases=["graph", "history"],
+        extras={"examples": ["codeforces rating tourist"]},
+    )
     @commands.cooldown(1, 8, commands.BucketType.user)
-    async def codeforces_rating(self, ctx: commands.Context, handle: str = commands.parameter(description="Codeforces handle")) -> None:
+    async def codeforces_rating(
+        self,
+        ctx: commands.Context,
+        handle: str = commands.parameter(description="Codeforces handle"),
+    ) -> None:
         """Show rating history with a graph."""
         async with _reporting(ctx), ctx.typing():
             history = await self.__cf_history(handle)
@@ -481,4 +549,8 @@ class CodingStats(commands.Cog):
                 await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
                 return
             embed.set_image(url="attachment://rating.png")
-            await ctx.send(embed=embed, file=discord.File(io.BytesIO(png), "rating.png"), allowed_mentions=discord.AllowedMentions.none())
+            await ctx.send(
+                embed=embed,
+                file=discord.File(io.BytesIO(png), "rating.png"),
+                allowed_mentions=discord.AllowedMentions.none(),
+            )

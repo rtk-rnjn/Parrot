@@ -75,32 +75,92 @@ def build_indexes(collection: Collections, cfg: StatsConfig) -> dict[str, list[I
     day = 86_400
     return {
         collection.guild_stats: [IndexModel([("guild_id", A)], unique=True, name="uniq_guild")],
-        collection.guild_daily: [IndexModel([("guild_id", A), ("bucket_start", A)], unique=True, name="uniq_guild_day")],
+        collection.guild_daily: [
+            IndexModel(
+                [("guild_id", A), ("bucket_start", A)],
+                unique=True,
+                name="uniq_guild_day",
+            )
+        ],
         # key order == (guild, user, channel, day) as specified; B serves guild/day ranges
         # (leaderboards), C serves per-channel series.
         collection.messages_daily: [
-            IndexModel([("guild_id", A), ("user_id", A), ("channel_id", A), ("bucket_start", A)], unique=True, name="uniq_msg_key"),
+            IndexModel(
+                [
+                    ("guild_id", A),
+                    ("user_id", A),
+                    ("channel_id", A),
+                    ("bucket_start", A),
+                ],
+                unique=True,
+                name="uniq_msg_key",
+            ),
             IndexModel([("guild_id", A), ("bucket_start", A)], name="guild_day"),
-            IndexModel([("guild_id", A), ("channel_id", A), ("bucket_start", A)], name="guild_channel_day"),
+            IndexModel(
+                [("guild_id", A), ("channel_id", A), ("bucket_start", A)],
+                name="guild_channel_day",
+            ),
         ],
         collection.voice_daily: [
-            IndexModel([("guild_id", A), ("user_id", A), ("channel_id", A), ("bucket_start", A)], unique=True, name="uniq_voice_key"),
+            IndexModel(
+                [
+                    ("guild_id", A),
+                    ("user_id", A),
+                    ("channel_id", A),
+                    ("bucket_start", A),
+                ],
+                unique=True,
+                name="uniq_voice_key",
+            ),
             IndexModel([("guild_id", A), ("bucket_start", A)], name="guild_day"),
-            IndexModel([("guild_id", A), ("channel_id", A), ("bucket_start", A)], name="guild_channel_day"),
+            IndexModel(
+                [("guild_id", A), ("channel_id", A), ("bucket_start", A)],
+                name="guild_channel_day",
+            ),
         ],
         collection.commands_daily: [
-            IndexModel([("guild_id", A), ("user_id", A), ("command_name", A), ("bucket_start", A)], unique=True, name="uniq_cmd_key"),
+            IndexModel(
+                [
+                    ("guild_id", A),
+                    ("user_id", A),
+                    ("command_name", A),
+                    ("bucket_start", A),
+                ],
+                unique=True,
+                name="uniq_cmd_key",
+            ),
             IndexModel([("guild_id", A), ("bucket_start", A)], name="guild_day"),
         ],
         collection.voice_sessions: [
             # at most one *active* session per (guild, user); closed rows are unconstrained
-            IndexModel([("guild_id", A), ("user_id", A)], unique=True, name="uniq_active_session", partialFilterExpression={"state": "active"}),
+            IndexModel(
+                [("guild_id", A), ("user_id", A)],
+                unique=True,
+                name="uniq_active_session",
+                partialFilterExpression={"state": "active"},
+            ),
             IndexModel([("session_id", A)], unique=True, name="uniq_session_id"),
-            IndexModel([("ended_at", A)], name="ttl_closed_sessions", expireAfterSeconds=cfg.closed_session_retention_days * day),
+            IndexModel(
+                [("ended_at", A)],
+                name="ttl_closed_sessions",
+                expireAfterSeconds=cfg.closed_session_retention_days * day,
+            ),
         ],
         # _id is the event key, so uniqueness is implicit; the TTL bounds the dedupe window.
-        collection.ledger: [IndexModel([("created_at", A)], name="ttl_ledger", expireAfterSeconds=cfg.ledger_retention_days * day)],
-        collection.dead_letter: [IndexModel([("created_at", A)], name="ttl_dead_letter", expireAfterSeconds=cfg.dead_letter_retention_days * day)],
+        collection.ledger: [
+            IndexModel(
+                [("created_at", A)],
+                name="ttl_ledger",
+                expireAfterSeconds=cfg.ledger_retention_days * day,
+            )
+        ],
+        collection.dead_letter: [
+            IndexModel(
+                [("created_at", A)],
+                name="ttl_dead_letter",
+                expireAfterSeconds=cfg.dead_letter_retention_days * day,
+            )
+        ],
     }
 
 

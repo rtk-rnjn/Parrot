@@ -169,10 +169,18 @@ class MusicPanel(discord.ui.LayoutView):
             return True
 
         where = player.channel.mention if player.channel is not None else "the voice channel"
-        await interaction.response.send_message(view=Notice.warning(f"Join {where} to use these controls."), ephemeral=True)
+        await interaction.response.send_message(
+            view=Notice.warning(f"Join {where} to use these controls."),
+            ephemeral=True,
+        )
         return False
 
-    async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item[Any]) -> None:
+    async def on_error(
+        self,
+        interaction: discord.Interaction,
+        error: Exception,
+        item: discord.ui.Item[Any],
+    ) -> None:
         _log.exception("Music panel error on %r", item, exc_info=error)
 
     async def run(self, interaction: discord.Interaction, handler: Handler) -> None:
@@ -184,7 +192,10 @@ class MusicPanel(discord.ui.LayoutView):
 
         # `locked()` and `acquire()` are back to back with no await between them, so no other click can slip in.
         if player.lock.locked():
-            await interaction.response.send_message(view=Notice.info("Another control is being handled. Give it a second."), ephemeral=True)
+            await interaction.response.send_message(
+                view=Notice.info("Another control is being handled. Give it a second."),
+                ephemeral=True,
+            )
             return
 
         notice: Notice | None = None
@@ -215,7 +226,13 @@ class MusicPanel(discord.ui.LayoutView):
     ) -> discord.ui.Button[Any]:
         # Stable custom ids: a click on a slightly stale render still reaches the current handler, and the
         # library's view store does not grow with every re-render.
-        button: discord.ui.Button[Any] = discord.ui.Button(custom_id=custom_id, label=label, emoji=emoji, style=style, disabled=disabled)
+        button: discord.ui.Button[Any] = discord.ui.Button(
+            custom_id=custom_id,
+            label=label,
+            emoji=emoji,
+            style=style,
+            disabled=disabled,
+        )
 
         async def callback(interaction: discord.Interaction) -> None:
             await self.run(interaction, handler)
@@ -237,7 +254,11 @@ class MusicPanel(discord.ui.LayoutView):
             Tab.filters: self._filters_tab,
             Tab.settings: self._settings_tab,
         }
-        children = [*builders[self.tab](), discord.ui.Separator(), self._tab_row()]
+        children = [
+            *builders[self.tab](),
+            discord.ui.Separator(),
+            self._tab_row(),
+        ]
         self.add_item(discord.ui.Container(*children, accent_colour=self._accent()))
 
     def _accent(self) -> discord.Colour:
@@ -290,10 +311,20 @@ class MusicPanel(discord.ui.LayoutView):
         if player.preset_key in PRESETS:
             extras.append(f"{PRESETS[player.preset_key].emoji} {PRESETS[player.preset_key].label}")
         meta = " \N{MIDDLE DOT} ".join(
-            [f"Requested by {requester}", f"{plural(len(player.queue)):track} queued", f"Vol {player.volume_level}%", *extras]
+            [
+                f"Requested by {requester}",
+                f"{plural(len(player.queue)):track} queued",
+                f"Vol {player.volume_level}%",
+                *extras,
+            ]
         )
 
-        return [head, discord.ui.TextDisplay(f"-# {meta}"), discord.ui.Separator(), self._controls_row()]
+        return [
+            head,
+            discord.ui.TextDisplay(f"-# {meta}"),
+            discord.ui.Separator(),
+            self._controls_row(),
+        ]
 
     def _controls_row(self) -> discord.ui.ActionRow[Any]:
         player = self.player
@@ -316,7 +347,11 @@ class MusicPanel(discord.ui.LayoutView):
                 emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}\N{VARIATION SELECTOR-16}",
             ),
             self._button(
-                "mp:stop", self._stop, label="Stop", emoji="\N{BLACK SQUARE FOR STOP}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.danger
+                "mp:stop",
+                self._stop,
+                label="Stop",
+                emoji="\N{BLACK SQUARE FOR STOP}\N{VARIATION SELECTOR-16}",
+                style=discord.ButtonStyle.danger,
             ),
             self._button(
                 "mp:loop",
@@ -324,7 +359,11 @@ class MusicPanel(discord.ui.LayoutView):
                 emoji=LOOP_EMOJI[loop],
                 style=discord.ButtonStyle.secondary if loop is LoopMode.off else discord.ButtonStyle.primary,
             ),
-            self._button("mp:shuffle", self._shuffle, emoji="\N{TWISTED RIGHTWARDS ARROWS}"),
+            self._button(
+                "mp:shuffle",
+                self._shuffle,
+                emoji="\N{TWISTED RIGHTWARDS ARROWS}",
+            ),
         )
 
     def _queue_tab(self) -> list[discord.ui.Item[Any]]:
@@ -350,7 +389,10 @@ class MusicPanel(discord.ui.LayoutView):
                 custom_id="mp:remove",
                 placeholder="Remove a track\N{HORIZONTAL ELLIPSIS}",
                 options=[
-                    discord.SelectOption(label=truncate(f"{start + offset}. {song.title}", 100), value=str(song.uid))
+                    discord.SelectOption(
+                        label=truncate(f"{start + offset}. {song.title}", 100),
+                        value=str(song.uid),
+                    )
                     for offset, song in enumerate(chunk, start=1)
                 ],
             )
@@ -363,10 +405,14 @@ class MusicPanel(discord.ui.LayoutView):
             children.append(discord.ui.ActionRow(select))
 
         previous: discord.ui.Button[Any] = discord.ui.Button(
-            custom_id="mp:prev", emoji="\N{BLACK LEFT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}", disabled=self.page == 0
+            custom_id="mp:prev",
+            emoji="\N{BLACK LEFT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}",
+            disabled=self.page == 0,
         )
         following: discord.ui.Button[Any] = discord.ui.Button(
-            custom_id="mp:next", emoji="\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}", disabled=self.page >= pages - 1
+            custom_id="mp:next",
+            emoji="\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}",
+            disabled=self.page >= pages - 1,
         )
         indicator: discord.ui.Button[Any] = discord.ui.Button(custom_id="mp:page", label=f"{self.page + 1}/{pages}", disabled=True)
         previous.callback = self._page_callback(-1)  # type: ignore[method-assign]
@@ -377,8 +423,17 @@ class MusicPanel(discord.ui.LayoutView):
                 previous,
                 indicator,
                 following,
-                self._button("mp:q-shuffle", self._shuffle, emoji="\N{TWISTED RIGHTWARDS ARROWS}"),
-                self._button("mp:clear", self._clear, emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.danger),
+                self._button(
+                    "mp:q-shuffle",
+                    self._shuffle,
+                    emoji="\N{TWISTED RIGHTWARDS ARROWS}",
+                ),
+                self._button(
+                    "mp:clear",
+                    self._clear,
+                    emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}",
+                    style=discord.ButtonStyle.danger,
+                ),
             )
         )
         return children
@@ -397,13 +452,28 @@ class MusicPanel(discord.ui.LayoutView):
         status = f"{active.emoji} **{active.label}**: {active.description}" if active is not None else "No filter active."
         how = "Applied by Lavalink." if player.backend_name == "Lavalink" else "Applied through FFmpeg (fallback backend)."
 
-        options = [discord.SelectOption(label="No filter", value="off", emoji="\N{NO ENTRY SIGN}", default=active is None)]
+        options = [
+            discord.SelectOption(
+                label="No filter",
+                value="off",
+                emoji="\N{NO ENTRY SIGN}",
+                default=active is None,
+            )
+        ]
         options += [
-            discord.SelectOption(label=preset.label, value=preset.key, description=preset.description, emoji=preset.emoji, default=preset is active)
+            discord.SelectOption(
+                label=preset.label,
+                value=preset.key,
+                description=preset.description,
+                emoji=preset.emoji,
+                default=preset is active,
+            )
             for preset in PRESETS.values()
         ]
         select: discord.ui.Select[Any] = discord.ui.Select(
-            custom_id="mp:filter", placeholder="Choose a filter\N{HORIZONTAL ELLIPSIS}", options=options
+            custom_id="mp:filter",
+            placeholder="Choose a filter\N{HORIZONTAL ELLIPSIS}",
+            options=options,
         )
 
         async def on_pick(interaction: discord.Interaction) -> None:
@@ -434,24 +504,51 @@ class MusicPanel(discord.ui.LayoutView):
         loop_select: discord.ui.Select[Any] = discord.ui.Select(
             custom_id="mp:loop-select",
             placeholder="Loop mode",
-            options=[discord.SelectOption(label=f"Loop: {mode.value}", value=mode.name, default=mode is player.loop_mode) for mode in LoopMode],
+            options=[
+                discord.SelectOption(
+                    label=f"Loop: {mode.value}",
+                    value=mode.name,
+                    default=mode is player.loop_mode,
+                )
+                for mode in LoopMode
+            ],
         )
 
         async def on_loop(interaction: discord.Interaction) -> None:
             value = loop_select.values[0]
-            await self.run(interaction, lambda member: self._set_loop(member, LoopMode[value]))
+            await self.run(
+                interaction,
+                lambda member: self._set_loop(member, LoopMode[value]),
+            )
 
         loop_select.callback = on_loop
 
-        volume_label: discord.ui.Button[Any] = discord.ui.Button(custom_id="mp:vol-label", label=f"{player.volume_level}%", disabled=True)
+        volume_label: discord.ui.Button[Any] = discord.ui.Button(
+            custom_id="mp:vol-label",
+            label=f"{player.volume_level}%",
+            disabled=True,
+        )
         return [
             discord.ui.TextDisplay("\n".join(lines)),
             discord.ui.Separator(),
             discord.ui.ActionRow(
-                self._button("mp:vol-down", lambda member: self._volume(member, -VOLUME_STEP), emoji="\N{SPEAKER WITH ONE SOUND WAVE}"),
+                self._button(
+                    "mp:vol-down",
+                    lambda member: self._volume(member, -VOLUME_STEP),
+                    emoji="\N{SPEAKER WITH ONE SOUND WAVE}",
+                ),
                 volume_label,
-                self._button("mp:vol-up", lambda member: self._volume(member, VOLUME_STEP), emoji="\N{SPEAKER WITH THREE SOUND WAVES}"),
-                self._button("mp:leave", self._leave, label="Disconnect", style=discord.ButtonStyle.danger),
+                self._button(
+                    "mp:vol-up",
+                    lambda member: self._volume(member, VOLUME_STEP),
+                    emoji="\N{SPEAKER WITH THREE SOUND WAVES}",
+                ),
+                self._button(
+                    "mp:leave",
+                    self._leave,
+                    label="Disconnect",
+                    style=discord.ButtonStyle.danger,
+                ),
             ),
             discord.ui.ActionRow(loop_select),
         ]
@@ -461,8 +558,14 @@ class MusicPanel(discord.ui.LayoutView):
         if player.song is None:
             return Notice.info("Nothing is playing right now.")
         if player.paused:
-            return _vote_notice(await player.vote_resume(member), "Your vote to resume has been counted.")
-        return _vote_notice(await player.vote_pause(member), "Your vote to pause has been counted.")
+            return _vote_notice(
+                await player.vote_resume(member),
+                "Your vote to resume has been counted.",
+            )
+        return _vote_notice(
+            await player.vote_pause(member),
+            "Your vote to pause has been counted.",
+        )
 
     async def _skip(self, member: discord.Member) -> Notice | None:
         player = self.player
@@ -470,15 +573,24 @@ class MusicPanel(discord.ui.LayoutView):
             return Notice.info("Nothing is playing right now.")
         if time.monotonic() - player.last_change < SETTLE_SECONDS:
             return Notice.info("The track just changed. Try again if you still want to skip it.")
-        return _vote_notice(await player.vote_skip(member), "Your vote to skip has been counted.")
+        return _vote_notice(
+            await player.vote_skip(member),
+            "Your vote to skip has been counted.",
+        )
 
     async def _stop(self, member: discord.Member) -> Notice | None:
-        return _vote_notice(await self.player.vote_stop(member), "Your vote to stop has been counted.")
+        return _vote_notice(
+            await self.player.vote_stop(member),
+            "Your vote to stop has been counted.",
+        )
 
     async def _shuffle(self, member: discord.Member) -> Notice | None:
         if len(self.player.queue) < MIN_SELF_PLAYER_QUEUE_COUNT:
             return Notice.info("There is nothing to shuffle.")
-        return _vote_notice(await self.player.vote_shuffle(member), "Your vote to shuffle has been counted.")
+        return _vote_notice(
+            await self.player.vote_shuffle(member),
+            "Your vote to shuffle has been counted.",
+        )
 
     async def _cycle_loop(self, member: discord.Member) -> Notice | None:
         notice = self._dj_only(member)
@@ -516,7 +628,10 @@ class MusicPanel(discord.ui.LayoutView):
 
     async def _remove(self, member: discord.Member, uid: int) -> Notice | None:
         player = self.player
-        index = next((position for position, song in enumerate(player.queue) if song.uid == uid), None)
+        index = next(
+            (position for position, song in enumerate(player.queue) if song.uid == uid),
+            None,
+        )
         if index is None:
             return Notice.info("That track is no longer in the queue.")
 
@@ -559,7 +674,10 @@ class SearchView(discord.ui.LayoutView):
             options=[
                 discord.SelectOption(
                     label=truncate(f"{index}. {song.title}", 100),
-                    description=truncate(f"{song.author} \N{MIDDLE DOT} {format_clock_duration(song.length)}", 100),
+                    description=truncate(
+                        f"{song.author} \N{MIDDLE DOT} {format_clock_duration(song.length)}",
+                        100,
+                    ),
                     value=str(index - 1),
                 )
                 for index, song in enumerate(songs, start=1)
@@ -577,7 +695,10 @@ class SearchView(discord.ui.LayoutView):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id == self.ctx.author.id:
             return True
-        await interaction.response.send_message(view=Notice.warning("Only the person who searched can pick."), ephemeral=True)
+        await interaction.response.send_message(
+            view=Notice.warning("Only the person who searched can pick."),
+            ephemeral=True,
+        )
         return False
 
     async def _picked(self, interaction: discord.Interaction) -> None:

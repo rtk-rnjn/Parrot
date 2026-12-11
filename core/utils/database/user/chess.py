@@ -15,7 +15,12 @@ class _UserChessMixin(DatabaseMixin):
         return (document or {}).get("chess_com")
 
     async def set_chess_account(self, user_id: int, /, *, username: str) -> None:
-        account = {"username": username, "verified": False, "code": None, "linked_at": discord.utils.utcnow()}
+        account = {
+            "username": username,
+            "verified": False,
+            "code": None,
+            "linked_at": discord.utils.utcnow(),
+        }
         await self.users_collection.update_one({"_id": user_id}, {"$set": {"chess_com": account}}, upsert=True)
 
     async def set_chess_verification(self, user_id: int, /, *, verified: bool, code: str | None) -> None:

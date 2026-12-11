@@ -113,7 +113,9 @@ def category_name(cog: commands.Cog) -> str:
     return getattr(cog, "help_category", None) or cog.qualified_name
 
 
-def build_categories(mapping: dict[commands.Cog | None, list[commands.Command]]) -> list[Category]:
+def build_categories(
+    mapping: dict[commands.Cog | None, list[commands.Command]],
+) -> list[Category]:
     grouped: dict[str, Category] = {}
     for cog, cog_commands in mapping.items():
         if cog is None or not cog_commands:
@@ -123,7 +125,12 @@ def build_categories(mapping: dict[commands.Cog | None, list[commands.Command]])
         description = getattr(cog, "help_description", None) or cog.description or ""
         category = grouped.get(name)
         if category is None:
-            grouped[name] = Category(name, getattr(cog, "help_emoji", DEFAULT_EMOJI), description, list(cog_commands))
+            grouped[name] = Category(
+                name,
+                getattr(cog, "help_emoji", DEFAULT_EMOJI),
+                description,
+                list(cog_commands),
+            )
             continue
 
         category.commands.extend(cog_commands)
@@ -141,7 +148,10 @@ def permission_label(flag: str) -> str:
 
 
 def permission_list(perms: dict[str, bool]) -> str:
-    return human_join([f"**{permission_label(flag)}**" for flag, wanted in perms.items() if wanted], final="and")
+    return human_join(
+        [f"**{permission_label(flag)}**" for flag, wanted in perms.items() if wanted],
+        final="and",
+    )
 
 
 def flag_converter_of(annotation: Any) -> type[commands.FlagConverter] | None:
@@ -213,7 +223,10 @@ def flag_section(command: commands.Command) -> str | None:
         hint = f"-# Written as `{prefix}name{delimiter}value`, in any order"
         if getattr(converter, "__commands_flag_case_insensitive__", False):
             hint += ", names are not case sensitive"
-        return truncate("### Flags\n" + hint + "\n" + "\n".join(flag_lines(converter)), FLAG_LIMIT)
+        return truncate(
+            "### Flags\n" + hint + "\n" + "\n".join(flag_lines(converter)),
+            FLAG_LIMIT,
+        )
     return None
 
 
@@ -304,7 +317,10 @@ def requirements(command: commands.Command) -> list[str]:
 
     for subject, labels in permissions.items():
         if labels:
-            lines.insert(0, f"{subject} {human_join([f'**{label}**' for label in sorted(labels)], final='and')}")
+            lines.insert(
+                0,
+                f"{subject} {human_join([f'**{label}**' for label in sorted(labels)], final='and')}",
+            )
 
     lines.extend(text for text in (describe_cooldown(command), describe_concurrency(command)) if text)
     return lines
@@ -344,13 +360,22 @@ def source_search_url(query: str) -> str:
 def subcommands_of(command: commands.Command, *, include_hidden: bool = False) -> list[commands.Command]:
     if not isinstance(command, commands.Group):
         return []
-    return sorted((child for child in command.commands if include_hidden or not child.hidden), key=lambda child: child.name)
+    return sorted(
+        (child for child in command.commands if include_hidden or not child.hidden),
+        key=lambda child: child.name,
+    )
 
 
 class HelpView(BaseLayoutView):
     """The interactive help menu: a home page, one page per category and one per command."""
 
-    def __init__(self, help_command: Help, categories: list[Category], *, include_hidden: bool = False) -> None:
+    def __init__(
+        self,
+        help_command: Help,
+        categories: list[Category],
+        *,
+        include_hidden: bool = False,
+    ) -> None:
         super().__init__(help_command.context.author, timeout=180)
         self.help_command = help_command
         self.ctx = help_command.context
@@ -376,7 +401,10 @@ class HelpView(BaseLayoutView):
         name = category_name(root.cog)
         if self.revealed is not None and self.revealed.name == name:
             return self.revealed
-        return next((category for category in self.categories if category.name == name), None)
+        return next(
+            (category for category in self.categories if category.name == name),
+            None,
+        )
 
     async def show_home(self) -> None:
         self.category = None
@@ -434,7 +462,12 @@ class HelpView(BaseLayoutView):
             await self.show_home()
             await self.edit(interaction)
 
-        return self.button("Home", go_home, emoji="\N{HOUSE BUILDING}", style=discord.ButtonStyle.primary)
+        return self.button(
+            "Home",
+            go_home,
+            emoji="\N{HOUSE BUILDING}",
+            style=discord.ButtonStyle.primary,
+        )
 
     def header(self, lines: str) -> None:
         bot_name = self.ctx.bot.user.name if self.ctx.bot.user is not None else "Bot"
@@ -459,8 +492,14 @@ class HelpView(BaseLayoutView):
             )
             select = discord.ui.Select(placeholder=placeholder, options=options)
 
-            async def pick(interaction: discord.Interaction, select: discord.ui.Select = select) -> None:
-                chosen = next((category for category in self.categories if category.name == select.values[0]), None)
+            async def pick(
+                interaction: discord.Interaction,
+                select: discord.ui.Select = select,
+            ) -> None:
+                chosen = next(
+                    (category for category in self.categories if category.name == select.values[0]),
+                    None,
+                )
                 if chosen is not None:
                     await self.show_category(chosen)
                 await self.edit(interaction)
@@ -502,14 +541,21 @@ class HelpView(BaseLayoutView):
         self.category_selects()
         self.container.add_item(discord.ui.Separator())
 
-        lines = [f"## {category.emoji} {category.name}", f"-# {category.description}" if category.description else ""]
+        lines = [
+            f"## {category.emoji} {category.name}",
+            f"-# {category.description}" if category.description else "",
+        ]
         for command in shown:
             extra = f" (+{count_commands(command, include_hidden=self.include_hidden) - 1})" if isinstance(command, commands.Group) else ""
             lines.append(f"`{self.prefix}{command.qualified_name}`{extra} - {command.short_doc or 'No description.'}")
         self.container.add_item(discord.ui.TextDisplay(truncate("\n".join(line for line in lines if line), MAX_TEXT)))
 
         options = [
-            discord.SelectOption(label=command.qualified_name[:100], value=str(index), description=truncate(command.short_doc, 100) or None)
+            discord.SelectOption(
+                label=command.qualified_name[:100],
+                value=str(index),
+                description=truncate(command.short_doc, 100) or None,
+            )
             for index, command in enumerate(shown)
         ]
         select = discord.ui.Select(placeholder="Pick a command for details", options=options)
@@ -531,9 +577,19 @@ class HelpView(BaseLayoutView):
 
         self.container.add_item(
             discord.ui.ActionRow(
-                self.button("Previous", previous, emoji="\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.page == 0),
+                self.button(
+                    "Previous",
+                    previous,
+                    emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+                    disabled=self.page == 0,
+                ),
                 self.button(f"Page {self.page + 1} of {pages}", previous, disabled=True),
-                self.button("Next", following, emoji="\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.page >= pages - 1),
+                self.button(
+                    "Next",
+                    following,
+                    emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+                    disabled=self.page >= pages - 1,
+                ),
                 self.home_button(),
             )
         )
@@ -570,7 +626,10 @@ class HelpView(BaseLayoutView):
 
         # The description gets whatever room the structured sections leave.
         reserved = sum(len(section) + 1 for section in sections)
-        description = truncate((command.help or command.short_doc or "No description.").strip(), max(200, MAX_TEXT - reserved))
+        description = truncate(
+            (command.help or command.short_doc or "No description.").strip(),
+            max(200, MAX_TEXT - reserved),
+        )
         sections.insert(1, description)
         return "\n".join(sections)
 
@@ -581,7 +640,11 @@ class HelpView(BaseLayoutView):
         shown, _, pages = self.subcommand_page(command)
         if shown:
             options = [
-                discord.SelectOption(label=child.name[:100], value=str(index), description=truncate(child.short_doc, 100) or None)
+                discord.SelectOption(
+                    label=child.name[:100],
+                    value=str(index),
+                    description=truncate(child.short_doc, 100) or None,
+                )
                 for index, child in enumerate(shown)
             ]
             select = discord.ui.Select(placeholder="Open a subcommand", options=options)
@@ -608,9 +671,23 @@ class HelpView(BaseLayoutView):
 
                 self.container.add_item(
                     discord.ui.ActionRow(
-                        self.button("Previous", previous, emoji="\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.sub_page == 0),
-                        self.button(f"Page {self.sub_page + 1} of {pages}", previous, disabled=True),
-                        self.button("Next", following, emoji="\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.sub_page >= pages - 1),
+                        self.button(
+                            "Previous",
+                            previous,
+                            emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+                            disabled=self.sub_page == 0,
+                        ),
+                        self.button(
+                            f"Page {self.sub_page + 1} of {pages}",
+                            previous,
+                            disabled=True,
+                        ),
+                        self.button(
+                            "Next",
+                            following,
+                            emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+                            disabled=self.sub_page >= pages - 1,
+                        ),
                     )
                 )
 
@@ -628,19 +705,36 @@ class HelpView(BaseLayoutView):
         back_label = (
             f"Back to {command.full_parent_name}" if command.parent is not None else f"Back to {self.category.name}" if self.category else "Back"
         )
-        self.container.add_item(discord.ui.ActionRow(self.button(back_label, back, emoji="\N{BLACK LEFT-POINTING TRIANGLE}"), self.home_button()))
+        self.container.add_item(
+            discord.ui.ActionRow(
+                self.button(back_label, back, emoji="\N{BLACK LEFT-POINTING TRIANGLE}"),
+                self.home_button(),
+            )
+        )
 
 
 class HiddenNoticeView(BaseLayoutView):
     """Tells the invoker that something hidden exists, with a button that reveals its help after all."""
 
-    def __init__(self, help_command: Help, *, body: str, title: str, command: commands.Command | None, cog: commands.Cog | None) -> None:
+    def __init__(
+        self,
+        help_command: Help,
+        *,
+        body: str,
+        title: str,
+        command: commands.Command | None,
+        cog: commands.Cog | None,
+    ) -> None:
         super().__init__(help_command.context.author, timeout=180)
         self.help_command = help_command
         self.command = command
         self.cog = cog
 
-        button = discord.ui.Button(label="Show help anyway", style=discord.ButtonStyle.secondary, emoji="\N{EYES}")
+        button = discord.ui.Button(
+            label="Show help anyway",
+            style=discord.ButtonStyle.secondary,
+            emoji="\N{EYES}",
+        )
         button.callback = self.reveal
         self.add_item(
             discord.ui.Container(
@@ -726,7 +820,10 @@ class Help(commands.HelpCommand):
         if command is not None:
             view = await self.view()
             wanted = command.casefold()
-            category = next((category for category in view.categories if category.name.casefold() == wanted), None)
+            category = next(
+                (category for category in view.categories if category.name.casefold() == wanted),
+                None,
+            )
             if category is not None:
                 await view.show_category(category)
                 await self.reply(view)
@@ -738,7 +835,13 @@ class Help(commands.HelpCommand):
         await view.show_home()
         await self.reply(view)
 
-    async def send_hidden_notice(self, name: str, *, command: commands.Command | None = None, cog: commands.Cog | None = None) -> None:
+    async def send_hidden_notice(
+        self,
+        name: str,
+        *,
+        command: commands.Command | None = None,
+        cog: commands.Cog | None = None,
+    ) -> None:
         """Hidden commands and categories are acknowledged but not documented, unless the invoker insists."""
         category = cog is not None
         label = f"**{name}**" if category else f"`{self.context.clean_prefix}{name}`"
@@ -746,7 +849,13 @@ class Help(commands.HelpCommand):
             f"{label} exists, but it is hidden and Bot does not document hidden {'categories' if category else 'commands'}.\n"
             f"The source code is public: [browse the repository]({REPO_URL}) or [search for it]({source_search_url(name)})."
         )
-        view = HiddenNoticeView(self, body=body, title="Hidden category" if category else "Hidden command", command=command, cog=cog)
+        view = HiddenNoticeView(
+            self,
+            body=body,
+            title="Hidden category" if category else "Hidden command",
+            command=command,
+            cog=cog,
+        )
         view.message = await self.context.reply(view=view)
 
     async def send_cog_help(self, cog: commands.Cog) -> None:
@@ -756,7 +865,10 @@ class Help(commands.HelpCommand):
 
         view = await self.view()
         name = category_name(cog)
-        category = next((category for category in view.categories if category.name == name), None)
+        category = next(
+            (category for category in view.categories if category.name == name),
+            None,
+        )
         if category is None:
             await self.send_error_message(f"There is nothing you can use in **{cog.qualified_name}**.")
             return

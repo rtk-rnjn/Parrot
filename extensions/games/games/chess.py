@@ -49,7 +49,10 @@ class Chess:
         )
 
     async def place_move(self, uci: str) -> chess.Board:
-        self.last_move = {"color": self.get_color(), "move": f"{uci[:2]} -> {uci[2:]}"}
+        self.last_move = {
+            "color": self.get_color(),
+            "move": f"{uci[:2]} -> {uci[2:]}",
+        }
 
         self.board.push_uci(uci)
         self.turn = self.white if self.turn == self.black else self.black

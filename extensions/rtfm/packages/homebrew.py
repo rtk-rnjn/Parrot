@@ -7,7 +7,16 @@ from core.utils import code
 
 from .constants import DOT, MAX_PACKUMENT, SEARCH_LIMIT
 from .ecosystem import HOMEBREW
-from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList
+from .utils import (
+    DependencyList,
+    PackageInfo,
+    Registry,
+    RegistryError,
+    SearchHit,
+    SearchResult,
+    VersionEntry,
+    VersionList,
+)
 
 
 class HomebrewRegistry(Registry):
@@ -84,7 +93,10 @@ class HomebrewRegistry(Registry):
         entries: list[VersionEntry] = [
             VersionEntry(
                 stable + (f"_{revision}" if revision else ""),
-                tags=["stable", *(["bottled"] if versions.get("bottle") else [])],
+                tags=[
+                    "stable",
+                    *(["bottled"] if versions.get("bottle") else []),
+                ],
                 deprecated=bool(data.get("deprecated") or data.get("disabled")),
             )
         ]
@@ -93,7 +105,13 @@ class HomebrewRegistry(Registry):
 
         entries.extend(VersionEntry(str(v_other), note="versioned formula") for v_other in data.get("versioned_formulae") or [])
 
-        return VersionList(fname, entries[0].version, entries, len(entries), HOMEBREW.page_url(fname))
+        return VersionList(
+            fname,
+            entries[0].version,
+            entries,
+            len(entries),
+            HOMEBREW.page_url(fname),
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         data = await self.formula(name)
@@ -113,7 +131,13 @@ class HomebrewRegistry(Registry):
                 groups[label] = sorted([str(i) for i in items], key=str.lower)
 
         reqs = [r.get("name") for r in (data.get("requirements") or []) if isinstance(r, dict) and r.get("name")]
-        return DependencyList(fname, ver, groups, HOMEBREW.page_url(fname), ", ".join([r for r in reqs if r]) if reqs else None)
+        return DependencyList(
+            fname,
+            ver,
+            groups,
+            HOMEBREW.page_url(fname),
+            ", ".join([r for r in reqs if r]) if reqs else None,
+        )
 
     async def search(self, query: str) -> SearchResult:
         q = query.strip().lower()

@@ -49,7 +49,11 @@ class RockPaperScissors:
         timeout: float | None = None,
         embed_color: DiscordColor = DEFAULT_COLOR,
     ) -> discord.Message:
-        embed = discord.Embed(title="Rock Paper Scissors", description="React to play!", color=embed_color)
+        embed = discord.Embed(
+            title="Rock Paper Scissors",
+            description="React to play!",
+            color=embed_color,
+        )
         self.message = await ctx.reply(embed=embed)
 
         for option in self.OPTIONS:

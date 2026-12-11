@@ -65,7 +65,12 @@ LIBRARY_URL = "https://images-api.nasa.gov/search"
 APOD_FIRST = datetime.date(1995, 6, 16)
 APOD_TZ = datetime.timezone(datetime.timedelta(hours=-5))
 ROVERS = ("curiosity", "perseverance", "opportunity", "spirit")
-LIBRARY_MEDIA = (("all", "Everything"), ("image", "Images"), ("video", "Videos"), ("audio", "Audio"))
+LIBRARY_MEDIA = (
+    ("all", "Everything"),
+    ("image", "Images"),
+    ("video", "Videos"),
+    ("audio", "Audio"),
+)
 ASSET_QUALITY = ("~orig", "~large", "~medium", "~small", "~thumb")
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".webp")
 
@@ -92,7 +97,11 @@ DONKI_KINDS: dict[str, tuple[str, str, str, tuple[tuple[str, str], ...]]] = {
         "Interplanetary Shock",
         "activityID",
         "eventTime",
-        (("Catalog", "catalog"), ("Location", "location"), ("Instruments", "instruments")),
+        (
+            ("Catalog", "catalog"),
+            ("Location", "location"),
+            ("Instruments", "instruments"),
+        ),
     ),
     "FLR": (
         "Solar Flare",
@@ -108,10 +117,30 @@ DONKI_KINDS: dict[str, tuple[str, str, str, tuple[tuple[str, str], ...]]] = {
             ("Linked events", "linkedEvents"),
         ),
     ),
-    "SEP": ("Solar Energetic Particle", "sepID", "eventTime", (("Instruments", "instruments"), ("Linked events", "linkedEvents"))),
-    "MPC": ("Magnetopause Crossing", "mpcID", "eventTime", (("Instruments", "instruments"), ("Linked events", "linkedEvents"))),
-    "RBE": ("Radiation Belt Enhancement", "rbeID", "eventTime", (("Instruments", "instruments"), ("Linked events", "linkedEvents"))),
-    "HSS": ("High Speed Stream", "hssID", "eventTime", (("Instruments", "instruments"), ("Linked events", "linkedEvents"))),
+    "SEP": (
+        "Solar Energetic Particle",
+        "sepID",
+        "eventTime",
+        (("Instruments", "instruments"), ("Linked events", "linkedEvents")),
+    ),
+    "MPC": (
+        "Magnetopause Crossing",
+        "mpcID",
+        "eventTime",
+        (("Instruments", "instruments"), ("Linked events", "linkedEvents")),
+    ),
+    "RBE": (
+        "Radiation Belt Enhancement",
+        "rbeID",
+        "eventTime",
+        (("Instruments", "instruments"), ("Linked events", "linkedEvents")),
+    ),
+    "HSS": (
+        "High Speed Stream",
+        "hssID",
+        "eventTime",
+        (("Instruments", "instruments"), ("Linked events", "linkedEvents")),
+    ),
 }
 
 DOT = " \N{MIDDLE DOT} "
@@ -123,7 +152,13 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
 
 class NasaError(Exception):
-    def __init__(self, message: str, *, status: int | None = None, server_error: bool = False) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        server_error: bool = False,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.server_error = server_error or (status is not None and status >= HTTP_INTERNAL_SERVER_ERROR_STATUS)
@@ -171,7 +206,10 @@ def is_image_url(url: str | None) -> bool:
     parsed = urllib.parse.urlsplit(url)
     path = parsed.path.lower()
     host = (parsed.hostname or "").lower()
-    return path.endswith(IMAGE_EXTENSIONS) or host in {"assets.science.nasa.gov", "images-assets.nasa.gov"}
+    return path.endswith(IMAGE_EXTENSIONS) or host in {
+        "assets.science.nasa.gov",
+        "images-assets.nasa.gov",
+    }
 
 
 def number(value: object) -> float:
@@ -185,7 +223,10 @@ def apod_today() -> datetime.date:
     return datetime.datetime.now(APOD_TZ).date()
 
 
-def stamp(value: object, style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "f") -> str:
+def stamp(
+    value: object,
+    style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "f",
+) -> str:
     if not isinstance(value, str) or not value:
         return "unknown"
     try:
@@ -252,7 +293,11 @@ class NasaClient:
             data = None
         if isinstance(data, dict):
             error = data.get("error")
-            for candidate in (data.get("msg"), error.get("message") if isinstance(error, dict) else error, data.get("message")):
+            for candidate in (
+                data.get("msg"),
+                error.get("message") if isinstance(error, dict) else error,
+                data.get("message"),
+            ):
                 if isinstance(candidate, str) and candidate:
                     return clip(clean(candidate), 300)
         if response.status == HTTP_NOT_FOUND_STATUS:
@@ -288,7 +333,10 @@ class NasaClient:
         last_status: int | None = None
         for attempt in range(RETRIES):
             try:
-                async with self.semaphore, self.session.get(url, params=query or None) as response:
+                async with (
+                    self.semaphore,
+                    self.session.get(url, params=query or None) as response,
+                ):
                     self.track(response)
                     status = response.status
                     last_status = status
@@ -482,7 +530,11 @@ class NasaLayout(BaseLayoutView):
                 with contextlib.suppress(discord.HTTPException):
                     await interaction.followup.send("Bot couldn't display that result.", ephemeral=True)
 
-    async def run(self, interaction: discord.Interaction, action: Callable[[], Awaitable[None]]) -> None:
+    async def run(
+        self,
+        interaction: discord.Interaction,
+        action: Callable[[], Awaitable[None]],
+    ) -> None:
         now = time.monotonic()
         if now - self.last < THROTTLE:
             try:
@@ -587,7 +639,12 @@ class NasaLayout(BaseLayoutView):
             self.container.add_item(discord.ui.TextDisplay(f"-# \N{WARNING SIGN}\N{VARIATION SELECTOR-16} {clip(self.notice, 300)}"))
 
 
-def browse_rows(view: NasaLayout, page: Page, labels: list[tuple[str, str]], placeholder: str) -> list[discord.ui.Item]:
+def browse_rows(
+    view: NasaLayout,
+    page: Page,
+    labels: list[tuple[str, str]],
+    placeholder: str,
+) -> list[discord.ui.Item]:
     total = len(labels)
     page.index = min(max(page.index, 0), max(total - 1, 0))
     first = (page.index // SELECT_LIMIT) * SELECT_LIMIT
@@ -614,9 +671,19 @@ def browse_rows(view: NasaLayout, page: Page, labels: list[tuple[str, str]], pla
     return [
         discord.ui.ActionRow(view.select(hint, options, pick)),
         discord.ui.ActionRow(
-            view.button("Previous", partial(step, -1), emoji="\N{BLACK LEFT-POINTING TRIANGLE}", disabled=page.index == 0),
+            view.button(
+                "Previous",
+                partial(step, -1),
+                emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+                disabled=page.index == 0,
+            ),
             view.button(f"{page.index + 1} / {total}", idle, disabled=True),
-            view.button("Next", partial(step, 1), emoji="\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=page.index >= total - 1),
+            view.button(
+                "Next",
+                partial(step, 1),
+                emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+                disabled=page.index >= total - 1,
+            ),
         ),
     ]
 
@@ -643,7 +710,12 @@ def apod_items(entry: dict[str, Any]) -> list[discord.ui.Item]:
     meta = [str(entry.get("date", ""))]
     credit = strip_html(entry.get("copyright") or entry.get("credit"))
     if credit:
-        credit = re.sub(r"^(?:Image\s+Credit\s*(?:&\s*Copyright)?|Copyright)\s*:\s*", "", credit, flags=re.IGNORECASE)
+        credit = re.sub(
+            r"^(?:Image\s+Credit\s*(?:&\s*Copyright)?|Copyright)\s*:\s*",
+            "",
+            credit,
+            flags=re.IGNORECASE,
+        )
         if credit:
             meta.append(f"\N{COPYRIGHT SIGN} {credit.replace(chr(10), ' ')}")
     explanation = strip_html(entry.get("explanation")) or "No explanation available."
@@ -659,8 +731,16 @@ def apod_items(entry: dict[str, Any]) -> list[discord.ui.Item]:
 
 def apod_link(entry: dict[str, Any]) -> discord.ui.Button | None:
     if str(entry.get("media_type") or "image").lower() == "image":
-        return link_button("Open HD image", entry.get("hdurl") or apod_image_url(entry) or entry.get("url"), "\N{FRAME WITH PICTURE}")
-    return link_button("Watch video", entry.get("url") or entry.get("permalink"), "\N{MOVIE CAMERA}")
+        return link_button(
+            "Open HD image",
+            entry.get("hdurl") or apod_image_url(entry) or entry.get("url"),
+            "\N{FRAME WITH PICTURE}",
+        )
+    return link_button(
+        "Watch video",
+        entry.get("url") or entry.get("permalink"),
+        "\N{MOVIE CAMERA}",
+    )
 
 
 def apod_layout(entry: dict[str, Any]) -> discord.ui.LayoutView:
@@ -704,7 +784,11 @@ class ApodPage(Page):
     async def _library_fallback(self, date: datetime.date | None) -> dict[str, Any]:
         data = await self.client.get(
             LIBRARY_URL,
-            {"q": "Hubble Space Telescope nebula galaxy", "media_type": "image", "page_size": 25},
+            {
+                "q": "Hubble Space Telescope nebula galaxy",
+                "media_type": "image",
+                "page_size": 25,
+            },
             auth=False,
             ttl=3600.0,
         )
@@ -744,7 +828,10 @@ class ApodPage(Page):
             if not random and (exc.status == HTTP_NOT_FOUND_STATUS or exc.server_error):
                 fallback_date = (target or today_et) - datetime.timedelta(days=1)
                 try:
-                    entry = await self._request_apod({"date": fallback_date.isoformat(), "thumbs": "true"}, 3600.0)
+                    entry = await self._request_apod(
+                        {"date": fallback_date.isoformat(), "thumbs": "true"},
+                        3600.0,
+                    )
                     target = fallback_date
                 except NasaError as retry_exc:
                     if retry_exc.server_error:
@@ -782,7 +869,14 @@ class ApodPage(Page):
             view.modal_button(
                 "Pick date",
                 "Pick an APOD date",
-                [Field("Date", "e.g. 2004-03-23 or 23 March 2004", default=self.date.isoformat() if self.date else "", max_length=40)],
+                [
+                    Field(
+                        "Date",
+                        "e.g. 2004-03-23 or 23 March 2004",
+                        default=self.date.isoformat() if self.date else "",
+                        max_length=40,
+                    )
+                ],
                 self.pick,
                 emoji="\N{CALENDAR}",
             ),
@@ -859,8 +953,16 @@ class EpicPage(Page):
         collection = view.select(
             "Image collection",
             [
-                discord.SelectOption(label="Natural color", value="natural", default=self.collection == "natural"),
-                discord.SelectOption(label="Enhanced color", value="enhanced", default=self.collection == "enhanced"),
+                discord.SelectOption(
+                    label="Natural color",
+                    value="natural",
+                    default=self.collection == "natural",
+                ),
+                discord.SelectOption(
+                    label="Enhanced color",
+                    value="enhanced",
+                    default=self.collection == "enhanced",
+                ),
             ],
             self.swap,
         )
@@ -868,7 +970,14 @@ class EpicPage(Page):
             view.modal_button(
                 "Pick date",
                 "EPIC imagery by date",
-                [Field("Date", "e.g. 2024-03-23 or 23 March 2024", default=self.date.isoformat() if self.date else "", max_length=40)],
+                [
+                    Field(
+                        "Date",
+                        "e.g. 2024-03-23 or 23 March 2024",
+                        default=self.date.isoformat() if self.date else "",
+                        max_length=40,
+                    )
+                ],
                 self.pick,
                 emoji="\N{CALENDAR}",
             ),
@@ -892,14 +1001,32 @@ class EpicPage(Page):
             discord.ui.TextDisplay(
                 f"## \N{EARTH GLOBE EUROPE-AFRICA} Earth from DSCOVR\n### {caption}\n-# {entry['date']} UTC{DOT}{self.collection.title()}{DOT}{position}"
             ),
-            discord.ui.MediaGallery(discord.MediaGalleryItem(self.archive(entry, "jpg"), description=clip(caption, 100) or None)),
+            discord.ui.MediaGallery(
+                discord.MediaGalleryItem(
+                    self.archive(entry, "jpg"),
+                    description=clip(caption, 100) or None,
+                )
+            ),
         ]
-        full = link_button("Full resolution", self.archive(entry, "png"), "\N{FRAME WITH PICTURE}")
+        full = link_button(
+            "Full resolution",
+            self.archive(entry, "png"),
+            "\N{FRAME WITH PICTURE}",
+        )
         if full is not None:
             buttons.append(full)
-        labels = [(f"{str(item['date'])[11:16] or str(item['date'])[:10]} UTC", str(item.get("image") or "EPIC")) for item in self.images]
+        labels = [
+            (
+                f"{str(item['date'])[11:16] or str(item['date'])[:10]} UTC",
+                str(item.get("image") or "EPIC"),
+            )
+            for item in self.images
+        ]
         items += browse_rows(view, self, labels, "Pick a time")
-        items += [discord.ui.ActionRow(collection), discord.ui.ActionRow(*buttons)]
+        items += [
+            discord.ui.ActionRow(collection),
+            discord.ui.ActionRow(*buttons),
+        ]
         return items
 
 
@@ -919,7 +1046,11 @@ class MarsPage(Page):
 
     async def _fetch_library_mars(self, rover: str, date: datetime.date | None) -> list[dict[str, Any]]:
         query = f"{rover} mars rover"
-        params: dict[str, Any] = {"q": query, "media_type": "image", "page_size": 50}
+        params: dict[str, Any] = {
+            "q": query,
+            "media_type": "image",
+            "page_size": 50,
+        }
         if date is not None:
             params["year_start"] = date.year
             params["year_end"] = date.year
@@ -952,9 +1083,19 @@ class MarsPage(Page):
 
     async def fetch(self, rover: str, date: datetime.date | None) -> None:
         if date is None:
-            url, params, key, ttl = f"{MARS_URL}/{rover}/latest_photos", {}, "latest_photos", 1800.0
+            url, params, key, ttl = (
+                f"{MARS_URL}/{rover}/latest_photos",
+                {},
+                "latest_photos",
+                1800.0,
+            )
         else:
-            url, params, key, ttl = f"{MARS_URL}/{rover}/photos", {"earth_date": date.isoformat()}, "photos", 21600.0
+            url, params, key, ttl = (
+                f"{MARS_URL}/{rover}/photos",
+                {"earth_date": date.isoformat()},
+                "photos",
+                21600.0,
+            )
         photos: list[dict[str, Any]] = []
         try:
             data = await self.client.get(url, params, ttl=ttl)
@@ -992,7 +1133,14 @@ class MarsPage(Page):
             view.modal_button(
                 "Pick date",
                 "Mars photos by Earth date",
-                [Field("Earth date", "e.g. 2024-03-23 or 23 March 2024", default=self.date.isoformat() if self.date else "", max_length=40)],
+                [
+                    Field(
+                        "Earth date",
+                        "e.g. 2024-03-23 or 23 March 2024",
+                        default=self.date.isoformat() if self.date else "",
+                        max_length=40,
+                    )
+                ],
                 self.pick,
                 emoji="\N{CALENDAR}",
             ),
@@ -1038,7 +1186,10 @@ def approach(rock: dict[str, Any]) -> dict[str, Any]:
     if not entries:
         return {}
     now = time.time() * 1000
-    return min(entries, key=lambda entry: abs(number(entry.get("epoch_date_close_approach")) - now))
+    return min(
+        entries,
+        key=lambda entry: abs(number(entry.get("epoch_date_close_approach")) - now),
+    )
 
 
 class AsteroidPage(Page):
@@ -1101,14 +1252,22 @@ class AsteroidPage(Page):
                     "is_potentially_hazardous_asteroid": dist_au <= MAX_ASTEROIDPAGE_CAD_FALLBACK_DIST_AU_THRESHOLD
                     and 0 < h_val <= MAX_ASTEROIDPAGE_CAD_FALLBACK_H_VAL_THRESHOLD,
                     "is_sentry_object": False,
-                    "estimated_diameter": {"meters": {"estimated_diameter_min": d_min, "estimated_diameter_max": d_max}},
+                    "estimated_diameter": {
+                        "meters": {
+                            "estimated_diameter_min": d_min,
+                            "estimated_diameter_max": d_max,
+                        }
+                    },
                     "close_approach_data": [
                         {
                             "close_approach_date_full": cd,
                             "close_approach_date": cd[:11],
                             "epoch_date_close_approach": idx,
                             "relative_velocity": {"kilometers_per_hour": str(v_kmh)},
-                            "miss_distance": {"kilometers": str(dist_km), "lunar": str(dist_ld)},
+                            "miss_distance": {
+                                "kilometers": str(dist_km),
+                                "lunar": str(dist_ld),
+                            },
                             "orbiting_body": "Earth",
                         }
                     ],
@@ -1124,7 +1283,11 @@ class AsteroidPage(Page):
             msg = "NASA only allows up to 7 days at a time."
             raise NasaError(msg)
         try:
-            data = await self.client.get(NEO_FEED_URL, {"start_date": start.isoformat(), "end_date": end.isoformat()}, ttl=3600.0)
+            data = await self.client.get(
+                NEO_FEED_URL,
+                {"start_date": start.isoformat(), "end_date": end.isoformat()},
+                ttl=3600.0,
+            )
             days = data.get("near_earth_objects") if isinstance(data, dict) else None
             if days is None:
                 msg = "NASA sent an unexpected asteroid response."
@@ -1172,8 +1335,19 @@ class AsteroidPage(Page):
                 "Date range",
                 "Asteroids by date range",
                 [
-                    Field("Start date", "e.g. 2024-03-23 or today", default=self.start.isoformat(), max_length=40),
-                    Field("End date (max 7 days)", "leave empty for one day", default=self.end.isoformat(), required=False, max_length=40),
+                    Field(
+                        "Start date",
+                        "e.g. 2024-03-23 or today",
+                        default=self.start.isoformat(),
+                        max_length=40,
+                    ),
+                    Field(
+                        "End date (max 7 days)",
+                        "leave empty for one day",
+                        default=self.end.isoformat(),
+                        required=False,
+                        max_length=40,
+                    ),
                 ],
                 self.span,
                 emoji="\N{CALENDAR}",
@@ -1314,7 +1488,12 @@ class DonkiPage(Page):
         kinds = view.select(
             "Event type",
             [
-                discord.SelectOption(label=name, value=code, description=code, default=code == self.kind)
+                discord.SelectOption(
+                    label=name,
+                    value=code,
+                    description=code,
+                    default=code == self.kind,
+                )
                 for code, (name, *_rest) in DONKI_KINDS.items()
             ],
             self.swap,
@@ -1324,8 +1503,19 @@ class DonkiPage(Page):
                 "Date range",
                 f"{self.kind} events by date range",
                 [
-                    Field("Start date", "e.g. 2024-05-01 or 1 May 2024", default=self.start.isoformat(), max_length=40),
-                    Field("End date (max 90 days)", "leave empty for today", default=self.end.isoformat(), required=False, max_length=40),
+                    Field(
+                        "Start date",
+                        "e.g. 2024-05-01 or 1 May 2024",
+                        default=self.start.isoformat(),
+                        max_length=40,
+                    ),
+                    Field(
+                        "End date (max 90 days)",
+                        "leave empty for today",
+                        default=self.end.isoformat(),
+                        required=False,
+                        max_length=40,
+                    ),
                 ],
                 self.span,
                 emoji="\N{CALENDAR}",
@@ -1377,7 +1567,10 @@ def asset_label(url: str) -> str:
 
 
 def asset_rank(url: str) -> int:
-    return next((index for index, tag in enumerate(ASSET_QUALITY) if tag in url), len(ASSET_QUALITY))
+    return next(
+        (index for index, tag in enumerate(ASSET_QUALITY) if tag in url),
+        len(ASSET_QUALITY),
+    )
 
 
 class LibraryPage(Page):
@@ -1442,7 +1635,14 @@ class LibraryPage(Page):
         search = view.modal_button(
             "New search",
             "Search NASA's library",
-            [Field("Search for", "e.g. apollo 11, nebula, mars rover", default=self.query, max_length=100)],
+            [
+                Field(
+                    "Search for",
+                    "e.g. apollo 11, nebula, mars rover",
+                    default=self.query,
+                    max_length=100,
+                )
+            ],
             self.search,
             emoji="\N{LEFT-POINTING MAGNIFYING GLASS}",
         )
@@ -1459,7 +1659,10 @@ class LibraryPage(Page):
         data = item["data"][0]
         title = clip(strip_html(data.get("title")), 200) or "Untitled"
         description = strip_html(data.get("description"))
-        meta = [clean(data.get("nasa_id")), stamp(data.get("date_created"), "D")]
+        meta = [
+            clean(data.get("nasa_id")),
+            stamp(data.get("date_created"), "D"),
+        ]
         if data.get("center"):
             meta.append(clean(data["center"]))
         items: list[discord.ui.Item] = [
@@ -1473,10 +1676,28 @@ class LibraryPage(Page):
             items.append(discord.ui.MediaGallery(discord.MediaGalleryItem(preview, description=clip(title, 100))))
 
         groups = (
-            ("Images", sorted((url for url in self.assets if url.lower().endswith((".jpg", ".jpeg", ".png"))), key=asset_rank)[:3]),
-            ("Videos", sorted((url for url in self.assets if url.lower().endswith(".mp4")), key=asset_rank)[:3]),
-            ("Audio", [url for url in self.assets if url.lower().endswith((".mp3", ".m4a", ".wav"))][:2]),
-            ("Captions", [url for url in self.assets if url.lower().endswith((".srt", ".vtt"))][:2]),
+            (
+                "Images",
+                sorted(
+                    (url for url in self.assets if url.lower().endswith((".jpg", ".jpeg", ".png"))),
+                    key=asset_rank,
+                )[:3],
+            ),
+            (
+                "Videos",
+                sorted(
+                    (url for url in self.assets if url.lower().endswith(".mp4")),
+                    key=asset_rank,
+                )[:3],
+            ),
+            (
+                "Audio",
+                [url for url in self.assets if url.lower().endswith((".mp3", ".m4a", ".wav"))][:2],
+            ),
+            (
+                "Captions",
+                [url for url in self.assets if url.lower().endswith((".srt", ".vtt"))][:2],
+            ),
         )
         lines = [f"**{name}:** " + ", ".join(f"[{asset_label(url)}]({url})" for url in urls) for name, urls in groups if urls]
         if lines:
@@ -1484,17 +1705,29 @@ class LibraryPage(Page):
 
         buttons: list[discord.ui.Button] = [search]
         details = link_button(
-            "Open on NASA", f"https://images.nasa.gov/details/{data.get('nasa_id')}" if data.get("nasa_id") else None, "\N{TELESCOPE}"
+            "Open on NASA",
+            f"https://images.nasa.gov/details/{data.get('nasa_id')}" if data.get("nasa_id") else None,
+            "\N{TELESCOPE}",
         )
         if details is not None:
             buttons.append(details)
-        labels = [(clean(entry["data"][0].get("title")), clean(entry["data"][0].get("media_type"))) for entry in self.results]
+        labels = [
+            (
+                clean(entry["data"][0].get("title")),
+                clean(entry["data"][0].get("media_type")),
+            )
+            for entry in self.results
+        ]
         items += browse_rows(view, self, labels, "Pick a result")
         items += [discord.ui.ActionRow(media), discord.ui.ActionRow(*buttons)]
         return items
 
 
-class NASA(commands.Cog, description="NASA data: pictures, imagery, asteroids and space weather.", command_attrs={"hidden": True}):
+class NASA(
+    commands.Cog,
+    description="NASA data: pictures, imagery, asteroids and space weather.",
+    command_attrs={"hidden": True},
+):
     help_emoji = "\N{ROCKET}"
 
     def __init__(self, bot: Bot) -> None:
@@ -1512,7 +1745,12 @@ class NASA(commands.Cog, description="NASA data: pictures, imagery, asteroids an
         view.render()
         view.message = await ctx.reply(view=view)
 
-    async def open_hub(self, ctx: commands.Context[Bot], start: str, date: HumanDate | None = None) -> None:
+    async def open_hub(
+        self,
+        ctx: commands.Context[Bot],
+        start: str,
+        date: HumanDate | None = None,
+    ) -> None:
         pages: dict[str, Page] = {
             "apod": ApodPage(self.client),
             "epic": EpicPage(self.client),
@@ -1576,7 +1814,17 @@ class NASA(commands.Cog, description="NASA data: pictures, imagery, asteroids an
         """Mars rover photos, latest or by Earth date."""
         await self.open_hub(ctx, "mars", date)
 
-    @commands.command(name="asteroids", aliases=["asteroid", "neo", "finda", "findasteroid", "findaid", "asteroidid"])
+    @commands.command(
+        name="asteroids",
+        aliases=[
+            "asteroid",
+            "neo",
+            "finda",
+            "findasteroid",
+            "findaid",
+            "asteroidid",
+        ],
+    )
     @commands.cooldown(2, 15, commands.BucketType.user)
     async def asteroids(
         self,
@@ -1598,9 +1846,18 @@ class NASA(commands.Cog, description="NASA data: pictures, imagery, asteroids an
 
     @commands.command(name="nasasearch", aliases=["nsearch", "ns"])
     @commands.cooldown(2, 30, commands.BucketType.user)
-    async def nasasearch(self, ctx: commands.Context[Bot], *, query: str = commands.parameter(description="The search query.")) -> None:
+    async def nasasearch(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        query: str = commands.parameter(description="The search query."),
+    ) -> None:
         """Search NASA's image and video library."""
-        await self.open_view(ctx, {"library": LibraryPage(self.client, clean(query)[:100])}, "library")
+        await self.open_view(
+            ctx,
+            {"library": LibraryPage(self.client, clean(query)[:100])},
+            "library",
+        )
 
     async def _fetch_gibs_earth(self, longitude: float, latitude: float, date: datetime.date | None) -> bytes:
         half = 0.25
@@ -1638,11 +1895,16 @@ class NASA(commands.Cog, description="NASA data: pictures, imagery, asteroids an
         ),
         *,
         date: HumanDate | None = commands.parameter(  # noqa: B008
-            description="The date to look up satellite imagery for, or leave empty for the latest.", default=None
+            description="The date to look up satellite imagery for, or leave empty for the latest.",
+            default=None,
         ),
     ) -> None:
         """Satellite imagery of a location. Longitude first, then latitude, then an optional date."""
-        params: dict[str, Any] = {"lon": longitude, "lat": latitude, "dim": 0.15}
+        params: dict[str, Any] = {
+            "lon": longitude,
+            "lat": latitude,
+            "dim": 0.15,
+        }
         target_date = date.date if date is not None else None
         if target_date is not None:
             params["date"] = target_date.isoformat()
@@ -1677,7 +1939,12 @@ class NASA(commands.Cog, description="NASA data: pictures, imagery, asteroids an
         view.add_item(
             discord.ui.Container(
                 discord.ui.TextDisplay(f"## \N{SATELLITE} Earth\n-# lon {longitude:.4f}, lat {latitude:.4f}{DOT}{when}"),
-                discord.ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{filename}", description="Satellite imagery")),
+                discord.ui.MediaGallery(
+                    discord.MediaGalleryItem(
+                        f"attachment://{filename}",
+                        description="Satellite imagery",
+                    )
+                ),
                 accent_colour=NASA_BLUE,
             )
         )

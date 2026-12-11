@@ -88,7 +88,13 @@ class Board:
             start = random.randint(1, BOARD_SIZE), random.randint(1, BOARD_SIZE)
             vertical = bool(random.randint(0, 1))
 
-            new_ship = Ship(name=ship, size=size, start=start, vertical=vertical, color=color)
+            new_ship = Ship(
+                name=ship,
+                size=size,
+                start=start,
+                vertical=vertical,
+                color=color,
+            )
 
             if self._is_valid(new_ship):
                 self.ships.append(new_ship)
@@ -101,12 +107,26 @@ class Board:
     def won(self) -> bool:
         return all(all(ship.hits) for ship in self.ships)
 
-    def draw_dot(self, cur: ImageDraw.ImageDraw, x: int, y: int, fill: int | tuple[int, ...]) -> None:
+    def draw_dot(
+        self,
+        cur: ImageDraw.ImageDraw,
+        x: int,
+        y: int,
+        fill: int | tuple[int, ...],
+    ) -> None:
         x1, y1 = x - 10, y - 10
         x2, y2 = x + 10, y + 10
         cur.ellipse((x1, y1, x2, y2), fill=fill)
 
-    def draw_sq(self, cur: ImageDraw.ImageDraw, x: int, y: int, *, coord: Coords, ship: Ship) -> None:
+    def draw_sq(
+        self,
+        cur: ImageDraw.ImageDraw,
+        x: int,
+        y: int,
+        *,
+        coord: Coords,
+        ship: Ship,
+    ) -> None:
         vertical = ship.vertical
         left_end = ship.span.index(coord) == 0
         right_end = ship.span.index(coord) == ship.size - 1
@@ -293,7 +313,13 @@ class BattleShip:
 
             vertical = message.content.replace(" ", "").lower() == "yes"
 
-            new_ship = Ship(name=ship, size=size, start=start, vertical=vertical, color=color)
+            new_ship = Ship(
+                name=ship,
+                size=size,
+                start=start,
+                vertical=vertical,
+                color=color,
+            )
 
             if board._is_valid(new_ship):
                 board.ships.append(new_ship)
@@ -308,7 +334,10 @@ class BattleShip:
         return True
 
     async def start(
-        self, ctx: commands.Context[commands.Bot], *, timeout: float | None = None
+        self,
+        ctx: commands.Context[commands.Bot],
+        *,
+        timeout: float | None = None,
     ) -> tuple[discord.Message | None, discord.Message | None]:
 
         await ctx.reply("**Game Started!**\nI've setup the boards in your dms!")
@@ -609,7 +638,10 @@ class SetupInput(discord.ui.Modal):
             return None
 
         if vertical not in ("y", "n"):
-            await interaction.response.send_message("Response for `vertical` must be either `y` or `n`", ephemeral=True)
+            await interaction.response.send_message(
+                "Response for `vertical` must be either `y` or `n`",
+                ephemeral=True,
+            )
             return None
 
         vertical = vertical == "y"
@@ -770,7 +802,10 @@ class BetaBattleShip(BattleShip):
         await ctx.reply("**Game Started!**\nI've setup the boards in your dms!")
 
         if not self.random:
-            await asyncio.gather(self.get_ship_inputs(self.player1), self.get_ship_inputs(self.player2))
+            await asyncio.gather(
+                self.get_ship_inputs(self.player1),
+                self.get_ship_inputs(self.player2),
+            )
 
         self.player1.embed.color = self.embed_color
         self.player2.embed.color = self.embed_color
@@ -781,8 +816,14 @@ class BetaBattleShip(BattleShip):
         self.view1 = BattleshipView(self, user=self.player1, timeout=timeout)
         self.view2 = BattleshipView(self, user=self.player2, timeout=timeout)
 
-        self.player1.embed.add_field(name="\N{ZERO WIDTH SPACE}", value=f"```yml\nturn: {self.turn.player}\n```")
-        self.player2.embed.add_field(name="\N{ZERO WIDTH SPACE}", value=f"```yml\nturn: {self.turn.player}\n```")
+        self.player1.embed.add_field(
+            name="\N{ZERO WIDTH SPACE}",
+            value=f"```yml\nturn: {self.turn.player}\n```",
+        )
+        self.player2.embed.add_field(
+            name="\N{ZERO WIDTH SPACE}",
+            value=f"```yml\nturn: {self.turn.player}\n```",
+        )
 
         self.message1 = await self.player1.send(
             content="**Game starting!**",

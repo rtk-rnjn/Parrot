@@ -8,7 +8,18 @@ from core.utils import code
 
 from .constants import SEARCH_LIMIT
 from .ecosystem import RUBYGEMS
-from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList, compact, normalize_repo
+from .utils import (
+    DependencyList,
+    PackageInfo,
+    Registry,
+    RegistryError,
+    SearchHit,
+    SearchResult,
+    VersionEntry,
+    VersionList,
+    compact,
+    normalize_repo,
+)
 
 
 class RubyGemsRegistry(Registry):
@@ -84,8 +95,17 @@ class RubyGemsRegistry(Registry):
             for entry in versions
             if entry.get("number")
         ]
-        latest = next((e.version for e in entries if not e.prerelease and not e.yanked), entries[0].version if entries else None)
-        return VersionList(name, latest, entries, len(entries), f"{RUBYGEMS.page_url(name)}/versions")
+        latest = next(
+            (e.version for e in entries if not e.prerelease and not e.yanked),
+            entries[0].version if entries else None,
+        )
+        return VersionList(
+            name,
+            latest,
+            entries,
+            len(entries),
+            f"{RUBYGEMS.page_url(name)}/versions",
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         if version:
@@ -99,16 +119,26 @@ class RubyGemsRegistry(Registry):
 
         deps = data.get("dependencies") or {}
         groups: dict[str, list[str]] = {}
-        for title, key in (("Runtime dependencies", "runtime"), ("Development dependencies", "development")):
+        for title, key in (
+            ("Runtime dependencies", "runtime"),
+            ("Development dependencies", "development"),
+        ):
             items = deps.get(key) or []
             if items:
-                groups[title] = sorted((f"{item['name']} ({item.get('requirements', '')})" for item in items if item.get("name")), key=str.lower)
+                groups[title] = sorted(
+                    (f"{item['name']} ({item.get('requirements', '')})" for item in items if item.get("name")),
+                    key=str.lower,
+                )
 
         ruby_req = data.get("required_ruby_version")
         if ruby_req in (">= 0", ">= 0.0.0"):
             ruby_req = None
         return DependencyList(
-            data.get("name", name), str(data.get("version") or version or "latest"), groups, RUBYGEMS.page_url(data.get("name", name)), ruby_req
+            data.get("name", name),
+            str(data.get("version") or version or "latest"),
+            groups,
+            RUBYGEMS.page_url(data.get("name", name)),
+            ruby_req,
         )
 
     async def search(self, query: str) -> SearchResult:

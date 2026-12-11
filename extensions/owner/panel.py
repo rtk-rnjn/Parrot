@@ -21,7 +21,14 @@ __lazy_modules__ = {"pomice"}
 import pomice
 
 from core.bot import LOADABLE_COGS
-from core.utils import BaseLayoutView, CallbackButton, CallbackStringSelect, format_friendly_duration, plural, truncate
+from core.utils import (
+    BaseLayoutView,
+    CallbackButton,
+    CallbackStringSelect,
+    format_friendly_duration,
+    plural,
+    truncate,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -190,7 +197,12 @@ class RedisTab(Tab):
                 blocks = self._overview()
         if self.config_result is not None:
             parameter, values = self.config_result
-            blocks.append(section(f"Config `{parameter}`", kv([(key, code(value)) for key, value in values.items()]) or "No matching parameter."))
+            blocks.append(
+                section(
+                    f"Config `{parameter}`",
+                    kv([(key, code(value)) for key, value in values.items()]) or "No matching parameter.",
+                )
+            )
         return blocks
 
     def _overview(self) -> list[str]:
@@ -204,7 +216,10 @@ class RedisTab(Tab):
                         ("Version", code(info.get("redis_version", "unknown"))),
                         ("Mode", code(info.get("redis_mode", "unknown"))),
                         ("OS", code(info.get("os", "unknown"))),
-                        ("Uptime", code(format_friendly_duration(info.get("uptime_in_seconds", 0)))),
+                        (
+                            "Uptime",
+                            code(format_friendly_duration(info.get("uptime_in_seconds", 0))),
+                        ),
                     ]
                 ),
             ),
@@ -214,10 +229,22 @@ class RedisTab(Tab):
                     [
                         ("Ping", latency),
                         ("Clients", number(info.get("connected_clients", 0))),
-                        ("Memory", code(format_bytes(info.get("used_memory", 0)))),
-                        ("Peak memory", code(format_bytes(info.get("used_memory_peak", 0)))),
-                        ("Commands", number(info.get("total_commands_processed", 0))),
-                        ("Ops/sec", number(info.get("instantaneous_ops_per_sec", 0))),
+                        (
+                            "Memory",
+                            code(format_bytes(info.get("used_memory", 0))),
+                        ),
+                        (
+                            "Peak memory",
+                            code(format_bytes(info.get("used_memory_peak", 0))),
+                        ),
+                        (
+                            "Commands",
+                            number(info.get("total_commands_processed", 0)),
+                        ),
+                        (
+                            "Ops/sec",
+                            number(info.get("instantaneous_ops_per_sec", 0)),
+                        ),
                     ]
                 ),
             ),
@@ -240,7 +267,12 @@ class RedisTab(Tab):
         ]
         limits: list[tuple[str, object]] = []
         if "maxmemory" in info:
-            limits.append(("Max memory", code(format_bytes(info["maxmemory"]) if info["maxmemory"] else "unlimited")))
+            limits.append(
+                (
+                    "Max memory",
+                    code(format_bytes(info["maxmemory"]) if info["maxmemory"] else "unlimited"),
+                )
+            )
         if "mem_fragmentation_ratio" in info:
             limits.append(("Fragmentation", f"`{info['mem_fragmentation_ratio']:.2f}`"))
         blocks = [section("Usage", kv(usage) or "No memory figures reported.")]
@@ -260,7 +292,12 @@ class RedisTab(Tab):
             ("Max output buffer", "client_recent_max_output_buffer"),
         ):
             if key in info:
-                rows.append((label, code(format_bytes(info[key])) if "buffer" in label else number(info[key])))
+                rows.append(
+                    (
+                        label,
+                        code(format_bytes(info[key])) if "buffer" in label else number(info[key]),
+                    )
+                )
         return [kv(rows) or "No client figures reported."]
 
     def _stats(self) -> list[str]:
@@ -281,7 +318,10 @@ class RedisTab(Tab):
             )
             if key in info
         ]
-        hits, misses = info.get("keyspace_hits", 0), info.get("keyspace_misses", 0)
+        hits, misses = (
+            info.get("keyspace_hits", 0),
+            info.get("keyspace_misses", 0),
+        )
         if hits + misses:
             rows.append(("Cache hit rate", f"`{hits / (hits + misses) * 100:.2f}%`"))
         return [kv(rows) or "No statistics reported."]
@@ -312,10 +352,22 @@ class RedisTab(Tab):
                 "RDB",
                 kv(
                     [
-                        ("Last save", f"<t:{last_save}:R>" if last_save else "`never`"),
-                        ("Changes since save", number(info.get("rdb_changes_since_last_save", 0))),
-                        ("Last save status", code(info.get("rdb_last_bgsave_status", "unknown"))),
-                        ("Save in progress", code(bool(info.get("rdb_bgsave_in_progress", 0)))),
+                        (
+                            "Last save",
+                            f"<t:{last_save}:R>" if last_save else "`never`",
+                        ),
+                        (
+                            "Changes since save",
+                            number(info.get("rdb_changes_since_last_save", 0)),
+                        ),
+                        (
+                            "Last save status",
+                            code(info.get("rdb_last_bgsave_status", "unknown")),
+                        ),
+                        (
+                            "Save in progress",
+                            code(bool(info.get("rdb_bgsave_in_progress", 0))),
+                        ),
                     ]
                 ),
             ),
@@ -324,8 +376,14 @@ class RedisTab(Tab):
                 kv(
                     [
                         ("Enabled", code(bool(info.get("aof_enabled", 0)))),
-                        ("Rewrite in progress", code(bool(info.get("aof_rewrite_in_progress", 0)))),
-                        ("Rewrite scheduled", code(bool(info.get("aof_rewrite_scheduled", 0)))),
+                        (
+                            "Rewrite in progress",
+                            code(bool(info.get("aof_rewrite_in_progress", 0))),
+                        ),
+                        (
+                            "Rewrite scheduled",
+                            code(bool(info.get("aof_rewrite_scheduled", 0))),
+                        ),
                     ]
                 ),
             ),
@@ -335,7 +393,17 @@ class RedisTab(Tab):
         info = self.info
         role = info.get("role", "unknown")
         replicas = info.get("connected_slaves", 0)
-        blocks = [section("Replication", kv([("Role", code(role)), ("Connected replicas", number(replicas))]))]
+        blocks = [
+            section(
+                "Replication",
+                kv(
+                    [
+                        ("Role", code(role)),
+                        ("Connected replicas", number(replicas)),
+                    ]
+                ),
+            )
+        ]
         if role == "master":
             entries = []
             for index in range(replicas):
@@ -347,12 +415,20 @@ class RedisTab(Tab):
                             [
                                 ("Host", code(replica.get("ip", "unknown"))),
                                 ("Port", code(replica.get("port", "unknown"))),
-                                ("State", code(replica.get("state", "unknown"))),
+                                (
+                                    "State",
+                                    code(replica.get("state", "unknown")),
+                                ),
                                 ("Offset", number(replica.get("offset", 0))),
                             ]
                         )
                     )
-            blocks.append(section("Replicas", "\n\n".join(entries) or "No replica is connected."))
+            blocks.append(
+                section(
+                    "Replicas",
+                    "\n\n".join(entries) or "No replica is connected.",
+                )
+            )
         else:
             blocks.append(
                 section(
@@ -361,7 +437,10 @@ class RedisTab(Tab):
                         [
                             ("Host", code(info.get("master_host", "unknown"))),
                             ("Port", code(info.get("master_port", "unknown"))),
-                            ("Link", code(info.get("master_link_status", "unknown"))),
+                            (
+                                "Link",
+                                code(info.get("master_link_status", "unknown")),
+                            ),
                         ]
                     ),
                 )
@@ -372,7 +451,11 @@ class RedisTab(Tab):
         return [
             discord.ui.ActionRow(
                 self.button("Ping", self.ping, emoji="\N{TABLE TENNIS PADDLE AND BALL}"),
-                self.button("Config\N{HORIZONTAL ELLIPSIS}", self.open_config, emoji="\N{GEAR}\N{VARIATION SELECTOR-16}"),
+                self.button(
+                    "Config\N{HORIZONTAL ELLIPSIS}",
+                    self.open_config,
+                    emoji="\N{GEAR}\N{VARIATION SELECTOR-16}",
+                ),
             )
         ]
 
@@ -383,7 +466,10 @@ class RedisTab(Tab):
         if result is None:
             await self.panel.commit(interaction, f"{ERR} Redis did not answer: {self.error}")
             return
-        await self.panel.commit(interaction, f"{OK} Redis answered `PING` in {(time.perf_counter() - started) * 1000:.1f} ms.")
+        await self.panel.commit(
+            interaction,
+            f"{OK} Redis answered `PING` in {(time.perf_counter() - started) * 1000:.1f} ms.",
+        )
 
     async def open_config(self, interaction: Interaction) -> None:
         await interaction.response.send_modal(RedisConfigModal(self))
@@ -393,19 +479,33 @@ class RedisConfigModal(discord.ui.Modal, title="Redis configuration"):
     def __init__(self, tab: RedisTab) -> None:
         super().__init__(timeout=300)
         self.tab = tab
-        self.parameter = discord.ui.TextInput(placeholder="maxmemory, save, appendonly, max*", min_length=1, max_length=64)
-        self.add_item(discord.ui.Label(text="Parameter", description="A name or glob passed to CONFIG GET.", component=self.parameter))
+        self.parameter = discord.ui.TextInput(
+            placeholder="maxmemory, save, appendonly, max*",
+            min_length=1,
+            max_length=64,
+        )
+        self.add_item(
+            discord.ui.Label(
+                text="Parameter",
+                description="A name or glob passed to CONFIG GET.",
+                component=self.parameter,
+            )
+        )
 
     async def on_submit(self, interaction: Interaction) -> None:
         parameter = self.parameter.value.strip()
         await self.tab.panel.acknowledge(interaction)
-        result = await self.tab.guarded("CONFIG GET", self.tab.bot.database.redis_client.config_get(parameter))
+        result = await self.tab.guarded(
+            "CONFIG GET",
+            self.tab.bot.database.redis_client.config_get(parameter),
+        )
         if result is None:
             await self.tab.panel.commit(interaction, f"{ERR} {self.tab.error}")
             return
         self.tab.config_result = (parameter, dict(result))
         await self.tab.panel.commit(
-            interaction, f"{OK} Fetched {plural(len(result)):value} for `{parameter}`." if result else f"{WARN} No parameter matches `{parameter}`."
+            interaction,
+            f"{OK} Fetched {plural(len(result)):value} for `{parameter}`." if result else f"{WARN} No parameter matches `{parameter}`.",
         )
 
 
@@ -442,7 +542,10 @@ class MongoTab(Tab):
         cursor = await self.guarded("listDatabases", client.list_databases())
         self.databases = [database async for database in cursor] if cursor is not None else []
         if self.view_key == "collections":
-            names = await self.guarded("listCollections", client[self.database_name].list_collection_names())
+            names = await self.guarded(
+                "listCollections",
+                client[self.database_name].list_collection_names(),
+            )
             self.collections = sorted(names) if names else []
         if self.view_key == "storage":
             stats = await self.guarded("dbStats", client[self.database_name].command("dbStats"))
@@ -479,7 +582,21 @@ class MongoTab(Tab):
 
     def _operations(self) -> list[str]:
         operations = self.status.get("opcounters", {})
-        return [kv([(name.capitalize(), number(operations.get(name, 0))) for name in ("insert", "query", "update", "delete", "getmore", "command")])]
+        return [
+            kv(
+                [
+                    (name.capitalize(), number(operations.get(name, 0)))
+                    for name in (
+                        "insert",
+                        "query",
+                        "update",
+                        "delete",
+                        "getmore",
+                        "command",
+                    )
+                ]
+            )
+        ]
 
     def _network(self) -> list[str]:
         network = self.status.get("network", {})
@@ -487,7 +604,10 @@ class MongoTab(Tab):
             kv(
                 [
                     ("Bytes in", code(format_bytes(network.get("bytesIn", 0)))),
-                    ("Bytes out", code(format_bytes(network.get("bytesOut", 0)))),
+                    (
+                        "Bytes out",
+                        code(format_bytes(network.get("bytesOut", 0))),
+                    ),
                     ("Requests", number(network.get("numRequests", 0))),
                 ]
             )
@@ -515,7 +635,8 @@ class MongoTab(Tab):
     def _collections(self) -> list[str]:
         return [
             section(
-                f"Collections in `{self.database_name}`", "\n".join(f"\N{BULLET} `{name}`" for name in self.collections) or "No collections found."
+                f"Collections in `{self.database_name}`",
+                "\n".join(f"\N{BULLET} `{name}`" for name in self.collections) or "No collections found.",
             )
         ]
 
@@ -526,10 +647,19 @@ class MongoTab(Tab):
                 f"Storage of `{self.database_name}`",
                 kv(
                     [
-                        ("Data size", code(format_bytes(stats.get("dataSize", 0)))),
-                        ("Storage size", code(format_bytes(stats.get("storageSize", 0)))),
+                        (
+                            "Data size",
+                            code(format_bytes(stats.get("dataSize", 0))),
+                        ),
+                        (
+                            "Storage size",
+                            code(format_bytes(stats.get("storageSize", 0))),
+                        ),
                         ("Indexes", number(stats.get("indexes", 0))),
-                        ("Index size", code(format_bytes(stats.get("indexSize", 0)))),
+                        (
+                            "Index size",
+                            code(format_bytes(stats.get("indexSize", 0))),
+                        ),
                         ("Collections", number(stats.get("collections", 0))),
                         ("Objects", number(stats.get("objects", 0))),
                     ]
@@ -541,7 +671,11 @@ class MongoTab(Tab):
         status = self.status
         if not status:
             return ["MongoDB did not answer `serverStatus`."]
-        connections, memory, operations = status.get("connections", {}), status.get("mem", {}), status.get("opcounters", {})
+        connections, memory, operations = (
+            status.get("connections", {}),
+            status.get("mem", {}),
+            status.get("opcounters", {}),
+        )
         return [
             section(
                 "Instance",
@@ -550,7 +684,10 @@ class MongoTab(Tab):
                         ("Host", code(status.get("host", "unknown"))),
                         ("Version", code(status.get("version", "unknown"))),
                         ("Process", code(status.get("process", "unknown"))),
-                        ("Uptime", code(format_friendly_duration(status.get("uptime", 0)))),
+                        (
+                            "Uptime",
+                            code(format_friendly_duration(status.get("uptime", 0))),
+                        ),
                     ]
                 ),
             ),
@@ -562,9 +699,15 @@ class MongoTab(Tab):
                             "Connections",
                             f"{number(connections.get('current', 0))} of {number(connections.get('current', 0) + connections.get('available', 0))}",
                         ),
-                        ("Resident memory", f"`{memory.get('resident', 0):,} MB`"),
+                        (
+                            "Resident memory",
+                            f"`{memory.get('resident', 0):,} MB`",
+                        ),
                         ("Queries", number(operations.get("query", 0))),
-                        ("Writes", number(operations.get("insert", 0) + operations.get("update", 0) + operations.get("delete", 0))),
+                        (
+                            "Writes",
+                            number(operations.get("insert", 0) + operations.get("update", 0) + operations.get("delete", 0)),
+                        ),
                         ("Databases", number(len(self.databases))),
                     ]
                 ),
@@ -575,9 +718,22 @@ class MongoTab(Tab):
         rows = [discord.ui.ActionRow(self.button("Ping", self.ping, emoji="\N{TABLE TENNIS PADDLE AND BALL}"))]
         names = sorted({database["name"] for database in self.databases} | {self.database_name})[:SELECT_LIMIT]
         if len(names) > 1:
-            options = [discord.SelectOption(label=name[:100], value=name, default=name == self.database_name) for name in names]
+            options = [
+                discord.SelectOption(
+                    label=name[:100],
+                    value=name,
+                    default=name == self.database_name,
+                )
+                for name in names
+            ]
             rows.append(
-                discord.ui.ActionRow(CallbackStringSelect(self.pick_database, placeholder="Database for collections and storage", options=options))
+                discord.ui.ActionRow(
+                    CallbackStringSelect(
+                        self.pick_database,
+                        placeholder="Database for collections and storage",
+                        options=options,
+                    )
+                )
             )
         return rows
 
@@ -594,7 +750,10 @@ class MongoTab(Tab):
         if not result:
             await self.panel.commit(interaction, f"{ERR} MongoDB did not answer: {self.error}")
             return
-        await self.panel.commit(interaction, f"{OK} MongoDB answered `ping` in {(time.perf_counter() - started) * 1000:.1f} ms.")
+        await self.panel.commit(
+            interaction,
+            f"{OK} MongoDB answered `ping` in {(time.perf_counter() - started) * 1000:.1f} ms.",
+        )
 
 
 class LavalinkTab(Tab):
@@ -622,13 +781,30 @@ class LavalinkTab(Tab):
     def controls(self) -> list[discord.ui.ActionRow]:
         rows = [
             discord.ui.ActionRow(
-                self.button("Connect\N{HORIZONTAL ELLIPSIS}", self.open_connect, style=discord.ButtonStyle.primary, emoji="\N{ELECTRIC PLUG}"),
-                self.button("Load public nodes", self.load_public, emoji="\N{GLOBE WITH MERIDIANS}"),
+                self.button(
+                    "Connect\N{HORIZONTAL ELLIPSIS}",
+                    self.open_connect,
+                    style=discord.ButtonStyle.primary,
+                    emoji="\N{ELECTRIC PLUG}",
+                ),
+                self.button(
+                    "Load public nodes",
+                    self.load_public,
+                    emoji="\N{GLOBE WITH MERIDIANS}",
+                ),
             )
         ]
         if self.nodes:
             options = [discord.SelectOption(label=identifier[:100], value=identifier) for identifier in list(self.nodes)[:SELECT_LIMIT]]
-            rows.append(discord.ui.ActionRow(CallbackStringSelect(self.disconnect, placeholder="Disconnect a node", options=options)))
+            rows.append(
+                discord.ui.ActionRow(
+                    CallbackStringSelect(
+                        self.disconnect,
+                        placeholder="Disconnect a node",
+                        options=options,
+                    )
+                )
+            )
         return rows
 
     async def open_connect(self, interaction: Interaction) -> None:
@@ -650,10 +826,20 @@ class LavalinkTab(Tab):
                     identifier=provider.identifier,
                 )
         except Exception as exc:  # pylint: disable=broad-exception-caught
-            _log.warning("Could not connect to Lavalink node %s: %s", provider.identifier, exc)
-            await self.panel.commit(interaction, f"{ERR} Could not connect `{provider.identifier}`: {truncate(str(exc), 150)}")
+            _log.warning(
+                "Could not connect to Lavalink node %s: %s",
+                provider.identifier,
+                exc,
+            )
+            await self.panel.commit(
+                interaction,
+                f"{ERR} Could not connect `{provider.identifier}`: {truncate(str(exc), 150)}",
+            )
             return
-        await self.panel.commit(interaction, f"{OK} Connected `{provider.identifier}` at `{provider.host}:{provider.port}`.")
+        await self.panel.commit(
+            interaction,
+            f"{OK} Connected `{provider.identifier}` at `{provider.host}:{provider.port}`.",
+        )
 
     async def disconnect(self, interaction: Interaction, values: list[str]) -> None:
         node = self.nodes.get(values[0])
@@ -678,9 +864,20 @@ class LavalinkTab(Tab):
             if not (identifier and host and port and password):
                 continue
             try:
-                providers.append(LavalinkProvider(str(identifier), str(host), int(str(port)), str(password)))
+                providers.append(
+                    LavalinkProvider(
+                        str(identifier),
+                        str(host),
+                        int(str(port)),
+                        str(password),
+                    )
+                )
             except ValueError:
-                _log.debug("Skipping Lavalink provider %s with invalid port %r", identifier, port)
+                _log.debug(
+                    "Skipping Lavalink provider %s with invalid port %r",
+                    identifier,
+                    port,
+                )
         return providers
 
     async def load_public(self, interaction: Interaction) -> None:
@@ -688,7 +885,10 @@ class LavalinkTab(Tab):
         try:
             providers = await self.fetch_providers()
         except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
-            await self.panel.commit(interaction, f"{ERR} Could not fetch the public node list: {truncate(str(exc), 150)}")
+            await self.panel.commit(
+                interaction,
+                f"{ERR} Could not fetch the public node list: {truncate(str(exc), 150)}",
+            )
             return
         if not providers:
             await self.panel.commit(interaction, f"{WARN} The public list has no usable v4 nodes.")
@@ -707,13 +907,24 @@ class LavalinkTab(Tab):
                     identifier=provider.identifier,
                 )
             except Exception as exc:  # pylint: disable=broad-exception-caught
-                _log.warning("Could not connect to Lavalink node %s: %s", provider.identifier, exc)
+                _log.warning(
+                    "Could not connect to Lavalink node %s: %s",
+                    provider.identifier,
+                    exc,
+                )
                 failures += 1
-            await self.panel.commit(interaction, f"\N{HOURGLASS WITH FLOWING SAND} Connecting public nodes: {index}/{len(providers)}", reload=False)
+            await self.panel.commit(
+                interaction,
+                f"\N{HOURGLASS WITH FLOWING SAND} Connecting public nodes: {index}/{len(providers)}",
+                reload=False,
+            )
 
         connected = len(providers) - failures
         icon = OK if not failures else WARN
-        await self.panel.commit(interaction, f"{icon} Connected {connected} of {len(providers)} public nodes.")
+        await self.panel.commit(
+            interaction,
+            f"{icon} Connected {connected} of {len(providers)} public nodes.",
+        )
 
 
 class LavalinkConnectModal(discord.ui.Modal, title="Connect a Lavalink node"):
@@ -724,7 +935,12 @@ class LavalinkConnectModal(discord.ui.Modal, title="Connect a Lavalink node"):
         self.port = discord.ui.TextInput(default="2333", min_length=1, max_length=5)
         self.password = discord.ui.TextInput(default="youshallnotpass", max_length=255)
         self.identifier = discord.ui.TextInput(default="MAIN", max_length=64)
-        for text, component in (("Host", self.host), ("Port", self.port), ("Password", self.password), ("Identifier", self.identifier)):
+        for text, component in (
+            ("Host", self.host),
+            ("Port", self.port),
+            ("Password", self.password),
+            ("Identifier", self.identifier),
+        ):
             self.add_item(discord.ui.Label(text=text, component=component))
 
     async def on_submit(self, interaction: Interaction) -> None:
@@ -733,7 +949,12 @@ class LavalinkConnectModal(discord.ui.Modal, title="Connect a Lavalink node"):
         except ValueError:
             await self.tab.panel.commit(interaction, f"{ERR} The port must be a number.")
             return
-        provider = LavalinkProvider(self.identifier.value.strip() or "MAIN", self.host.value.strip() or "localhost", port, self.password.value)
+        provider = LavalinkProvider(
+            self.identifier.value.strip() or "MAIN",
+            self.host.value.strip() or "localhost",
+            port,
+            self.password.value,
+        )
         await self.tab.connect(interaction, provider)
 
 
@@ -768,19 +989,39 @@ class TasksTab(Tab):
         if self.pending_cancel is not None:
             return [
                 discord.ui.ActionRow(
-                    self.button(f"Cancel `{truncate(self.pending_cancel, 60)}`", self.confirm_cancel, style=discord.ButtonStyle.danger),
-                    self.button("Keep it", self.keep, style=discord.ButtonStyle.secondary),
+                    self.button(
+                        f"Cancel `{truncate(self.pending_cancel, 60)}`",
+                        self.confirm_cancel,
+                        style=discord.ButtonStyle.danger,
+                    ),
+                    self.button(
+                        "Keep it",
+                        self.keep,
+                        style=discord.ButtonStyle.secondary,
+                    ),
                 )
             ]
         names = self._cancellable()
         if not names:
             return []
         options = [discord.SelectOption(label=truncate(name, 100), value=name[:100]) for name in names]
-        return [discord.ui.ActionRow(CallbackStringSelect(self.pick_cancel, placeholder="Cancel a task", options=options))]
+        return [
+            discord.ui.ActionRow(
+                CallbackStringSelect(
+                    self.pick_cancel,
+                    placeholder="Cancel a task",
+                    options=options,
+                )
+            )
+        ]
 
     async def pick_cancel(self, interaction: Interaction, values: list[str]) -> None:
         self.pending_cancel = values[0]
-        await self.panel.commit(interaction, f"{WARN} Cancelling a task cannot be undone. Confirm below.", reload=False)
+        await self.panel.commit(
+            interaction,
+            f"{WARN} Cancelling a task cannot be undone. Confirm below.",
+            reload=False,
+        )
 
     async def keep(self, interaction: Interaction) -> None:
         self.pending_cancel = None
@@ -830,7 +1071,10 @@ class BotTab(Tab):
                 "Runtime",
                 kv(
                     [
-                        ("Online since", discord.utils.format_dt(started, "R") if started else "`not ready`"),
+                        (
+                            "Online since",
+                            discord.utils.format_dt(started, "R") if started else "`not ready`",
+                        ),
                         ("Gateway latency", f"`{bot.latency * 1000:.0f} ms`"),
                         ("Process memory", code(format_bytes(self.memory_rss))),
                         ("CPU", f"`{self.cpu_percent:.1f}%`"),
@@ -858,8 +1102,14 @@ class BotTab(Tab):
                 "Extensions",
                 kv(
                     [
-                        ("Loaded", f"{number(loaded)} of {number(len(LOADABLE_COGS))}"),
-                        ("Autoreload", code(bot._cog_autoreload_task is not None and not bot._cog_autoreload_task.done())),
+                        (
+                            "Loaded",
+                            f"{number(loaded)} of {number(len(LOADABLE_COGS))}",
+                        ),
+                        (
+                            "Autoreload",
+                            code(bot._cog_autoreload_task is not None and not bot._cog_autoreload_task.done()),
+                        ),
                     ]
                 ),
             ),
@@ -867,11 +1117,21 @@ class BotTab(Tab):
 
     def controls(self) -> list[discord.ui.ActionRow]:
         rows = [
-            discord.ui.ActionRow(self.button("Sync app commands", self.sync_tree, emoji="\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS}"))
+            discord.ui.ActionRow(
+                self.button(
+                    "Sync app commands",
+                    self.sync_tree,
+                    emoji="\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS}",
+                )
+            )
         ]
         for chunk in itertools.batched(LOADABLE_COGS, SELECT_LIMIT, strict=False):
             options = [
-                discord.SelectOption(label=name.removeprefix("extensions."), value=name, emoji=ONLINE if name in self.bot.extensions else OFFLINE)
+                discord.SelectOption(
+                    label=name.removeprefix("extensions."),
+                    value=name,
+                    emoji=ONLINE if name in self.bot.extensions else OFFLINE,
+                )
                 for name in chunk
             ]
             rows.append(
@@ -891,7 +1151,10 @@ class BotTab(Tab):
         if synced is None:
             await self.panel.commit(interaction, f"{ERR} {self.error}")
             return
-        await self.panel.commit(interaction, f"{OK} Synced {plural(len(synced)):global application command}.")
+        await self.panel.commit(
+            interaction,
+            f"{OK} Synced {plural(len(synced)):global application command}.",
+        )
 
     async def reload_extension(self, interaction: Interaction, values: list[str]) -> None:
         name = values[0]
@@ -905,7 +1168,10 @@ class BotTab(Tab):
                 verb = "Loaded"
         except commands.ExtensionError as exc:
             _log.exception("Could not reload %s", name)
-            await self.panel.commit(interaction, f"{ERR} {type(exc).__name__}: {truncate(str(exc.__cause__ or exc), 180)}")
+            await self.panel.commit(
+                interaction,
+                f"{ERR} {type(exc).__name__}: {truncate(str(exc.__cause__ or exc), 180)}",
+            )
             return
         await self.panel.commit(interaction, f"{OK} {verb} `{name}`.")
 
@@ -916,7 +1182,16 @@ class OwnerPanel(BaseLayoutView):
     def __init__(self, author: discord.Member | discord.User, *, bot: Bot) -> None:
         super().__init__(author, timeout=TIMEOUT_SECONDS)
         self.bot = bot
-        self.tabs: dict[str, Tab] = {tab.key: tab for tab in (BotTab(self), RedisTab(self), MongoTab(self), LavalinkTab(self), TasksTab(self))}
+        self.tabs: dict[str, Tab] = {
+            tab.key: tab
+            for tab in (
+                BotTab(self),
+                RedisTab(self),
+                MongoTab(self),
+                LavalinkTab(self),
+                TasksTab(self),
+            )
+        }
         self.current = "bot"
         self.notice: str | None = None
         self._last_interaction: Interaction | None = None
@@ -927,8 +1202,16 @@ class OwnerPanel(BaseLayoutView):
         self.add_item(self.container)
         self.add_item(
             discord.ui.ActionRow(
-                CallbackButton(self.refresh_pressed, label="Refresh", emoji="\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS}"),
-                CallbackButton(self.close_pressed, label="Close", emoji="\N{HEAVY MULTIPLICATION X}\N{VARIATION SELECTOR-16}"),
+                CallbackButton(
+                    self.refresh_pressed,
+                    label="Refresh",
+                    emoji="\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS}",
+                ),
+                CallbackButton(
+                    self.close_pressed,
+                    label="Close",
+                    emoji="\N{HEAVY MULTIPLICATION X}\N{VARIATION SELECTOR-16}",
+                ),
             )
         )
 
@@ -941,7 +1224,14 @@ class OwnerPanel(BaseLayoutView):
         self.tab_row.clear_items()
         for key, other in self.tabs.items():
             style = discord.ButtonStyle.primary if key == self.current else discord.ButtonStyle.secondary
-            self.tab_row.add_item(CallbackButton(self._switcher(key), label=other.label, emoji=other.emoji, style=style))
+            self.tab_row.add_item(
+                CallbackButton(
+                    self._switcher(key),
+                    label=other.label,
+                    emoji=other.emoji,
+                    style=style,
+                )
+            )
 
         self.container.clear_items()
         self.container.accent_colour = discord.Colour.red() if tab.error else tab.accent
@@ -990,7 +1280,13 @@ class OwnerPanel(BaseLayoutView):
         else:
             await interaction.response.edit_message(view=self)
 
-    async def commit(self, interaction: Interaction, notice: str | None = None, *, reload: bool = True) -> None:
+    async def commit(
+        self,
+        interaction: Interaction,
+        notice: str | None = None,
+        *,
+        reload: bool = True,
+    ) -> None:
         await self.acknowledge(interaction)
         if reload:
             await self.tab.load()

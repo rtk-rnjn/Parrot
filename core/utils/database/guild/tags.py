@@ -36,7 +36,10 @@ def _nsfw_key(guild_id: int, name: str) -> str:
 class _GuildTagsMixin(DatabaseMixin):
     @staticmethod
     def _lookup(guild_id: int, name_or_alias: str) -> dict[str, Any]:
-        return {"guild_id": guild_id, "$or": [{"name": name_or_alias}, {"aliases": name_or_alias}]}
+        return {
+            "guild_id": guild_id,
+            "$or": [{"name": name_or_alias}, {"aliases": name_or_alias}],
+        }
 
     @staticmethod
     def _owned(guild_id: int, name: str, creator_id: int, is_admin: bool) -> dict[str, Any]:
@@ -50,7 +53,13 @@ class _GuildTagsMixin(DatabaseMixin):
         """Whether any of ``names`` is already a tag name or alias in this guild."""
         wanted = list(names)
         found = await self.tags_collection.find_one(
-            {"guild_id": guild_id, "$or": [{"name": {"$in": wanted}}, {"aliases": {"$in": wanted}}]},
+            {
+                "guild_id": guild_id,
+                "$or": [
+                    {"name": {"$in": wanted}},
+                    {"aliases": {"$in": wanted}},
+                ],
+            },
             projection={"_id": 1},
         )
         return found is not None
@@ -114,7 +123,14 @@ class _GuildTagsMixin(DatabaseMixin):
         await self._cache_tag(tag)
         return True
 
-    async def delete_tag(self, *, guild_id: int, name: str, creator_id: int, is_admin: bool = False) -> bool:
+    async def delete_tag(
+        self,
+        *,
+        guild_id: int,
+        name: str,
+        creator_id: int,
+        is_admin: bool = False,
+    ) -> bool:
         """Delete a tag the caller owns (or any tag, if admin)."""
         # find_one_and_delete returns the document, so we know which aliases to evict.
         deleted = await self.tags_collection.find_one_and_delete(
@@ -124,7 +140,11 @@ class _GuildTagsMixin(DatabaseMixin):
         if deleted is None:
             return False
 
-        await self._uncache_tag(guild_id=guild_id, name=deleted["name"], aliases=deleted.get("aliases", []))
+        await self._uncache_tag(
+            guild_id=guild_id,
+            name=deleted["name"],
+            aliases=deleted.get("aliases", []),
+        )
         return True
 
     async def get_tag_name(self, *, guild_id: int, name_or_alias: str) -> str | None:
@@ -178,10 +198,16 @@ class _GuildTagsMixin(DatabaseMixin):
 
     async def search_tags(self, *, guild_id: int, query: str, limit: int = 25) -> list[str]:
         """Tag names whose name or alias contains ``query`` (case-insensitive)."""
-        pattern = {"$regex": re.escape(query), "$options": "i"}  # escape: query is user input
+        pattern = {
+            "$regex": re.escape(query),
+            "$options": "i",
+        }  # escape: query is user input
         cursor = (
             self.tags_collection.find(
-                {"guild_id": guild_id, "$or": [{"name": pattern}, {"aliases": pattern}]},
+                {
+                    "guild_id": guild_id,
+                    "$or": [{"name": pattern}, {"aliases": pattern}],
+                },
                 projection={"name": 1},
             )
             .sort("name", ASCENDING)
@@ -293,7 +319,12 @@ class _GuildTagsMixin(DatabaseMixin):
                 {"$match": {"guild_id": guild_id}},
                 {"$project": {"counts": {"$objectToArray": {"$ifNull": ["$used_count", {}]}}}},
                 {"$unwind": "$counts"},
-                {"$group": {"_id": "$counts.k", "count": {"$sum": "$counts.v"}}},
+                {
+                    "$group": {
+                        "_id": "$counts.k",
+                        "count": {"$sum": "$counts.v"},
+                    }
+                },
                 {"$sort": {"count": -1, "_id": 1}},
                 {"$limit": limit},
             ]

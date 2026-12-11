@@ -36,7 +36,13 @@ class PubRegistry(Registry):
     async def info(self, name: str) -> PackageInfo:
         data, score = await asyncio.gather(
             self.package(name),
-            self.attempt(self.fetch.json(f"{self.base}/packages/{quote(name, safe='')}/score", source="pub.dev", missing="")),
+            self.attempt(
+                self.fetch.json(
+                    f"{self.base}/packages/{quote(name, safe='')}/score",
+                    source="pub.dev",
+                    missing="",
+                )
+            ),
         )
         score = score or {}
 
@@ -104,7 +110,13 @@ class PubRegistry(Registry):
             if isinstance(v, dict) and v.get("version")
         ]
         entries.sort(key=lambda e: e.released or "", reverse=True)
-        return VersionList(pkg_name, latest_ver, entries, len(entries), f"{PUB.page_url(pkg_name)}/versions")
+        return VersionList(
+            pkg_name,
+            latest_ver,
+            entries,
+            len(entries),
+            f"{PUB.page_url(pkg_name)}/versions",
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         data = await self.package(name)
@@ -120,7 +132,10 @@ class PubRegistry(Registry):
 
         pubspec = target.get("pubspec") or {}
         groups: dict[str, list[str]] = {}
-        for title, key in (("Dependencies", "dependencies"), ("Dev dependencies", "dev_dependencies")):
+        for title, key in (
+            ("Dependencies", "dependencies"),
+            ("Dev dependencies", "dev_dependencies"),
+        ):
             raw_deps = pubspec.get(key) or {}
             if isinstance(raw_deps, dict) and raw_deps:
                 formatted: list[str] = []
@@ -134,7 +149,13 @@ class PubRegistry(Registry):
                 groups[title] = sorted(formatted, key=str.lower)
 
         sdk_req = (pubspec.get("environment") or {}).get("sdk")
-        return DependencyList(pkg_name, str(target.get("version") or version or "latest"), groups, PUB.page_url(pkg_name), sdk_req)
+        return DependencyList(
+            pkg_name,
+            str(target.get("version") or version or "latest"),
+            groups,
+            PUB.page_url(pkg_name),
+            sdk_req,
+        )
 
     async def search(self, query: str) -> SearchResult:
         data = await self.fetch.json(

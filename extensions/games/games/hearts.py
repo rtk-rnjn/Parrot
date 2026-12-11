@@ -7,7 +7,18 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from .card_core import CardGame, PromptSpec, SeatView, SelectSpec, TableView, label, new_deck, rank_of, sort_hand, suit_of
+from .card_core import (
+    CardGame,
+    PromptSpec,
+    SeatView,
+    SelectSpec,
+    TableView,
+    label,
+    new_deck,
+    rank_of,
+    sort_hand,
+    suit_of,
+)
 
 if TYPE_CHECKING:
     from .card_core import Action, Seat
@@ -119,7 +130,13 @@ class Hearts(CardGame):
             return PromptSpec(
                 cards=hand,
                 caption=f"Pass **three** cards to the **{self.passing}**. High spades and hearts are the usual suspects.",
-                select=SelectSpec("Pick three cards to pass", PASS_COUNT, PASS_COUNT, [(i, label(c)) for i, c in enumerate(hand)], "Pass"),
+                select=SelectSpec(
+                    "Pick three cards to pass",
+                    PASS_COUNT,
+                    PASS_COUNT,
+                    [(i, label(c)) for i, c in enumerate(hand)],
+                    "Pass",
+                ),
             )
 
         def validate(action: Action) -> str | None:
@@ -144,7 +161,14 @@ class Hearts(CardGame):
             ranked = sorted(range(len(hand)), key=lambda i: danger(hand[i]), reverse=True)
             return ("select", tuple(ranked[:PASS_COUNT]))
 
-        action = await self.decide(seat, caption=None, build=build, validate=validate, ai=ai, refresh=False)
+        action = await self.decide(
+            seat,
+            caption=None,
+            build=build,
+            validate=validate,
+            ai=ai,
+            refresh=False,
+        )
         return action[1]
 
     async def play_trick(self, leader: Seat) -> Seat:
@@ -161,7 +185,10 @@ class Hearts(CardGame):
                 await self.refresh(f"**{seat.name}** plays {label(card)}.")
 
         led = suit_of(self.trick[0][1])
-        winner, _ = max((entry for entry in self.trick if suit_of(entry[1]) == led), key=lambda entry: rank_of(entry[1]))
+        winner, _ = max(
+            (entry for entry in self.trick if suit_of(entry[1]) == led),
+            key=lambda entry: rank_of(entry[1]),
+        )
         gained = sum(points(card) for _, card in self.trick)
         self.taken[winner] += gained
         self.turn = None
@@ -204,7 +231,12 @@ class Hearts(CardGame):
             return PromptSpec(
                 cards=hand,
                 caption=caption,
-                select=SelectSpec("Play a card", 1, 1, [(i, label(c)) for i, c in enumerate(hand) if c in legal]),
+                select=SelectSpec(
+                    "Play a card",
+                    1,
+                    1,
+                    [(i, label(c)) for i, c in enumerate(hand) if c in legal],
+                ),
                 dimmed={i for i, c in enumerate(hand) if c not in legal},
             )
 
@@ -217,7 +249,13 @@ class Hearts(CardGame):
         def ai() -> Action:
             return ("select", (hand.index(self.bot_card(seat, legal)),))
 
-        action = await self.decide(seat, caption=f"{seat.mention}'s turn - trick {self.trick_no}/{HAND_SIZE}.", build=build, validate=validate, ai=ai)
+        action = await self.decide(
+            seat,
+            caption=f"{seat.mention}'s turn - trick {self.trick_no}/{HAND_SIZE}.",
+            build=build,
+            validate=validate,
+            ai=ai,
+        )
         return hand[action[1][0]]
 
     def bot_card(self, seat: Seat, legal: list[str]) -> str:
@@ -237,7 +275,10 @@ class Hearts(CardGame):
         return min(quiet, key=rank_of)
 
     def _bot_follow(self, following: list[str], led: str) -> str:
-        winning = max((card for _, card in self.trick if suit_of(card) == led), key=rank_of)
+        winning = max(
+            (card for _, card in self.trick if suit_of(card) == led),
+            key=rank_of,
+        )
         lower = [c for c in following if rank_of(c) < rank_of(winning)]
         if QUEEN in lower:
             return QUEEN
@@ -255,7 +296,13 @@ class Hearts(CardGame):
         hearts = [c for c in legal if suit_of(c) == "H"]
         if hearts:
             return max(hearts, key=rank_of)
-        return max(legal, key=lambda c: (queen_out and suit_of(c) == "S" and rank_of(c) > QUEEN_RANK, rank_of(c)))
+        return max(
+            legal,
+            key=lambda c: (
+                queen_out and suit_of(c) == "S" and rank_of(c) > QUEEN_RANK,
+                rank_of(c),
+            ),
+        )
 
     async def score_hand(self) -> None:
         shooter = next((seat for seat, taken in self.taken.items() if taken == MOON), None)

@@ -183,7 +183,11 @@ class NSFW(commands.Cog, command_attrs={"hidden": True}):
 
         return discord.Embed.from_dict(data)
 
-    @commands.group(name="sex", aliases=["sexdotcom", "sex.com"], invoke_without_command=True)
+    @commands.group(
+        name="sex",
+        aliases=["sexdotcom", "sex.com"],
+        invoke_without_command=True,
+    )
     @commands.is_nsfw()
     async def sexdotcom(self, ctx: commands.Context[Bot]) -> None:
         """Mature Content. 18+ only please."""

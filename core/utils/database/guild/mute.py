@@ -8,7 +8,11 @@ class _GuildMuteRoleMixin(DatabaseMixin):
     """Guild mute-role operations."""
 
     async def edit_mute_config(self, *, guild_id: int, mute_role_id: int | None) -> None:
-        await self.guilds_collection.update_one({"_id": guild_id}, {"$set": {"moderator_config.mute_role_id": mute_role_id}}, upsert=True)
+        await self.guilds_collection.update_one(
+            {"_id": guild_id},
+            {"$set": {"moderator_config.mute_role_id": mute_role_id}},
+            upsert=True,
+        )
 
         redis_key = RedisKeys.GUILD_MODERATOR_CONFIG_MUTE_ROLE_ID.format(guild_id=guild_id)
         if mute_role_id is None:
@@ -27,7 +31,10 @@ class _GuildMuteRoleMixin(DatabaseMixin):
                 return None
 
         guild_config = await self.guilds_collection.find_one(
-            {"_id": guild_id, "moderator_config.mute_role_id": {"$exists": True}},
+            {
+                "_id": guild_id,
+                "moderator_config.mute_role_id": {"$exists": True},
+            },
             {"moderator_config.mute_role_id": 1},
         )
         if guild_config is None:
@@ -61,13 +68,21 @@ class _GuildMuteRoleMixin(DatabaseMixin):
         return muted_members
 
     async def add_muted_member(self, *, guild_id: int, member_id: int) -> None:
-        await self.guilds_collection.update_one({"_id": guild_id}, {"$addToSet": {"muted_members": member_id}}, upsert=True)
+        await self.guilds_collection.update_one(
+            {"_id": guild_id},
+            {"$addToSet": {"muted_members": member_id}},
+            upsert=True,
+        )
 
         redis_key = RedisKeys.GUILD_MUTED_MEMBERS.format(guild_id=guild_id)
         await self.redis_client.sadd(redis_key, member_id)
 
     async def remove_muted_member(self, *, guild_id: int, member_id: int) -> None:
-        await self.guilds_collection.update_one({"_id": guild_id}, {"$pull": {"muted_members": member_id}}, upsert=True)
+        await self.guilds_collection.update_one(
+            {"_id": guild_id},
+            {"$pull": {"muted_members": member_id}},
+            upsert=True,
+        )
 
         redis_key = RedisKeys.GUILD_MUTED_MEMBERS.format(guild_id=guild_id)
         await self.redis_client.srem(redis_key, member_id)
@@ -85,7 +100,11 @@ class _GuildMuteRoleMixin(DatabaseMixin):
 
     async def delete_mute_role(self, *, guild_id: int) -> None:
         """Delete mute role and clear muted-member list for the guild."""
-        await self.guilds_collection.update_one({"_id": guild_id}, {"$set": {"moderator_config.mute_role_id": None}}, upsert=True)
+        await self.guilds_collection.update_one(
+            {"_id": guild_id},
+            {"$set": {"moderator_config.mute_role_id": None}},
+            upsert=True,
+        )
 
         redis_key = RedisKeys.GUILD_MODERATOR_CONFIG_MUTE_ROLE_ID.format(guild_id=guild_id)
         await self.redis_client.delete(redis_key)

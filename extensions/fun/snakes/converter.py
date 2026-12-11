@@ -20,7 +20,13 @@ RIGHT_EMOJI = "\N{BLACK RIGHTWARDS ARROW}"  # [:arrow_right:]
 LAST_EMOJI = "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}"  # [:track_next:]
 DELETE_EMOJI = "\N{WASTEBASKET}"  # [:trashcan:]
 
-PAGINATION_EMOJI = (FIRST_EMOJI, LEFT_EMOJI, RIGHT_EMOJI, LAST_EMOJI, DELETE_EMOJI)
+PAGINATION_EMOJI = (
+    FIRST_EMOJI,
+    LEFT_EMOJI,
+    RIGHT_EMOJI,
+    LAST_EMOJI,
+    DELETE_EMOJI,
+)
 
 
 class Snake(Converter):
@@ -47,7 +53,10 @@ class Snake(Converter):
                 if name == current_item:
                     return [original]
 
-                a, b = fuzz.ratio(name, current_item), fuzz.partial_ratio(name, current_item)
+                a, b = (
+                    fuzz.ratio(name, current_item),
+                    fuzz.partial_ratio(name, current_item),
+                )
                 if a >= threshold or b >= threshold:
                     potential.append(original)
 

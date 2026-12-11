@@ -10,18 +10,39 @@ import discord
 
 from core.utils import BaseLayoutView
 
-from .condition import CONDITION_GROUP, CONDITION_GROUP_NAMES, Condition, ConditionConfig, ConditionType, get_condition_modal
+from .condition import (
+    CONDITION_GROUP,
+    CONDITION_GROUP_NAMES,
+    Condition,
+    ConditionConfig,
+    ConditionType,
+    get_condition_modal,
+)
 from .condition import CONFLICTS as CONDITION_CONFLICTS
 from .condition import NoConfig as ConditionNoConfig
 from .condition import describe as describe_condition
 from .constants import MAX_EFFECTS
 from .effect import CONFLICTS as EFFECT_CONFLICTS
-from .effect import EFFECT_GROUP, EFFECT_GROUP_NAMES, Effect, EffectConfig, EffectType, get_effect_modal
+from .effect import (
+    EFFECT_GROUP,
+    EFFECT_GROUP_NAMES,
+    Effect,
+    EffectConfig,
+    EffectType,
+    get_effect_modal,
+)
 from .effect import REPEATABLE as REPEATABLE_EFFECTS
 from .effect import NoConfig as EffectNoConfig
 from .effect import describe as describe_effect
 from .rule import Rule
-from .trigger import TRIGGER_GROUP, TRIGGER_GROUP_NAMES, Trigger, TriggerConfig, TriggerType, get_config_modal
+from .trigger import (
+    TRIGGER_GROUP,
+    TRIGGER_GROUP_NAMES,
+    Trigger,
+    TriggerConfig,
+    TriggerType,
+    get_config_modal,
+)
 from .trigger import NoConfig as TriggerNoConfig
 from .trigger import describe as describe_trigger
 
@@ -250,7 +271,13 @@ class RuleBuilderView(BaseLayoutView):
         if items:
             remove_select = discord.ui.Select[RuleBuilderView](
                 placeholder=f"Remove {noun}\N{HORIZONTAL ELLIPSIS}",
-                options=[discord.SelectOption(label=f"{index + 1}. {pretty(item.type)}"[:100], value=str(index)) for index, item in enumerate(items)],
+                options=[
+                    discord.SelectOption(
+                        label=f"{index + 1}. {pretty(item.type)}"[:100],
+                        value=str(index),
+                    )
+                    for index, item in enumerate(items)
+                ],
             )
             remove_select.callback = partial(self.remove_item, kind)
             self.container.add_item(discord.ui.ActionRow(remove_select))
@@ -354,7 +381,11 @@ class RuleBuilderView(BaseLayoutView):
         container.add_item(discord.ui.ActionRow(item_select))
         container.add_item(discord.ui.ActionRow(self._button("Back", self.back_callback)))
 
-    async def open_picker(self, kind: ItemLiteral, interaction: discord.Interaction[discord.Client]) -> None:
+    async def open_picker(
+        self,
+        kind: ItemLiteral,
+        interaction: discord.Interaction[discord.Client],
+    ) -> None:
         self.kind = kind
         self.group = next(iter(CATALOGS[kind].groups))
         self.show_picker()
@@ -444,7 +475,11 @@ class RuleBuilderView(BaseLayoutView):
         self.show_overview()
         await interaction.response.edit_message(view=self)
 
-    async def remove_item(self, kind: Literal["condition", "effect"], interaction: discord.Interaction[discord.Client]) -> None:
+    async def remove_item(
+        self,
+        kind: Literal["condition", "effect"],
+        interaction: discord.Interaction[discord.Client],
+    ) -> None:
         items = self._items(kind)
         index = int(selected_value(interaction))
         if 0 <= index < len(items):

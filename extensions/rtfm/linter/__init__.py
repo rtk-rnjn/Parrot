@@ -4,7 +4,15 @@ from typing import TYPE_CHECKING
 
 from discord.ext import commands
 
-from .utils import BanditConverter, Flake8Converter, LintCode, MypyConverter, PyLintConverter, PyrightConverter, RuffConverter
+from .utils import (
+    BanditConverter,
+    Flake8Converter,
+    LintCode,
+    MypyConverter,
+    PyLintConverter,
+    PyrightConverter,
+    RuffConverter,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -22,7 +30,12 @@ class Linter(commands.Cog):
         name="lintcode",
         aliases=["lint"],
         invoke_without_command=True,
-        extras={"examples": ["lintcode flake8 --code print(1)", "lintcode ruff --code print(1)"]},
+        extras={
+            "examples": [
+                "lintcode flake8 --code print(1)",
+                "lintcode ruff --code print(1)",
+            ]
+        },
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     @commands.max_concurrency(1, commands.BucketType.user)
@@ -31,7 +44,11 @@ class Linter(commands.Cog):
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
-    @lintcode.command(name="flake8", aliases=["f8", "flake"], extras={"examples": ["lintcode flake8 --code print(1)"]})
+    @lintcode.command(
+        name="flake8",
+        aliases=["f8", "flake"],
+        extras={"examples": ["lintcode flake8 --code print(1)"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def lintcode_flake8(
         self,
@@ -43,7 +60,11 @@ class Linter(commands.Cog):
         linter = LintCode(flag).configure_lint_type("flake8")
         await linter.lint(ctx)
 
-    @commands.command(name="flake8", aliases=["f8", "flake"], extras={"examples": ["flake8 print(1)"]})
+    @commands.command(
+        name="flake8",
+        aliases=["f8", "flake"],
+        extras={"examples": ["flake8 print(1)"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def lintcode_flake8_shortcut(
         self,
@@ -55,7 +76,11 @@ class Linter(commands.Cog):
         linter = LintCode(code).configure_lint_type("flake8")
         await linter.lint_with_flake8(ctx)
 
-    @lintcode.command(name="pylint", aliases=["pyl"], extras={"examples": ["lintcode pylint --code print(1)"]})
+    @lintcode.command(
+        name="pylint",
+        aliases=["pyl"],
+        extras={"examples": ["lintcode pylint --code print(1)"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def lintcode_pylint(
         self,
@@ -79,7 +104,11 @@ class Linter(commands.Cog):
         linter = LintCode(code).configure_lint_type("pylint")
         await linter.lint_with_pylint(ctx)
 
-    @lintcode.command(name="mypy", aliases=["mp"], extras={"examples": ["lintcode mypy --code x=1"]})
+    @lintcode.command(
+        name="mypy",
+        aliases=["mp"],
+        extras={"examples": ["lintcode mypy --code x=1"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def lintcode_mypy(
         self,
@@ -91,7 +120,11 @@ class Linter(commands.Cog):
         linter = LintCode(flag).configure_lint_type("mypy")
         await linter.lint(ctx)
 
-    @lintcode.command(name="bandit", aliases=["bd"], extras={"examples": ["lintcode bandit --code print(1)"]})
+    @lintcode.command(
+        name="bandit",
+        aliases=["bd"],
+        extras={"examples": ["lintcode bandit --code print(1)"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def lintcode_bandit(
         self,
@@ -115,7 +148,11 @@ class Linter(commands.Cog):
         linter = LintCode(code).configure_lint_type("bandit")
         await linter.lint_with_bandit(ctx)
 
-    @lintcode.command(name="black", aliases=["fmt"], extras={"examples": ["lintcode black x=1"]})
+    @lintcode.command(
+        name="black",
+        aliases=["fmt"],
+        extras={"examples": ["lintcode black x=1"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def black(
         self,
@@ -127,7 +164,11 @@ class Linter(commands.Cog):
         linter = LintCode(code)
         await linter.run_black(ctx)
 
-    @lintcode.command(name="black_isort", aliases=["fmt_isort"], extras={"examples": ["lintcode black_isort import sys"]})
+    @lintcode.command(
+        name="black_isort",
+        aliases=["fmt_isort"],
+        extras={"examples": ["lintcode black_isort import sys"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def black_isort(
         self,
@@ -139,7 +180,11 @@ class Linter(commands.Cog):
         linter = LintCode(code)
         await linter.run_isort_with_black(ctx)
 
-    @lintcode.command(name="isort", aliases=["is"], extras={"examples": ["lintcode isort import sys"]})
+    @lintcode.command(
+        name="isort",
+        aliases=["is"],
+        extras={"examples": ["lintcode isort import sys"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def isort(
         self,
@@ -163,7 +208,11 @@ class Linter(commands.Cog):
         linter = LintCode(code)
         await linter.run_yapf(ctx)
 
-    @lintcode.command(name="autopep8", aliases=["ap8"], extras={"examples": ["lintcode autopep8 x=1"]})
+    @lintcode.command(
+        name="autopep8",
+        aliases=["ap8"],
+        extras={"examples": ["lintcode autopep8 x=1"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def autopep8(
         self,
@@ -175,7 +224,11 @@ class Linter(commands.Cog):
         linter = LintCode(code)
         await linter.run_autopep8(ctx)
 
-    @lintcode.command(name="pyright", aliases=["pyr"], extras={"examples": ["lintcode pyright x = 1"]})
+    @lintcode.command(
+        name="pyright",
+        aliases=["pyr"],
+        extras={"examples": ["lintcode pyright x = 1"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def pyright(
         self,
@@ -199,7 +252,11 @@ class Linter(commands.Cog):
         linter = LintCode(code).configure_lint_type("pyright")
         await linter.lint_with_pyright(ctx)
 
-    @lintcode.command(name="ruff", aliases=["rf"], extras={"examples": ["lintcode ruff --code print(1)"]})
+    @lintcode.command(
+        name="ruff",
+        aliases=["rf"],
+        extras={"examples": ["lintcode ruff --code print(1)"]},
+    )
     @commands.max_concurrency(1, commands.BucketType.user)
     async def ruff(
         self,

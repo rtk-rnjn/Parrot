@@ -15,7 +15,15 @@ import arrow
 import discord
 from discord.ext import commands
 
-from core.utils import BaseLayoutView, NoticeLayout, code, file_size, safe, truncate, valid_url
+from core.utils import (
+    BaseLayoutView,
+    NoticeLayout,
+    code,
+    file_size,
+    safe,
+    truncate,
+    valid_url,
+)
 
 MIN_REPOSITORY_ITEMS_SIZE_TOTAL_THRESHOLD = 0.001
 MAX_TOPICS_COUNT = 10
@@ -156,7 +164,10 @@ def compact(number: int) -> str:
     return str(number)
 
 
-def when(iso: str | None, style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R") -> str | None:
+def when(
+    iso: str | None,
+    style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R",
+) -> str | None:
     return discord.utils.format_dt(arrow.get(iso).datetime, style) if iso else None
 
 
@@ -179,7 +190,12 @@ def facts(*pairs: tuple[str, str | None]) -> discord.ui.TextDisplay | None:
     return text("\n".join(lines)) if lines else None
 
 
-def header(title: str, subtitle: str | None = None, *extra: str, thumbnail: str | None = None) -> discord.ui.Item:
+def header(
+    title: str,
+    subtitle: str | None = None,
+    *extra: str,
+    thumbnail: str | None = None,
+) -> discord.ui.Item:
     """Title block, with an optional thumbnail on the right."""
     parts = [text(f"## {title}" + (f"\n-# {subtitle}" if subtitle else ""))]
     parts.extend(text(line) for line in extra if line)
@@ -219,7 +235,13 @@ class Page:
 class GitHubView(BaseLayoutView):
     """A single container with the page content, optional Previous/Next buttons and link buttons."""
 
-    def __init__(self, author: discord.User | discord.Member, pages: Sequence[Page], *, timeout: float = 180) -> None:
+    def __init__(
+        self,
+        author: discord.User | discord.Member,
+        pages: Sequence[Page],
+        *,
+        timeout: float = 180,
+    ) -> None:
         super().__init__(author, timeout=timeout)
         self.pages = list(pages)
         self.index = 0
@@ -238,9 +260,22 @@ class GitHubView(BaseLayoutView):
         if len(self.pages) > 1:
             rows.append(
                 discord.ui.ActionRow(
-                    self._nav_button("Previous", -1, "\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.index == 0),
-                    discord.ui.Button(label=f"{self.index + 1} / {len(self.pages)}", disabled=True),
-                    self._nav_button("Next", 1, "\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.index >= len(self.pages) - 1),
+                    self._nav_button(
+                        "Previous",
+                        -1,
+                        "\N{BLACK LEFT-POINTING TRIANGLE}",
+                        disabled=self.index == 0,
+                    ),
+                    discord.ui.Button(
+                        label=f"{self.index + 1} / {len(self.pages)}",
+                        disabled=True,
+                    ),
+                    self._nav_button(
+                        "Next",
+                        1,
+                        "\N{BLACK RIGHT-POINTING TRIANGLE}",
+                        disabled=self.index >= len(self.pages) - 1,
+                    ),
                 )
             )
 
@@ -344,10 +379,16 @@ def user_items(data: dict[str, Any], repos: list[dict[str, Any]]) -> list[discor
 
     parts = []
     if kind == "User":
-        parts += [f"\N{BUSTS IN SILHOUETTE} **{compact(data['followers'])}** followers", f"**{compact(data['following'])}** following"]
+        parts += [
+            f"\N{BUSTS IN SILHOUETTE} **{compact(data['followers'])}** followers",
+            f"**{compact(data['following'])}** following",
+        ]
     else:
         parts.append(f"\N{BUSTS IN SILHOUETTE} **{compact(data['followers'])}** followers")
-    parts += [f"\N{PACKAGE} **{data['public_repos']}** repos", f"\N{MEMO} **{data['public_gists']}** gists"]
+    parts += [
+        f"\N{PACKAGE} **{data['public_repos']}** repos",
+        f"\N{MEMO} **{data['public_gists']}** gists",
+    ]
     stats = text(DOT.join(parts))
 
     blog = data.get("blog") or ""
@@ -356,15 +397,28 @@ def user_items(data: dict[str, Any], repos: list[dict[str, Any]]) -> list[discor
     twitter = data.get("twitter_username")
 
     details = facts(
-        ("Company", safe(data.get("company"), 80) if data.get("company") else None),
-        ("Location", safe(data.get("location"), 80) if data.get("location") else None),
+        (
+            "Company",
+            safe(data.get("company"), 80) if data.get("company") else None,
+        ),
+        (
+            "Location",
+            safe(data.get("location"), 80) if data.get("location") else None,
+        ),
         ("Website", blog if valid_url(blog) else None),
-        ("X / Twitter", f"[@{twitter}](https://x.com/{quote(twitter, safe='')})" if twitter else None),
+        (
+            "X / Twitter",
+            f"[@{twitter}](https://x.com/{quote(twitter, safe='')})" if twitter else None,
+        ),
         ("Email", data.get("email")),
         ("Joined", dated(data["created_at"])),
     )
 
-    popular = sorted((repo for repo in repos if not repo.get("fork")), key=lambda repo: repo["stargazers_count"], reverse=True)[:3]
+    popular = sorted(
+        (repo for repo in repos if not repo.get("fork")),
+        key=lambda repo: repo["stargazers_count"],
+        reverse=True,
+    )[:3]
     popular = [repo for repo in popular if repo["stargazers_count"] > 0]
     top_repos = None
     if popular:
@@ -406,10 +460,19 @@ def label_names(data: dict[str, Any]) -> str | None:
     return shown + (f" +{len(names) - 10} more" if len(names) > MAX_NAMES_COUNT else "")
 
 
-def title_block(repo: RepoRef, data: dict[str, Any], number: int, state: tuple[str, discord.Colour, str]) -> discord.ui.Item:
+def title_block(
+    repo: RepoRef,
+    data: dict[str, Any],
+    number: int,
+    state: tuple[str, discord.Colour, str],
+) -> discord.ui.Item:
     label, _, emoji = state
     user = data.get("user") or {}
-    return header(safe(data["title"], 220), f"{repo.full_name} #{number}{DOT}{emoji} {label}", thumbnail=user.get("avatar_url"))
+    return header(
+        safe(data["title"], 220),
+        f"{repo.full_name} #{number}{DOT}{emoji} {label}",
+        thumbnail=user.get("avatar_url"),
+    )
 
 
 def issue_items(repo: RepoRef, data: dict[str, Any]) -> list[discord.ui.Item]:
@@ -429,7 +492,13 @@ def issue_items(repo: RepoRef, data: dict[str, Any]) -> list[discord.ui.Item]:
         ("Opened", dated(data["created_at"])),
         ("Closed", when(data.get("closed_at"))),
     )
-    return collect(title_block(repo, data, data["number"], issue_state(data)), discord.ui.Separator(), text(body), discord.ui.Separator(), details)
+    return collect(
+        title_block(repo, data, data["number"], issue_state(data)),
+        discord.ui.Separator(),
+        text(body),
+        discord.ui.Separator(),
+        details,
+    )
 
 
 MERGE_STATES = {
@@ -480,23 +549,45 @@ def pull_request_items(repo: RepoRef, data: dict[str, Any], checks: dict[str, An
     details = facts(
         ("Author", user_link(data.get("user"))),
         ("Branches", branches),
-        ("Changes", f"{changes}{DOT}{data['commits']} commit{'' if data['commits'] == 1 else 's'}"),
+        (
+            "Changes",
+            f"{changes}{DOT}{data['commits']} commit{'' if data['commits'] == 1 else 's'}",
+        ),
         ("Checks", ci_summary(checks)),
         ("Status", mergeable),
         ("Labels", label_names(data)),
         ("Assignees", assignees),
         ("Reviewers requested", ", ".join(reviewers) or None),
-        ("Comments", str(data["comments"] + data["review_comments"]) if data["comments"] + data["review_comments"] else None),
+        (
+            "Comments",
+            str(data["comments"] + data["review_comments"]) if data["comments"] + data["review_comments"] else None,
+        ),
         ("Opened", dated(data["created_at"])),
-        ("Merged", f"{when(data['merged_at'])} by {user_link(merged_by)}" if data.get("merged") and merged_by else None),
-        ("Closed", when(data.get("closed_at")) if not data.get("merged") else None),
+        (
+            "Merged",
+            f"{when(data['merged_at'])} by {user_link(merged_by)}" if data.get("merged") and merged_by else None,
+        ),
+        (
+            "Closed",
+            when(data.get("closed_at")) if not data.get("merged") else None,
+        ),
     )
-    return collect(title_block(repo, data, data["number"], pr_state(data)), discord.ui.Separator(), text(body), discord.ui.Separator(), details)
+    return collect(
+        title_block(repo, data, data["number"], pr_state(data)),
+        discord.ui.Separator(),
+        text(body),
+        discord.ui.Separator(),
+        details,
+    )
 
 
 def commits_items(repo: RepoRef, chunk: list[dict[str, Any]], branch: str | None) -> list[discord.ui.Item]:
     subtitle = repo.full_name + (f"{DOT}{code(branch, 40)}" if branch else "")
-    return [header("Recent commits", subtitle), discord.ui.Separator(), text("\n\n".join(commit_line(entry) for entry in chunk))]
+    return [
+        header("Recent commits", subtitle),
+        discord.ui.Separator(),
+        text("\n\n".join(commit_line(entry) for entry in chunk)),
+    ]
 
 
 def release_items(repo: RepoRef, release: dict[str, Any], *, latest: bool) -> list[discord.ui.Item]:
@@ -530,7 +621,12 @@ def release_items(repo: RepoRef, release: dict[str, Any], *, latest: bool) -> li
         asset_block = text("**Assets**\n" + "\n".join(lines))
 
     return collect(
-        header(title, byline, DOT.join(badges), thumbnail=(author or {}).get("avatar_url")),
+        header(
+            title,
+            byline,
+            DOT.join(badges),
+            thumbnail=(author or {}).get("avatar_url"),
+        ),
         discord.ui.Separator(),
         text(body),
         discord.ui.Separator() if asset_block else None,
@@ -538,7 +634,14 @@ def release_items(repo: RepoRef, release: dict[str, Any], *, latest: bool) -> li
     )
 
 
-FILE_STATUS = {"added": "A", "removed": "D", "modified": "M", "renamed": "R", "copied": "C", "changed": "M"}
+FILE_STATUS = {
+    "added": "A",
+    "removed": "D",
+    "modified": "M",
+    "renamed": "R",
+    "copied": "C",
+    "changed": "M",
+}
 
 
 def compare_items(repo: RepoRef, base: str, head: str, data: dict[str, Any]) -> list[discord.ui.Item]:
@@ -578,7 +681,11 @@ def compare_items(repo: RepoRef, base: str, head: str, data: dict[str, Any]) -> 
         file_block = text("**Biggest changes**\n" + "\n".join(lines))
 
     return collect(
-        header("Comparing refs", repo.full_name, f"{code(base)} \N{RIGHTWARDS ARROW} {code(head)}"),
+        header(
+            "Comparing refs",
+            repo.full_name,
+            f"{code(base)} \N{RIGHTWARDS ARROW} {code(head)}",
+        ),
         discord.ui.Separator(),
         stats,
         commit_block,
@@ -596,7 +703,12 @@ def topics_items(repo: RepoRef, data: dict[str, Any]) -> list[discord.ui.Item]:
         body = "*This repository has no topics.*"
         footer = "-# Maintainers can add topics from the gear icon next to **About** on the repository page."
     return [
-        header(f"Topics of {data['name']}", repo.full_name, description, thumbnail=data["owner"]["avatar_url"]),
+        header(
+            f"Topics of {data['name']}",
+            repo.full_name,
+            description,
+            thumbnail=data["owner"]["avatar_url"],
+        ),
         discord.ui.Separator(),
         text(body),
         text(footer),
@@ -606,7 +718,11 @@ def topics_items(repo: RepoRef, data: dict[str, Any]) -> list[discord.ui.Item]:
 def contributors_items(repo: RepoRef, rows: list[dict[str, Any]]) -> list[discord.ui.Item]:
     shown = rows[:CONTRIBUTORS_SHOWN]
     biggest = max(row["contributions"] for row in shown)
-    medals = {1: "\N{FIRST PLACE MEDAL}", 2: "\N{SECOND PLACE MEDAL}", 3: "\N{THIRD PLACE MEDAL}"}
+    medals = {
+        1: "\N{FIRST PLACE MEDAL}",
+        2: "\N{SECOND PLACE MEDAL}",
+        3: "\N{THIRD PLACE MEDAL}",
+    }
 
     lines = []
     for rank, row in enumerate(shown, start=1):
@@ -641,13 +757,24 @@ def gist_items(data: dict[str, Any], file: dict[str, Any]) -> list[discord.ui.It
         ("Files", str(len(files))),
         ("Comments", str(data["comments"]) if data.get("comments") else None),
         ("Forks", str(len(data["forks"])) if data.get("forks") else None),
-        ("Revisions", str(len(data["history"])) if data.get("history") else None),
+        (
+            "Revisions",
+            str(len(data["history"])) if data.get("history") else None,
+        ),
         ("Created", dated(data["created_at"])),
         ("Updated", when(data.get("updated_at"))),
     )
 
     language = file.get("language")
-    meta = DOT.join(part for part in (f"**{safe(filename, 80)}**", language, file_size(file.get("size", 0))) if part)
+    meta = DOT.join(
+        part
+        for part in (
+            f"**{safe(filename, 80)}**",
+            language,
+            file_size(file.get("size", 0)),
+        )
+        if part
+    )
     content = file.get("content")
     if content is None:
         preview = f"*Preview unavailable. [Open the raw file]({file['raw_url']}).*" if valid_url(file.get("raw_url")) else "*Preview unavailable.*"
@@ -662,7 +789,14 @@ def gist_items(data: dict[str, Any], file: dict[str, Any]) -> list[discord.ui.It
         snippet = snippet.replace("```", "`\u200b``")
         preview = f"```{fence}\n{snippet}\n```" + ("\n-# Preview shortened" if cut or file.get("truncated") else "")
 
-    return collect(top, discord.ui.Separator(), details, discord.ui.Separator(), text(meta), text(preview))
+    return collect(
+        top,
+        discord.ui.Separator(),
+        details,
+        discord.ui.Separator(),
+        text(meta),
+        text(preview),
+    )
 
 
 class GitHub(commands.Cog):
@@ -683,12 +817,20 @@ class GitHub(commands.Cog):
         missing: str = "GitHub could not find that.",
     ) -> Any:
         """GET a GitHub API path and return the decoded JSON, or raise :class:`GitHubError` with a friendly message."""
-        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": API_VERSION}
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": API_VERSION,
+        }
         if self.__token:
             headers["Authorization"] = f"Bearer {self.__token}"
 
         try:
-            response = await self.bot.http_session.get(f"{GITHUB_API_URL}{path}", params=params, headers=headers, timeout=REQUEST_TIMEOUT)
+            response = await self.bot.http_session.get(
+                f"{GITHUB_API_URL}{path}",
+                params=params,
+                headers=headers,
+                timeout=REQUEST_TIMEOUT,
+            )
             if response.status < HTTP_BAD_REQUEST_STATUS:
                 return await response.json(loads=discord.utils._from_json)
 
@@ -733,7 +875,10 @@ class GitHub(commands.Cog):
             try:
                 view = await producer
             except GitHubError as error:
-                return await ctx.reply(view=NoticeLayout.error(str(error), title="GitHub"), allowed_mentions=none)
+                return await ctx.reply(
+                    view=NoticeLayout.error(str(error), title="GitHub"),
+                    allowed_mentions=none,
+                )
 
         message = await ctx.reply(view=view, allowed_mentions=none)
         view.message = message
@@ -755,7 +900,11 @@ class GitHub(commands.Cog):
             return await ctx.send_help(ctx.command)
         return None
 
-    @github_group.command(name="user", aliases=["userinfo", "u"], extras={"examples": ["github user torvalds"]})  # Thanks `will.#0021`
+    @github_group.command(
+        name="user",
+        aliases=["userinfo", "u"],
+        extras={"examples": ["github user torvalds"]},
+    )  # Thanks `will.#0021`
     async def github_user_info(
         self,
         ctx: commands.Context[Bot],
@@ -772,8 +921,14 @@ class GitHub(commands.Cog):
 
         quoted = quote(username, safe="")
         data, repos = await asyncio.gather(
-            self.__request(f"/users/{quoted}", missing=f"The profile for `{username}` was not found."),
-            self.__optional(f"/users/{quoted}/repos", params={"per_page": 100, "sort": "pushed"}),
+            self.__request(
+                f"/users/{quoted}",
+                missing=f"The profile for `{username}` was not found.",
+            ),
+            self.__optional(
+                f"/users/{quoted}/repos",
+                params={"per_page": 100, "sort": "pushed"},
+            ),
             return_exceptions=True,
         )
         if isinstance(data, BaseException):
@@ -783,12 +938,25 @@ class GitHub(commands.Cog):
         links = [("Repositories", f"{data['html_url']}?tab=repositories")]
         if data.get("public_gists"):
             links.append(("Gists", f"https://gist.github.com/{quoted}"))
-        return self.__build_github_page_view(ctx, Page(partial(user_items, data, repos), url=data["html_url"], label="Open profile", links=links))
+        return self.__build_github_page_view(
+            ctx,
+            Page(
+                partial(user_items, data, repos),
+                url=data["html_url"],
+                label="Open profile",
+                links=links,
+            ),
+        )
 
     @github_group.command(
         name="repository",
         aliases=["repo", "r"],
-        extras={"examples": ["github repo python/cpython", "github repo python cpython"]},  # Thanks ``willdn`` (will.#0021 - 211756205721255947)
+        extras={
+            "examples": [
+                "github repo python/cpython",
+                "github repo python cpython",
+            ]
+        },  # Thanks ``willdn`` (will.#0021 - 211756205721255947)
     )
     async def github_repo_info(self, ctx: commands.Context[Bot], *repository: str) -> discord.Message:
         """Fetches a repositories' GitHub information.
@@ -803,7 +971,10 @@ class GitHub(commands.Cog):
             raise GitHubError(msg)
 
         data, languages = await asyncio.gather(
-            self.__request(f"/repos/{repo.path}", missing=f"The repository `{repo.full_name}` was not found."),
+            self.__request(
+                f"/repos/{repo.path}",
+                missing=f"The repository `{repo.full_name}` was not found.",
+            ),
             self.__optional(f"/repos/{repo.path}/languages"),
             return_exceptions=True,
         )
@@ -811,20 +982,39 @@ class GitHub(commands.Cog):
             raise data
         languages = languages if isinstance(languages, dict) else {}
 
-        links = [("Issues", f"{data['html_url']}/issues"), ("Pull requests", f"{data['html_url']}/pulls")]
+        links = [
+            ("Issues", f"{data['html_url']}/issues"),
+            ("Pull requests", f"{data['html_url']}/pulls"),
+        ]
         homepage = data.get("homepage") or ""
         if homepage:
-            links.append(("Homepage", homepage if homepage.startswith("http") else f"https://{homepage}"))
+            links.append(
+                (
+                    "Homepage",
+                    homepage if homepage.startswith("http") else f"https://{homepage}",
+                )
+            )
         return self.__build_github_page_view(
-            ctx, Page(partial(repository_items, data, languages), url=data["html_url"], label="Open repository", links=links)
+            ctx,
+            Page(
+                partial(repository_items, data, languages),
+                url=data["html_url"],
+                label="Open repository",
+                links=links,
+            ),
         )
 
-    @github_group.command(name="issue", aliases=["issues", "i"], extras={"examples": ["github issue python/cpython 1234"]})
+    @github_group.command(
+        name="issue",
+        aliases=["issues", "i"],
+        extras={"examples": ["github issue python/cpython 1234"]},
+    )
     async def github_issue(
         self,
         ctx: commands.Context[Bot],
         repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
-            converter=RepoConverter, description="The repository, as `owner/name` or a link."
+            converter=RepoConverter,
+            description="The repository, as `owner/name` or a link.",
         ),
         number: int = commands.parameter(converter=NumberConverter, description="The issue number."),
     ) -> discord.Message:
@@ -832,21 +1022,36 @@ class GitHub(commands.Cog):
         return await self.__dispatch_github_view(ctx, self.__issue_view(ctx, repo, number))
 
     async def __issue_view(self, ctx: commands.Context[Bot], repo: RepoRef, number: int) -> GitHubView:
-        data = await self.__request(f"/repos/{repo.path}/issues/{number}", missing=f"Issue #{number} was not found in `{repo.full_name}`.")
+        data = await self.__request(
+            f"/repos/{repo.path}/issues/{number}",
+            missing=f"Issue #{number} was not found in `{repo.full_name}`.",
+        )
         if "pull_request" in data:  # the issues endpoint also returns pull requests
             return await self.__pull_request_view(ctx, repo, number)
 
         _, colour, _ = issue_state(data)
         return self.__build_github_page_view(
-            ctx, Page(partial(issue_items, repo, data), url=data["html_url"], label="Open issue", colour=colour, links=[("Repository", repo.url)])
+            ctx,
+            Page(
+                partial(issue_items, repo, data),
+                url=data["html_url"],
+                label="Open issue",
+                colour=colour,
+                links=[("Repository", repo.url)],
+            ),
         )
 
-    @github_group.command(name="pr", aliases=["pull", "pullrequest"], extras={"examples": ["github pr python/cpython 1234"]})
+    @github_group.command(
+        name="pr",
+        aliases=["pull", "pullrequest"],
+        extras={"examples": ["github pr python/cpython 1234"]},
+    )
     async def github_pull_request(
         self,
         ctx: commands.Context[Bot],
         repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
-            converter=RepoConverter, description="The repository, as `owner/name` or a link."
+            converter=RepoConverter,
+            description="The repository, as `owner/name` or a link.",
         ),
         number: int = commands.parameter(converter=NumberConverter, description="The pull request number."),
     ) -> discord.Message:
@@ -854,8 +1059,14 @@ class GitHub(commands.Cog):
         return await self.__dispatch_github_view(ctx, self.__pull_request_view(ctx, repo, number))
 
     async def __pull_request_view(self, ctx: commands.Context[Bot], repo: RepoRef, number: int) -> GitHubView:
-        data = await self.__request(f"/repos/{repo.path}/pulls/{number}", missing=f"Pull request #{number} was not found in `{repo.full_name}`.")
-        checks = await self.__optional(f"/repos/{repo.path}/commits/{data['head']['sha']}/check-runs", params={"per_page": 100})
+        data = await self.__request(
+            f"/repos/{repo.path}/pulls/{number}",
+            missing=f"Pull request #{number} was not found in `{repo.full_name}`.",
+        )
+        checks = await self.__optional(
+            f"/repos/{repo.path}/commits/{data['head']['sha']}/check-runs",
+            params={"per_page": 100},
+        )
 
         _, colour, _ = pr_state(data)
         return self.__build_github_page_view(
@@ -865,22 +1076,34 @@ class GitHub(commands.Cog):
                 url=data["html_url"],
                 label="Open pull request",
                 colour=colour,
-                links=[("Files changed", f"{data['html_url']}/files"), ("Repository", repo.url)],
+                links=[
+                    ("Files changed", f"{data['html_url']}/files"),
+                    ("Repository", repo.url),
+                ],
             ),
         )
 
     @github_group.command(
         name="commits",
         aliases=["commit", "log"],
-        extras={"examples": ["github commits python/cpython", "github commits python/cpython 3.12"]},
+        extras={
+            "examples": [
+                "github commits python/cpython",
+                "github commits python/cpython 3.12",
+            ]
+        },
     )
     async def github_commits(
         self,
         ctx: commands.Context[Bot],
         repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
-            converter=RepoConverter, description="The repository, as `owner/name` or a link."
+            converter=RepoConverter,
+            description="The repository, as `owner/name` or a link.",
         ),
-        branch: str | None = commands.parameter(default=None, description="A branch, tag or commit to start from. Defaults to the default branch."),
+        branch: str | None = commands.parameter(
+            default=None,
+            description="A branch, tag or commit to start from. Defaults to the default branch.",
+        ),
     ) -> discord.Message:
         """Displays the most recent commits of a repository."""
         return await self.__dispatch_github_view(ctx, self.__commits_view(ctx, repo, branch))
@@ -897,17 +1120,31 @@ class GitHub(commands.Cog):
 
         url = f"{repo.url}/commits" + (f"/{quote(branch, safe='/')}" if branch else "")
         pages = [
-            Page(partial(commits_items, repo, commits[start : start + COMMITS_PER_PAGE], branch), url=url, label="All commits")
+            Page(
+                partial(
+                    commits_items,
+                    repo,
+                    commits[start : start + COMMITS_PER_PAGE],
+                    branch,
+                ),
+                url=url,
+                label="All commits",
+            )
             for start in range(0, len(commits), COMMITS_PER_PAGE)
         ]
         return GitHubView(ctx.author, pages)
 
-    @github_group.command(name="releases", aliases=["release", "rel"], extras={"examples": ["github releases python/cpython"]})
+    @github_group.command(
+        name="releases",
+        aliases=["release", "rel"],
+        extras={"examples": ["github releases python/cpython"]},
+    )
     async def github_releases(
         self,
         ctx: commands.Context[Bot],
         repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
-            converter=RepoConverter, description="The repository, as `owner/name` or a link."
+            converter=RepoConverter,
+            description="The repository, as `owner/name` or a link.",
         ),
     ) -> discord.Message:
         """Shows the most recent releases, with their notes and downloads."""
@@ -915,13 +1152,18 @@ class GitHub(commands.Cog):
 
     async def __releases_view(self, ctx: commands.Context[Bot], repo: RepoRef) -> GitHubView:
         releases = await self.__request(
-            f"/repos/{repo.path}/releases", params={"per_page": MAX_RELEASES}, missing=f"The repository `{repo.full_name}` was not found."
+            f"/repos/{repo.path}/releases",
+            params={"per_page": MAX_RELEASES},
+            missing=f"The repository `{repo.full_name}` was not found.",
         )
         if not releases:
             msg = f"`{repo.full_name}` has no releases. It may only use [tags]({repo.url}/tags)."
             raise GitHubError(msg)
 
-        latest = next((release for release in releases if not release.get("prerelease") and not release.get("draft")), None)
+        latest = next(
+            (release for release in releases if not release.get("prerelease") and not release.get("draft")),
+            None,
+        )
         pages = [
             Page(
                 partial(release_items, repo, release, latest=release is latest),
@@ -934,12 +1176,17 @@ class GitHub(commands.Cog):
         ]
         return GitHubView(ctx.author, pages)
 
-    @github_group.command(name="compare", aliases=["diff", "cmp"], extras={"examples": ["github compare python/cpython 3.11 3.12"]})
+    @github_group.command(
+        name="compare",
+        aliases=["diff", "cmp"],
+        extras={"examples": ["github compare python/cpython 3.11 3.12"]},
+    )
     async def github_compare(
         self,
         ctx: commands.Context[Bot],
         repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
-            converter=RepoConverter, description="The repository, as `owner/name` or a link."
+            converter=RepoConverter,
+            description="The repository, as `owner/name` or a link.",
         ),
         base: str = commands.parameter(description="The base branch, tag or commit. Quote it if it has spaces."),
         head: str = commands.parameter(description="The branch, tag or commit to compare against the base. Use `user:branch` for forks."),
@@ -959,27 +1206,57 @@ class GitHub(commands.Cog):
         else:
             colour = OPEN_COLOUR
         return self.__build_github_page_view(
-            ctx, Page(partial(compare_items, repo, base, head, data), url=data["html_url"], label="Open comparison", colour=colour)
+            ctx,
+            Page(
+                partial(compare_items, repo, base, head, data),
+                url=data["html_url"],
+                label="Open comparison",
+                colour=colour,
+            ),
         )
 
-    @github_group.command(name="topics", aliases=["topic"], extras={"examples": ["github topics python/cpython"]})
+    @github_group.command(
+        name="topics",
+        aliases=["topic"],
+        extras={"examples": ["github topics python/cpython"]},
+    )
     async def github_topics(
         self,
         ctx: commands.Context[Bot],
-        repo: RepoRef = commands.parameter(converter=RepoConverter, description="The repository, as `owner/name` or a link."),  # noqa: B008
+        repo: RepoRef = commands.parameter(
+            converter=RepoConverter,
+            description="The repository, as `owner/name` or a link.",
+        ),  # noqa: B008
     ) -> discord.Message:
         """Shows the topics of a repository."""
         return await self.__dispatch_github_view(ctx, self.__topics_view(ctx, repo))
 
     async def __topics_view(self, ctx: commands.Context[Bot], repo: RepoRef) -> GitHubView:
-        data = await self.__request(f"/repos/{repo.path}", missing=f"The repository `{repo.full_name}` was not found.")
-        return self.__build_github_page_view(ctx, Page(partial(topics_items, repo, data), url=data["html_url"], label="Open repository"))
+        data = await self.__request(
+            f"/repos/{repo.path}",
+            missing=f"The repository `{repo.full_name}` was not found.",
+        )
+        return self.__build_github_page_view(
+            ctx,
+            Page(
+                partial(topics_items, repo, data),
+                url=data["html_url"],
+                label="Open repository",
+            ),
+        )
 
-    @github_group.command(name="contributors", aliases=["contributor", "contrib"], extras={"examples": ["github contributors python/cpython"]})
+    @github_group.command(
+        name="contributors",
+        aliases=["contributor", "contrib"],
+        extras={"examples": ["github contributors python/cpython"]},
+    )
     async def github_contributors(
         self,
         ctx: commands.Context[Bot],
-        repo: RepoRef = commands.parameter(converter=RepoConverter, description="The repository, as `owner/name` or a link."),  # noqa: B008
+        repo: RepoRef = commands.parameter(
+            converter=RepoConverter,
+            description="The repository, as `owner/name` or a link.",
+        ),  # noqa: B008
     ) -> discord.Message:
         """Lists the top contributors of a repository."""
         return await self.__dispatch_github_view(ctx, self.__contributors_view(ctx, repo))
@@ -994,20 +1271,35 @@ class GitHub(commands.Cog):
             msg = f"`{repo.full_name}` has no contributors yet."
             raise GitHubError(msg)
         return self.__build_github_page_view(
-            ctx, Page(partial(contributors_items, repo, rows), url=f"{repo.url}/graphs/contributors", label="Open contributors")
+            ctx,
+            Page(
+                partial(contributors_items, repo, rows),
+                url=f"{repo.url}/graphs/contributors",
+                label="Open contributors",
+            ),
         )
 
-    @github_group.command(name="gist", aliases=["g"], extras={"examples": ["github gist 0123456789abcdef0123456789abcdef"]})
+    @github_group.command(
+        name="gist",
+        aliases=["g"],
+        extras={"examples": ["github gist 0123456789abcdef0123456789abcdef"]},
+    )
     async def github_gist(
         self,
         ctx: commands.Context[Bot],
-        gist: str = commands.parameter(converter=GistConverter, description="The gist ID, or a link to the gist."),
+        gist: str = commands.parameter(
+            converter=GistConverter,
+            description="The gist ID, or a link to the gist.",
+        ),
     ) -> discord.Message:
         """Displays a public gist and a preview of each of its files."""
         return await self.__dispatch_github_view(ctx, self.__gist_view(ctx, gist))
 
     async def __gist_view(self, ctx: commands.Context[Bot], gist: str) -> GitHubView:
-        data = await self.__request(f"/gists/{quote(gist, safe='')}", missing="That gist was not found. It may have been deleted.")
+        data = await self.__request(
+            f"/gists/{quote(gist, safe='')}",
+            missing="That gist was not found. It may have been deleted.",
+        )
         files = list((data.get("files") or {}).values())[:MAX_GIST_FILES]
         if not files:
             msg = "That gist has no files."

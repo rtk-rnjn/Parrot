@@ -46,7 +46,15 @@ class Database(ABC):
 
 
 class ServerDatabase(Database):
-    def __init__(self, *, guild: discord.Guild, get_func: GetFunc, set_func: SetFunc, delete_func: DeleteFunc, exists_func: ExistsFunc) -> None:
+    def __init__(
+        self,
+        *,
+        guild: discord.Guild,
+        get_func: GetFunc,
+        set_func: SetFunc,
+        delete_func: DeleteFunc,
+        exists_func: ExistsFunc,
+    ) -> None:
         self.guild_id = guild.id
         self.get_func = get_func
         self.set_func = set_func

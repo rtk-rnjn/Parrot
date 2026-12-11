@@ -38,7 +38,10 @@ class _GuildLevelingMixin(DatabaseMixin):
             updates["leveling_config.channel_id"] = channel_id
         if not updates:
             return False
-        result = await self.guilds_collection.update_one({"_id": guild_id, "leveling_config": {"$exists": True}}, {"$set": updates})
+        result = await self.guilds_collection.update_one(
+            {"_id": guild_id, "leveling_config": {"$exists": True}},
+            {"$set": updates},
+        )
         if result.matched_count == 0:
             return False
 
@@ -91,7 +94,10 @@ class _GuildLevelingMixin(DatabaseMixin):
         await self.redis_client.hset(roles_key, str(level), str(role_id))
 
     async def remove_level_role(self, *, guild_id: int, level: int) -> None:
-        await self.guilds_collection.update_one({"_id": guild_id}, {"$unset": {f"leveling_config.level_roles.{level}": ""}})
+        await self.guilds_collection.update_one(
+            {"_id": guild_id},
+            {"$unset": {f"leveling_config.level_roles.{level}": ""}},
+        )
         roles_key = RedisKeys.GUILD_LEVELING_CONFIG_LEVEL_ROLES.format(guild_id=guild_id)
         await self.redis_client.hdel(roles_key, str(level))
 
@@ -110,7 +116,10 @@ class _GuildLevelingMixin(DatabaseMixin):
         guild_config = await self.guilds_collection.find_one(
             {
                 "_id": guild_id,
-                f"leveling_config.level_roles.{level}": {"$exists": True, "$ne": None},
+                f"leveling_config.level_roles.{level}": {
+                    "$exists": True,
+                    "$ne": None,
+                },
             },
             {f"leveling_config.level_roles.{level}": 1},
         )
@@ -190,7 +199,10 @@ class _GuildLevelingMixin(DatabaseMixin):
         pending_key = f"{key}:pending"
 
         # Get all users' XP from MongoDB
-        guild_config = await self.guilds_collection.find_one({"_id": guild_id, "leveling_data": {"$exists": True}}, {"leveling_data": 1})
+        guild_config = await self.guilds_collection.find_one(
+            {"_id": guild_id, "leveling_data": {"$exists": True}},
+            {"leveling_data": 1},
+        )
         leveling_data = guild_config.get("leveling_data", {}) if guild_config else {}
 
         # Include Redis data

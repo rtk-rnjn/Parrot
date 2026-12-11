@@ -200,7 +200,10 @@ class PageView(OwnedView):
                         default=self.section_index == i,
                     )
                 )
-            select = discord.ui.Select(placeholder="Jump to a section\N{HORIZONTAL ELLIPSIS}", options=options)
+            select = discord.ui.Select(
+                placeholder="Jump to a section\N{HORIZONTAL ELLIPSIS}",
+                options=options,
+            )
             select.callback = self.on_select
             children += [
                 discord.ui.Separator(spacing=discord.SeparatorSpacing.small),
@@ -210,7 +213,11 @@ class PageView(OwnedView):
         # Buttons
         buttons: list[discord.ui.Button] = []
         if self.parent is not None:
-            back = discord.ui.Button(label="Back", emoji="\N{BLACK LEFT-POINTING TRIANGLE}", style=discord.ButtonStyle.secondary)
+            back = discord.ui.Button(
+                label="Back",
+                emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+                style=discord.ButtonStyle.secondary,
+            )
             back.callback = self.on_back
             buttons.append(back)
         buttons.append(discord.ui.Button(label="Read on Wikipedia", url=page.url))
@@ -303,7 +310,10 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
     async def _search_flow(self, ctx: commands.Context, query: str, lang: str) -> None:
         results = await self.client.search(lang, query)
         if not results:
-            await self._reply(ctx, message_view(f"\N{CROSS MARK} No results for **{clip(query, 100)}**."))
+            await self._reply(
+                ctx,
+                message_view(f"\N{CROSS MARK} No results for **{clip(query, 100)}**."),
+            )
             return
         await self._reply(ctx, SearchView(self.client, ctx.author.id, query, lang, results))
 
@@ -347,10 +357,27 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
             try:
                 await self._page_flow(ctx, text, lang)
             except NETWORK_ERRORS:
-                await self._reply(ctx, message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."))
+                await self._reply(
+                    ctx,
+                    message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."),
+                )
 
-    @wikipedia.command(name="search", aliases=["s"], extras={"examples": ["wiki search black holes", "wiki search Kyoto --lang ja"]})
-    async def wikipedia_search(self, ctx: commands.Context[Bot], *, query: str = commands.parameter(description="The search query.")) -> None:
+    @wikipedia.command(
+        name="search",
+        aliases=["s"],
+        extras={
+            "examples": [
+                "wiki search black holes",
+                "wiki search Kyoto --lang ja",
+            ]
+        },
+    )
+    async def wikipedia_search(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        query: str = commands.parameter(description="The search query."),
+    ) -> None:
         """Search Wikipedia and pick a result."""
         text, lang = split_lang(query)
         if not text:
@@ -360,9 +387,16 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
             try:
                 await self._search_flow(ctx, text, lang)
             except NETWORK_ERRORS:
-                await self._reply(ctx, message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."))
+                await self._reply(
+                    ctx,
+                    message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."),
+                )
 
-    @wikipedia.command(name="page", aliases=["p", "article"], extras={"examples": ["wiki page Ada Lovelace", "wiki page Tokyo --lang ja"]})
+    @wikipedia.command(
+        name="page",
+        aliases=["p", "article"],
+        extras={"examples": ["wiki page Ada Lovelace", "wiki page Tokyo --lang ja"]},
+    )
     async def wikipedia_page(
         self,
         ctx: commands.Context[Bot],
@@ -378,9 +412,16 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
             try:
                 await self._page_flow(ctx, text, lang)
             except NETWORK_ERRORS:
-                await self._reply(ctx, message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."))
+                await self._reply(
+                    ctx,
+                    message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."),
+                )
 
-    @wikipedia.command(name="random", aliases=["r"], extras={"examples": ["wiki random --lang en", "wiki random --lang hi"]})
+    @wikipedia.command(
+        name="random",
+        aliases=["r"],
+        extras={"examples": ["wiki random --lang en", "wiki random --lang hi"]},
+    )
     async def wikipedia_random(
         self,
         ctx: commands.Context[Bot],
@@ -393,11 +434,17 @@ class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
             try:
                 title = await self.client.random_title(lang)
                 if title is None:
-                    await self._reply(ctx, message_view("\N{WARNING SIGN} Couldn't pick a random article."))
+                    await self._reply(
+                        ctx,
+                        message_view("\N{WARNING SIGN} Couldn't pick a random article."),
+                    )
                     return
                 await self._page_flow(ctx, title, lang)
             except NETWORK_ERRORS:
-                await self._reply(ctx, message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."))
+                await self._reply(
+                    ctx,
+                    message_view("\N{WARNING SIGN} Couldn't reach Wikipedia. Try again shortly."),
+                )
 
 
 async def setup(bot: Bot) -> None:

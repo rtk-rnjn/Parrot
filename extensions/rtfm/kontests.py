@@ -47,7 +47,13 @@ class Snapshot:
 def order(contests: list[Contest], now: datetime.datetime) -> list[Contest]:
     far = datetime.datetime.max.replace(tzinfo=datetime.UTC)
     live = [contest for contest in contests if contest.status(now) != "ended"]
-    return sorted(live, key=lambda contest: (contest.status(now) != "ongoing", contest.start or far))
+    return sorted(
+        live,
+        key=lambda contest: (
+            contest.status(now) != "ongoing",
+            contest.start or far,
+        ),
+    )
 
 
 def describe(contest: Contest, now: datetime.datetime) -> str:
@@ -99,7 +105,10 @@ class KontestsView(PaginationLayout):
             return [[discord.ui.TextDisplay(f"No upcoming contests on {snapshot.platform.name} right now.")]]
         return [
             [
-                discord.ui.Section(discord.ui.TextDisplay(describe(contest, now)), accessory=discord.ui.Button(label="Open", url=contest.url))
+                discord.ui.Section(
+                    discord.ui.TextDisplay(describe(contest, now)),
+                    accessory=discord.ui.Button(label="Open", url=contest.url),
+                )
                 for contest in chunk
             ]
             for chunk in discord.utils.as_chunks(snapshot.contests, PER_PAGE)
@@ -123,7 +132,14 @@ class KontestsView(PaginationLayout):
         now = datetime.datetime.now(datetime.UTC)
         ongoing = sum(contest.status(now) == "ongoing" for contest in snapshot.contests)
         upcoming = len(snapshot.contests) - ongoing
-        summary = " \N{MIDDLE DOT} ".join(part for part in (f"{ongoing} ongoing" if ongoing else "", f"{upcoming} upcoming") if part)
+        summary = " \N{MIDDLE DOT} ".join(
+            part
+            for part in (
+                f"{ongoing} ongoing" if ongoing else "",
+                f"{upcoming} upcoming",
+            )
+            if part
+        )
 
         self.container.clear_items()
         self.container.accent_colour = discord.Colour(snapshot.platform.colour)
@@ -168,7 +184,12 @@ class Kontests(commands.Cog, name="Contests"):
                 contests = await platform.fetch(self.bot.http_session)
             except Exception:  # one site changing its markup must not take the others down
                 log.exception("%s: fetching contests failed", platform.key)
-                fresh = Snapshot(platform, [], now, error="The site did not answer as expected; try again in a minute.")
+                fresh = Snapshot(
+                    platform,
+                    [],
+                    now,
+                    error="The site did not answer as expected; try again in a minute.",
+                )
             else:
                 fresh = Snapshot(platform, order(contests, now), now)
             self.__snapshot_cache[platform.key] = fresh
@@ -183,7 +204,11 @@ class Kontests(commands.Cog, name="Contests"):
         view = KontestsView(ctx.author, list(snapshots))
         await view.start(ctx)
 
-    @commands.command(name="kontest-reload", hidden=True, extras={"examples": ["kontest-reload"]})
+    @commands.command(
+        name="kontest-reload",
+        hidden=True,
+        extras={"examples": ["kontest-reload"]},
+    )
     @commands.is_owner()
     async def kontest_reload(self, ctx: commands.Context[Bot]) -> None:
         """Forget the cached contest listings so the next `kontests` fetches every site again."""

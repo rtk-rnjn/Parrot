@@ -10,7 +10,13 @@ import discord
 if TYPE_CHECKING:
     from core import Bot
 
-__all__ = ("can_manage_webhooks", "create_webhook", "delete_webhook", "resolve_webhook_channels", "webhook_id_from_uri")
+__all__ = (
+    "can_manage_webhooks",
+    "create_webhook",
+    "delete_webhook",
+    "resolve_webhook_channels",
+    "webhook_id_from_uri",
+)
 
 _WEBHOOK_ID_RE = re.compile(r"/webhooks/(\d+)/")
 
@@ -53,7 +59,11 @@ async def create_webhook(bot: Bot, channel: discord.TextChannel, *, name: str) -
     avatar: bytes | None = None
     with contextlib.suppress(discord.HTTPException):
         avatar = await bot.user.display_avatar.read()
-    return await channel.create_webhook(name=name, avatar=avatar, reason="Configured through the settings dashboard")
+    return await channel.create_webhook(
+        name=name,
+        avatar=avatar,
+        reason="Configured through the settings dashboard",
+    )
 
 
 async def delete_webhook(bot: Bot, uri: str) -> None:

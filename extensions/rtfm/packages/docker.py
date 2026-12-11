@@ -7,7 +7,18 @@ from core.utils import code, file_size
 
 from .constants import DOT, SEARCH_LIMIT
 from .ecosystem import DOCKER
-from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList, compact, prerelease
+from .utils import (
+    DependencyList,
+    PackageInfo,
+    Registry,
+    RegistryError,
+    SearchHit,
+    SearchResult,
+    VersionEntry,
+    VersionList,
+    compact,
+    prerelease,
+)
 
 
 class DockerHubRegistry(Registry):
@@ -54,7 +65,10 @@ class DockerHubRegistry(Registry):
         tags = (tags_resp or {}).get("results") or []
         total_tags = (tags_resp or {}).get("count") or len(tags) or None
 
-        chosen_tag = next((t for t in tags if t.get("name") == "latest"), tags[0] if tags else {})
+        chosen_tag = next(
+            (t for t in tags if t.get("name") == "latest"),
+            tags[0] if tags else {},
+        )
         tag_name = str(chosen_tag.get("name") or "latest")
         size = chosen_tag.get("full_size")
 
@@ -113,8 +127,17 @@ class DockerHubRegistry(Registry):
                 )
             )
 
-        latest = next((e.version for e in entries if e.version == "latest"), entries[0].version if entries else None)
-        return VersionList(display, latest, entries, total, f"{self.hub_url(namespace, repo)}/tags")
+        latest = next(
+            (e.version for e in entries if e.version == "latest"),
+            entries[0].version if entries else None,
+        )
+        return VersionList(
+            display,
+            latest,
+            entries,
+            total,
+            f"{self.hub_url(namespace, repo)}/tags",
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         namespace, repo, display = self.split_repo(name)

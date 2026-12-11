@@ -31,7 +31,11 @@ class _GuildHubMixin(DatabaseMixin):
 
         if hub_channel_id is None:
             await self.redis_client.delete(redis_key)
-            await self.guilds_collection.update_one({"_id": guild_id}, {"$set": {"hub_channel_id": None}}, upsert=True)
+            await self.guilds_collection.update_one(
+                {"_id": guild_id},
+                {"$set": {"hub_channel_id": None}},
+                upsert=True,
+            )
         else:
             await self.guilds_collection.update_one(
                 {"_id": guild_id},
@@ -59,7 +63,10 @@ class _GuildHubMixin(DatabaseMixin):
         guild_config = await self.guilds_collection.find_one(
             {
                 "_id": guild_id,
-                f"hub_channel_owners.{channel_id}": {"$exists": True, "$ne": None},
+                f"hub_channel_owners.{channel_id}": {
+                    "$exists": True,
+                    "$ne": None,
+                },
             },
             {f"hub_channel_owners.{channel_id}": 1},
         )

@@ -24,7 +24,13 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 load_dotenv(verbose=True)
 
-PURPLE, GREEN, RED, GOLD, BLUE = 0x8E44AD, 0x2ECC71, 0xE74C3C, 0xF1C40F, 0x3498DB
+PURPLE, GREEN, RED, GOLD, BLUE = (
+    0x8E44AD,
+    0x2ECC71,
+    0xE74C3C,
+    0xF1C40F,
+    0x3498DB,
+)
 VIEW_TIMEOUT = 300
 TEMPLATES_PER_PAGE = 25
 MAX_CAPTION_BOXES_PER_PAGE = 5
@@ -369,8 +375,16 @@ class BaseView(discord.ui.LayoutView):
 class MemeStudioView(BaseView):
     TABS = [  # noqa: RUF012
         ("studio", "Studio", "\N{ARTIST PALETTE}"),
-        ("style", "Font & Style", "\N{LOWER LEFT FOUNTAIN PEN}\N{VARIATION SELECTOR-16}"),
-        ("browse", "Templates", "\N{CARD INDEX DIVIDERS}\N{VARIATION SELECTOR-16}"),
+        (
+            "style",
+            "Font & Style",
+            "\N{LOWER LEFT FOUNTAIN PEN}\N{VARIATION SELECTOR-16}",
+        ),
+        (
+            "browse",
+            "Templates",
+            "\N{CARD INDEX DIVIDERS}\N{VARIATION SELECTOR-16}",
+        ),
     ]
 
     def __init__(
@@ -500,14 +514,25 @@ class MemeStudioView(BaseView):
         )
         self.tab = "studio"
 
-    async def _on_caption_saved(self, interaction: discord.Interaction, updated: list[str], auto_gen: bool) -> None:
+    async def _on_caption_saved(
+        self,
+        interaction: discord.Interaction,
+        updated: list[str],
+        auto_gen: bool,
+    ) -> None:
         self.boxes = updated
         if auto_gen and any(b.strip() for b in self.boxes):
             await self.run(interaction, self.render_meme)
         else:
             await self.run(interaction)
 
-    async def _on_template_uploaded(self, interaction: discord.Interaction, name: str, image_url: str, alt_names: str) -> None:
+    async def _on_template_uploaded(
+        self,
+        interaction: discord.Interaction,
+        name: str,
+        image_url: str,
+        alt_names: str,
+    ) -> None:
         async def do_upload() -> None:
             tpl = await self.cog.upload_template(name=name, image_url=image_url, alt_names=alt_names or None)
             self.templates = [tpl] + [t for t in self.templates if t.id != tpl.id]
@@ -532,7 +557,9 @@ class MemeStudioView(BaseView):
 
         return callback
 
-    def _open_upload_modal(self) -> Callable[[discord.Interaction], Awaitable[None]]:
+    def _open_upload_modal(
+        self,
+    ) -> Callable[[discord.Interaction], Awaitable[None]]:
         async def callback(interaction: discord.Interaction) -> None:
             await interaction.response.send_modal(UploadTemplateModal(on_upload=self._on_template_uploaded))
 
@@ -564,8 +591,14 @@ class MemeStudioView(BaseView):
 
     def _style_body(self) -> str:
         font_label = next((lbl for k, lbl, _ in FONTS if k == self.font), self.font)
-        color_label = next((lbl for k, lbl, _, _ in COLOR_PRESETS if k == self.color_preset), self.color_preset)
-        wm_label = next((lbl for k, lbl in WATERMARK_POSITIONS if k == self.watermark_position), self.watermark_position)
+        color_label = next(
+            (lbl for k, lbl, _, _ in COLOR_PRESETS if k == self.color_preset),
+            self.color_preset,
+        )
+        wm_label = next(
+            (lbl for k, lbl in WATERMARK_POSITIONS if k == self.watermark_position),
+            self.watermark_position,
+        )
         return "\n".join(
             [
                 "### \N{LOWER LEFT FOUNTAIN PEN}\N{VARIATION SELECTOR-16} Typography & Box Styling",
@@ -1028,7 +1061,12 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
         name="imgflip",
         aliases=["memes"],
         invoke_without_command=True,
-        extras={"examples": ["imgflip", "imgflip Drake Hotline Bling | Old way | New way"]},
+        extras={
+            "examples": [
+                "imgflip",
+                "imgflip Drake Hotline Bling | Old way | New way",
+            ]
+        },
     )
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def meme(
@@ -1062,7 +1100,10 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
                 view = MemeStudioView(self, ctx.author.id, pool, tpl, query=query)
         await self.send(ctx, view)
 
-    @meme.command(name="studio", extras={"examples": ["imgflip studio", "imgflip studio Drake Hotline Bling"]})
+    @meme.command(
+        name="studio",
+        extras={"examples": ["imgflip studio", "imgflip studio Drake Hotline Bling"]},
+    )
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def studio(
         self,
@@ -1079,7 +1120,11 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             view = MemeStudioView(self, ctx.author.id, pool, tpl, query=template)
         await self.send(ctx, view)
 
-    @meme.command(name="make", aliases=["create", "caption"], extras={"examples": ["imgflip make 181913649 Old way | New way"]})
+    @meme.command(
+        name="make",
+        aliases=["create", "caption"],
+        extras={"examples": ["imgflip make 181913649 Old way | New way"]},
+    )
     @commands.cooldown(3, 10.0, commands.BucketType.user)
     async def make(
         self,
@@ -1106,7 +1151,11 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             )
         await self.send(ctx, view)
 
-    @meme.command(name="search", aliases=["find", "filter"], extras={"examples": ["imgflip search drake", "imgflip search 181913649"]})
+    @meme.command(
+        name="search",
+        aliases=["find", "filter"],
+        extras={"examples": ["imgflip search drake", "imgflip search 181913649"]},
+    )
     @commands.cooldown(3, 8.0, commands.BucketType.user)
     async def search(
         self,
@@ -1124,7 +1173,11 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             view.tab = "browse"
         await self.send(ctx, view)
 
-    @meme.command(name="trending", aliases=["top", "templates"], extras={"examples": ["imgflip trending"]})
+    @meme.command(
+        name="trending",
+        aliases=["top", "templates"],
+        extras={"examples": ["imgflip trending"]},
+    )
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def trending(self, ctx: commands.Context[Any]) -> None:
         """Browse the top 100 trending meme templates on Imgflip."""
@@ -1144,7 +1197,10 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             view = MemeStudioView(self, ctx.author.id, templates, picked)
         await self.send(ctx, view)
 
-    @meme.command(name="upload", extras={"examples": ["imgflip upload MyTemplate https://example.com/meme.png"]})
+    @meme.command(
+        name="upload",
+        extras={"examples": ["imgflip upload MyTemplate https://example.com/meme.png"]},
+    )
     @commands.cooldown(1, 20.0, commands.BucketType.user)
     async def upload(
         self,

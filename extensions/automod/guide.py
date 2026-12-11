@@ -1538,7 +1538,15 @@ PRACTICE = (
     ),
 )
 
-SECTIONS = (*GUIDE, *TRIGGERS, *CONDITIONS, *EFFECTS, *REFERENCE, *TROUBLESHOOTING, *PRACTICE)
+SECTIONS = (
+    *GUIDE,
+    *TRIGGERS,
+    *CONDITIONS,
+    *EFFECTS,
+    *REFERENCE,
+    *TROUBLESHOOTING,
+    *PRACTICE,
+)
 
 
 def contents_page(entries: list[tuple[str, str, int]]) -> discord.Embed:

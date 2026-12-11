@@ -155,7 +155,10 @@ class Games(commands.Cog):
         opponent = await self.wait_for_player(ctx)
         await ConnectFour(red=ctx.author, blue=opponent).start(ctx)
 
-    @commands.command(name="country_guesser", aliases=["cg", "countryguesser", "country-guesser"])
+    @commands.command(
+        name="country_guesser",
+        aliases=["cg", "countryguesser", "country-guesser"],
+    )
     async def country_guesser(self, ctx: commands.Context[Bot]) -> None:
         """Identify the country from the clues and submit your answer before the round ends."""
         await CountryGuesser().start(ctx)
@@ -185,7 +188,10 @@ class Games(commands.Cog):
         """Arrange the numbered tiles into order by sliding them through the empty space."""
         await NumberSlider().start(ctx)
 
-    @commands.command(name="rock_paper_scissors", aliases=["rps", "rockpaperscissors", "rock-paper-scissors"])
+    @commands.command(
+        name="rock_paper_scissors",
+        aliases=["rps", "rockpaperscissors", "rock-paper-scissors"],
+    )
     async def rock_paper_scissors(self, ctx: commands.Context[Bot]) -> None:
         """Choose rock, paper, or scissors against the bot: rock beats scissors, scissors beats paper, and paper beats rock."""
         await RockPaperScissors().start(ctx)
@@ -258,7 +264,10 @@ class Games(commands.Cog):
         """
         await self.card_table(ctx, TeenPatti)
 
-    @commands.command(name="poker", aliases=["holdem", "texas", "texas-holdem", "texas_holdem"])
+    @commands.command(
+        name="poker",
+        aliases=["holdem", "texas", "texas-holdem", "texas_holdem"],
+    )
     async def poker(self, ctx: commands.Context[Bot]) -> None:
         """Play Texas Hold'em: two private cards, five on the board, and four rounds of betting.
 
@@ -286,7 +295,11 @@ class Games(commands.Cog):
         await self.card_table(ctx, Bluff)
 
     @commands.command(name="sokoban", aliases=["sk", "soko", "sokobangame", "sokoban-game"])
-    async def sokoban(self, ctx: commands.Context[Bot], level: int | None = commands.parameter(default=1, description="The level to play")) -> None:
+    async def sokoban(
+        self,
+        ctx: commands.Context[Bot],
+        level: int | None = commands.parameter(default=1, description="The level to play"),
+    ) -> None:
         """Push boxes onto the target locations in the warehouse maze; you can only push, not pull."""
         await SokobanGameView().start(ctx, level=level)
 

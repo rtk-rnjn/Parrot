@@ -9,7 +9,15 @@ from ..constants import MAX_SELECTION, MENTION_PREVIEW
 from ..parsing import format_duration
 from ..parsing import parse_duration as parse_time_duration
 from . import _CONFIG_TYPES as CONFIG_TYPES
-from . import CategoriesConfig, ChannelsConfig, ConditionConfig, ConditionType, DurationConfig, NoConfig, RolesConfig
+from . import (
+    CategoriesConfig,
+    ChannelsConfig,
+    ConditionConfig,
+    ConditionType,
+    DurationConfig,
+    NoConfig,
+    RolesConfig,
+)
 
 CONDITION_GROUP = {
     "members": [
@@ -158,13 +166,23 @@ class ConfigModal(discord.ui.Modal):
 class RolesModal(ConfigModal):
     def __init__(self, condition: ConditionType, callback: ConditionsCallback) -> None:
         super().__init__(condition, callback)
-        self.roles = discord.ui.RoleSelect(placeholder="Select roles\N{HORIZONTAL ELLIPSIS}", min_values=1, max_values=MAX_SELECTION)
+        self.roles = discord.ui.RoleSelect(
+            placeholder="Select roles\N{HORIZONTAL ELLIPSIS}",
+            min_values=1,
+            max_values=MAX_SELECTION,
+        )
         self.add_item(labeled("Roles", self.roles, description=short_doc(condition)))
 
         self.require_all: discord.ui.Checkbox | None = None
         if condition is ConditionType.REQUIRED_ROLES:
             self.require_all = discord.ui.Checkbox()
-            self.add_item(labeled("Require all roles", self.require_all, description="Off means any one of them is enough."))
+            self.add_item(
+                labeled(
+                    "Require all roles",
+                    self.require_all,
+                    description="Off means any one of them is enough.",
+                )
+            )
 
     def build_config(self) -> RolesConfig:
         return RolesConfig(

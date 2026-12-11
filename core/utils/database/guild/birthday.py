@@ -54,7 +54,14 @@ class _GuildBirthdayMixin(DatabaseMixin):
         enabled: bool = MISSING,
         channel_id: int | None = MISSING,
     ) -> bool:
-        updates = {f"birthday_config.{field}": value for field, value in (("enabled", enabled), ("channel_id", channel_id)) if value is not MISSING}
+        updates = {
+            f"birthday_config.{field}": value
+            for field, value in (
+                ("enabled", enabled),
+                ("channel_id", channel_id),
+            )
+            if value is not MISSING
+        }
         if not updates:
             return False
 

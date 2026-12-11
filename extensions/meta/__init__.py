@@ -122,7 +122,11 @@ def message_text(message: discord.Message) -> str:
 
 
 def message_to_embed(message: discord.Message, *, title: str, colour: discord.Colour) -> discord.Embed:
-    text = truncate(message_text(message), EMBED_DESCRIPTION_LIMIT, suffix=f"\N{HORIZONTAL ELLIPSIS}\n\n[Read the full post]({message.jump_url})")
+    text = truncate(
+        message_text(message),
+        EMBED_DESCRIPTION_LIMIT,
+        suffix=f"\N{HORIZONTAL ELLIPSIS}\n\n[Read the full post]({message.jump_url})",
+    )
     embed = discord.Embed(
         title=title,
         url=message.jump_url,
@@ -130,7 +134,10 @@ def message_to_embed(message: discord.Message, *, title: str, colour: discord.Co
         colour=colour,
         timestamp=message.created_at,
     )
-    embed.set_author(name=message.author.display_name, icon_url=message.author.display_avatar.url)
+    embed.set_author(
+        name=message.author.display_name,
+        icon_url=message.author.display_avatar.url,
+    )
 
     image = next(
         (a for a in message.attachments if a.content_type and a.content_type.startswith("image/")),
@@ -141,7 +148,11 @@ def message_to_embed(message: discord.Message, *, title: str, colour: discord.Co
 
     others = [a for a in message.attachments if a is not image]
     if others:
-        embed.add_field(name="Attachments", value="\n".join(f"[{a.filename}]({a.url})" for a in others)[:1024], inline=False)
+        embed.add_field(
+            name="Attachments",
+            value="\n".join(f"[{a.filename}]({a.url})" for a in others)[:1024],
+            inline=False,
+        )
     return embed
 
 
@@ -157,7 +168,11 @@ class AboutView(discord.ui.View):
             self.donate.disabled = True
             self.remove_item(self.donate)
 
-    @discord.ui.button(label="Donate", emoji="\N{HEAVY BLACK HEART}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.success)
+    @discord.ui.button(
+        label="Donate",
+        emoji="\N{HEAVY BLACK HEART}\N{VARIATION SELECTOR-16}",
+        style=discord.ButtonStyle.success,
+    )
     async def donate(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         embed = donate_embed(self.bot.user.name if self.bot.user else "Bot")
         if embed is None:
@@ -293,7 +308,10 @@ class Meta(commands.Cog):
                 name="Versions",
                 value=f"**Python:** {platform.python_version()}\n**discord.py:** {discord.__version__}\nBot: {bot.VERSION}",
             )
-            .add_field(name="Uptime", value=f"Online since {discord.utils.format_dt(started, 'R')}")
+            .add_field(
+                name="Uptime",
+                value=f"Online since {discord.utils.format_dt(started, 'R')}",
+            )
         )
 
         if commits:
@@ -302,7 +320,9 @@ class Meta(commands.Cog):
         footer = f"-# Made by {owner.mention} (@{owner} - {owner.id})" if owner is not None else f"Made by <@{OWNER_ID}> ({OWNER_ID})"
         feedback_command = self.feedback.name
         embed.add_field(
-            name="\N{ZERO WIDTH SPACE}", value=f"{footer}\n-# Have an idea? Use `{ctx.clean_prefix}{feedback_command} <idea>`.", inline=False
+            name="\N{ZERO WIDTH SPACE}",
+            value=f"{footer}\n-# Have an idea? Use `{ctx.clean_prefix}{feedback_command} <idea>`.",
+            inline=False,
         )
         if bot.user is not None:
             embed.set_thumbnail(url=bot.user.display_avatar.url)
@@ -337,7 +357,10 @@ class Meta(commands.Cog):
                 timestamp=discord.utils.utcnow(),
                 url=ctx.message.jump_url,
             )
-            .set_author(name=f"{ctx.author} ({ctx.author.id})", icon_url=ctx.author.display_avatar.url)
+            .set_author(
+                name=f"{ctx.author} ({ctx.author.id})",
+                icon_url=ctx.author.display_avatar.url,
+            )
             .set_footer(text=f"From server: {ctx.guild.name} ({ctx.guild.id})" if ctx.guild else "From a DM")
         )
 
@@ -345,7 +368,11 @@ class Meta(commands.Cog):
             first = ctx.message.attachments[0]
             if first.content_type and first.content_type.startswith("image/"):
                 embed.set_image(url=first.url)
-            embed.add_field(name="Attachments", value="\n".join(a.url for a in ctx.message.attachments)[:1024], inline=False)
+            embed.add_field(
+                name="Attachments",
+                value="\n".join(a.url for a in ctx.message.attachments)[:1024],
+                inline=False,
+            )
 
         try:
             owner = await self.bot.fetch_user(OWNER_ID)
@@ -502,7 +529,11 @@ class Meta(commands.Cog):
                 value=(discord.utils.format_dt(target.joined_at, style="R") if target.joined_at else "N/A"),
                 inline=True,
             )
-            .add_field(name="Roles", value=len(roles) - 1 if len(roles) > 1 else 0, inline=True)
+            .add_field(
+                name="Roles",
+                value=len(roles) - 1 if len(roles) > 1 else 0,
+                inline=True,
+            )
             .set_footer(text=f"ID: {target.id}")
         )
 
@@ -548,22 +579,47 @@ class Meta(commands.Cog):
         content = f"Requested by: {ctx.author.mention}" if target != ctx.author else None
 
         delete_view = DeleteMessageButtonView(author=ctx.author)
-        message = await ctx.reply(content, embed=embed, view=delete_view, file=file, mention_author=False)
+        message = await ctx.reply(
+            content,
+            embed=embed,
+            view=delete_view,
+            file=file,
+            mention_author=False,
+        )
         delete_view.message = message
 
         return message
 
     def _server_summary_fields(self, guild: discord.Guild) -> list[tuple[str, object]]:
-        statuses = [len(list(filter(lambda member: str(member.status) == status, guild.members))) for status in ("online", "idle", "dnd", "offline")]
+        statuses = [
+            len(
+                list(
+                    filter(
+                        lambda member: str(member.status) == status,
+                        guild.members,
+                    )
+                )
+            )
+            for status in ("online", "idle", "dnd", "offline")
+        ]
         total_humans = len([member for member in guild.members if not member.bot])
         total_bots = len(guild.members) - total_humans
         return [
             ("Owner", guild.owner),
             ("Region", "Deprecated"),
             ("Created at", f"{discord.utils.format_dt(guild.created_at)}"),
-            ("Total Members", f"Members: {len(guild.members)}\nHumans: {total_humans}\nBots: {total_bots}"),
-            ("Total channels", f"Categories: {len(guild.categories)}\nText: {len(guild.text_channels)}\nVoice:{len(guild.voice_channels)}"),
-            ("General", f"Roles: {len(guild.roles)}\nEmojis: {len(guild.emojis)}\nBoost Level: {guild.premium_tier}"),
+            (
+                "Total Members",
+                f"Members: {len(guild.members)}\nHumans: {total_humans}\nBots: {total_bots}",
+            ),
+            (
+                "Total channels",
+                f"Categories: {len(guild.categories)}\nText: {len(guild.text_channels)}\nVoice:{len(guild.voice_channels)}",
+            ),
+            (
+                "General",
+                f"Roles: {len(guild.roles)}\nEmojis: {len(guild.emojis)}\nBoost Level: {guild.premium_tier}",
+            ),
             (
                 "Statuses",
                 f":green_circle: {statuses[0]}\n:yellow_circle: {statuses[1]}\n:red_circle: {statuses[2]}\n:black_circle: {statuses[3]}",
@@ -623,7 +679,11 @@ class Meta(commands.Cog):
             )
 
         if guild.me.guild_permissions.manage_guild:
-            embed.add_field(name="Invites", value=f"{len(await guild.invites())}", inline=True)
+            embed.add_field(
+                name="Invites",
+                value=f"{len(await guild.invites())}",
+                inline=True,
+            )
 
         if guild.banner:
             embed.set_image(url=guild.banner.url)
@@ -794,7 +854,15 @@ class Meta(commands.Cog):
         query = command.strip().removeprefix(ctx.clean_prefix).strip()
         target = self.find_command(query)
         if target is None:
-            matches = [match for match, _, _ in process.extract(query, self.fetch_available_commands(), limit=SUGGESTION_COUNT, score_cutoff=60)]
+            matches = [
+                match
+                for match, _, _ in process.extract(
+                    query,
+                    self.fetch_available_commands(),
+                    limit=SUGGESTION_COUNT,
+                    score_cutoff=60,
+                )
+            ]
             hint = "\nDid you mean " + ", ".join(f"`{match}`" for match in matches) + "?" if matches else ""
             await ctx.reply(f"Could not find a command, cog or slash command called **{discord.utils.escape_markdown(query)}**.{hint}")
             return
@@ -861,7 +929,12 @@ class Meta(commands.Cog):
             except ValueError:
                 return None
 
-        return path, f"https://github.com/{slug}/blob/{branch}/{path}#L{first}-L{last}", first, last
+        return (
+            path,
+            f"https://github.com/{slug}/blob/{branch}/{path}#L{first}-L{last}",
+            first,
+            last,
+        )
 
     @commands.Cog.listener()
     async def on_socket_event_type(self, event_type: str) -> None:
@@ -878,7 +951,11 @@ class Meta(commands.Cog):
         if not self.bot.socket_stats:
             return await ctx.reply("No socket events have been recorded yet.")
 
-        sorted_stats = sorted(self.bot.socket_stats.items(), key=lambda item: item[1], reverse=True)
+        sorted_stats = sorted(
+            self.bot.socket_stats.items(),
+            key=lambda item: item[1],
+            reverse=True,
+        )
         stats_lines = [f"{index}. {event_type}: {count}" for index, (event_type, count) in enumerate(sorted_stats, start=1)]
         stats_text = "\n".join(stats_lines)
 
@@ -930,7 +1007,11 @@ class Meta(commands.Cog):
             await ctx.reply("There are no announcements yet.")
             return
 
-        embed = message_to_embed(messages[0], title="\N{PUBLIC ADDRESS LOUDSPEAKER} Latest announcement", colour=discord.Colour.gold())
+        embed = message_to_embed(
+            messages[0],
+            title="\N{PUBLIC ADDRESS LOUDSPEAKER} Latest announcement",
+            colour=discord.Colour.gold(),
+        )
         await ctx.reply(embed=embed)
 
     @commands.command(name="changelog", aliases=["changelogs", "updates", "whatsnew"])
@@ -956,7 +1037,14 @@ class Meta(commands.Cog):
             await ctx.reply("There are no change logs yet.")
             return
 
-        embeds = [message_to_embed(message, title="\N{MEMO} Change log", colour=discord.Colour.blurple()) for message in messages]
+        embeds = [
+            message_to_embed(
+                message,
+                title="\N{MEMO} Change log",
+                colour=discord.Colour.blurple(),
+            )
+            for message in messages
+        ]
         view = PaginationView(author=ctx.author, items=embeds, timeout=300)
         await view.start(ctx)
 

@@ -24,7 +24,15 @@ from core.constants import NEGATIVE_REPLIES as INCORRECT_GUESS
 from core.constants import POSITIVE_REPLIES as CORRECT_GUESS
 
 from .converter import Snake
-from .utils import PerlinNoiseFactory, SnakeAndLaddersGame, create_snek_frame, frame_to_png_bytes, get_resource, snakes, stages
+from .utils import (
+    PerlinNoiseFactory,
+    SnakeAndLaddersGame,
+    create_snek_frame,
+    frame_to_png_bytes,
+    get_resource,
+    snakes,
+    stages,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -456,14 +464,24 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
             ]
             result.sort()
             page_result_list[tries] = " ".join(result)
-            board = [line for i in range(ANTIDOTE_GUESSES) for line in (f"`{i + 1:02d}` {page_guess_list[i]} - {page_result_list[i]}", EMPTY_UNICODE)]
+            board = [
+                line
+                for i in range(ANTIDOTE_GUESSES)
+                for line in (
+                    f"`{i + 1:02d}` {page_guess_list[i]} - {page_result_list[i]}",
+                    EMPTY_UNICODE,
+                )
+            ]
             for emoji in guesses:
                 await board_id.remove_reaction(emoji, user)
             won = guesses == antidote_answer
             tries += 1
             guesses = []
             antidote_embed.clear_fields()
-            antidote_embed.add_field(name=f"{ANTIDOTE_GUESSES - tries} guesses remaining", value="\n".join(board))
+            antidote_embed.add_field(
+                name=f"{ANTIDOTE_GUESSES - tries} guesses remaining",
+                value="\n".join(board),
+            )
             await board_id.edit(embed=antidote_embed)
             if won:
                 return True, tries
@@ -519,7 +537,13 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
             await board_id.add_reaction(emoji)
 
         win, antidote_tries = await self._run_antidote_round(
-            ctx, board_id, antidote_embed, antidote_answer, predicate, page_guess_list, page_result_list
+            ctx,
+            board_id,
+            antidote_embed,
+            antidote_answer,
+            predicate,
+            page_guess_list,
+            page_result_list,
         )
 
         if win:
@@ -576,7 +600,10 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
             file = File(png_bytes, filename="snek.png")
             await ctx.reply(file=file)
 
-    @snakes_group.command(name="get", extras={"examples": ["snakes get python", "snakes get king cobra"]})
+    @snakes_group.command(
+        name="get",
+        extras={"examples": ["snakes get python", "snakes get king cobra"]},
+    )
     @commands.bot_has_permissions(manage_messages=True)
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def get_command(
@@ -629,7 +656,11 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
             await ctx.reply(embed=embed)
 
-    @snakes_group.command(name="guess", aliases=["identify"], extras={"examples": ["snakes guess"]})
+    @snakes_group.command(
+        name="guess",
+        aliases=["identify"],
+        extras={"examples": ["snakes guess"]},
+    )
     @commands.max_concurrency(1, per=commands.BucketType.channel)
     async def guess_command(self, ctx: commands.Context[Bot]) -> None:
         """Snake identifying game."""
@@ -702,7 +733,11 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
         quiz = await ctx.reply(embed=embed)
         await self._validate_answer(ctx, quiz, answer, options)
 
-    @snakes_group.command(name="name", aliases=["name_gen"], extras={"examples": ["snakes name", "snakes name Noodle"]})
+    @snakes_group.command(
+        name="name",
+        aliases=["name_gen"],
+        extras={"examples": ["snakes name", "snakes name Noodle"]},
+    )
     async def name_command(self, ctx: commands.Context[Bot], *, name: str | None = None) -> None:
         """Snakifies a username.
         Slices the users name at the last vowel (or second last if the name
@@ -778,7 +813,10 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
         await game.open_game()
 
-    @snakes_group.command(name="card", extras={"examples": ["snakes card python", "snakes card ball python"]})
+    @snakes_group.command(
+        name="card",
+        extras={"examples": ["snakes card python", "snakes card ball python"]},
+    )
     async def card_command(
         self,
         ctx: commands.Context[Bot],

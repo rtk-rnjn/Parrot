@@ -8,8 +8,22 @@ import numpy as np
 from PIL import Image
 
 from .image_kernels import sample_bilinear
-from .image_utils import from_array, join_rgb_alpha, make_rng, resize_rgba, to_array, to_rgba
-from .image_validators import Color, ImageValidationError, clamp_float, clamp_int, parse_hex_color, validate_choice
+from .image_utils import (
+    from_array,
+    join_rgb_alpha,
+    make_rng,
+    resize_rgba,
+    to_array,
+    to_rgba,
+)
+from .image_validators import (
+    Color,
+    ImageValidationError,
+    clamp_float,
+    clamp_int,
+    parse_hex_color,
+    validate_choice,
+)
 
 MAX_GLITCH_RNG_RANDOM_THRESHOLD = 0.5
 MIN_EDGE_PEAK_THRESHOLD = 1e-06
@@ -91,13 +105,20 @@ def posterize(img: Image.Image, levels: int = 4) -> Image.Image:
     return join_rgb_alpha(rgb.astype(np.uint8), arr[..., 3])
 
 
-def duotone(img: Image.Image, shadow_color: Color = (20, 10, 60), highlight_color: Color = (255, 200, 80)) -> Image.Image:
+def duotone(
+    img: Image.Image,
+    shadow_color: Color = (20, 10, 60),
+    highlight_color: Color = (255, 200, 80),
+) -> Image.Image:
     if isinstance(shadow_color, str):
         shadow_color = parse_hex_color(shadow_color, "shadow_color")
     if isinstance(highlight_color, str):
         highlight_color = parse_hex_color(highlight_color, "highlight_color")
     shadow = np.asarray([clamp_int(c, 0, 255, "shadow_color") for c in shadow_color], np.float32)
-    light = np.asarray([clamp_int(c, 0, 255, "highlight_color") for c in highlight_color], np.float32)
+    light = np.asarray(
+        [clamp_int(c, 0, 255, "highlight_color") for c in highlight_color],
+        np.float32,
+    )
     if shadow.shape != (3,) or light.shape != (3,):
         msg = "Colours must have exactly three RGB components."
         raise ImageValidationError(msg)
@@ -131,7 +152,12 @@ def mirror(img: Image.Image, mode: str = "left") -> Image.Image:
 def spin(img: Image.Image, angle: float = 90.0, expand: bool = True) -> Image.Image:
     a = clamp_float(angle, -360.0, 360.0, "angle")
     premultiplied = to_rgba(img).convert("RGBa")
-    rotated = premultiplied.rotate(a, resample=Image.Resampling.BICUBIC, expand=bool(expand), fillcolor=(0, 0, 0, 0))
+    rotated = premultiplied.rotate(
+        a,
+        resample=Image.Resampling.BICUBIC,
+        expand=bool(expand),
+        fillcolor=(0, 0, 0, 0),
+    )
     return rotated.convert("RGBA")
 
 

@@ -43,7 +43,15 @@ LAST = frozenset({E.KICK_USER, E.BAN_USER})
 
 
 class EffectStore(Protocol):
-    async def add_violation(self, guild_id: int, user_id: int, name: str, *, rule_name: str, at: datetime) -> None: ...
+    async def add_violation(
+        self,
+        guild_id: int,
+        user_id: int,
+        name: str,
+        *,
+        rule_name: str,
+        at: datetime,
+    ) -> None: ...
 
     async def reset_violations(self, guild_id: int, user_id: int, name: str | None) -> int: ...
 
@@ -177,7 +185,12 @@ async def notify(ctx: EffectContext, member: discord.Member, text: str | None) -
 EVENT_NAME = Literal["automod_unban", "automod_role", "automod_slowmode"]
 
 
-async def schedule(ctx: EffectContext, event_name: EVENT_NAME, after: timedelta, metadata: dict[str, object]) -> None:
+async def schedule(
+    ctx: EffectContext,
+    event_name: EVENT_NAME,
+    after: timedelta,
+    metadata: dict[str, object],
+) -> None:
     await ctx.bot.event_scheduler.create_timer(event_name=event_name, expires_at=ctx.now + after, metadata=metadata)
 
 
@@ -340,7 +353,12 @@ async def give_role(config: RoleConfig, ctx: EffectContext) -> str | None:
             ctx,
             "automod_role",
             timedelta(seconds=config.duration_seconds),
-            {"guild_id": ctx.guild.id, "user_id": member.id, "role_id": role.id, "action": "remove"},
+            {
+                "guild_id": ctx.guild.id,
+                "user_id": member.id,
+                "role_id": role.id,
+                "action": "remove",
+            },
         )
     return None
 
@@ -359,7 +377,12 @@ async def remove_role(config: RoleConfig, ctx: EffectContext) -> str | None:
             ctx,
             "automod_role",
             timedelta(seconds=config.duration_seconds),
-            {"guild_id": ctx.guild.id, "user_id": member.id, "role_id": role.id, "action": "add"},
+            {
+                "guild_id": ctx.guild.id,
+                "user_id": member.id,
+                "role_id": role.id,
+                "action": "add",
+            },
         )
     return None
 
@@ -388,7 +411,12 @@ async def enable_slowmode(config: SlowmodeConfig, ctx: EffectContext) -> str | N
             ctx,
             "automod_slowmode",
             timedelta(seconds=config.duration_seconds),
-            {"guild_id": ctx.guild.id, "channel_id": channel.id, "restore": current, "applied": rate},
+            {
+                "guild_id": ctx.guild.id,
+                "channel_id": channel.id,
+                "restore": current,
+                "applied": rate,
+            },
         )
     return None
 
@@ -401,7 +429,10 @@ async def delete_multiple_messages(config: DeleteMessagesConfig, ctx: EffectCont
         raise Skip(msg)
     require_permissions(permissions_in(ctx, channel), "manage_messages", "read_message_history")
 
-    cutoff = max(ctx.now - timedelta(seconds=config.max_age_seconds), ctx.now - BULK_MAX_AGE)
+    cutoff = max(
+        ctx.now - timedelta(seconds=config.max_age_seconds),
+        ctx.now - BULK_MAX_AGE,
+    )
     remaining = min(max(config.count, 1), MAX_BULK)
     author_id = ctx.member.id
 
@@ -464,14 +495,24 @@ async def send_alert(config: AlertConfig, ctx: EffectContext) -> str | None:
             timestamp=ctx.now,
         )
         .add_field(name="User", value=f"{ctx.member.mention} (`{ctx.member.id}`)")
-        .add_field(name="Rule", value=discord.utils.escape_markdown(ctx.rule_name)[:1024])
+        .add_field(
+            name="Rule",
+            value=discord.utils.escape_markdown(ctx.rule_name)[:1024],
+        )
         .add_field(name="Trigger", value=f"`{ctx.trigger_type.value}`")
     )
 
     if ctx.message is not None:
-        embed.add_field(name="Channel", value=getattr(ctx.message.channel, "mention", "unknown"))
+        embed.add_field(
+            name="Channel",
+            value=getattr(ctx.message.channel, "mention", "unknown"),
+        )
         excerpt = discord.utils.escape_markdown(ctx.message.content[:500]) or "*no text*"
-        embed.add_field(name="Message", value=f"{excerpt}\n[Jump to message]({ctx.message.jump_url})", inline=False)
+        embed.add_field(
+            name="Message",
+            value=f"{excerpt}\n[Jump to message]({ctx.message.jump_url})",
+            inline=False,
+        )
 
     await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
     return None
@@ -490,7 +531,11 @@ async def run_one(effect_type: E, config: object, ctx: EffectContext) -> EffectO
     except discord.NotFound:
         return EffectOutcome(effect_type, Status.SKIPPED, "the target no longer exists")
     except discord.Forbidden:
-        return EffectOutcome(effect_type, Status.FAILED, "Discord refused: missing permissions or role hierarchy")
+        return EffectOutcome(
+            effect_type,
+            Status.FAILED,
+            "Discord refused: missing permissions or role hierarchy",
+        )
     except discord.HTTPException as error:
         return EffectOutcome(effect_type, Status.FAILED, f"HTTP {error.status}: {error.text}")
     except Exception as error:

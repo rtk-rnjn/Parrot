@@ -94,7 +94,11 @@ class ConfirmDeleteView(BaseLayoutView):
                 discord.ui.TextDisplay(f"## Delete {escape(rule.name)}?\nThis permanently removes the rule and can't be undone."),
                 discord.ui.Separator(visible=False),
                 discord.ui.ActionRow(
-                    make_button("Delete", self.confirm_callback, discord.ButtonStyle.danger),
+                    make_button(
+                        "Delete",
+                        self.confirm_callback,
+                        discord.ButtonStyle.danger,
+                    ),
                     make_button("Cancel", self.cancel_callback),
                 ),
                 accent_colour=discord.Colour.red(),
@@ -143,7 +147,10 @@ class RuleListView(BaseLayoutView):
         select: str | None = None,
         page: int = 0,
     ) -> RuleListView:
-        rules = sorted(await instance._list_rules(guild_id), key=lambda rule: (-rule.priority, rule.name.casefold()))
+        rules = sorted(
+            await instance._list_rules(guild_id),
+            key=lambda rule: (-rule.priority, rule.name.casefold()),
+        )
         view = cls(author, instance, guild_id, rules, page=page)
         if select is not None:
             selected_rule = next((rule for rule in rules if rule.name == select), None)
@@ -186,9 +193,21 @@ class RuleListView(BaseLayoutView):
             container.add_item(discord.ui.Separator(visible=False))
             container.add_item(
                 discord.ui.ActionRow(
-                    make_button("Previous", partial(self.turn_page, -1), disabled=self.page == 0),
-                    make_button(f"{self.page + 1}/{self.last_page + 1}", self.turn_page_noop, disabled=True),
-                    make_button("Next", partial(self.turn_page, 1), disabled=self.page == self.last_page),
+                    make_button(
+                        "Previous",
+                        partial(self.turn_page, -1),
+                        disabled=self.page == 0,
+                    ),
+                    make_button(
+                        f"{self.page + 1}/{self.last_page + 1}",
+                        self.turn_page_noop,
+                        disabled=True,
+                    ),
+                    make_button(
+                        "Next",
+                        partial(self.turn_page, 1),
+                        disabled=self.page == self.last_page,
+                    ),
                 )
             )
 
@@ -241,8 +260,18 @@ class RuleListView(BaseLayoutView):
         self.show_detail(rule)
         await interaction.response.edit_message(view=self)
 
-    async def return_to_list(self, select: str | None, interaction: discord.Interaction[discord.Client]) -> None:
-        view = await RuleListView.create(self.author, self.automod_controller, self.guild_id, select=select, page=self.page)
+    async def return_to_list(
+        self,
+        select: str | None,
+        interaction: discord.Interaction[discord.Client],
+    ) -> None:
+        view = await RuleListView.create(
+            self.author,
+            self.automod_controller,
+            self.guild_id,
+            select=select,
+            page=self.page,
+        )
         await replace_message(interaction, view)
 
     async def edit_selected(self, interaction: discord.Interaction[discord.Client]) -> None:
@@ -260,7 +289,12 @@ class RuleListView(BaseLayoutView):
         self.stop()
         await replace_message(interaction, builder)
 
-    async def finish_edit(self, original: str, interaction: discord.Interaction[discord.Client], rule: Rule) -> None:
+    async def finish_edit(
+        self,
+        original: str,
+        interaction: discord.Interaction[discord.Client],
+        rule: Rule,
+    ) -> None:
         await self.automod_controller._edit_rule(self.guild_id, original, rule)
         await self.return_to_list(rule.name, interaction)
 

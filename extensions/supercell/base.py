@@ -122,7 +122,12 @@ class Supercell(commands.Cog):
         self.api = SupercellClient(bot, self.game)
         self.images = self.bot.image_store
 
-    async def resolve_tag(self, ctx: commands.Context[Bot], tag: str | None, user: discord.User | discord.Member | None) -> str:
+    async def resolve_tag(
+        self,
+        ctx: commands.Context[Bot],
+        tag: str | None,
+        user: discord.User | discord.Member | None,
+    ) -> str:
         if tag is not None:
             return tag
 
@@ -140,7 +145,14 @@ class Supercell(commands.Cog):
             return None
         return "-# Linked to " + ", ".join(f"<@{user_id}>" + (" \N{WHITE HEAVY CHECK MARK}" if verified else "") for user_id, verified in owners)
 
-    async def link_account(self, ctx: commands.Context[Bot], tag: str, *, verified: bool = False, ephemeral: bool = False) -> None:
+    async def link_account(
+        self,
+        ctx: commands.Context[Bot],
+        tag: str,
+        *,
+        verified: bool = False,
+        ephemeral: bool = False,
+    ) -> None:
         player = await self.api.get(f"/players/{enc(tag)}", ttl=300)
         database = self.bot.database
         await database.register_user(ctx.author.id)
@@ -149,7 +161,10 @@ class Supercell(commands.Cog):
         body = f"Linked **{discord.utils.escape_markdown(player['name'])}** (`{tag}`) to your Discord account."
         if verified:
             body += "\nOwnership verified."
-        await ctx.reply(view=NoticeLayout.success(body, title=f"{self.game.name} account linked"), ephemeral=ephemeral)
+        await ctx.reply(
+            view=NoticeLayout.success(body, title=f"{self.game.name} account linked"),
+            ephemeral=ephemeral,
+        )
 
     async def unlink_account(self, ctx: commands.Context[Bot]) -> None:
         removed = await self.bot.database.remove_supercell_account(ctx.author.id, self.game.key)
@@ -162,7 +177,14 @@ class Supercell(commands.Cog):
     async def show(self, ctx: commands.Context[Bot], tabs: dict[str, Loader]) -> None:
         await TabbedLayout(ctx.author, tabs=tabs, colour=self.game.colour).start(ctx)
 
-    async def paginate(self, ctx: commands.Context[Bot], title: str, lines: list[str], *, per_page: int = 10) -> None:
+    async def paginate(
+        self,
+        ctx: commands.Context[Bot],
+        title: str,
+        lines: list[str],
+        *,
+        per_page: int = 10,
+    ) -> None:
         if not lines:
             message = "Nothing to show."
             raise NotFound(message)
@@ -176,7 +198,12 @@ class Supercell(commands.Cog):
         )
         await layout.start(ctx, allowed_mentions=NO_MENTIONS)
 
-    async def clan_tag_for(self, ctx: commands.Context[Bot], tag: str | None, user: discord.User | discord.Member | None) -> str:
+    async def clan_tag_for(
+        self,
+        ctx: commands.Context[Bot],
+        tag: str | None,
+        user: discord.User | discord.Member | None,
+    ) -> str:
         if tag:
             return tag
 
@@ -193,7 +220,11 @@ class Supercell(commands.Cog):
             message = "Clan searches need at least three characters."
             raise SupercellError(message)
 
-        data = await self.api.get("/clans", params={"name": name.strip(), "limit": 25, **params}, ttl=300)
+        data = await self.api.get(
+            "/clans",
+            params={"name": name.strip(), "limit": 25, **params},
+            ttl=300,
+        )
         items = data.get("items")
         if not items:
             message = f"No clans matched `{name}`."
@@ -203,7 +234,10 @@ class Supercell(commands.Cog):
             clan = await self.bot.disambiguate(
                 ctx,
                 matches=items,
-                entry=lambda c: truncate(f"{c['name']} {c['tag']} \N{MIDDLE DOT} {c.get('members', 0)} members", 95),
+                entry=lambda c: truncate(
+                    f"{c['name']} {c['tag']} \N{MIDDLE DOT} {c.get('members', 0)} members",
+                    95,
+                ),
             )
         except ValueError as error:
             raise SupercellError(str(error)) from None
@@ -224,7 +258,11 @@ class Supercell(commands.Cog):
 
         locations = await self.locations()
         for item in locations:
-            if needle in {item["name"].casefold(), str(item.get("countryCode", "")).casefold(), str(item["id"])}:
+            if needle in {
+                item["name"].casefold(),
+                str(item.get("countryCode", "")).casefold(),
+                str(item["id"]),
+            }:
                 return str(item["id"]), item["name"]
         for item in locations:
             if item["name"].casefold().startswith(needle):
@@ -235,7 +273,10 @@ class Supercell(commands.Cog):
 
     async def location_choices(self, current: str) -> list[app_commands.Choice[str]]:
         try:
-            names = ["Global", *(item["name"] for item in await self.locations())]
+            names = [
+                "Global",
+                *(item["name"] for item in await self.locations()),
+            ]
         except SupercellError:
             return []
         needle = current.casefold()

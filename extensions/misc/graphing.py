@@ -8,7 +8,13 @@ from typing import TYPE_CHECKING
 
 import discord
 
-__lazy_modules__ = {"matplotlib", "numpy", "jishaku.functools", "matplotlib.font_manager", "sympy"}
+__lazy_modules__ = {
+    "matplotlib",
+    "numpy",
+    "jishaku.functools",
+    "matplotlib.font_manager",
+    "sympy",
+}
 
 import matplotlib
 import numpy as np

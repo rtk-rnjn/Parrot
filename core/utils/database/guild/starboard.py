@@ -216,7 +216,10 @@ class _GuildStarboardMixin(DatabaseMixin):
             return int(cached)
 
         guild = await self.guilds_collection.find_one(
-            {"_id": guild_id, "starboard_config.max_age_days": {"$exists": True}},
+            {
+                "_id": guild_id,
+                "starboard_config.max_age_days": {"$exists": True},
+            },
             {"starboard_config.max_age_days": 1},
         )
         if guild is None:
@@ -234,7 +237,10 @@ class _GuildStarboardMixin(DatabaseMixin):
             return [int(channel_id) for channel_id in cached]
 
         guild = await self.guilds_collection.find_one(
-            {"_id": guild_id, "starboard_config.ignored_channels": {"$exists": True}},
+            {
+                "_id": guild_id,
+                "starboard_config.ignored_channels": {"$exists": True},
+            },
             {"starboard_config.ignored_channels": 1},
         )
         if guild is None:
@@ -252,7 +258,10 @@ class _GuildStarboardMixin(DatabaseMixin):
             return [int(role_id) for role_id in cached]
 
         guild = await self.guilds_collection.find_one(
-            {"_id": guild_id, "starboard_config.ignored_roles": {"$exists": True}},
+            {
+                "_id": guild_id,
+                "starboard_config.ignored_roles": {"$exists": True},
+            },
             {"starboard_config.ignored_roles": 1},
         )
         if guild is None:
@@ -270,7 +279,10 @@ class _GuildStarboardMixin(DatabaseMixin):
             return [int(user_id) for user_id in cached]
 
         guild = await self.guilds_collection.find_one(
-            {"_id": guild_id, "starboard_config.ignored_users": {"$exists": True}},
+            {
+                "_id": guild_id,
+                "starboard_config.ignored_users": {"$exists": True},
+            },
             {"starboard_config.ignored_users": 1},
         )
         if guild is None:

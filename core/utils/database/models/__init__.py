@@ -32,11 +32,40 @@ from .automod import (
 )
 from .chat import GlobalChatConfig, TelephoneConfig, TicketConfig
 from .commands import CustomCommand
-from .community import BirthdayConfig, GiveawayConfig, GiveawayEntry, LevelingConfig, StarboardConfig, StarboardEntry, WelcomeConfig
+from .community import (
+    BirthdayConfig,
+    GiveawayConfig,
+    GiveawayEntry,
+    LevelingConfig,
+    StarboardConfig,
+    StarboardEntry,
+    WelcomeConfig,
+)
 from .events import Events, EventsConfig
-from .guild import CommandConfig, GuildConfiguration, ModAction, ModeratorConfig, UserViolation
-from .tags import Tag, TagUserUsage, TagUserUsageRow, TopTagUsage, TopTagUsageRow
-from .user import Highlight, SupercellAccount, SupercellGame, TodoItem, TodoPriority, TodoStatus, UserConfiguration, WeatherSettings
+from .guild import (
+    CommandConfig,
+    GuildConfiguration,
+    ModAction,
+    ModeratorConfig,
+    UserViolation,
+)
+from .tags import (
+    Tag,
+    TagUserUsage,
+    TagUserUsageRow,
+    TopTagUsage,
+    TopTagUsageRow,
+)
+from .user import (
+    Highlight,
+    SupercellAccount,
+    SupercellGame,
+    TodoItem,
+    TodoPriority,
+    TodoStatus,
+    UserConfiguration,
+    WeatherSettings,
+)
 
 __all__ = (
     "AlertConfigDict",

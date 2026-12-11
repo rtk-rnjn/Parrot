@@ -202,7 +202,13 @@ def parse_hex_color(text: object, name: str = "color") -> Color:
     return int(rgb[0]), int(rgb[1]), int(rgb[2])
 
 
-def parse_color_list(text: str | None, *, min_count: int = 2, max_count: int = 12, name: str = "colors") -> list[Color]:
+def parse_color_list(
+    text: str | None,
+    *,
+    min_count: int = 2,
+    max_count: int = 12,
+    name: str = "colors",
+) -> list[Color]:
     """Parse a comma/space separated list of colours. Blank or ``None`` -> ``[]``."""
     if text is None or not text.strip():
         return []

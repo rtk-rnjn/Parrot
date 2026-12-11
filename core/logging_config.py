@@ -117,7 +117,14 @@ def setup_logging(
     root_logger.addHandler(queue_handler)
 
     # Let key libraries emit DEBUG records and propagate them to the root queue handler.
-    for logger_name in ("core", "server", "uvicorn", "uvicorn.error", "uvicorn.access", "aiohttp"):
+    for logger_name in (
+        "core",
+        "server",
+        "uvicorn",
+        "uvicorn.error",
+        "uvicorn.access",
+        "aiohttp",
+    ):
         mod_logger = logging.getLogger(logger_name)
         mod_logger.setLevel(logging.DEBUG)
         mod_logger.handlers.clear()

@@ -6,8 +6,20 @@ import discord
 
 from core.utils.database import EVENT_NAMES
 
-from .base import NOT_SET, Interaction, NoticeLevel, Page, channel_text, status_text
-from .webhooks import can_manage_webhooks, create_webhook, delete_webhook, resolve_webhook_channels
+from .base import (
+    NOT_SET,
+    Interaction,
+    NoticeLevel,
+    Page,
+    channel_text,
+    status_text,
+)
+from .webhooks import (
+    can_manage_webhooks,
+    create_webhook,
+    delete_webhook,
+    resolve_webhook_channels,
+)
 
 if TYPE_CHECKING:
     from core.utils.database.guild.events import EVENT_NAME
@@ -22,28 +34,96 @@ OFF = "\N{MEDIUM WHITE CIRCLE}"
 OPTION_DESCRIPTION_LENGTH = 100
 
 EVENT_INFO: dict[str, tuple[str, str, str]] = {
-    "on_member_join": ("Members", "Member joined", "A member joins the server."),
-    "on_member_leave": ("Members", "Member left", "A member leaves or is kicked. Bans trigger this as well."),
-    "on_member_ban": ("Members", "Member banned", "A member is banned from the server."),
+    "on_member_join": (
+        "Members",
+        "Member joined",
+        "A member joins the server.",
+    ),
+    "on_member_leave": (
+        "Members",
+        "Member left",
+        "A member leaves or is kicked. Bans trigger this as well.",
+    ),
+    "on_member_ban": (
+        "Members",
+        "Member banned",
+        "A member is banned from the server.",
+    ),
     "on_member_unban": ("Members", "Member unbanned", "A ban is lifted."),
-    "on_member_update": ("Members", "Member updated", "A member's information is updated."),
-    "on_message_delete": ("Messages", "Message deleted", "A message is deleted. Bot messages are not tracked."),
-    "on_message_edit": ("Messages", "Message edited", "The content of a message changes. Bot messages are not tracked."),
-    "on_channel_create": ("Channels", "Channel created", "A channel is created."),
-    "on_channel_delete": ("Channels", "Channel deleted", "A channel is deleted."),
-    "on_channel_update": ("Channels", "Channel updated", "A channel's name, topic or settings change."),
+    "on_member_update": (
+        "Members",
+        "Member updated",
+        "A member's information is updated.",
+    ),
+    "on_message_delete": (
+        "Messages",
+        "Message deleted",
+        "A message is deleted. Bot messages are not tracked.",
+    ),
+    "on_message_edit": (
+        "Messages",
+        "Message edited",
+        "The content of a message changes. Bot messages are not tracked.",
+    ),
+    "on_channel_create": (
+        "Channels",
+        "Channel created",
+        "A channel is created.",
+    ),
+    "on_channel_delete": (
+        "Channels",
+        "Channel deleted",
+        "A channel is deleted.",
+    ),
+    "on_channel_update": (
+        "Channels",
+        "Channel updated",
+        "A channel's name, topic or settings change.",
+    ),
     "on_thread_create": ("Threads", "Thread created", "A thread is created."),
     "on_thread_delete": ("Threads", "Thread deleted", "A thread is deleted."),
-    "on_thread_update": ("Threads", "Thread updated", "A thread is renamed, archived or otherwise changed."),
-    "on_server_update": ("Server", "Server updated", "The server's name, icon or settings change."),
+    "on_thread_update": (
+        "Threads",
+        "Thread updated",
+        "A thread is renamed, archived or otherwise changed.",
+    ),
+    "on_server_update": (
+        "Server",
+        "Server updated",
+        "The server's name, icon or settings change.",
+    ),
     "on_role_create": ("Roles", "Role created", "A role is created."),
     "on_role_delete": ("Roles", "Role deleted", "A role is deleted."),
-    "on_role_update": ("Roles", "Role updated", "A role's name, colour or permissions change."),
-    "on_member_join_voice": ("Voice", "Joined voice", "A member joins a voice channel. Bots are not tracked."),
-    "on_member_leave_voice": ("Voice", "Left voice", "A member leaves a voice channel. Bots are not tracked."),
-    "on_member_move_voice": ("Voice", "Moved voice", "A member moves between voice channels. Bots are not tracked."),
+    "on_role_update": (
+        "Roles",
+        "Role updated",
+        "A role's name, colour or permissions change.",
+    ),
+    "on_member_join_voice": (
+        "Voice",
+        "Joined voice",
+        "A member joins a voice channel. Bots are not tracked.",
+    ),
+    "on_member_leave_voice": (
+        "Voice",
+        "Left voice",
+        "A member leaves a voice channel. Bots are not tracked.",
+    ),
+    "on_member_move_voice": (
+        "Voice",
+        "Moved voice",
+        "A member moves between voice channels. Bots are not tracked.",
+    ),
 }
-GROUP_ORDER = ("Members", "Messages", "Channels", "Threads", "Server", "Roles", "Voice")
+GROUP_ORDER = (
+    "Members",
+    "Messages",
+    "Channels",
+    "Threads",
+    "Server",
+    "Roles",
+    "Voice",
+)
 
 
 def event_label(name: str) -> str:
@@ -97,7 +177,10 @@ class EventsPage(Page):
         """Reuse a webhook that already posts to ``channel_id`` instead of creating another."""
         if not self._channels:
             return None
-        return next((uri for uri, existing in self._channels.items() if existing == channel_id), None)
+        return next(
+            (uri for uri, existing in self._channels.items() if existing == channel_id),
+            None,
+        )
 
     def summary(self) -> str:
         enabled = sum(self.is_enabled(name) for name in EVENT_NAMES)
@@ -132,7 +215,13 @@ class EventsPage(Page):
     def build(self) -> list[discord.ui.Item]:
         items: list[discord.ui.Item] = [
             self.text(self._overview_text()),
-            self.row(self.string_select("Choose an event to configure\N{HORIZONTAL ELLIPSIS}", self._event_options(), self.select_event)),
+            self.row(
+                self.string_select(
+                    "Choose an event to configure\N{HORIZONTAL ELLIPSIS}",
+                    self._event_options(),
+                    self.select_event,
+                )
+            ),
         ]
 
         name = self.selected
@@ -149,10 +238,18 @@ class EventsPage(Page):
                     self.row(
                         self.toggle(enabled, self.set_selected_enabled),
                         self.button(
-                            "Stop logging", self.clear_selected, emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}", disabled=self.uri(name) is None
+                            "Stop logging",
+                            self.clear_selected,
+                            emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}",
+                            disabled=self.uri(name) is None,
                         ),
                     ),
-                    self.row(self.channel_select(f"Log {event_label(name).lower()} in\N{HORIZONTAL ELLIPSIS}", self.set_selected_channel)),
+                    self.row(
+                        self.channel_select(
+                            f"Log {event_label(name).lower()} in\N{HORIZONTAL ELLIPSIS}",
+                            self.set_selected_channel,
+                        )
+                    ),
                 ]
             )
 
@@ -160,9 +257,18 @@ class EventsPage(Page):
             [
                 discord.ui.Separator(),
                 self.text("### Every event at once\n-# Bot needs **Manage Webhooks** in the channel you pick."),
-                self.row(self.channel_select("Log every event in\N{HORIZONTAL ELLIPSIS}", self.set_all_channel)),
                 self.row(
-                    self.button("Enable all", self.enable_all, style=discord.ButtonStyle.success),
+                    self.channel_select(
+                        "Log every event in\N{HORIZONTAL ELLIPSIS}",
+                        self.set_all_channel,
+                    )
+                ),
+                self.row(
+                    self.button(
+                        "Enable all",
+                        self.enable_all,
+                        style=discord.ButtonStyle.success,
+                    ),
                     self.button("Disable all", self.disable_all),
                     self.reset_button(),
                 ),
@@ -180,17 +286,28 @@ class EventsPage(Page):
             await self.commit(interaction, "Pick an event first.", level=NoticeLevel.ERROR)
             return
         if enabled and self.uri(name) is None:
-            await self.commit(interaction, f"Pick a channel for **{event_label(name)}** first, then enable it.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                f"Pick a channel for **{event_label(name)}** first, then enable it.",
+                level=NoticeLevel.ERROR,
+            )
             return
 
         await self.db.edit_event(self.guild.id, event_name=name, enabled=enabled)
-        await self.commit(interaction, f"**{event_label(name)}** is now {'logged' if enabled else 'ignored'}.")
+        await self.commit(
+            interaction,
+            f"**{event_label(name)}** is now {'logged' if enabled else 'ignored'}.",
+        )
 
     async def set_selected_channel(self, interaction: Interaction, channel_ids: list[int]) -> None:
         if self.selected is None:
             await self.commit(interaction, "Pick an event first.", level=NoticeLevel.ERROR)
             return
-        await self._assign([self.selected], channel_ids[0] if channel_ids else None, interaction)
+        await self._assign(
+            [self.selected],
+            channel_ids[0] if channel_ids else None,
+            interaction,
+        )
 
     async def clear_selected(self, interaction: Interaction) -> None:
         if self.selected is None:
@@ -199,23 +316,42 @@ class EventsPage(Page):
         await self._assign([self.selected], None, interaction)
 
     async def set_all_channel(self, interaction: Interaction, channel_ids: list[int]) -> None:
-        await self._assign(list(EVENT_NAMES), channel_ids[0] if channel_ids else None, interaction)
+        await self._assign(
+            list(EVENT_NAMES),
+            channel_ids[0] if channel_ids else None,
+            interaction,
+        )
 
     async def enable_all(self, interaction: Interaction) -> None:
         names: list[EVENT_NAME] = [name for name in EVENT_NAMES if self.uri(name)]
         if not names:
-            await self.commit(interaction, "No event has a channel yet. Pick one with **Log every event in** below.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                "No event has a channel yet. Pick one with **Log every event in** below.",
+                level=NoticeLevel.ERROR,
+            )
             return
         await self.db.edit_events(self.guild.id, event_names=names, enabled=True)
         skipped = len(EVENT_NAMES) - len(names)
         note = f" {skipped} without a channel stayed off." if skipped else ""
-        await self.commit(interaction, f"Enabled {len(names)} event{'' if len(names) == 1 else 's'}.{note}")
+        await self.commit(
+            interaction,
+            f"Enabled {len(names)} event{'' if len(names) == 1 else 's'}.{note}",
+        )
 
     async def disable_all(self, interaction: Interaction) -> None:
         await self.db.edit_events(self.guild.id, event_names=EVENT_NAMES, enabled=False)
-        await self.commit(interaction, "All event logging disabled. Channels are remembered so you can enable them again.")
+        await self.commit(
+            interaction,
+            "All event logging disabled. Channels are remembered so you can enable them again.",
+        )
 
-    async def _assign(self, names: list[EVENT_NAME], channel_id: int | None, interaction: Interaction) -> None:
+    async def _assign(
+        self,
+        names: list[EVENT_NAME],
+        channel_id: int | None,
+        interaction: Interaction,
+    ) -> None:
         await self.dashboard.acknowledge(interaction)
         labels = event_label(names[0]) if len(names) == 1 else f"{len(names)} events"
         previous = set()
@@ -225,26 +361,41 @@ class EventsPage(Page):
                 previous.add(uri)
 
         if channel_id is None:
-            await self.db.edit_events(self.guild.id, event_names=names, enabled=False, webhook_uri=None)
+            await self.db.edit_events(
+                self.guild.id,
+                event_names=names,
+                enabled=False,
+                webhook_uri=None,
+            )
             await self._release(previous)
             await self.commit(interaction, f"**{labels}** no longer logged.")
             return
 
         channel = self.guild.get_channel(channel_id)
         if not isinstance(channel, discord.TextChannel):
-            await self.commit(interaction, "Logs need a regular text channel.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                "Logs need a regular text channel.",
+                level=NoticeLevel.ERROR,
+            )
             return
 
         uri = self._uri_for_channel(channel.id)
         if uri is None:
             if not can_manage_webhooks(channel):
-                await self.commit(interaction, f"Bot needs **Manage Webhooks** in {channel.mention} to log there.", level=NoticeLevel.ERROR)
+                await self.commit(
+                    interaction,
+                    f"Bot needs **Manage Webhooks** in {channel.mention} to log there.",
+                    level=NoticeLevel.ERROR,
+                )
                 return
             try:
                 uri = (await create_webhook(self.bot, channel, name=WEBHOOK_NAME)).url
             except discord.HTTPException as error:
                 await self.commit(
-                    interaction, f"Discord refused to create a webhook in {channel.mention}: {error.text or error.status}", level=NoticeLevel.ERROR
+                    interaction,
+                    f"Discord refused to create a webhook in {channel.mention}: {error.text or error.status}",
+                    level=NoticeLevel.ERROR,
                 )
                 return
 

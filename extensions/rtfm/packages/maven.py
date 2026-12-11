@@ -53,7 +53,10 @@ def _parse_pom_licenses(element: ET.Element) -> list[str]:
 def _parse_pom_developers(element: ET.Element) -> list[str]:
     names: list[str] = []
     for developer in element:
-        name = next((child.text.strip() for child in developer if _strip_ns(child.tag) in {"name", "id"} and child.text), None)
+        name = next(
+            (child.text.strip() for child in developer if _strip_ns(child.tag) in {"name", "id"} and child.text),
+            None,
+        )
         if name:
             names.append(name)
     return names
@@ -199,7 +202,11 @@ class MavenRegistry(Registry):
         page_url = f"https://central.sonatype.com/artifact/{quote(group_id, safe='')}/{quote(artifact_id, safe='')}"
         packaging = latest_doc.get("p") or "jar"
 
-        facts_list: list[tuple[str, str]] = [("Group ID", f"`{group_id}`"), ("Artifact ID", f"`{artifact_id}`"), ("Packaging", f"`{packaging}`")]
+        facts_list: list[tuple[str, str]] = [
+            ("Group ID", f"`{group_id}`"),
+            ("Artifact ID", f"`{artifact_id}`"),
+            ("Packaging", f"`{packaging}`"),
+        ]
         javadoc_url = f"https://javadoc.io/doc/{quote(group_id, safe='')}/{quote(artifact_id, safe='')}/{quote(latest_ver, safe='')}"
 
         return PackageInfo(
@@ -235,7 +242,10 @@ class MavenRegistry(Registry):
             if d.get("v")
         ]
         entries.sort(key=lambda e: version_key(e.version), reverse=True)
-        latest = next((e.version for e in entries if not e.prerelease), entries[0].version if entries else None)
+        latest = next(
+            (e.version for e in entries if not e.prerelease),
+            entries[0].version if entries else None,
+        )
         coord = f"{group_id}:{artifact_id}"
         page_url = f"https://central.sonatype.com/artifact/{quote(group_id, safe='')}/{quote(artifact_id, safe='')}/versions"
         return VersionList(coord, latest, entries, len(entries), page_url)

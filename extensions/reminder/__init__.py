@@ -6,7 +6,15 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, Annotated, Any, NamedTuple, NotRequired, Self, TypedDict
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+    Any,
+    NamedTuple,
+    NotRequired,
+    Self,
+    TypedDict,
+)
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 import discord
@@ -164,7 +172,11 @@ class ReminderModal(discord.ui.Modal):
         )
         self.repeat_select = discord.ui.Select(options=repeat_options(repeat), required=False)
 
-        for label, component in (("Remind me to", self.text_input), ("When", self.when_input), ("Repeat", self.repeat_select)):
+        for label, component in (
+            ("Remind me to", self.text_input),
+            ("When", self.when_input),
+            ("Repeat", self.repeat_select),
+        ):
             self.add_item(discord.ui.Label(text=label, component=component))
 
     async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
@@ -179,7 +191,10 @@ class ReminderModal(discord.ui.Modal):
                 return
 
         repeat = self.repeat_select.values[0] if self.repeat_select.values else "none"
-        await self.on_save(interaction, ReminderDraft(text=self.text_input.value.strip(), when=when, repeat=repeat))
+        await self.on_save(
+            interaction,
+            ReminderDraft(text=self.text_input.value.strip(), when=when, repeat=repeat),
+        )
 
 
 class ReminderPanel(BaseLayoutView):
@@ -234,7 +249,10 @@ class ReminderPanel(BaseLayoutView):
         if chunk:
             delete_options = [
                 discord.SelectOption(
-                    label=clip(f"{start + index + 1}. {timer['metadata']['reminder_text']}", 100),
+                    label=clip(
+                        f"{start + index + 1}. {timer['metadata']['reminder_text']}",
+                        100,
+                    ),
                     description=local_text(timer["expires_at"], self.tz),
                     value=str(timer["_id"]),
                     emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}",
@@ -255,10 +273,23 @@ class ReminderPanel(BaseLayoutView):
 
         children.append(
             discord.ui.ActionRow(
-                make_button(self._prev, emoji="\N{BLACK LEFT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}", disabled=self.page <= 0),
+                make_button(
+                    self._prev,
+                    emoji="\N{BLACK LEFT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}",
+                    disabled=self.page <= 0,
+                ),
                 make_button(self._noop, label=f"{self.page + 1}/{pages}", disabled=True),
-                make_button(self._next, emoji="\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}", disabled=self.page >= pages - 1),
-                make_button(self._new, label="New reminder", emoji="\N{HEAVY PLUS SIGN}", style=discord.ButtonStyle.primary),
+                make_button(
+                    self._next,
+                    emoji="\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}",
+                    disabled=self.page >= pages - 1,
+                ),
+                make_button(
+                    self._new,
+                    label="New reminder",
+                    emoji="\N{HEAVY PLUS SIGN}",
+                    style=discord.ButtonStyle.primary,
+                ),
             )
         )
         self.add_item(discord.ui.Container(*children, accent_colour=discord.Colour.blurple()))
@@ -272,7 +303,10 @@ class ReminderPanel(BaseLayoutView):
         text = f"**{number}. {discord.utils.format_dt(when, 'R')}** \N{MIDDLE DOT} {discord.utils.format_dt(when, 'f')}\n-# {' \N{MIDDLE DOT} '.join(details)}"
         return discord.ui.Section(
             discord.ui.TextDisplay(text),
-            accessory=make_button(partial(self._edit, timer), emoji="\N{PENCIL}\N{VARIATION SELECTOR-16}"),
+            accessory=make_button(
+                partial(self._edit, timer),
+                emoji="\N{PENCIL}\N{VARIATION SELECTOR-16}",
+            ),
         )
 
     async def _noop(self, interaction: discord.Interaction) -> None:
@@ -297,7 +331,11 @@ class ReminderPanel(BaseLayoutView):
 
         await self.refresh(interaction)
 
-    async def _edit(self, timer: TimerData[ReminderMetadata], interaction: discord.Interaction) -> None:
+    async def _edit(
+        self,
+        timer: TimerData[ReminderMetadata],
+        interaction: discord.Interaction,
+    ) -> None:
         metadata = timer["metadata"]
         when = as_utc(timer["expires_at"])
         modal = ReminderModal(
@@ -310,7 +348,12 @@ class ReminderPanel(BaseLayoutView):
         )
         await interaction.response.send_modal(modal)
 
-    async def _apply_edit(self, timer: TimerData[ReminderMetadata], interaction: discord.Interaction, draft: ReminderDraft) -> None:
+    async def _apply_edit(
+        self,
+        timer: TimerData[ReminderMetadata],
+        interaction: discord.Interaction,
+        draft: ReminderDraft,
+    ) -> None:
         metadata = with_repeat(timer["metadata"], draft.repeat)
         metadata["reminder_text"] = draft.text
         metadata["due"] = int(draft.when.timestamp())
@@ -324,19 +367,40 @@ class ReminderPanel(BaseLayoutView):
 class ReminderCreatedView(BaseView):
     """Attached to the confirmation of ``remind``: change repetition or cancel."""
 
-    def __init__(self, *, cog: Reminder, author: discord.User | discord.Member, scheduled: ScheduledReminder) -> None:
+    def __init__(
+        self,
+        *,
+        cog: Reminder,
+        author: discord.User | discord.Member,
+        scheduled: ScheduledReminder,
+    ) -> None:
         super().__init__(author=author)
         self.cog = cog
         self.scheduled = scheduled
         self.metadata = scheduled.metadata
-        self.add_item(make_select("Repeat\N{HORIZONTAL ELLIPSIS}", repeat_options(), self._set_repeat))
         self.add_item(
-            make_button(self._cancel, label="Cancel reminder", emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.danger)
+            make_select(
+                "Repeat\N{HORIZONTAL ELLIPSIS}",
+                repeat_options(),
+                self._set_repeat,
+            )
+        )
+        self.add_item(
+            make_button(
+                self._cancel,
+                label="Cancel reminder",
+                emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}",
+                style=discord.ButtonStyle.danger,
+            )
         )
 
     async def _set_repeat(self, interaction: discord.Interaction, values: list[str]) -> None:
         self.metadata = with_repeat(self.metadata, values[0])
-        updated = await self.cog.bot.event_scheduler.update(self.scheduled.timer_id, expires_at=self.scheduled.when, metadata=self.metadata)
+        updated = await self.cog.bot.event_scheduler.update(
+            self.scheduled.timer_id,
+            expires_at=self.scheduled.when,
+            metadata=self.metadata,
+        )
         message = (
             f"\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS} {REPEAT_LABELS[values[0]]}."
             if updated
@@ -346,7 +410,10 @@ class ReminderCreatedView(BaseView):
 
     async def _cancel(self, interaction: discord.Interaction) -> None:
         await self.cog.bot.event_scheduler.delete_by_id(self.scheduled.timer_id)
-        await interaction.response.edit_message(content="\N{WASTEBASKET}\N{VARIATION SELECTOR-16} Reminder cancelled.", view=None)
+        await interaction.response.edit_message(
+            content="\N{WASTEBASKET}\N{VARIATION SELECTOR-16} Reminder cancelled.",
+            view=None,
+        )
 
 
 class ReminderView(BaseView):
@@ -358,7 +425,13 @@ class ReminderView(BaseView):
         self.metadata = metadata
         options = [discord.SelectOption(label=label, value=key) for key, (label, _) in SNOOZE_OPTIONS.items()]
         self.add_item(make_select("Snooze for\N{HORIZONTAL ELLIPSIS}", options, self._snooze))
-        self.add_item(make_button(self._custom_snooze, label="Custom snooze", emoji="\N{ALARM CLOCK}"))
+        self.add_item(
+            make_button(
+                self._custom_snooze,
+                label="Custom snooze",
+                emoji="\N{ALARM CLOCK}",
+            )
+        )
         url = jump_url(metadata)
         if url:
             self.add_item(discord.ui.Button(url=url, label="Original message"))
@@ -406,14 +479,21 @@ class TimezoneView(BaseView):
     def __init__(self, *, author: discord.User | discord.Member) -> None:
         super().__init__(author=author)
         options = [discord.SelectOption(label=label, value=key, description=key) for label, key in POPULAR_TIMEZONES]
-        self.add_item(make_select("Choose your timezone\N{HORIZONTAL ELLIPSIS}", options, self._pick))  # pyright: ignore[reportArgumentType]
+        self.add_item(
+            make_select(
+                "Choose your timezone\N{HORIZONTAL ELLIPSIS}",
+                options,
+                self._pick,
+            )
+        )  # pyright: ignore[reportArgumentType]
 
     async def _pick(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         key = values[0]
         await interaction.client.database.set_user_timezone(user_id=interaction.user.id, timezone=key)
         now = datetime.datetime.now(ZoneInfo(key))
         await interaction.response.edit_message(
-            content=f"\N{WHITE HEAVY CHECK MARK} Timezone set to **{key}**. Your local time is {now:%I:%M %p, %d %b}.", view=None
+            content=f"\N{WHITE HEAVY CHECK MARK} Timezone set to **{key}**. Your local time is {now:%I:%M %p, %d %b}.",
+            view=None,
         )
 
 
@@ -456,10 +536,22 @@ class Reminder(commands.Cog):
 
     def find_timezones(self, query: str) -> list[TimeZone]:
         if "/" in query:
-            matches = process.extract(query, self.valid_timezones, scorer=fuzz.WRatio, score_cutoff=50, limit=10)
+            matches = process.extract(
+                query,
+                self.valid_timezones,
+                scorer=fuzz.WRatio,
+                score_cutoff=50,
+                limit=10,
+            )
             return [TimeZone(key=match[0], label=match[0]) for match in matches]
 
-        matches = process.extract(query, self._timezone_aliases.keys(), scorer=fuzz.WRatio, score_cutoff=50, limit=10)
+        matches = process.extract(
+            query,
+            self._timezone_aliases.keys(),
+            scorer=fuzz.WRatio,
+            score_cutoff=50,
+            limit=10,
+        )
         return [TimeZone(label=match[0], key=self._timezone_aliases[match[0]]) for match in matches]
 
     async def get_timezone(self, user_id: int, /) -> str | None:
@@ -531,7 +623,8 @@ class Reminder(commands.Cog):
                 await refresh(modal_interaction)
                 return
             await modal_interaction.response.send_message(
-                f"\N{ALARM CLOCK} Bot will remind you {discord.utils.format_dt(draft.when, 'R')}.", ephemeral=True
+                f"\N{ALARM CLOCK} Bot will remind you {discord.utils.format_dt(draft.when, 'R')}.",
+                ephemeral=True,
             )
 
         await interaction.response.send_modal(ReminderModal(heading="New reminder", on_save=save, when_text=when_text))
@@ -582,7 +675,13 @@ class Reminder(commands.Cog):
         name="timezone",
         aliases=["tz"],
         invoke_without_command=True,
-        extras={"examples": ["timezone", "timezone set America/New_York", "timezone info Asia/Kolkata"]},
+        extras={
+            "examples": [
+                "timezone",
+                "timezone set America/New_York",
+                "timezone info Asia/Kolkata",
+            ]
+        },
     )
     async def timezone(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show your timezone, or pick one from a menu.
@@ -591,14 +690,24 @@ class Reminder(commands.Cog):
         """
         key = await self.get_timezone(ctx.author.id)
         current = f"Your timezone is **{key}**." if key else "You haven't set a timezone yet, so times are read as UTC."
-        return await ctx.reply(f"{current}\nPick a new one below, or use `timezone set <city or IANA name>`.", view=TimezoneView(author=ctx.author))
+        return await ctx.reply(
+            f"{current}\nPick a new one below, or use `timezone set <city or IANA name>`.",
+            view=TimezoneView(author=ctx.author),
+        )
 
-    @timezone.command(name="set", aliases=["change", "update"], extras={"examples": ["timezone set", "timezone set America/New_York"]})
+    @timezone.command(
+        name="set",
+        aliases=["change", "update"],
+        extras={"examples": ["timezone set", "timezone set America/New_York"]},
+    )
     async def set_timezone(
         self,
         ctx: commands.Context[Bot],
         *,
-        timezone: TimeZone | None = commands.parameter(default=None, description="The timezone to set. Leave empty to pick from a menu."),  # noqa: B008
+        timezone: TimeZone | None = commands.parameter(
+            default=None,
+            description="The timezone to set. Leave empty to pick from a menu.",
+        ),  # noqa: B008
     ) -> discord.Message:
         """Set your timezone.
 
@@ -610,7 +719,15 @@ class Reminder(commands.Cog):
         await self.bot.database.set_user_timezone(user_id=ctx.author.id, timezone=timezone.key)
         return await ctx.reply(f"Your timezone has been set to {timezone.label} (IANA: {timezone.key}).")
 
-    @timezone.command(name="info", extras={"examples": ["timezone info Asia/Kolkata", "timezone info Europe/Paris"]})
+    @timezone.command(
+        name="info",
+        extras={
+            "examples": [
+                "timezone info Asia/Kolkata",
+                "timezone info Europe/Paris",
+            ]
+        },
+    )
     async def timezone_info(
         self,
         ctx: commands.Context[Bot],
@@ -630,13 +747,21 @@ class Reminder(commands.Cog):
     @commands.command(
         name="remind",
         aliases=["reminder", "remindme", "remindin"],
-        extras={"examples": ["remind in 2 hours submit the report", "remind tomorrow at 9am call mom"]},
+        extras={
+            "examples": [
+                "remind in 2 hours submit the report",
+                "remind tomorrow at 9am call mom",
+            ]
+        },
     )
     async def remind(
         self,
         ctx: commands.Context[Bot],
         *,
-        when: Annotated[FriendlyTimeResult, UserFriendlyTime(commands.clean_content, default="...")] = commands.parameter(  # noqa: B008
+        when: Annotated[
+            FriendlyTimeResult,
+            UserFriendlyTime(commands.clean_content, default="..."),
+        ] = commands.parameter(  # noqa: B008
             description="The time to set the reminder for, in a human-readable format."
         ),
     ) -> None:

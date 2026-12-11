@@ -167,7 +167,10 @@ class Telephone(commands.Cog):
     @commands.group(name="telephone", aliases=["phone", "tel", "call"])
     @commands.max_concurrency(1, per=commands.BucketType.guild)
     async def telephone(
-        self, ctx: commands.Context[Bot], *, server: str = commands.parameter(description="Name or ID of the server to call")
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        server: str = commands.parameter(description="Name or ID of the server to call"),
     ) -> None:
         """Starts a game of telephone in the specified server."""
         if TYPE_CHECKING:
@@ -221,7 +224,12 @@ class Telephone(commands.Cog):
 
     @telephone.command(name="block", aliases=["ban"])
     @commands.has_permissions(administrator=True)
-    async def block(self, ctx: commands.Context[Bot], *, server: str = commands.parameter(description="Name or ID of the server to block")) -> None:
+    async def block(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        server: str = commands.parameter(description="Name or ID of the server to block"),
+    ) -> None:
         """Blocks a server from calling the telephone game."""
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -239,7 +247,10 @@ class Telephone(commands.Cog):
     @telephone.command(name="unblock", aliases=["unban"])
     @commands.has_permissions(administrator=True)
     async def unblock(
-        self, ctx: commands.Context[Bot], *, server: str = commands.parameter(description="Name or ID of the server to unblock")
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        server: str = commands.parameter(description="Name or ID of the server to unblock"),
     ) -> None:
         """Unblocks a server from calling the telephone game."""
         if TYPE_CHECKING:

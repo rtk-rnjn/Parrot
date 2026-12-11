@@ -72,7 +72,9 @@ class IPCError(ValueError):
 def ipc_op(name: str):
     """Mark a cog method as the handler for IPC operation `name`."""
 
-    def decorator(func: Callable[[Any, Mapping[str, Any]], Awaitable[Mapping[str, Any]]]) -> Callable:
+    def decorator(
+        func: Callable[[Any, Mapping[str, Any]], Awaitable[Mapping[str, Any]]],
+    ) -> Callable:
         func.__ipc_operation__ = name
         return func
 
@@ -191,7 +193,11 @@ class InterProcessIntegration(commands.Cog):
     async def publish_telemetry(self) -> None:
         if not self.redis or not self.bot.is_ready():
             return
-        await self.redis.set(TELEMETRY_KEY, json.dumps(self._build_telemetry()), ex=TELEMETRY_TTL_SEC)
+        await self.redis.set(
+            TELEMETRY_KEY,
+            json.dumps(self._build_telemetry()),
+            ex=TELEMETRY_TTL_SEC,
+        )
 
     def _build_telemetry(self) -> IPCTelemetry:
         return {
@@ -284,7 +290,11 @@ class InterProcessIntegration(commands.Cog):
         await self.redis.publish(request.response_channel, json.dumps(reply))
 
     async def _publish_event(self, event: str, data: dict[str, str | int | None]) -> None:
-        payload: IPCEvent = {"event": event, "timestamp": int(time.time()), "data": data}  # type: ignore[typeddict-item]
+        payload: IPCEvent = {
+            "event": event,
+            "timestamp": int(time.time()),
+            "data": data,
+        }  # type: ignore[typeddict-item]
         try:
             await self.redis.publish(IPC_EVENTS_CHANNEL, json.dumps(payload))
         except Exception:
@@ -294,14 +304,22 @@ class InterProcessIntegration(commands.Cog):
     async def on_guild_join(self, guild: discord.Guild) -> None:
         await self._publish_event(
             "GUILD_JOIN",
-            {"guild_id": str(guild.id), "name": guild.name, "member_count": guild.member_count},
+            {
+                "guild_id": str(guild.id),
+                "name": guild.name,
+                "member_count": guild.member_count,
+            },
         )
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
         await self._publish_event(
             "GUILD_REMOVE",
-            {"guild_id": str(guild.id), "name": guild.name, "member_count": guild.member_count},
+            {
+                "guild_id": str(guild.id),
+                "name": guild.name,
+                "member_count": guild.member_count,
+            },
         )
 
     @staticmethod
@@ -479,7 +497,11 @@ class InterProcessIntegration(commands.Cog):
             for cmd in self.bot.tree.walk_commands()
             if isinstance(cmd, app_commands.Command)
         ]
-        return {"prefix": prefix, "slash": slash, "default_prefix": self.bot.DEFAULT_PREFIX}
+        return {
+            "prefix": prefix,
+            "slash": slash,
+            "default_prefix": self.bot.DEFAULT_PREFIX,
+        }
 
     @ipc_op("GET_USER_INFO")
     async def _op_get_user_info(self, payload: Mapping[str, Any]) -> IPCUserInfo:
@@ -663,7 +685,12 @@ class InterProcessIntegration(commands.Cog):
             embed=embed,
             allowed_mentions=discord.AllowedMentions.none(),
         )
-        log.info("IPC SEND_MESSAGE by user %s in guild %s channel %s", user_id, guild_id, channel_id)
+        log.info(
+            "IPC SEND_MESSAGE by user %s in guild %s channel %s",
+            user_id,
+            guild_id,
+            channel_id,
+        )
 
         return {
             "bot_present": True,

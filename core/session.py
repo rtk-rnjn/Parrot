@@ -4,7 +4,14 @@ import os
 import socket
 from collections import Counter
 
-from aiohttp import AsyncResolver, ClientSession, ClientTimeout, TCPConnector, TraceConfig, TraceRequestEndParams
+from aiohttp import (
+    AsyncResolver,
+    ClientSession,
+    ClientTimeout,
+    TCPConnector,
+    TraceConfig,
+    TraceRequestEndParams,
+)
 
 from version_manager import version_manager
 

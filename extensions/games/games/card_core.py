@@ -63,7 +63,16 @@ SUIT_SYMBOLS = {
     "D": "\N{BLACK DIAMOND SUIT}",
     "C": "\N{BLACK CLUB SUIT}",
 }
-BOT_NAMES = ("Raj", "Simran", "Babu", "Meera", "Vikram", "Anita", "Kabir", "Isha")
+BOT_NAMES = (
+    "Raj",
+    "Simran",
+    "Babu",
+    "Meera",
+    "Vikram",
+    "Anita",
+    "Kabir",
+    "Isha",
+)
 NO_MENTIONS = discord.AllowedMentions.none()
 SELECT_PAGE = 25  # Discord allows at most 25 options in one select menu
 
@@ -177,24 +186,54 @@ def _png(img: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def _pill(draw: ImageDraw.ImageDraw, cx: int, top: int, text: str, kind: Kind = "dark", size: int = 16) -> None:
+def _pill(
+    draw: ImageDraw.ImageDraw,
+    cx: int,
+    top: int,
+    text: str,
+    kind: Kind = "dark",
+    size: int = 16,
+) -> None:
     face = font(size)
     width = int(draw.textlength(text, font=face)) + 24
     height = size + 14
-    draw.rounded_rectangle((cx - width // 2, top, cx + width // 2, top + height), height // 2, fill=KINDS[kind])
+    draw.rounded_rectangle(
+        (cx - width // 2, top, cx + width // 2, top + height),
+        height // 2,
+        fill=KINDS[kind],
+    )
     ink = (45, 28, 0, 255) if kind == "gold" else (255, 255, 255, 255)
     draw.text((cx, top + height // 2), text, font=face, fill=ink, anchor="mm")
 
 
-def _tint(img: Image.Image, box: tuple[int, int, int, int], radius: int, fill: tuple[int, int, int, int], outline=None, width: int = 0) -> None:
+def _tint(
+    img: Image.Image,
+    box: tuple[int, int, int, int],
+    radius: int,
+    fill: tuple[int, int, int, int],
+    outline=None,
+    width: int = 0,
+) -> None:
     """Blend a translucent rounded rectangle onto ``img`` (drawing straight onto an RGBA image would overwrite the pixels)."""
     x0, y0, x1, y1 = box
     layer = Image.new("RGBA", (x1 - x0 + 1, y1 - y0 + 1), (0, 0, 0, 0))
-    ImageDraw.Draw(layer).rounded_rectangle((0, 0, x1 - x0, y1 - y0), radius, fill=fill, outline=outline, width=width)
+    ImageDraw.Draw(layer).rounded_rectangle(
+        (0, 0, x1 - x0, y1 - y0),
+        radius,
+        fill=fill,
+        outline=outline,
+        width=width,
+    )
     img.alpha_composite(layer, (x0, y0))
 
 
-def _pill_row(draw: ImageDraw.ImageDraw, cx: int, top: int, items: list[tuple[str, Kind]], size: int) -> None:
+def _pill_row(
+    draw: ImageDraw.ImageDraw,
+    cx: int,
+    top: int,
+    items: list[tuple[str, Kind]],
+    size: int,
+) -> None:
     face = font(size)
     widths = [int(draw.textlength(text, font=face)) + 24 for text, _ in items]
     x = cx - (sum(widths) + 6 * (len(items) - 1)) // 2
@@ -225,7 +264,15 @@ def codes_needed(view: TableView) -> set[str]:
     return codes
 
 
-def _put_table_card(img: Image.Image, images: dict[str, bytes | None], code: str, x: float, y: float, width: int, height: int) -> None:
+def _put_table_card(
+    img: Image.Image,
+    images: dict[str, bytes | None],
+    code: str,
+    x: float,
+    y: float,
+    width: int,
+    height: int,
+) -> None:
     img.alpha_composite(_sprite(code, images.get(code), width, height), (int(x), int(y)))
 
 
@@ -239,8 +286,22 @@ def _render_table_seat(
 ) -> None:
     top = sy - 70
     if seat.active:
-        _tint(img, (sx - 88, top - 8, sx + 88, top + 146), 18, (255, 255, 255, 18), GOLD, 3)
-    _pill(draw, sx, top + 2, truncate(seat.name, 16), "gold" if seat.active else "dark", 17)
+        _tint(
+            img,
+            (sx - 88, top - 8, sx + 88, top + 146),
+            18,
+            (255, 255, 255, 18),
+            GOLD,
+            3,
+        )
+    _pill(
+        draw,
+        sx,
+        top + 2,
+        truncate(seat.name, 16),
+        "gold" if seat.active else "dark",
+        17,
+    )
 
     info = _seat_info(seat)
     if info:
@@ -259,8 +320,17 @@ def _render_table_seat(
         for index in range(count):
             _put_table_card(img, images, BACK, x0 + index * 16, card_y, 50, 70)
         badge_x = x0 + span + 16
-        draw.ellipse((badge_x - 14, card_y + 21, badge_x + 14, card_y + 49), fill=(0, 0, 0, 170))
-        draw.text((badge_x, card_y + 35), str(seat.cards), font=font(15), fill=(255, 255, 255, 255), anchor="mm")
+        draw.ellipse(
+            (badge_x - 14, card_y + 21, badge_x + 14, card_y + 49),
+            fill=(0, 0, 0, 170),
+        )
+        draw.text(
+            (badge_x, card_y + 35),
+            str(seat.cards),
+            font=font(15),
+            fill=(255, 255, 255, 255),
+            anchor="mm",
+        )
 
     if seat.dim:
         _tint(img, (sx - 88, top - 8, sx + 88, top + 146), 18, (0, 0, 0, 115))
@@ -281,7 +351,14 @@ def render_table(view: TableView, images: dict[str, bytes | None]) -> bytes:
         stack_x = left - 96 if view.centre else cx - cw // 2
         for k in range(min(view.stack, 4)):
             _put_table_card(img, images, BACK, stack_x + k * 4, cy - 50 - k * 3, cw, ch)
-        _pill(draw, stack_x + cw // 2, cy + 56, f"\N{MULTIPLICATION SIGN}{view.stack}", "dark", 15)
+        _pill(
+            draw,
+            stack_x + cw // 2,
+            cy + 56,
+            f"\N{MULTIPLICATION SIGN}{view.stack}",
+            "dark",
+            15,
+        )
     for k, code in enumerate(view.centre):
         _put_table_card(img, images, code, left + k * (cw + 8), cy - 50, cw, ch)
     if view.note:
@@ -296,7 +373,15 @@ def render_table(view: TableView, images: dict[str, bytes | None]) -> bytes:
 
     for seat, (sx, sy) in zip(view.seats, spots, strict=True):
         if seat.played:
-            _put_table_card(img, images, seat.played, cx + (sx - cx) * 0.46 - 35, cy + (sy - cy) * 0.46 - 48, 70, 96)
+            _put_table_card(
+                img,
+                images,
+                seat.played,
+                cx + (sx - cx) * 0.46 - 35,
+                cy + (sy - cy) * 0.46 - 48,
+                70,
+                96,
+            )
 
     mask = Image.new("L", size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), 32, fill=255)
@@ -323,7 +408,12 @@ def render_hand(
 
     img = _felt(size)
     draw = ImageDraw.Draw(img, "RGBA")
-    draw.rounded_rectangle((6, 6, size[0] - 7, size[1] - 7), 20, outline=(214, 170, 70, 130), width=3)
+    draw.rounded_rectangle(
+        (6, 6, size[0] - 7, size[1] - 7),
+        20,
+        outline=(214, 170, 70, 130),
+        width=3,
+    )
 
     for index, code in enumerate(cards):
         row, column = divmod(index, per_row)
@@ -331,14 +421,23 @@ def render_hand(
         x = (width - (cw + step * (in_row - 1))) // 2 + column * step
         base_y = 12 + lift + row * row_h
         face = BACK if hidden else code
-        img.alpha_composite(_sprite(face, images.get(face), cw, ch), (x, base_y - (lift if index in raised else 0)))
+        img.alpha_composite(
+            _sprite(face, images.get(face), cw, ch),
+            (x, base_y - (lift if index in raised else 0)),
+        )
         if index in dimmed:
             _tint(img, (x, base_y, x + cw - 1, base_y + ch - 1), 8, (0, 0, 0, 125))
         if not hidden:
             nx = x + (cw if column == in_row - 1 else step) // 2
             ny = base_y + ch + 14
             draw.ellipse((nx - 11, ny - 11, nx + 11, ny + 11), fill=(0, 0, 0, 150))
-            draw.text((nx, ny), str(index + 1), font=font(14), fill=(255, 255, 255, 255), anchor="mm")
+            draw.text(
+                (nx, ny),
+                str(index + 1),
+                font=font(14),
+                fill=(255, 255, 255, 255),
+                anchor="mm",
+            )
 
     mask = Image.new("L", size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), 24, fill=255)
@@ -349,7 +448,13 @@ def render_hand(
 class Lobby(discord.ui.LayoutView):
     """Pre-game lobby: anyone can press Join Game, the host starts, and empty seats are filled with bots."""
 
-    def __init__(self, ctx: commands.Context[Bot], game_cls: type[CardGame], *, timeout: float = 180.0) -> None:
+    def __init__(
+        self,
+        ctx: commands.Context[Bot],
+        game_cls: type[CardGame],
+        *,
+        timeout: float = 180.0,
+    ) -> None:
         super().__init__(timeout=timeout)
         self.ctx = ctx
         self.game_cls = game_cls
@@ -360,10 +465,20 @@ class Lobby(discord.ui.LayoutView):
 
     def _bot_seat(self) -> Seat:
         taken = {seat.name for seat in self.seats}
-        return Seat(next((name for name in BOT_NAMES if name not in taken), f"Bot{len(self.seats)}"))
+        return Seat(
+            next(
+                (name for name in BOT_NAMES if name not in taken),
+                f"Bot{len(self.seats)}",
+            )
+        )
 
     def _button(
-        self, text: str, callback, style: discord.ButtonStyle = discord.ButtonStyle.secondary, *, disabled: bool = False
+        self,
+        text: str,
+        callback,
+        style: discord.ButtonStyle = discord.ButtonStyle.secondary,
+        *,
+        disabled: bool = False,
     ) -> discord.ui.Button:
         button = discord.ui.Button(label=text, style=style, disabled=disabled)
         button.callback = callback
@@ -386,7 +501,12 @@ class Lobby(discord.ui.LayoutView):
         )
         container.add_item(
             discord.ui.ActionRow(
-                self._button("Join Game", self._join, discord.ButtonStyle.success, disabled=full),
+                self._button(
+                    "Join Game",
+                    self._join,
+                    discord.ButtonStyle.success,
+                    disabled=full,
+                ),
                 self._button("Leave", self._leave),
                 self._button("Add Bot", self._add_bot, disabled=full),
             )
@@ -408,7 +528,12 @@ class Lobby(discord.ui.LayoutView):
         elif len(self.seats) >= self.game_cls.max_players:
             await interaction.response.send_message("The table is full.", ephemeral=True)
         else:
-            self.seats.append(Seat(truncate(interaction.user.display_name, 14), interaction.user))
+            self.seats.append(
+                Seat(
+                    truncate(interaction.user.display_name, 14),
+                    interaction.user,
+                )
+            )
             self._render()
             await interaction.response.edit_message(view=self)
 
@@ -416,7 +541,10 @@ class Lobby(discord.ui.LayoutView):
         if self._is_host(interaction):
             await interaction.response.send_message("The host can't leave - press Cancel instead.", ephemeral=True)
             return
-        seat = next((s for s in self.seats if s.user and s.user.id == interaction.user.id), None)
+        seat = next(
+            (s for s in self.seats if s.user and s.user.id == interaction.user.id),
+            None,
+        )
         if seat is None:
             await interaction.response.send_message("You're not in this game.", ephemeral=True)
             return
@@ -475,12 +603,22 @@ class TableLayout(discord.ui.LayoutView):
         container = discord.ui.Container(accent_colour=game.colour)
         container.add_item(discord.ui.TextDisplay(f"### {game.emoji} {game.title}"))
         container.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{filename}")))
-        container.add_item(discord.ui.TextDisplay(truncate(game.caption_text or "-# Waiting\N{HORIZONTAL ELLIPSIS}", 3800)))
+        container.add_item(
+            discord.ui.TextDisplay(
+                truncate(
+                    game.caption_text or "-# Waiting\N{HORIZONTAL ELLIPSIS}",
+                    3800,
+                )
+            )
+        )
 
         if not game.finished:
 
             async def rules(interaction: discord.Interaction) -> None:
-                await interaction.response.send_message(view=NoticeLayout.info(game.rules, title=game.title), ephemeral=True)
+                await interaction.response.send_message(
+                    view=NoticeLayout.info(game.rules, title=game.title),
+                    ephemeral=True,
+                )
 
             async def end(interaction: discord.Interaction) -> None:
                 if interaction.user.id != game.host.id:
@@ -489,7 +627,11 @@ class TableLayout(discord.ui.LayoutView):
                 await interaction.response.defer()
                 game.stop_game()
 
-            hand = discord.ui.Button(label="My Hand", emoji="\N{PLAYING CARD BLACK JOKER}", style=discord.ButtonStyle.primary)
+            hand = discord.ui.Button(
+                label="My Hand",
+                emoji="\N{PLAYING CARD BLACK JOKER}",
+                style=discord.ButtonStyle.primary,
+            )
             hand.callback = game.open_hand
             rules_button = discord.ui.Button(label="Rules", style=discord.ButtonStyle.secondary)
             rules_button.callback = rules
@@ -550,7 +692,12 @@ class HandPanel(discord.ui.LayoutView):
         buttons: list[discord.ui.Button] = []
 
         for button_spec in spec.buttons:
-            button = discord.ui.Button(label=button_spec.label, emoji=button_spec.emoji, style=button_spec.style, disabled=button_spec.disabled)
+            button = discord.ui.Button(
+                label=button_spec.label,
+                emoji=button_spec.emoji,
+                style=button_spec.style,
+                disabled=button_spec.disabled,
+            )
             button.callback = self._on_button(button_spec.id)
             buttons.append(button)
 
@@ -563,14 +710,31 @@ class HandPanel(discord.ui.LayoutView):
                 placeholder=select.placeholder,
                 min_values=min(select.minimum, len(options)),
                 max_values=min(select.maximum, len(options)),
-                options=[discord.SelectOption(label=f"{i + 1}. {text}", value=str(i), default=i in self.selected) for i, text in options],
+                options=[
+                    discord.SelectOption(
+                        label=f"{i + 1}. {text}",
+                        value=str(i),
+                        default=i in self.selected,
+                    )
+                    for i, text in options
+                ],
             )
             menu.callback = self._on_select(menu, {i for i, _ in options})
             container.add_item(discord.ui.ActionRow(menu))
 
             if pages > 1:
-                for text, step in (("\N{BLACK LEFT-POINTING TRIANGLE}", -1), (f"\N{BLACK RIGHT-POINTING TRIANGLE} {self.page + 1}/{pages}", 1)):
-                    pager = discord.ui.Button(label=text, style=discord.ButtonStyle.secondary, disabled=not 0 <= self.page + step < pages)
+                for text, step in (
+                    ("\N{BLACK LEFT-POINTING TRIANGLE}", -1),
+                    (
+                        f"\N{BLACK RIGHT-POINTING TRIANGLE} {self.page + 1}/{pages}",
+                        1,
+                    ),
+                ):
+                    pager = discord.ui.Button(
+                        label=text,
+                        style=discord.ButtonStyle.secondary,
+                        disabled=not 0 <= self.page + step < pages,
+                    )
                     pager.callback = self._on_page(step)
                     buttons.append(pager)
 
@@ -626,7 +790,10 @@ class HandPanel(discord.ui.LayoutView):
         if error is not None:
             await interaction.response.send_message(error, ephemeral=True)
             return
-        await interaction.response.edit_message(view=NoticeLayout.success("Move sent - watch the table."), attachments=[])
+        await interaction.response.edit_message(
+            view=NoticeLayout.success("Move sent - watch the table."),
+            attachments=[],
+        )
 
 
 class CardGame:
@@ -642,7 +809,12 @@ class CardGame:
     human_timeout: ClassVar[float] = 90.0
     bot_delay: ClassVar[float] = 1.0
 
-    def __init__(self, ctx: commands.Context[Bot], seats: list[Seat], message: discord.PartialMessage) -> None:
+    def __init__(
+        self,
+        ctx: commands.Context[Bot],
+        seats: list[Seat],
+        message: discord.PartialMessage,
+    ) -> None:
         self.ctx = ctx
         self.bot = ctx.bot
         self.host = ctx.author
@@ -670,13 +842,20 @@ class CardGame:
         return "Waiting for your turn\N{HORIZONTAL ELLIPSIS}"
 
     def seat_of(self, user: discord.abc.User) -> Seat | None:
-        return next((seat for seat in self.seats if seat.user is not None and seat.user.id == user.id), None)
+        return next(
+            (seat for seat in self.seats if seat.user is not None and seat.user.id == user.id),
+            None,
+        )
 
     def panel_spec(self, seat: Seat) -> PromptSpec:
         pending = self.pendings.get(seat)
         if pending is not None:
             return pending.build()
-        return PromptSpec(cards=self.hand_of(seat), caption=self.idle_caption(seat), hidden=self.hand_hidden(seat))
+        return PromptSpec(
+            cards=self.hand_of(seat),
+            caption=self.idle_caption(seat),
+            hidden=self.hand_hidden(seat),
+        )
 
     async def refresh(self, caption: str | None = None) -> None:
         if caption is not None:
@@ -690,7 +869,10 @@ class CardGame:
         self._frame += 1
         filename = f"table-{self._frame}.png"
         try:
-            await self.message.edit(view=TableLayout(self, filename), attachments=[discord.File(BytesIO(png), filename=filename)])
+            await self.message.edit(
+                view=TableLayout(self, filename),
+                attachments=[discord.File(BytesIO(png), filename=filename)],
+            )
         except discord.NotFound:
             raise GameEnded from None
 

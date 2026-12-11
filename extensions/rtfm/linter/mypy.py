@@ -59,7 +59,10 @@ class MypyConverter(commands.FlagConverter, case_insensitive=True, delimiter=" "
     warn_unused_ignores: bool = commands.flag(description="Warn about unused ignores.", default=False)
     no_warn_unused_ignores: bool = commands.flag(description="Do not warn about unused ignores.", default=False)
 
-    no_warn_no_return: bool = commands.flag(description="Do not warn about missing return statements.", default=False)
+    no_warn_no_return: bool = commands.flag(
+        description="Do not warn about missing return statements.",
+        default=False,
+    )
     warn_no_return: bool = commands.flag(description="Warn about missing return statements.", default=False)
 
     warn_return_any: bool = commands.flag(description="Warn about returning Any.", default=False)

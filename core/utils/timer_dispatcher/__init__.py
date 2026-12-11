@@ -22,7 +22,15 @@ _log = logging.getLogger(__name__)
 
 __all__ = ("AsyncTimerDispatcher", "TimerData")
 
-VALID_EVENT_NAMES = Literal["reminder", "mute", "todo_due", "giveaway", "automod_unban", "automod_role", "automod_slowmode"]
+VALID_EVENT_NAMES = Literal[
+    "reminder",
+    "mute",
+    "todo_due",
+    "giveaway",
+    "automod_unban",
+    "automod_role",
+    "automod_slowmode",
+]
 
 
 def obj(properties: dict[str, Any], *, required: list[str] | None = None):
@@ -97,7 +105,10 @@ class AsyncTimerDispatcher:
         await self.timers_collection.create_indexes(
             [
                 IndexModel([("expires_at", ASCENDING)], name="timer_next"),
-                IndexModel([("event_name", ASCENDING), ("expires_at", ASCENDING)], name="timer_event_expiry"),
+                IndexModel(
+                    [("event_name", ASCENDING), ("expires_at", ASCENDING)],
+                    name="timer_event_expiry",
+                ),
             ]
         )
 
@@ -222,11 +233,21 @@ class AsyncTimerDispatcher:
         deleted: DeleteResult = await self.timers_collection.delete_one({"_id": data.get("_id")})
 
         if deleted.deleted_count == 0:
-            _log.debug("Timer %s was already consumed; skipping dispatch", data.get("_id"))
+            _log.debug(
+                "Timer %s was already consumed; skipping dispatch",
+                data.get("_id"),
+            )
             return
 
-        _log.info("Dispatching completed %s timer %s", data["event_name"], data.get("_id"))
-        self.bot.dispatch(f"{data['event_name']}_timer_complete".lower(), metadata=data["metadata"])
+        _log.info(
+            "Dispatching completed %s timer %s",
+            data["event_name"],
+            data.get("_id"),
+        )
+        self.bot.dispatch(
+            f"{data['event_name']}_timer_complete".lower(),
+            metadata=data["metadata"],
+        )
 
     async def __dispatch_timer(self, **data: Unpack[TimerData]) -> None:
         """Dispatch a single timer without involving the main dispatcher loop."""
@@ -257,7 +278,12 @@ class AsyncTimerDispatcher:
         }
 
         insert_data = await self.timers_collection.insert_one(post)
-        _log.debug("Created %s timer %s for %s", event_name, post["_id"], expires_at.isoformat())
+        _log.debug(
+            "Created %s timer %s for %s",
+            event_name,
+            post["_id"],
+            expires_at.isoformat(),
+        )
 
         # Wake a dispatcher currently blocked in Event.wait(). The Event
         # remains set while timers exist; it is not consumed by wait().
@@ -265,7 +291,10 @@ class AsyncTimerDispatcher:
 
         if self._current_timer and self._current_timer["expires_at"] > expires_at:
             self._current_timer = post
-            _log.debug("New timer %s expires before current timer; restarting dispatcher", post["_id"])
+            _log.debug(
+                "New timer %s expires before current timer; restarting dispatcher",
+                post["_id"],
+            )
 
             await self.restart()
 
@@ -288,7 +317,11 @@ class AsyncTimerDispatcher:
             **{f"metadata.{k}": v for k, v in metadata_filter.items()},
         }
         if multiple:
-            _log.debug("Deleting all %s timers matching %s", event_name, metadata_filter)
+            _log.debug(
+                "Deleting all %s timers matching %s",
+                event_name,
+                metadata_filter,
+            )
             data = await self.timers_collection.delete_many(filters)
         else:
             _log.debug("Deleting one %s timer matching %s", event_name, metadata_filter)
@@ -311,9 +344,21 @@ class AsyncTimerDispatcher:
         await self.restart()
         return True
 
-    async def update(self, timer_id: ObjectId, /, *, expires_at: datetime, metadata: Mapping[str, Any]) -> bool:
+    async def update(
+        self,
+        timer_id: ObjectId,
+        /,
+        *,
+        expires_at: datetime,
+        metadata: Mapping[str, Any],
+    ) -> bool:
         """Change a timer's expiry and metadata. Returns ``False`` if it already fired."""
-        _log.debug("Updating timer %s to expire at %s with metadata %s", timer_id, expires_at.isoformat(), metadata)
+        _log.debug(
+            "Updating timer %s to expire at %s with metadata %s",
+            timer_id,
+            expires_at.isoformat(),
+            metadata,
+        )
         result = await self.timers_collection.update_one(
             {"_id": timer_id},
             {"$set": {"expires_at": expires_at, "metadata": dict(metadata)}},

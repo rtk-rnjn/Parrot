@@ -49,7 +49,14 @@ MDN_SITEMAP = "https://developer.mozilla.org/sitemaps/en-us/sitemap.xml.gz"
 HOOGLE_URL = "https://hoogle.haskell.org/"
 CELL = "\x00"
 DOT = " \N{MIDDLE DOT} "
-FENCE_LANGUAGES = {"python3": "py", "pycon": "py", "pycon3": "py", "default": "py", "none": "", "text": ""}  # Sphinx class names
+FENCE_LANGUAGES = {
+    "python3": "py",
+    "pycon": "py",
+    "pycon3": "py",
+    "default": "py",
+    "none": "",
+    "text": "",
+}  # Sphinx class names
 
 DEFAULT_CONTENT = ("main article", "article", "main", "[role=main]")
 BOILERPLATE = (
@@ -115,7 +122,10 @@ def anchored(root: Tag, fragment: str) -> tuple[str, Tag] | None:
     target = root.find(id=fragment) or root.find("a", attrs={"name": fragment})
     if target is None:
         return None
-    start = next((node for node in (target, *target.parents) if node.name == "dt" or node.name in HEADINGS), None)
+    start = next(
+        (node for node in (target, *target.parents) if node.name == "dt" or node.name in HEADINGS),
+        None,
+    )
     if start is None and target.name == "a":  # an empty anchor placed just before its term or heading
         start = target.find_next_sibling(["dt", *HEADINGS])
     if start is None or start.name == "h1":
@@ -191,7 +201,13 @@ def render_page(data: bytes, url: str, fragment: str, role: str | None, site: Pa
         if fence and fence[1].strip().count("\n") < MAX_RENDER_PAGE_COUNT_N_LIMIT:
             signature = fence[1].strip()
             sections["Overview"] = sections["Overview"].replace(fence[0], "", 1).strip()
-    return detail(title, role=role, signature=signature, sections=sections, language=site.language)
+    return detail(
+        title,
+        role=role,
+        signature=signature,
+        sections=sections,
+        language=site.language,
+    )
 
 
 async def detail_page(session: aiohttp.ClientSession, entry: Entry, site: PageSite) -> DetailInfo | None:
@@ -212,7 +228,13 @@ async def fetch(session: aiohttp.ClientSession, url: str, *, retries: int = 2) -
                 if resp.status not in (429, 500, 502, 503, 504):
                     return None
         except (TimeoutError, aiohttp.ClientError) as exc:
-            log.warning("GET %s failed (attempt %d): %s: %s", url, attempt + 1, type(exc).__name__, exc)
+            log.warning(
+                "GET %s failed (attempt %d): %s: %s",
+                url,
+                attempt + 1,
+                type(exc).__name__,
+                exc,
+            )
         if attempt < retries:
             await asyncio.sleep(1.5 * (attempt + 1))
     return None
@@ -253,7 +275,12 @@ class DocConverter(MarkdownConverter):
         if not code:
             return ""
         # The language may sit on the <pre>, its <code> (mdBook), or a wrapper div (Sphinx, cppreference).
-        carriers = (el, el.find("code"), el.parent, el.parent.parent if el.parent is not None else None)
+        carriers = (
+            el,
+            el.find("code"),
+            el.parent,
+            el.parent.parent if el.parent is not None else None,
+        )
         classes = " ".join(attr(node, "class") for node in carriers if isinstance(node, Tag))
         language_match = re.search(r"(?:brush:|language-|lang-)\s*([\w+#]+)", classes) or re.search(r"highlight-([\w+#]+)", classes)
         lang = language_match[1] if language_match else ""
@@ -398,7 +425,16 @@ def detail(
     cleaned = {name[:MAX_SECTION_TITLE]: clip(body) for name, body in list(sections.items())[:MAX_SECTIONS] if body and body.strip()}
     if not cleaned:
         cleaned["Overview"] = "*No description on the page.*"
-    return DetailInfo(title, role, clip(signature, MAX_SIGNATURE) if signature else None, cleaned, None, language, source_url, stability)
+    return DetailInfo(
+        title,
+        role,
+        clip(signature, MAX_SIGNATURE) if signature else None,
+        cleaned,
+        None,
+        language,
+        source_url,
+        stability,
+    )
 
 
 SITEMAP_LOC = re.compile(r"<loc>\s*(.*?)\s*</loc>")
@@ -493,7 +529,10 @@ async def detail_mdn(session: aiohttp.ClientSession, entry: Entry) -> DetailInfo
         sections[title] = markdown  # "Examples" is often empty until its h3 subsections arrive
         current = title
     page_type = doc.get("pageType") or ""
-    language = next((lang for lang in ("css", "html", "http") if page_type.startswith(lang)), "js")
+    language = next(
+        (lang for lang in ("css", "html", "http") if page_type.startswith(lang)),
+        "js",
+    )
     if not overview:  # the summary is a plain-text copy of the first paragraph, so only fall back to it
         overview = [doc.get("summary", "").strip()]
     return detail(
@@ -568,7 +607,12 @@ async def detail_cppreference(session: aiohttp.ClientSession, entry: Entry) -> D
         lines.append(f"// {header.get_text(' ', strip=True)}")
     rows = content.select("table.t-dcl-begin tr.t-dcl")
     for row in rows[:MAX_DECLARATIONS]:
-        code_cell, number_cell, version_cell = [*row.find_all("td"), None, None, None][:3]
+        code_cell, number_cell, version_cell = [
+            *row.find_all("td"),
+            None,
+            None,
+            None,
+        ][:3]
         code = code_cell.get_text().strip() if code_cell is not None else ""
         if not code:
             continue
@@ -594,7 +638,13 @@ async def detail_cppreference(session: aiohttp.ClientSession, entry: Entry) -> D
     example = content.select_one("div.t-example pre")
     if example is not None:
         sections["Example"] = f"```{language}\n{example.get_text().strip()}\n```"
-    return detail(heading, role=entry.role, signature=signature, sections=sections, language=language)
+    return detail(
+        heading,
+        role=entry.role,
+        signature=signature,
+        sections=sections,
+        language=language,
+    )
 
 
 async def load_rust(session: aiohttp.ClientSession, base: str) -> Entries | None:
@@ -605,7 +655,11 @@ async def load_rust(session: aiohttp.ClientSession, base: str) -> Entries | None
     for anchor in soup_of(data).select("ul.all-items li a[href]"):
         href, name = attr(anchor, "href"), anchor.get_text(strip=True)
         kind = href.rsplit("/", 1)[-1].split(".", 1)[0]
-        role = {"fn": "function", "mod": "module", "primitive": "primitive type"}.get(kind, kind.replace("_", " "))
+        role = {
+            "fn": "function",
+            "mod": "module",
+            "primitive": "primitive type",
+        }.get(kind, kind.replace("_", " "))
         entries[unique_name(entries, name, role)] = Entry(url=f"{base}/{href}", role=role, detail="rust")
     return entries
 
@@ -687,7 +741,13 @@ def rust_source_github_url(page_url: str, source_href: str) -> str | None:
         return None
     source_path = path.split(marker, 1)[1].removesuffix(".html")
     parts = source_path.split("/", 1)
-    if len(parts) == RUST_SOURCE_PREFIX_PARTS and parts[0] in {"std", "core", "alloc", "proc_macro", "test"}:
+    if len(parts) == RUST_SOURCE_PREFIX_PARTS and parts[0] in {
+        "std",
+        "core",
+        "alloc",
+        "proc_macro",
+        "test",
+    }:
         source_path = f"library/{parts[0]}/src/{parts[1]}"
     line_match = re.match(r"#(?:L)?(\d+)", parsed.fragment)
     fragment = f"#L{line_match[1]}" if line_match else ""
@@ -805,7 +865,14 @@ def _parse_mongodb_inv(data: bytes, base: str) -> Entries:
         if not match:
             continue
         name, directive, _prio, location, dispname = match.groups()
-        if directive not in ("std:label", "std:doc", "mongodb:dbcommand", "mongodb:method", "mongodb:operator", "mongodb:pipeline"):
+        if directive not in (
+            "std:label",
+            "std:doc",
+            "mongodb:dbcommand",
+            "mongodb:method",
+            "mongodb:operator",
+            "mongodb:pipeline",
+        ):
             continue
         if location.endswith("$"):
             location = location[:-1] + name
@@ -841,7 +908,11 @@ async def load_git(session: aiohttp.ClientSession, base: str) -> Entries | None:
         slug = attr(anchor, "href").rstrip("/").rsplit("/", 1)[-1]
         if not slug or slug in entries:
             continue
-        entries[slug] = Entry(url=f"https://git-scm.com/docs/{slug}", role="git manual page", detail="git")
+        entries[slug] = Entry(
+            url=f"https://git-scm.com/docs/{slug}",
+            role="git manual page",
+            detail="git",
+        )
     return entries
 
 
@@ -866,7 +937,13 @@ async def detail_git(session: aiohttp.ClientSession, entry: Entry) -> DetailInfo
         elif name in ("DESCRIPTION", "OPTIONS", "EXAMPLES"):
             sections[name.capitalize()] = paragraphs(sect.find_all(["p", "pre", "dl"], limit=8), entry.url, limit=8)
     overview = sections.pop("Description", "")
-    return detail(title, role=entry.role, signature=signature, sections={"Overview": overview, **sections}, language="sh")
+    return detail(
+        title,
+        role=entry.role,
+        signature=signature,
+        sections={"Overview": overview, **sections},
+        language="sh",
+    )
 
 
 async def search_hoogle(session: aiohttp.ClientSession, query: str, limit: int) -> list[tuple[str, Entry]]:
@@ -891,13 +968,28 @@ async def search_hoogle(session: aiohttp.ClientSession, query: str, limit: int) 
         module = (item.get("module") or {}).get("name")
         role = DOT.join(part for part in (package, module) if part) or None
         name = signature.split(" :: ", 1)[0]
-        matches.append((name, Entry(url=url, role=role, detail="hoogle", signature=signature, summary=to_markdown(item.get("docs", ""), HOOGLE_URL))))
+        matches.append(
+            (
+                name,
+                Entry(
+                    url=url,
+                    role=role,
+                    detail="hoogle",
+                    signature=signature,
+                    summary=to_markdown(item.get("docs", ""), HOOGLE_URL),
+                ),
+            )
+        )
     return matches
 
 
 async def detail_hoogle(session: aiohttp.ClientSession, entry: Entry) -> DetailInfo | None:
     return detail(
-        entry.signature or entry.url, role=entry.role, signature=entry.signature, sections={"Overview": entry.summary or ""}, language="haskell"
+        entry.signature or entry.url,
+        role=entry.role,
+        signature=entry.signature,
+        sections={"Overview": entry.summary or ""},
+        language="haskell",
     )
 
 
@@ -1107,7 +1199,13 @@ async def detail_go(session: aiohttp.ClientSession, entry: Entry) -> DetailInfo 
         if not entry.signature:
             return None
         text = f"Documented in the [{path}]({GO_ORIGIN}/{path}) package."
-        return detail(title, role=entry.role, signature=entry.signature, sections={"Overview": text}, language="go")
+        return detail(
+            title,
+            role=entry.role,
+            signature=entry.signature,
+            sections={"Overview": text},
+            language="go",
+        )
     return replace(info, qualname=title, signature=info.signature or entry.signature)
 
 
@@ -1145,7 +1243,10 @@ def _php_entries(data: bytes, base: str) -> Entries:
 
     for name in sorted(classes):  # the index lists methods only, so derive the class pages from them
         slug = PHP_NAMESPACE_OR_UNDERSCORE.sub("-", name.lower())
-        entries.setdefault(name, Entry(url=f"{base}/class.{slug}.php", role="class", detail="php"))
+        entries.setdefault(
+            name,
+            Entry(url=f"{base}/class.{slug}.php", role="class", detail="php"),
+        )
     return entries
 
 
@@ -1197,7 +1298,13 @@ def _render_php(data: bytes, entry: Entry) -> DetailInfo | None:
         else:
             sections[label] = text
     name = heading.get_text(strip=True) if heading is not None else entry.url
-    return detail(name, role=entry.role, signature=signature, sections=sections, language="php")
+    return detail(
+        name,
+        role=entry.role,
+        signature=signature,
+        sections=sections,
+        language="php",
+    )
 
 
 async def detail_php(session: aiohttp.ClientSession, entry: Entry) -> DetailInfo | None:
@@ -1242,12 +1349,23 @@ EXTRA_PAGE_SITES: dict[str, PageSite] = {
 
 GENERIC_SITE = PageSite(
     "py",
-    ("article.md-content__inner", "[role=main]", "article.bd-article", "div.body", "main", "article"),
+    (
+        "article.md-content__inner",
+        "[role=main]",
+        "article.bd-article",
+        "div.body",
+        "main",
+        "article",
+    ),
     ".viewcode-link, .sphinxsidebar",
 )
 GENERIC_KINDS = frozenset({"sphinx", "mkdocs", "llms", "sitemap"})
 
 # Inject
-PAGE_SITES: dict[str, PageSite] = {**PAGE_SITES, **EXTRA_PAGE_SITES, **dict.fromkeys(GENERIC_KINDS, GENERIC_SITE)}
+PAGE_SITES: dict[str, PageSite] = {
+    **PAGE_SITES,
+    **EXTRA_PAGE_SITES,
+    **dict.fromkeys(GENERIC_KINDS, GENERIC_SITE),
+}
 LOADERS: dict[str, Loader] = {**LOADERS, **EXTRA_LOADERS}
 DETAILS: dict[str, Fetcher] = {**DETAILS, **EXTRA_DETAILS}

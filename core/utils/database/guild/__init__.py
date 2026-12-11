@@ -29,7 +29,13 @@ from .welcomer import _GuildWelcomerMixin
 if TYPE_CHECKING:
     from ..models import GuildConfiguration
 
-__all__ = ("DEFAULT_PREFIX", "EVENT_NAMES", "SETTING_SECTIONS", "GuildSettingSection", "_GuildMixin")
+__all__ = (
+    "DEFAULT_PREFIX",
+    "EVENT_NAMES",
+    "SETTING_SECTIONS",
+    "GuildSettingSection",
+    "_GuildMixin",
+)
 
 
 class _GuildMixin(

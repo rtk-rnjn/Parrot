@@ -48,7 +48,12 @@ from .utils import (
     _strip_html,
     _ts,
 )
-from .views import CodeblockPublicView, CVEPublicLayoutView, IssuePublicLayoutView, NewsPublicLayoutView
+from .views import (
+    CodeblockPublicView,
+    CVEPublicLayoutView,
+    IssuePublicLayoutView,
+    NewsPublicLayoutView,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -593,7 +598,12 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
         version = record.cvss_version if record else None
         if score is None:
             for metric in cna.get("metrics") or []:
-                for key, label in (("cvssV4_0", "4.0"), ("cvssV3_1", "3.1"), ("cvssV3_0", "3.0"), ("cvssV2_0", "2.0")):
+                for key, label in (
+                    ("cvssV4_0", "4.0"),
+                    ("cvssV3_1", "3.1"),
+                    ("cvssV3_0", "3.0"),
+                    ("cvssV2_0", "2.0"),
+                ):
                     if key in metric and metric[key].get("baseScore") is not None:
                         score = float(metric[key]["baseScore"])
                         version = label
@@ -1070,7 +1080,10 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
 
         if not items:
             filter_note = f" matching `{keyword}`" if keyword else ""
-            await ctx.send(f"No security news or KEV alerts found{filter_note}.", ephemeral=True)
+            await ctx.send(
+                f"No security news or KEV alerts found{filter_note}.",
+                ephemeral=True,
+            )
             return
 
         filter_tag = f" | Filter: `{keyword}`" if keyword else ""

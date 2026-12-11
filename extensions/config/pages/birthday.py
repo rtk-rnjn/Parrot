@@ -33,25 +33,52 @@ class BirthdayPage(Page):
 
     def build(self) -> list[discord.ui.Item]:
         return [
-            self.status([("Status", status_text(self.enabled)), ("Announcement channel", channel_text(self.guild, self.channel_id))]),
+            self.status(
+                [
+                    ("Status", status_text(self.enabled)),
+                    (
+                        "Announcement channel",
+                        channel_text(self.guild, self.channel_id),
+                    ),
+                ]
+            ),
             self.row(self.toggle(self.enabled, self.set_enabled), self.reset_button()),
-            self.row(self.channel_select("Birthday announcement channel\N{HORIZONTAL ELLIPSIS}", self.set_channel, current=self.channel_id)),
+            self.row(
+                self.channel_select(
+                    "Birthday announcement channel\N{HORIZONTAL ELLIPSIS}",
+                    self.set_channel,
+                    current=self.channel_id,
+                )
+            ),
         ]
 
     async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
         if enabled and self.channel_id is None:
-            await self.commit(interaction, "Pick an announcement channel first, then enable birthdays.", level=NoticeLevel.ERROR)
+            await self.commit(
+                interaction,
+                "Pick an announcement channel first, then enable birthdays.",
+                level=NoticeLevel.ERROR,
+            )
             return
         await self.db.edit_birthday_config(guild_id=self.guild.id, enabled=enabled)
-        await self.commit(interaction, "Birthday announcements enabled." if enabled else "Birthday announcements disabled.")
+        await self.commit(
+            interaction,
+            "Birthday announcements enabled." if enabled else "Birthday announcements disabled.",
+        )
 
     async def set_channel(self, interaction: Interaction, channel_ids: list[int]) -> None:
         channel_id = channel_ids[0] if channel_ids else None
         if channel_id is None:
             await self.db.edit_birthday_config(guild_id=self.guild.id, enabled=False, channel_id=None)
-            await self.commit(interaction, "Birthday channel cleared and announcements disabled.")
+            await self.commit(
+                interaction,
+                "Birthday channel cleared and announcements disabled.",
+            )
             return
 
         await self.db.edit_birthday_config(guild_id=self.guild.id, channel_id=channel_id)
         hint = "" if self.enabled else " Press Enable to start announcing."
-        await self.commit(interaction, f"Birthdays will be announced in {channel_text(self.guild, channel_id)}.{hint}")
+        await self.commit(
+            interaction,
+            f"Birthdays will be announced in {channel_text(self.guild, channel_id)}.{hint}",
+        )

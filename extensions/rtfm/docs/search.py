@@ -51,7 +51,13 @@ class SiteIndex:
 
     def search(self, query: str, limit: int = MAX_RESULTS) -> list[tuple[str, Entry]]:
         needle = tokens(query)
-        hits = process.extract(needle, self.lowered, scorer=fuzz.WRatio, limit=CANDIDATES, score_cutoff=SCORE_CUTOFF)
+        hits = process.extract(
+            needle,
+            self.lowered,
+            scorer=fuzz.WRatio,
+            limit=CANDIDATES,
+            score_cutoff=SCORE_CUTOFF,
+        )
         wanted = query.strip()
         wanted_tail = last_segment(wanted)
         wanted_words = set(needle.split())

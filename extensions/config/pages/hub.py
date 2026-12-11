@@ -38,5 +38,6 @@ class HubPage(Page):
         channel_id = channel_ids[0] if channel_ids else None
         await self.db.edit_hub_config(guild_id=self.guild.id, hub_channel_id=channel_id)
         await self.commit(
-            interaction, "Voice hub turned off." if channel_id is None else f"{channel_text(self.guild, channel_id)} is now the voice hub."
+            interaction,
+            "Voice hub turned off." if channel_id is None else f"{channel_text(self.guild, channel_id)} is now the voice hub.",
         )

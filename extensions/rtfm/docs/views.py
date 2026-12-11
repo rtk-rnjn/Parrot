@@ -19,14 +19,26 @@ from urllib.parse import urljoin, urlsplit
 
 import aiohttp
 import discord
-from docstring_parser import DocstringDeprecated, DocstringParam, DocstringRaises, DocstringReturns
+from docstring_parser import (
+    DocstringDeprecated,
+    DocstringParam,
+    DocstringRaises,
+    DocstringReturns,
+)
 from docstring_parser import parse as parse_docstring
 
 from ..utils import parse_sphinx_inventory
 from .javadoc import JavaIndex, detail_javadoc
 from .references import DETAILS as REFERENCE_DETAILS
 from .references import LOADERS as REFERENCE_LOADERS
-from .references import PAGE_SITES, DetailInfo, Entries, Entry, fetch, search_hoogle
+from .references import (
+    PAGE_SITES,
+    DetailInfo,
+    Entries,
+    Entry,
+    fetch,
+    search_hoogle,
+)
 from .search import Index, LiveIndex, SiteIndex
 from .sites import SITES, DocSite
 
@@ -221,7 +233,20 @@ async def build_index(session: aiohttp.ClientSession, name: str, site: DocSite) 
 
 
 ROLE = re.compile(r":(?:[\w-]+:)?([\w-]+):`([^`]+)`")
-CODE_ROLES = frozenset({"class", "meth", "func", "attr", "exc", "data", "mod", "obj", "const", "type"})
+CODE_ROLES = frozenset(
+    {
+        "class",
+        "meth",
+        "func",
+        "attr",
+        "exc",
+        "data",
+        "mod",
+        "obj",
+        "const",
+        "type",
+    }
+)
 HYPERLINK = re.compile(r"`([^`<]+?)\s*<(https?://[^>\s]+)>`_{1,2}")
 DOUBLE_TICK = re.compile(r"(?<!`)``([^`\n]+)``(?!`)")
 DIRECTIVE = re.compile(r"^(\s*)\.\. ([\w-]+)::\s*(.*)$")
@@ -231,7 +256,19 @@ VERSION_LABELS = {
     "versionremoved": "Removed in",
     "deprecated": "Deprecated since",
 }
-ADMONITIONS = frozenset({"note", "warning", "important", "tip", "caution", "danger", "hint", "attention", "seealso"})
+ADMONITIONS = frozenset(
+    {
+        "note",
+        "warning",
+        "important",
+        "tip",
+        "caution",
+        "danger",
+        "hint",
+        "attention",
+        "seealso",
+    }
+)
 CODE_DIRECTIVES = frozenset({"code-block", "code", "sourcecode"})
 
 
@@ -471,7 +508,12 @@ def render_sections(raw: str | None) -> dict[str, str]:
         intro = f"{note}\n\n{intro}".strip()
     sections["Overview"] = clean_rst(intro) if intro else "*No description.*"
 
-    handled = (DocstringParam, DocstringReturns, DocstringRaises, DocstringDeprecated)
+    handled = (
+        DocstringParam,
+        DocstringReturns,
+        DocstringRaises,
+        DocstringDeprecated,
+    )
     params = [m for m in doc.meta if isinstance(m, DocstringParam) and m.args[:1] != ["attribute"]]
     attrs = [m for m in doc.meta if isinstance(m, DocstringParam) and m.args[:1] == ["attribute"]]
     returns = [m for m in doc.meta if isinstance(m, DocstringReturns)]
@@ -484,11 +526,19 @@ def render_sections(raw: str | None) -> dict[str, str]:
     if returns:
         title = "Yields" if any(getattr(r, "is_generator", False) for r in returns) else "Returns"
         sections[title] = "\n".join(
-            _fmt_item(f"`{clean_inline(r.type_name)}`" if r.type_name else "", r.description or "").lstrip(" -\n") for r in returns
+            _fmt_item(
+                f"`{clean_inline(r.type_name)}`" if r.type_name else "",
+                r.description or "",
+            ).lstrip(" -\n")
+            for r in returns
         )
     if raises:
         sections["Raises"] = "\n".join(
-            _fmt_item(f"`{clean_inline(r.type_name)}`" if r.type_name else "", r.description or "").lstrip(" -\n") for r in raises
+            _fmt_item(
+                f"`{clean_inline(r.type_name)}`" if r.type_name else "",
+                r.description or "",
+            ).lstrip(" -\n")
+            for r in raises
         )
 
     for m in doc.meta:  # Notes, See Also, Examples, Warnings, ...
@@ -608,7 +658,13 @@ class ResultsView(OwnedView):
 
     def rebuild(self) -> ResultsView:
         """A fresh copy of this view, for coming back from a detail page."""
-        return ResultsView(self.site, self.matches, self.author_id, self.footer, fetch_details_callback=self.fetch_details_callback)
+        return ResultsView(
+            self.site,
+            self.matches,
+            self.author_id,
+            self.footer,
+            fetch_details_callback=self.fetch_details_callback,
+        )
 
     def render(self) -> None:
         self.clear_items()
@@ -636,7 +692,10 @@ class ResultsView(OwnedView):
         info = await self.cog.fetch_entry_detail(self.site, entry)
         if info is None:
             with contextlib.suppress(discord.HTTPException):
-                await interaction.followup.send("Bot could not load details for that entry. Use the link instead.", ephemeral=True)
+                await interaction.followup.send(
+                    "Bot could not load details for that entry. Use the link instead.",
+                    ephemeral=True,
+                )
             return
         view = DocView(info, entry.url, self, self.author_id)
         view.message = interaction.message
@@ -695,11 +754,27 @@ class DocView(OwnedView):
 
         nav = discord.ui.ActionRow()
         if len(pages) > 1:
-            nav.add_item(self.button("\N{BLACK LEFT-POINTING TRIANGLE}", self.on_prev, disabled=self.page == 0))
             nav.add_item(
-                discord.ui.Button(label=f"{self.page + 1}/{len(pages)}", style=discord.ButtonStyle.secondary, disabled=True),
+                self.button(
+                    "\N{BLACK LEFT-POINTING TRIANGLE}",
+                    self.on_prev,
+                    disabled=self.page == 0,
+                )
             )
-            nav.add_item(self.button("\N{BLACK RIGHT-POINTING TRIANGLE}", self.on_next, disabled=self.page == len(pages) - 1))
+            nav.add_item(
+                discord.ui.Button(
+                    label=f"{self.page + 1}/{len(pages)}",
+                    style=discord.ButtonStyle.secondary,
+                    disabled=True,
+                ),
+            )
+            nav.add_item(
+                self.button(
+                    "\N{BLACK RIGHT-POINTING TRIANGLE}",
+                    self.on_next,
+                    disabled=self.page == len(pages) - 1,
+                )
+            )
         nav.add_item(self.button("Results", self.on_back))
         nav.add_item(discord.ui.Button(label="Docs", url=self.url))
         container.add_item(nav)

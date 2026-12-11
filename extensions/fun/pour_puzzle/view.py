@@ -165,7 +165,12 @@ class PourView(BaseView):
                         liquid.color,
                     )
                 draw.rectangle(
-                    (btn.bottle.num * 50 - 20, 50, 16 + btn.bottle.num * 50, 150),
+                    (
+                        btn.bottle.num * 50 - 20,
+                        50,
+                        16 + btn.bottle.num * 50,
+                        150,
+                    ),
                     None,
                     "black",
                     3,
@@ -189,7 +194,12 @@ class PourView(BaseView):
         checks = [(btn.bottle.is_completed() or btn.bottle.is_empty()) for btn in self.children if isinstance(btn, BottleButton)]
         return all(checks)
 
-    @discord.ui.button(label="Exit", style=discord.ButtonStyle.danger, custom_id="exit_btn", row=0)
+    @discord.ui.button(
+        label="Exit",
+        style=discord.ButtonStyle.danger,
+        custom_id="exit_btn",
+        row=0,
+    )
     async def exit_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         for btn in self.children:
             if isinstance(btn, discord.ui.Button):
@@ -200,7 +210,12 @@ class PourView(BaseView):
 
         self.stop()
 
-    @discord.ui.button(label="Reset", style=discord.ButtonStyle.danger, custom_id="reset_btn", row=0)
+    @discord.ui.button(
+        label="Reset",
+        style=discord.ButtonStyle.danger,
+        custom_id="reset_btn",
+        row=0,
+    )
     async def reset_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.state = 0
         self.selected = None

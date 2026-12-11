@@ -25,7 +25,10 @@ class AutomodTimers(commands.Cog, command_attrs={"hidden": True}):
         if guild is None:
             return
         try:
-            await guild.unban(discord.Object(id=int(metadata["user_id"])), reason="Automod: temporary ban expired")
+            await guild.unban(
+                discord.Object(id=int(metadata["user_id"])),
+                reason="Automod: temporary ban expired",
+            )
         except discord.NotFound:
             return
         except discord.HTTPException:
@@ -69,6 +72,9 @@ class AutomodTimers(commands.Cog, command_attrs={"hidden": True}):
         if not isinstance(channel, discord.abc.Messageable):
             return
         try:
-            await channel.edit(slowmode_delay=int(metadata["restore"]), reason="Automod: temporary slowmode ended")
+            await channel.edit(
+                slowmode_delay=int(metadata["restore"]),
+                reason="Automod: temporary slowmode ended",
+            )
         except discord.HTTPException:
             log.exception("could not restore slowmode in %s", channel.id)

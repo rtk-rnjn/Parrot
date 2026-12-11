@@ -6,7 +6,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from .utils import LogoRuntimeError, LogoSyntaxError, get_max_list_length, get_max_nesting_depth, get_max_source_length, get_max_word_length
+from .utils import (
+    LogoRuntimeError,
+    LogoSyntaxError,
+    get_max_list_length,
+    get_max_nesting_depth,
+    get_max_source_length,
+    get_max_word_length,
+)
 
 MAX_FORMAT_NUMBER_ABS_VALUE_THRESHOLD = 1000000000000000.0
 
@@ -294,8 +301,16 @@ class _LogoTokenizer:
             msg = f"Unexpected ']' at line {self.line}, column {column}."
             raise LogoSyntaxError(msg)
         items, open_line, open_column = self.stack.pop()
-        child_depth = max((item.depth for item in items if isinstance(item, LogoList)), default=0)
-        logo_list = LogoList(tuple(items), line=open_line, column=open_column, depth=child_depth + 1 if child_depth else 1)
+        child_depth = max(
+            (item.depth for item in items if isinstance(item, LogoList)),
+            default=0,
+        )
+        logo_list = LogoList(
+            tuple(items),
+            line=open_line,
+            column=open_column,
+            depth=child_depth + 1 if child_depth else 1,
+        )
         if len(self.stack) - 1 + logo_list.depth > self.max_depth:
             msg = f"Maximum bracket nesting depth ({self.max_depth}) exceeded."
             raise LogoSyntaxError(msg)
@@ -420,7 +435,12 @@ def tokenize_and_read(source: str) -> tuple[Token, ...]:
     if len(source) > max_source:
         msg = f"Program source length ({len(source)}) exceeds maximum of {max_source} characters."
         raise LogoSyntaxError(msg)
-    tokenizer = _LogoTokenizer(source, get_max_nesting_depth(), get_max_list_length(), get_max_word_length())
+    tokenizer = _LogoTokenizer(
+        source,
+        get_max_nesting_depth(),
+        get_max_list_length(),
+        get_max_word_length(),
+    )
     return tokenizer.read()
 
 

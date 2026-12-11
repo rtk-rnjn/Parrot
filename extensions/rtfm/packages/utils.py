@@ -11,9 +11,29 @@ import aiohttp
 import discord
 from packaging.version import InvalidVersion, Version
 
-from core.utils import BaseLayoutView, code, dated, file_size, parse_time, safe, truncate, valid_url, when
+from core.utils import (
+    BaseLayoutView,
+    code,
+    dated,
+    file_size,
+    parse_time,
+    safe,
+    truncate,
+    valid_url,
+    when,
+)
 
-from .constants import DEFAULT_HEADERS, DEPENDENCY_BUDGET, DOT, GROUP_BUDGET, MAX_GROUPS, MAX_RESPONSE, SEARCH_LIMIT, TIMEOUT, VERSION_PATTERN
+from .constants import (
+    DEFAULT_HEADERS,
+    DEPENDENCY_BUDGET,
+    DOT,
+    GROUP_BUDGET,
+    MAX_GROUPS,
+    MAX_RESPONSE,
+    SEARCH_LIMIT,
+    TIMEOUT,
+    VERSION_PATTERN,
+)
 from .ecosystem import COCOAPODS, HEX, MAVEN, PACKAGIST, PYPI, SWIFT
 
 if TYPE_CHECKING:
@@ -103,7 +123,11 @@ class SearchResult:
 
 
 def compact(number: int) -> str:
-    for threshold, suffix in ((1_000_000_000, "B"), (1_000_000, "M"), (1_000, "k")):
+    for threshold, suffix in (
+        (1_000_000_000, "B"),
+        (1_000_000, "M"),
+        (1_000, "k"),
+    ):
         if number >= threshold:
             return f"{number / threshold:.1f}".rstrip("0").rstrip(".") + suffix
     return str(number)
@@ -174,7 +198,12 @@ def collect(*items: discord.ui.Item | None) -> list[discord.ui.Item]:
     return [item for item in items if item is not None]
 
 
-def header(title: str, subtitle: str | None = None, *extra: str, thumbnail: str | None = None) -> discord.ui.Item:
+def header(
+    title: str,
+    subtitle: str | None = None,
+    *extra: str,
+    thumbnail: str | None = None,
+) -> discord.ui.Item:
     parts = [text(f"## {title}" + (f"\n-# {subtitle}" if subtitle else ""))]
     parts.extend(text(line) for line in extra if line)
     if thumbnail:
@@ -310,12 +339,23 @@ class PackagistRegistry(Registry):
             return data["package"]
 
         # Short name convenience: try `name/name` first (e.g. `monolog` -> `monolog/monolog`), then top search result.
-        same = await self.attempt(self.fetch.json(f"{self.base}/packages/{cleaned}/{cleaned}.json", source="Packagist", missing=""))
+        same = await self.attempt(
+            self.fetch.json(
+                f"{self.base}/packages/{cleaned}/{cleaned}.json",
+                source="Packagist",
+                missing="",
+            )
+        )
         if isinstance(same, dict) and "package" in same:
             return same["package"]
 
         searched = await self.attempt(
-            self.fetch.json(f"{self.base}/search.json", params={"q": cleaned, "per_page": 1}, source="Packagist", missing="")
+            self.fetch.json(
+                f"{self.base}/search.json",
+                params={"q": cleaned, "per_page": 1},
+                source="Packagist",
+                missing="",
+            )
         )
         results = (searched or {}).get("results") or []
         if results and results[0].get("name"):
@@ -331,10 +371,15 @@ class PackagistRegistry(Registry):
         raise RegistryError(msg)
 
     @staticmethod
-    def pick_default_version(versions: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    def pick_default_version(
+        versions: dict[str, dict[str, Any]],
+    ) -> dict[str, Any]:
         tagged = [meta for ver, meta in versions.items() if not ver.startswith("dev-") and not ver.endswith("-dev")]
         if tagged:
-            tagged.sort(key=lambda meta: version_key(str(meta.get("version", ""))), reverse=True)
+            tagged.sort(
+                key=lambda meta: version_key(str(meta.get("version", ""))),
+                reverse=True,
+            )
             stable = [meta for meta in tagged if not prerelease(str(meta.get("version", "")))]
             return stable[0] if stable else tagged[0]
         all_metas = list(versions.values())
@@ -417,8 +462,17 @@ class PackagistRegistry(Registry):
             )
             for ver, meta in source_items
         ]
-        entries.sort(key=lambda e: (version_key(e.version), e.released or ""), reverse=True)
-        return VersionList(pkg["name"], latest_ver, entries, len(entries), PACKAGIST.page_url(pkg["name"]))
+        entries.sort(
+            key=lambda e: (version_key(e.version), e.released or ""),
+            reverse=True,
+        )
+        return VersionList(
+            pkg["name"],
+            latest_ver,
+            entries,
+            len(entries),
+            PACKAGIST.page_url(pkg["name"]),
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         pkg = await self.resolve_package(name)
@@ -452,7 +506,13 @@ class PackagistRegistry(Registry):
 
         order = ("Required", "PHP extensions", "Dev dependencies", "Suggested")
         ordered = {title: sorted(groups[title], key=str.lower) for title in order if title in groups}
-        return DependencyList(pkg["name"], ver_str, ordered, PACKAGIST.page_url(pkg["name"]), php_req)
+        return DependencyList(
+            pkg["name"],
+            ver_str,
+            ordered,
+            PACKAGIST.page_url(pkg["name"]),
+            php_req,
+        )
 
     async def search(self, query: str) -> SearchResult:
         data = await self.fetch.json(
@@ -496,7 +556,13 @@ class Page:
 class PackageView(BaseLayoutView):
     """One container with the page content, Previous/Next buttons when there are several pages, and link buttons."""
 
-    def __init__(self, author: discord.User | discord.Member, pages: Sequence[Page], *, timeout: float = 180) -> None:
+    def __init__(
+        self,
+        author: discord.User | discord.Member,
+        pages: Sequence[Page],
+        *,
+        timeout: float = 180,
+    ) -> None:
         super().__init__(author, timeout=timeout)
         self.pages = list(pages)
         self.index = 0
@@ -515,9 +581,22 @@ class PackageView(BaseLayoutView):
         if len(self.pages) > 1:
             rows.append(
                 discord.ui.ActionRow(
-                    self._nav_button("Previous", -1, "\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.index == 0),
-                    discord.ui.Button(label=f"{self.index + 1} / {len(self.pages)}", disabled=True),
-                    self._nav_button("Next", 1, "\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.index >= len(self.pages) - 1),
+                    self._nav_button(
+                        "Previous",
+                        -1,
+                        "\N{BLACK LEFT-POINTING TRIANGLE}",
+                        disabled=self.index == 0,
+                    ),
+                    discord.ui.Button(
+                        label=f"{self.index + 1} / {len(self.pages)}",
+                        disabled=True,
+                    ),
+                    self._nav_button(
+                        "Next",
+                        1,
+                        "\N{BLACK RIGHT-POINTING TRIANGLE}",
+                        disabled=self.index >= len(self.pages) - 1,
+                    ),
                 )
             )
 
@@ -581,7 +660,10 @@ def info_items(info: PackageInfo) -> list[discord.ui.Item]:
     details = facts(
         ("Author", safe(info.author, 80) if info.author else None),
         ("License", safe(info.license, 60) if info.license else None),
-        (f"Requires {eco.requires_label}", f"`{truncate(info.requires, 40)}`" if info.requires else None),
+        (
+            f"Requires {eco.requires_label}",
+            f"`{truncate(info.requires, 40)}`" if info.requires else None,
+        ),
         ("Latest release", dated(info.released)),
         ("First release", dated(info.first_release)),
         ("Homepage", homepage if valid_url(homepage) else None),
@@ -593,7 +675,15 @@ def info_items(info: PackageInfo) -> list[discord.ui.Item]:
     fence = "elixir" if eco is HEX else "kotlin" if eco is MAVEN else "ruby" if eco is COCOAPODS else "swift" if eco is SWIFT else "sh"
     install = text(f"```{fence}\n{install_cmd}\n```")
 
-    return collect(top, text("\n".join(alert)) if alert else None, discord.ui.Separator(), stats, details, keywords, install)
+    return collect(
+        top,
+        text("\n".join(alert)) if alert else None,
+        discord.ui.Separator(),
+        stats,
+        details,
+        keywords,
+        install,
+    )
 
 
 def version_line(entry: VersionEntry, latest: str | None) -> str:
@@ -632,7 +722,12 @@ def versions_items(eco: Ecosystem, vlist: VersionList, chunk: list[VersionEntry]
 def dependency_items(eco: Ecosystem, deps: DependencyList) -> list[discord.ui.Item]:
     total = sum(len(entries) for entries in deps.groups.values())
     subtitle = f"{eco.label}{DOT}v{safe(deps.version, 30)}{DOT}{total} declared"
-    details = facts((f"Requires {eco.requires_label}", f"`{truncate(deps.requires, 40)}`" if deps.requires else None))
+    details = facts(
+        (
+            f"Requires {eco.requires_label}",
+            f"`{truncate(deps.requires, 40)}`" if deps.requires else None,
+        )
+    )
 
     blocks: list[discord.ui.Item] = []
     remaining = DEPENDENCY_BUDGET
@@ -648,7 +743,12 @@ def dependency_items(eco: Ecosystem, deps: DependencyList) -> list[discord.ui.It
     if not groups:
         blocks.append(text("*This version declares no dependencies.*"))
 
-    return collect(header(f"{safe(deps.name, 100)} dependencies", subtitle, thumbnail=eco.icon), discord.ui.Separator(), details, *blocks)
+    return collect(
+        header(f"{safe(deps.name, 100)} dependencies", subtitle, thumbnail=eco.icon),
+        discord.ui.Separator(),
+        details,
+        *blocks,
+    )
 
 
 def search_items(eco: Ecosystem, query: str, result: SearchResult) -> list[discord.ui.Item]:
@@ -662,7 +762,14 @@ def search_items(eco: Ecosystem, query: str, result: SearchResult) -> list[disco
         lines = [title]
         if hit.description:
             lines.append(safe(hit.description, 120))
-        meta = [part for part in (hit.detail, f"updated {when(hit.updated)}" if when(hit.updated) else None) if part]
+        meta = [
+            part
+            for part in (
+                hit.detail,
+                f"updated {when(hit.updated)}" if when(hit.updated) else None,
+            )
+            if part
+        ]
         if meta:
             lines.append(f"-# {DOT.join(meta)}")
         blocks.append("\n".join(lines))
@@ -691,7 +798,11 @@ def compare_table(first: PackageInfo, second: PackageInfo) -> str:
             compact(first.downloads) if first.downloads is not None else None,
             compact(second.downloads) if second.downloads is not None else None,
         ),
-        ("Size", file_size(first.size) if first.size else None, file_size(second.size) if second.size else None),
+        (
+            "Size",
+            file_size(first.size) if first.size else None,
+            file_size(second.size) if second.size else None,
+        ),
         ("License", first.license, second.license),
         (f"Needs {eco.requires_label}", first.requires, second.requires),
     ]
@@ -716,7 +827,10 @@ def highlights(first: PackageInfo, second: PackageInfo) -> list[str]:
     if released[0] and released[1] and released[0] != released[1]:
         lines.append(f"\N{CALENDAR} {name(first if released[0] > released[1] else second)} was released more recently.")
 
-    started = (parse_time(first.first_release), parse_time(second.first_release))
+    started = (
+        parse_time(first.first_release),
+        parse_time(second.first_release),
+    )
     if started[0] and started[1] and started[0] != started[1]:
         lines.append(f"\N{HOURGLASS WITH FLOWING SAND} {name(first if started[0] < started[1] else second)} is the older project.")
 
@@ -736,7 +850,11 @@ def compare_items(first: PackageInfo, second: PackageInfo) -> list[discord.ui.It
     dl_note = f"Downloads cover {first.downloads_label}" + (" (from pypistats.org)" if eco is PYPI else "") + ". " if first.downloads_label else ""
     footer = f"-# {dl_note}Dependencies count direct runtime requirements only."
     return collect(
-        header(f"{safe(first.name, 60)} vs {safe(second.name, 60)}", eco.label, thumbnail=eco.icon),
+        header(
+            f"{safe(first.name, 60)} vs {safe(second.name, 60)}",
+            eco.label,
+            thumbnail=eco.icon,
+        ),
         discord.ui.Separator(),
         text(compare_table(first, second)),
         text("\n".join(notes)) if notes else None,

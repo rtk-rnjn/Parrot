@@ -26,9 +26,19 @@ class IndexesMixin(DatabaseMixin):
     async def _ensure_tag_indexes(self) -> None:
         await self.tags_collection.create_indexes(
             [
-                IndexModel([("guild_id", ASCENDING), ("name", ASCENDING)], name="tag_name", unique=True),
-                IndexModel([("guild_id", ASCENDING), ("aliases", ASCENDING)], name="tag_alias"),
-                IndexModel([("guild_id", ASCENDING), ("creator_id", ASCENDING)], name="tag_creator"),
+                IndexModel(
+                    [("guild_id", ASCENDING), ("name", ASCENDING)],
+                    name="tag_name",
+                    unique=True,
+                ),
+                IndexModel(
+                    [("guild_id", ASCENDING), ("aliases", ASCENDING)],
+                    name="tag_alias",
+                ),
+                IndexModel(
+                    [("guild_id", ASCENDING), ("creator_id", ASCENDING)],
+                    name="tag_creator",
+                ),
             ]
         )
 
@@ -94,7 +104,10 @@ class IndexesMixin(DatabaseMixin):
                     partialFilterExpression={"ticket_config.bot_message_id": {"$exists": True}},
                 ),
                 IndexModel([("hub_channel_id", ASCENDING)], name="guild_hub_channel"),
-                IndexModel([("suggestion_channel_id", ASCENDING)], name="guild_suggestion_channel"),
+                IndexModel(
+                    [("suggestion_channel_id", ASCENDING)],
+                    name="guild_suggestion_channel",
+                ),
                 IndexModel(
                     [("muted_members", ASCENDING)],
                     name="guild_muted_members",
@@ -106,7 +119,11 @@ class IndexesMixin(DatabaseMixin):
     async def _ensure_giveaway_indexes(self) -> None:
         await self.giveaways_collection.create_indexes(
             [
-                IndexModel([("message_id", ASCENDING)], name="giveaway_message", unique=True),
+                IndexModel(
+                    [("message_id", ASCENDING)],
+                    name="giveaway_message",
+                    unique=True,
+                ),
                 IndexModel(
                     [
                         ("guild_id", ASCENDING),
@@ -139,12 +156,23 @@ class IndexesMixin(DatabaseMixin):
                     name="star_source",
                     unique=True,
                 ),
-                IndexModel([("board_message_id", ASCENDING)], name="star_board_message", unique=True),
                 IndexModel(
-                    [("guild_id", ASCENDING), ("is_nsfw", ASCENDING), ("star_count", DESCENDING)],
+                    [("board_message_id", ASCENDING)],
+                    name="star_board_message",
+                    unique=True,
+                ),
+                IndexModel(
+                    [
+                        ("guild_id", ASCENDING),
+                        ("is_nsfw", ASCENDING),
+                        ("star_count", DESCENDING),
+                    ],
                     name="star_leaderboard",
                 ),
-                IndexModel([("guild_id", ASCENDING), ("author_id", ASCENDING)], name="star_author"),
+                IndexModel(
+                    [("guild_id", ASCENDING), ("author_id", ASCENDING)],
+                    name="star_author",
+                ),
             ]
         )
 
@@ -160,20 +188,36 @@ class IndexesMixin(DatabaseMixin):
                     ],
                     name="violation_lookup",
                 ),
-                IndexModel([("expires_at", ASCENDING)], name="violation_ttl", expireAfterSeconds=0),
+                IndexModel(
+                    [("expires_at", ASCENDING)],
+                    name="violation_ttl",
+                    expireAfterSeconds=0,
+                ),
             ]
         )
 
     async def _ensure_mod_action_indexes(self) -> None:
         await self.mod_actions_collection.create_indexes(
             [
-                IndexModel([("guild_id", ASCENDING), ("case_id", ASCENDING)], name="case_lookup", unique=True),
                 IndexModel(
-                    [("guild_id", ASCENDING), ("target_ids", ASCENDING), ("created_at", DESCENDING)],
+                    [("guild_id", ASCENDING), ("case_id", ASCENDING)],
+                    name="case_lookup",
+                    unique=True,
+                ),
+                IndexModel(
+                    [
+                        ("guild_id", ASCENDING),
+                        ("target_ids", ASCENDING),
+                        ("created_at", DESCENDING),
+                    ],
                     name="case_by_target",
                 ),
                 IndexModel(
-                    [("guild_id", ASCENDING), ("moderator_id", ASCENDING), ("created_at", DESCENDING)],
+                    [
+                        ("guild_id", ASCENDING),
+                        ("moderator_id", ASCENDING),
+                        ("created_at", DESCENDING),
+                    ],
                     name="case_by_moderator",
                 ),
                 IndexModel(

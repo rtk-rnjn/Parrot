@@ -4,7 +4,12 @@ import textwrap
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from .utils import CODE_PAGE_CHAR_LIMIT, CODE_PAGE_LINE_LIMIT, ISSUE_PAGE_CHAR_LIMIT, _paginate_markdown
+from .utils import (
+    CODE_PAGE_CHAR_LIMIT,
+    CODE_PAGE_LINE_LIMIT,
+    ISSUE_PAGE_CHAR_LIMIT,
+    _paginate_markdown,
+)
 
 
 @dataclass(slots=True)
@@ -69,7 +74,14 @@ class CodeSnippet:
             line_cost = len(formatted_line) + 1
             if chunk and (current_chars + line_cost > max_chars or len(chunk) >= max_lines):
                 chunk_end_line = line_no - 1
-                pages.append(self._format_page(chunk, chunk_start_line, chunk_end_line, full_file=full_file))
+                pages.append(
+                    self._format_page(
+                        chunk,
+                        chunk_start_line,
+                        chunk_end_line,
+                        full_file=full_file,
+                    )
+                )
                 chunk = [formatted_line]
                 chunk_start_line = line_no
                 current_chars = line_cost

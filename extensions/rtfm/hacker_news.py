@@ -42,10 +42,20 @@ class Feed(NamedTuple):
 
 
 FEEDS: dict[str, Feed] = {
-    "top": Feed("topstories", "Top stories", "\N{FIRE}", "What's on the front page right now"),
+    "top": Feed(
+        "topstories",
+        "Top stories",
+        "\N{FIRE}",
+        "What's on the front page right now",
+    ),
     "new": Feed("newstories", "New", "\N{SQUARED NEW}", "The newest submissions"),
     "best": Feed("beststories", "Best", "\N{TROPHY}", "Highest-voted recent stories"),
-    "ask": Feed("askstories", "Ask HN", "\N{BLACK QUESTION MARK ORNAMENT}", "Questions for the community"),
+    "ask": Feed(
+        "askstories",
+        "Ask HN",
+        "\N{BLACK QUESTION MARK ORNAMENT}",
+        "Questions for the community",
+    ),
     "show": Feed("showstories", "Show HN", "\N{EYES}", "Projects people have made"),
     "jobs": Feed("jobstories", "Jobs", "\N{BRIEFCASE}", "Jobs from YC companies"),
 }
@@ -105,7 +115,10 @@ def _is_http(url: str) -> bool:
     return url.startswith(("http://", "https://"))
 
 
-def _timestamp(item: Item, style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R") -> str:
+def _timestamp(
+    item: Item,
+    style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R",
+) -> str:
     moment = datetime.datetime.fromtimestamp(item["time"], datetime.UTC)
     return discord.utils.format_dt(moment, style=style)
 
@@ -162,7 +175,9 @@ def story_text(rank: int, item: Item) -> str:
     return f"{heading}\n-# {_meta(item)}"
 
 
-async def _user_tzinfo(interaction: discord.Interaction[Bot]) -> datetime.tzinfo:
+async def _user_tzinfo(
+    interaction: discord.Interaction[Bot],
+) -> datetime.tzinfo:
     reminder = getattr(interaction.client, "reminder", None)
     if reminder is None:
         return datetime.UTC
@@ -186,7 +201,13 @@ class HackerNewsClient:
         self._cache: dict[str, tuple[float, Any]] = {}
         self._semaphore = asyncio.Semaphore(10)
 
-    async def _cached(self, key: str, ttl: float, url: str, params: dict[str, str] | None = None) -> Any:
+    async def _cached(
+        self,
+        key: str,
+        ttl: float,
+        url: str,
+        params: dict[str, str] | None = None,
+    ) -> Any:
         now = time.monotonic()
         hit = self._cache.get(key)
         if hit is not None and hit[0] > now:
@@ -228,7 +249,11 @@ class HackerNewsClient:
 
     async def search(self, query: str, *, since: datetime.datetime | None = None) -> list[Item]:
         """Search stories through Algolia, returning items shaped like the Firebase ones."""
-        params = {"query": query, "tags": "story", "hitsPerPage": str(MAX_STORIES)}
+        params = {
+            "query": query,
+            "tags": "story",
+            "hitsPerPage": str(MAX_STORIES),
+        }
         if since is not None:
             params["numericFilters"] = f"created_at_i>{int(since.timestamp())}"
 
@@ -256,7 +281,11 @@ class HackerNewsClient:
 
 
 class SearchModal(discord.ui.Modal, title="Search Hacker News"):
-    query = discord.ui.TextInput(label="Search for", placeholder="e.g. rust async runtime", max_length=100)
+    query = discord.ui.TextInput(
+        label="Search for",
+        placeholder="e.g. rust async runtime",
+        max_length=100,
+    )
     since = discord.ui.TextInput(
         label="Posted since (optional)",
         placeholder="e.g. 1 January 2024, 2024-06-01 or May '25",
@@ -307,7 +336,10 @@ class UserModal(discord.ui.Modal, title="Look up a user"):
     async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         name = self.username.value.strip()
         if not USERNAME_RE.fullmatch(name):
-            await interaction.response.send_message(view=NoticeLayout.error("That isn't a valid Hacker News username."), ephemeral=True)
+            await interaction.response.send_message(
+                view=NoticeLayout.error("That isn't a valid Hacker News username."),
+                ephemeral=True,
+            )
             return
         await self.hub.lookup_user(interaction, name)
 
@@ -315,7 +347,12 @@ class UserModal(discord.ui.Modal, title="Look up a user"):
 class ItemView(BaseLayoutView):
     """A single story, job, poll or comment."""
 
-    def __init__(self, author: discord.Member | discord.User, client: HackerNewsClient, item: Item) -> None:
+    def __init__(
+        self,
+        author: discord.Member | discord.User,
+        client: HackerNewsClient,
+        item: Item,
+    ) -> None:
         super().__init__(author, timeout=VIEW_TIMEOUT)
         self.client = client
         self.item = item
@@ -331,7 +368,10 @@ class ItemView(BaseLayoutView):
             link = url if url and _is_http(url) else discussion
             heading = f"### [{title}]({_safe_url(link)})"
 
-        container = discord.ui.Container(discord.ui.TextDisplay(f"{heading}\n-# {_meta(item)}"), accent_colour=HN_COLOUR)
+        container = discord.ui.Container(
+            discord.ui.TextDisplay(f"{heading}\n-# {_meta(item)}"),
+            accent_colour=HN_COLOUR,
+        )
 
         item_text = item.get("text")
         if item_text:
@@ -341,7 +381,12 @@ class ItemView(BaseLayoutView):
         buttons: list[discord.ui.Button] = []
         if url and _is_http(url) and len(url) <= MAX_BUTTON_URL:
             buttons.append(discord.ui.Button(label="Article", url=url))
-        buttons.append(discord.ui.Button(label="View on HN" if kind == "comment" else "Discussion", url=discussion))
+        buttons.append(
+            discord.ui.Button(
+                label="View on HN" if kind == "comment" else "Discussion",
+                url=discussion,
+            )
+        )
         if kind == "comment" and item.get("parent"):
             buttons.append(discord.ui.Button(label="Parent", url=item_url(item["parent"])))
         if item.get("kids"):
@@ -367,7 +412,10 @@ class ItemView(BaseLayoutView):
             return
 
         if not comments:
-            await interaction.followup.send(view=NoticeLayout.info("There's nothing here yet."), ephemeral=True)
+            await interaction.followup.send(
+                view=NoticeLayout.info("There's nothing here yet."),
+                ephemeral=True,
+            )
             return
 
         blocks = [
@@ -375,7 +423,10 @@ class ItemView(BaseLayoutView):
             for comment in comments
         ]
         await interaction.followup.send(
-            view=NoticeLayout.info("\n\n".join(blocks), title="Replies" if self.item.get("type") == "comment" else "Top comments"),
+            view=NoticeLayout.info(
+                "\n\n".join(blocks),
+                title="Replies" if self.item.get("type") == "comment" else "Top comments",
+            ),
             ephemeral=True,
             allowed_mentions=NO_MENTIONS,
         )
@@ -403,16 +454,34 @@ class HackerNewsHub(PaginationLayout):
         self.feed_select = discord.ui.Select(
             placeholder="Browse a feed\N{HORIZONTAL ELLIPSIS}",
             options=[
-                discord.SelectOption(label=feed.title, value=key, description=feed.description, emoji=feed.emoji) for key, feed in FEEDS.items()
+                discord.SelectOption(
+                    label=feed.title,
+                    value=key,
+                    description=feed.description,
+                    emoji=feed.emoji,
+                )
+                for key, feed in FEEDS.items()
             ],
         )
         self.feed_select.callback = self.on_feed_select
 
-        search = discord.ui.Button(label="Search", emoji="\N{LEFT-POINTING MAGNIFYING GLASS}", style=discord.ButtonStyle.primary)
+        search = discord.ui.Button(
+            label="Search",
+            emoji="\N{LEFT-POINTING MAGNIFYING GLASS}",
+            style=discord.ButtonStyle.primary,
+        )
         search.callback = self.on_search_button
-        open_item = discord.ui.Button(label="Open item", emoji="\N{LINK SYMBOL}", style=discord.ButtonStyle.secondary)
+        open_item = discord.ui.Button(
+            label="Open item",
+            emoji="\N{LINK SYMBOL}",
+            style=discord.ButtonStyle.secondary,
+        )
         open_item.callback = self.on_item_button
-        lookup = discord.ui.Button(label="User", emoji="\N{BUST IN SILHOUETTE}", style=discord.ButtonStyle.secondary)
+        lookup = discord.ui.Button(
+            label="User",
+            emoji="\N{BUST IN SILHOUETTE}",
+            style=discord.ButtonStyle.secondary,
+        )
         lookup.callback = self.on_user_button
 
         self.add_item(discord.ui.ActionRow(self.feed_select))
@@ -446,7 +515,14 @@ class HackerNewsHub(PaginationLayout):
             pages.append(page)
         return pages
 
-    def set_stories(self, header: str, stories: list[Item], feed: str | None, *, empty: str = "Nothing to show.") -> None:
+    def set_stories(
+        self,
+        header: str,
+        stories: list[Item],
+        feed: str | None,
+        *,
+        empty: str = "Nothing to show.",
+    ) -> None:
         """Replace what the hub shows. The caller is responsible for editing the message afterwards."""
         assert isinstance(self.header, discord.ui.TextDisplay)
 
@@ -517,7 +593,12 @@ class HackerNewsHub(PaginationLayout):
 
     @staticmethod
     async def _parse_since(interaction: discord.Interaction[Bot], text: str) -> datetime.datetime:
-        parsed = HumanDate(text, now=interaction.created_at, tzinfo=await _user_tzinfo(interaction), prefer="past")
+        parsed = HumanDate(
+            text,
+            now=interaction.created_at,
+            tzinfo=await _user_tzinfo(interaction),
+            prefer="past",
+        )
         if parsed.remaining:
             leftover = truncate(parsed.remaining.replace("`", "'"), 40)
             msg = f"I didn't understand `{leftover}` after the date."
@@ -537,7 +618,10 @@ class HackerNewsHub(PaginationLayout):
             return
 
         if item is None or item.get("deleted") or item.get("dead"):
-            await interaction.followup.send(view=NoticeLayout.warning("I couldn't find that item, or it was deleted."), ephemeral=True)
+            await interaction.followup.send(
+                view=NoticeLayout.warning("I couldn't find that item, or it was deleted."),
+                ephemeral=True,
+            )
             return
 
         view = ItemView(interaction.user, self.client, item)
@@ -597,7 +681,10 @@ class HackerNews(commands.Cog):
             yield
         except aiohttp.ClientError, TimeoutError:
             _log.warning("Hacker News API request failed", exc_info=True)
-            await ctx.reply(view=NoticeLayout.error("Couldn't reach Hacker News right now. Try again in a moment."), allowed_mentions=NO_MENTIONS)
+            await ctx.reply(
+                view=NoticeLayout.error("Couldn't reach Hacker News right now. Try again in a moment."),
+                allowed_mentions=NO_MENTIONS,
+            )
 
     @commands.command(name="hackernews", aliases=["hn"], extras={"examples": ["hackernews"]})
     async def hackernews(self, ctx: commands.Context[Bot]) -> None:
@@ -610,7 +697,11 @@ class HackerNews(commands.Cog):
             stories = await self.__client.stories("top")
 
             hub = HackerNewsHub(ctx.author, self.__client)
-            hub.set_stories(f"### Hacker News \N{MIDDLE DOT} {FEEDS['top'].title}", stories, "top")
+            hub.set_stories(
+                f"### Hacker News \N{MIDDLE DOT} {FEEDS['top'].title}",
+                stories,
+                "top",
+            )
             await hub.start(ctx, allowed_mentions=NO_MENTIONS)
 
 

@@ -97,17 +97,29 @@ DEPENDENCIES: list[type[CogProtocol]] = [
 
 class CodeExecutionFlags(commands.FlagConverter, prefix="--", delimiter=" ", case_insensitive=True):
     codeblock: Codeblock = commands.flag(description="The code block to run.", positional=True, aliases=["code"])
-    language: str | None = commands.flag(description="The programming language to use.", default=None, aliases=["lang", "l"])
+    language: str | None = commands.flag(
+        description="The programming language to use.",
+        default=None,
+        aliases=["lang", "l"],
+    )
 
     inputs: str | None = commands.flag(description="The input to provide to the program.", aliases=["input"])
-    compiler_flags: str | None = commands.flag(description="Compiler flags to use.", aliases=["compiler_flag", "cflags", "cflag"])
+    compiler_flags: str | None = commands.flag(
+        description="Compiler flags to use.",
+        aliases=["compiler_flag", "cflags", "cflag"],
+    )
     command_line_options: str | None = commands.flag(
         description="Command line options to use.",
         aliases=["command_line_option", "options", "option"],
     )
-    args: str | None = commands.flag(description="Arguments to pass to the program.", aliases=["arg", "arguments", "argument"])
+    args: str | None = commands.flag(
+        description="Arguments to pass to the program.",
+        aliases=["arg", "arguments", "argument"],
+    )
     show_stats: bool = commands.flag(
-        description="Whether to show execution stats (time, memory, exit code).", default=True, aliases=["stats", "stat", "show_stat"]
+        description="Whether to show execution stats (time, memory, exit code).",
+        default=True,
+        aliases=["stats", "stat", "show_stat"],
     )
 
 
@@ -139,7 +151,10 @@ class Developer(*DEPENDENCIES, commands.Cog):
 
     def parse_readme(self, data: str) -> None:
         # Match the start of examples, until the end of the table of contents (toc)
-        example_section_match = re.search(r"\[\N{EYES} Examples\]\(#-examples\)\n([\w\W]*)<!-- tocstop -->", data)
+        example_section_match = re.search(
+            r"\[\N{EYES} Examples\]\(#-examples\)\n([\w\W]*)<!-- tocstop -->",
+            data,
+        )
         if not example_section_match:
             return
         table_of_contents = example_section_match[0].split("\n")
@@ -180,7 +195,14 @@ class Developer(*DEPENDENCIES, commands.Cog):
 
         return re.sub(r" +", " ", content)
 
-    @commands.command(extras={"examples": ["run print(1 + 1) --lang python", "run console.log(1 + 1) --lang javascript"]})
+    @commands.command(
+        extras={
+            "examples": [
+                "run print(1 + 1) --lang python",
+                "run console.log(1 + 1) --lang javascript",
+            ]
+        }
+    )
     async def run(
         self,
         ctx: commands.Context[Bot],
@@ -303,7 +325,10 @@ class Developer(*DEPENDENCIES, commands.Cog):
 
         return await ctx.reply(embed=emb)
 
-    @commands.command(name="hash", extras={"examples": ["hash sha256 hello world", "hash blake2b Discord"]})
+    @commands.command(
+        name="hash",
+        extras={"examples": ["hash sha256 hello world", "hash blake2b Discord"]},
+    )
     async def _hash(
         self,
         ctx: commands.Context[Bot],
@@ -362,7 +387,15 @@ class Developer(*DEPENDENCIES, commands.Cog):
             return await ctx.reply("Output too long to display.")
         return await ctx.reply(msg)
 
-    @commands.command(aliases=["rp"], extras={"examples": ["realpython asyncio task group", "realpython list comprehension"]})
+    @commands.command(
+        aliases=["rp"],
+        extras={
+            "examples": [
+                "realpython asyncio task group",
+                "realpython list comprehension",
+            ]
+        },
+    )
     @commands.cooldown(1, 10, commands.cooldowns.BucketType.user)
     async def realpython(
         self,
@@ -406,7 +439,10 @@ class Developer(*DEPENDENCIES, commands.Cog):
         articles = data.get("results", [])
         if not articles:
             return await ctx.reply(
-                embed=discord.Embed(title=f"No articles found for '{query}'", color=ctx.author.color),
+                embed=discord.Embed(
+                    title=f"No articles found for '{query}'",
+                    color=ctx.author.color,
+                ),
                 mention_author=False,
             )
 
@@ -430,7 +466,15 @@ class Developer(*DEPENDENCIES, commands.Cog):
         embed.set_footer(text=f"Showing {len(articles)} of {total} matches. Click the links to read more.")
         return await ctx.reply(embed=embed, mention_author=False)
 
-    @commands.command(aliases=["so"], extras={"examples": ["stackoverflow python asyncio task group", "stackoverflow discord.py command cooldown"]})
+    @commands.command(
+        aliases=["so"],
+        extras={
+            "examples": [
+                "stackoverflow python asyncio task group",
+                "stackoverflow discord.py command cooldown",
+            ]
+        },
+    )
     @commands.cooldown(1, 15, commands.cooldowns.BucketType.user)
     async def stackoverflow(
         self,
@@ -455,7 +499,10 @@ class Developer(*DEPENDENCIES, commands.Cog):
             )
 
         if not data["items"]:
-            no_search_result = discord.Embed(title=f"No search results found for {query}", color=ctx.author.color)
+            no_search_result = discord.Embed(
+                title=f"No search results found for {query}",
+                color=ctx.author.color,
+            )
             return await ctx.reply(embed=no_search_result)
 
         top5 = data["items"][:5]
@@ -500,12 +547,25 @@ class Developer(*DEPENDENCIES, commands.Cog):
         """
         return await self.cheat_repository.cheat_sheet(ctx, *search_terms)
 
-    @cheat_sh.command(name="search", aliases=["find", "s"], extras={"examples": ["cheat search snapshot", "cheat search python currying"]})
+    @cheat_sh.command(
+        name="search",
+        aliases=["find", "s"],
+        extras={
+            "examples": [
+                "cheat search snapshot",
+                "cheat search python currying",
+            ]
+        },
+    )
     async def cheat_search(self, ctx: commands.Context, *terms: str) -> None:
         """Keyword search: `cheat search snapshot` or `cheat search python currying`."""
         return await self.cheat_repository.search(ctx, *terms)
 
-    @cheat_sh.command(name="list", aliases=["ls", "topics"], extras={"examples": ["cheat list", "cheat list go"]})
+    @cheat_sh.command(
+        name="list",
+        aliases=["ls", "topics"],
+        extras={"examples": ["cheat list", "cheat list go"]},
+    )
     async def cheat_list(
         self,
         ctx: commands.Context,
@@ -514,7 +574,11 @@ class Developer(*DEPENDENCIES, commands.Cog):
         """List all topics (`cheat list`) or the topics of one language (`cheat list go`)."""
         return await self.cheat_repository.list(ctx, language)
 
-    @cheat_sh.command(name="learn", aliases=["tutorial"], extras={"examples": ["cheat learn rust"]})
+    @cheat_sh.command(
+        name="learn",
+        aliases=["tutorial"],
+        extras={"examples": ["cheat learn rust"]},
+    )
     async def cheat_learn(
         self,
         ctx: commands.Context,
@@ -532,7 +596,11 @@ class Developer(*DEPENDENCIES, commands.Cog):
         """How to get started + Hello World: `cheat hello kotlin`."""
         await self.cheat_repository._lang_page("hello", "hello world")(ctx, language)
 
-    @cheat_sh.command(name="oneliners", aliases=["1line", "oneliner"], extras={"examples": ["cheat oneliners perl"]})
+    @cheat_sh.command(
+        name="oneliners",
+        aliases=["1line", "oneliner"],
+        extras={"examples": ["cheat oneliners perl"]},
+    )
     async def cheat_oneliners(
         self,
         ctx: commands.Context,
@@ -541,7 +609,11 @@ class Developer(*DEPENDENCIES, commands.Cog):
         """One-liners (perl, python, js): `cheat oneliners perl`."""
         await self.cheat_repository._lang_page("1line", "one-liners")(ctx, language)
 
-    @cheat_sh.command(name="random", aliases=["rand"], extras={"examples": ["cheat random", "cheat random python"]})
+    @cheat_sh.command(
+        name="random",
+        aliases=["rand"],
+        extras={"examples": ["cheat random", "cheat random python"]},
+    )
     async def cheat_random(
         self,
         ctx: commands.Context,
@@ -550,12 +622,24 @@ class Developer(*DEPENDENCIES, commands.Cog):
         """A random cheat sheet, optionally within a language."""
         await self.cheat_repository.random(ctx, language)
 
-    @cheat_sh.command(name="languages", aliases=["langs", "language"], extras={"examples": ["cheat languages"]})
+    @cheat_sh.command(
+        name="languages",
+        aliases=["langs", "language"],
+        extras={"examples": ["cheat languages"]},
+    )
     async def cheat_languages(self, ctx: commands.Context) -> None:
         """Show supported languages/topics and their aliases."""
         await self.cheat_repository.languages(ctx)
 
-    @commands.command(aliases=["wtfp"], extras={"examples": ["wtfpython strange comparisons", "wtfpython tuple unpacking"]})
+    @commands.command(
+        aliases=["wtfp"],
+        extras={
+            "examples": [
+                "wtfpython strange comparisons",
+                "wtfpython tuple unpacking",
+            ]
+        },
+    )
     async def wtfpython(
         self,
         ctx: commands.Context[Bot],
@@ -629,20 +713,34 @@ class Developer(*DEPENDENCIES, commands.Cog):
         for Cog in DEPENDENCIES:
             await Cog.cog_unload(self)
 
-    @commands.group(name="base64", invoke_without_command=True, extras={"examples": ["base64 encode hello world", "base64 decode aGVsbG8="]})
+    @commands.group(
+        name="base64",
+        invoke_without_command=True,
+        extras={"examples": ["base64 encode hello world", "base64 decode aGVsbG8="]},
+    )
     async def base64_group(self, ctx: commands.Context[Bot]):
         """Encode or decode Base64 strings."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
     @base64_group.command(name="encode", extras={"examples": ["base64 encode hello world"]})
-    async def base64_encode(self, ctx: commands.Context[Bot], *, text: str = commands.parameter(description="The text to encode into Base64")):
+    async def base64_encode(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        text: str = commands.parameter(description="The text to encode into Base64"),
+    ):
         """Encode plain text into Base64."""
         encoded = base64.b64encode(text.encode("utf-8")).decode("utf-8")
         await ctx.send(self._format_codeblock(encoded))
 
     @base64_group.command(name="decode", extras={"examples": ["base64 decode aGVsbG8="]})
-    async def base64_decode(self, ctx: commands.Context[Bot], *, text: str = commands.parameter(description="The Base64 string to decode")):
+    async def base64_decode(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        text: str = commands.parameter(description="The Base64 string to decode"),
+    ):
         """Decode a Base64 string into plain text."""
         try:
             # Handle missing padding automatically
@@ -652,26 +750,48 @@ class Developer(*DEPENDENCIES, commands.Cog):
         except Exception as e:
             await ctx.send(f"Failed to decode Base64: `{e}`", ephemeral=True)
 
-    @commands.group(name="url", invoke_without_command=True, extras={"examples": ["url encode hello world", "url decode hello%20world"]})
+    @commands.group(
+        name="url",
+        invoke_without_command=True,
+        extras={"examples": ["url encode hello world", "url decode hello%20world"]},
+    )
     async def url_group(self, ctx: commands.Context[Bot]):
         """Encode or decode URL components."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
     @url_group.command(name="encode", extras={"examples": ["url encode hello world"]})
-    async def url_encode(self, ctx: commands.Context[Bot], *, text: str = commands.parameter(description="The string to URL-encode")):
+    async def url_encode(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        text: str = commands.parameter(description="The string to URL-encode"),
+    ):
         """Percent-encode a string for safe inclusion in URLs."""
         encoded = urllib.parse.quote(text, safe="")
         await ctx.send(self._format_codeblock(encoded))
 
     @url_group.command(name="decode", extras={"examples": ["url decode hello%20world"]})
-    async def url_decode(self, ctx: commands.Context[Bot], *, text: str = commands.parameter(description="The URL-encoded string to decode")):
+    async def url_decode(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        text: str = commands.parameter(description="The URL-encoded string to decode"),
+    ):
         """Decode a percent-encoded URL component."""
         decoded = urllib.parse.unquote(text)
         await ctx.send(self._format_codeblock(decoded))
 
-    @commands.command(name="json", extras={"examples": ["json [1, 2, 3]", 'json {"ok": true}']})
-    async def json_cmd(self, ctx: commands.Context[Bot], *, text: str = commands.parameter(description="The JSON string to validate and format")):
+    @commands.command(
+        name="json",
+        extras={"examples": ["json [1, 2, 3]", 'json {"ok": true}']},
+    )
+    async def json_cmd(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        text: str = commands.parameter(description="The JSON string to validate and format"),
+    ):
         """Validate and pretty-print JSON."""
         cleaned = self._clean_json_input(text)
         try:
@@ -684,7 +804,16 @@ class Developer(*DEPENDENCIES, commands.Cog):
                 ephemeral=True,
             )
 
-    @commands.command(name="regex", aliases=["re", "re2"], extras={"examples": ["regex [0-9]+ There are 42 apples", "regex ^hello hello there"]})
+    @commands.command(
+        name="regex",
+        aliases=["re", "re2"],
+        extras={
+            "examples": [
+                "regex [0-9]+ There are 42 apples",
+                "regex ^hello hello there",
+            ]
+        },
+    )
     async def regex_cmd(
         self,
         ctx: commands.Context[Bot],
@@ -753,7 +882,10 @@ class Developer(*DEPENDENCIES, commands.Cog):
                 ephemeral=True,
             )
 
-    @commands.command(name="escape", extras={"examples": ["escape html <hello>", "escape json hello world"]})
+    @commands.command(
+        name="escape",
+        extras={"examples": ["escape html <hello>", "escape json hello world"]},
+    )
     async def escape_cmd(
         self,
         ctx: commands.Context[Bot],

@@ -254,7 +254,10 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
         if message.content.lower() == self.correct.lower():
             self.winners.add(message.author.mention)
 
-    @commands.command(aliases=["decorateegg"], extras={"examples": ["eggdecorate", "eggdecorate red gold"]})
+    @commands.command(
+        aliases=["decorateegg"],
+        extras={"examples": ["eggdecorate", "eggdecorate red gold"]},
+    )
     async def eggdecorate(self, ctx: Context, *colors: discord.Colour | str) -> Image.Image | None:
         """Picks a random egg design and decorates it using the given colours.
         Colours are split by spaces, unless you wrap the colour name in double quotes.
@@ -353,7 +356,10 @@ class Easter(commands.Cog, command_attrs={"hidden": True}):
         Also informs of the percentages and votes of each option.
         """
         random_question = random.choice(EGGHEAD_QUESTIONS)
-        question, answers = random_question["question"], random_question["answers"]
+        question, answers = (
+            random_question["question"],
+            random_question["answers"],
+        )
         answers = [(EMOJIS[i], a) for i, a in enumerate(answers)]
         correct = EMOJIS[random_question["correct_answer"]]
 

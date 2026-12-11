@@ -9,7 +9,17 @@ from discord.ext import commands
 
 from core.utils import truncate
 
-from .base import DISABLED_TEXT, ENABLED_TEXT, ChannelSelect, Interaction, NoticeLevel, Page, RoleSelect, channel_text, role_text
+from .base import (
+    DISABLED_TEXT,
+    ENABLED_TEXT,
+    ChannelSelect,
+    Interaction,
+    NoticeLevel,
+    Page,
+    RoleSelect,
+    channel_text,
+    role_text,
+)
 
 if TYPE_CHECKING:
     from core.utils.database.models import CommandConfig
@@ -253,7 +263,12 @@ class CommandConfigPage(Page):
                 lines.append(f"{section.emoji or ''} **{section.name}** - {section_off}/{len(paths)} disabled".strip())
 
         items: list[discord.ui.Item] = [
-            self.status([("Disabled commands", f"{off} of {len(all_paths)}"), ("With channel or role rules", str(rules))]),
+            self.status(
+                [
+                    ("Disabled commands", f"{off} of {len(all_paths)}"),
+                    ("With channel or role rules", str(rules)),
+                ]
+            ),
         ]
         if lines:
             items.append(self.text(truncate("**Disabled by category**\n" + "\n".join(lines), 1500)))
@@ -272,7 +287,10 @@ class CommandConfigPage(Page):
         items: list[discord.ui.Item] = [
             self.status(
                 [
-                    ("Category", f"{section.emoji or ''} {section.name}".strip()),
+                    (
+                        "Category",
+                        f"{section.emoji or ''} {section.name}".strip(),
+                    ),
                     ("Editing", self.scope_name()),
                     ("Status", self.state_text(off, len(paths))),
                     *((RULES[key][0], self.list_text(key)) for key in RULES),
@@ -291,10 +309,22 @@ class CommandConfigPage(Page):
 
         buttons: list[discord.ui.Item] = []
         if paths and off < len(paths):
-            buttons.append(self.button(f"Disable {noun}{size}", self.disable_scope, style=discord.ButtonStyle.danger, emoji="\N{NO ENTRY SIGN}"))
+            buttons.append(
+                self.button(
+                    f"Disable {noun}{size}",
+                    self.disable_scope,
+                    style=discord.ButtonStyle.danger,
+                    emoji="\N{NO ENTRY SIGN}",
+                )
+            )
         if off > 0:
             buttons.append(
-                self.button(f"Enable {noun}{size}", self.enable_scope, style=discord.ButtonStyle.success, emoji="\N{WHITE HEAVY CHECK MARK}")
+                self.button(
+                    f"Enable {noun}{size}",
+                    self.enable_scope,
+                    style=discord.ButtonStyle.success,
+                    emoji="\N{WHITE HEAVY CHECK MARK}",
+                )
             )
         buttons.append(self.button("Clear rules", self.clear_rules, emoji="\N{BROOM}"))
         buttons.append(self.reset_button())
@@ -304,17 +334,59 @@ class CommandConfigPage(Page):
         if pages > 1:
             items.append(
                 self.row(
-                    self.button("Previous", self.previous_page, emoji="\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.cmd_page == 0),
-                    self.button(f"Commands {self.cmd_page + 1} of {pages}", self.previous_page, disabled=True),
-                    self.button("Next", self.next_page, emoji="\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.cmd_page >= pages - 1),
+                    self.button(
+                        "Previous",
+                        self.previous_page,
+                        emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+                        disabled=self.cmd_page == 0,
+                    ),
+                    self.button(
+                        f"Commands {self.cmd_page + 1} of {pages}",
+                        self.previous_page,
+                        disabled=True,
+                    ),
+                    self.button(
+                        "Next",
+                        self.next_page,
+                        emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+                        disabled=self.cmd_page >= pages - 1,
+                    ),
                 )
             )
 
         items.append(discord.ui.Separator())
-        items.append(self.row(self.channel_rule_select("ignored_channels", "Ignore these channels\N{HORIZONTAL ELLIPSIS}")))
-        items.append(self.row(self.role_rule_select("ignored_roles", "Ignore members with these roles\N{HORIZONTAL ELLIPSIS}")))
-        items.append(self.row(self.channel_rule_select("allowed_channels", "Only allow these channels\N{HORIZONTAL ELLIPSIS}")))
-        items.append(self.row(self.role_rule_select("allowed_roles", "Only allow these roles\N{HORIZONTAL ELLIPSIS}")))
+        items.append(
+            self.row(
+                self.channel_rule_select(
+                    "ignored_channels",
+                    "Ignore these channels\N{HORIZONTAL ELLIPSIS}",
+                )
+            )
+        )
+        items.append(
+            self.row(
+                self.role_rule_select(
+                    "ignored_roles",
+                    "Ignore members with these roles\N{HORIZONTAL ELLIPSIS}",
+                )
+            )
+        )
+        items.append(
+            self.row(
+                self.channel_rule_select(
+                    "allowed_channels",
+                    "Only allow these channels\N{HORIZONTAL ELLIPSIS}",
+                )
+            )
+        )
+        items.append(
+            self.row(
+                self.role_rule_select(
+                    "allowed_roles",
+                    "Only allow these roles\N{HORIZONTAL ELLIPSIS}",
+                )
+            )
+        )
         return items
 
     def section_select(self) -> discord.ui.Item:
@@ -359,7 +431,11 @@ class CommandConfigPage(Page):
                     default=path == self.command_path,
                 )
             )
-        return self.string_select("Or pick one command or group\N{HORIZONTAL ELLIPSIS}", options, self.pick_command)
+        return self.string_select(
+            "Or pick one command or group\N{HORIZONTAL ELLIPSIS}",
+            options,
+            self.pick_command,
+        )
 
     def channel_rule_select(self, key: str, placeholder: str) -> discord.ui.Item:
         channels = []
@@ -458,8 +534,16 @@ class CommandConfigPage(Page):
     async def save_rule(self, interaction: Interaction, key: str, ids: list[int]) -> None:
         label = RULES[key][0]
         if not ids:
-            await self._write(interaction, f"{label} cleared for {self.scope_name()}.", **{key: []})
+            await self._write(
+                interaction,
+                f"{label} cleared for {self.scope_name()}.",
+                **{key: []},
+            )
             return
         mention = "<#{}>" if key.endswith("channels") else "<@&{}>"
         listed = " ".join(mention.format(item) for item in ids)
-        await self._write(interaction, f"{label} for {self.scope_name()}: {listed}", **{key: ids})
+        await self._write(
+            interaction,
+            f"{label} for {self.scope_name()}: {listed}",
+            **{key: ids},
+        )

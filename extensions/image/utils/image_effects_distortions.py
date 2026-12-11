@@ -60,7 +60,12 @@ def radial_blur(img: Image.Image, angle: float = 12.0) -> Image.Image:
     return from_array(acc / 9.0)
 
 
-def tilt_shift(img: Image.Image, focus_y: float = 0.5, dof: float = 0.25, radius: float = 10.0) -> Image.Image:
+def tilt_shift(
+    img: Image.Image,
+    focus_y: float = 0.5,
+    dof: float = 0.25,
+    radius: float = 10.0,
+) -> Image.Image:
     fy = clamp_float(focus_y, 0.0, 1.0, "focus_y")
     band = clamp_float(dof, 0.05, 0.6, "dof")
     sharp = to_array(img).astype(np.float32)
@@ -77,7 +82,16 @@ def swirl(img: Image.Image, strength: float = 3.0, radius: float = 0.85) -> Imag
     cx, cy = w / 2.0, h / 2.0
     xs, ys = np.meshgrid(np.arange(w, dtype=np.float32) - cx, np.arange(h, dtype=np.float32) - cy)
     r = np.hypot(xs, ys)
-    theta = np.arctan2(ys, xs) + s * np.clip(1.0 - r / max(min(cx, cy) * clamp_float(radius, 0.1, 1.5, "radius"), 1.0), 0.0, 1.0) ** 2
+    theta = (
+        np.arctan2(ys, xs)
+        + s
+        * np.clip(
+            1.0 - r / max(min(cx, cy) * clamp_float(radius, 0.1, 1.5, "radius"), 1.0),
+            0.0,
+            1.0,
+        )
+        ** 2
+    )
     return from_array(_sample_bilinear(arr, cx + r * np.cos(theta), cy + r * np.sin(theta)))
 
 
@@ -106,7 +120,12 @@ def fisheye(img: Image.Image, strength: float = 1.0) -> Image.Image:
     return from_array(_sample_bilinear(arr, cx + nx * factor * cx, cy + ny * factor * cy))
 
 
-def ripple(img: Image.Image, amplitude: float = 10.0, wavelength: float = 48.0, mode: str = "both") -> Image.Image:
+def ripple(
+    img: Image.Image,
+    amplitude: float = 10.0,
+    wavelength: float = 48.0,
+    mode: str = "both",
+) -> Image.Image:
     amp = clamp_float(amplitude, 1.0, 40.0, "amplitude")
     wl = clamp_float(wavelength, 8.0, 160.0, "wavelength")
     mode = validate_choice(mode, ("both", "horizontal", "vertical"), "mode")
@@ -139,7 +158,11 @@ def crt(img: Image.Image, scanline: float = 0.45, curvature: float = 0.12) -> Im
     h, w = arr.shape[:2]
     arr[1::2, :, :3] *= 1.0 - sc
     phosphor = np.ones((1, w, 3), dtype=np.float32)
-    phosphor[0, 0::3, 0], phosphor[0, 1::3, 1], phosphor[0, 2::3, 2] = 1.08, 1.08, 1.08
+    phosphor[0, 0::3, 0], phosphor[0, 1::3, 1], phosphor[0, 2::3, 2] = (
+        1.08,
+        1.08,
+        1.08,
+    )
     arr[..., :3] *= phosphor
     nx = (np.arange(w, dtype=np.float32)[None, :] - w / 2) / (w / 2)
     ny = (np.arange(h, dtype=np.float32)[:, None] - h / 2) / (h / 2)
@@ -160,7 +183,10 @@ def vhs(img: Image.Image, intensity: float = 0.5, seed: int | None = None) -> Im
     for y in range(h):
         out[y] = np.roll(arr[y], int(shifts[y]), axis=0)
     shift = max(1, round(w * 0.015 * k))
-    out[..., 0], out[..., 2] = np.roll(out[..., 0], shift, axis=1), np.roll(out[..., 2], -shift, axis=1)
+    out[..., 0], out[..., 2] = (
+        np.roll(out[..., 0], shift, axis=1),
+        np.roll(out[..., 2], -shift, axis=1),
+    )
     height = min(band_h, h - band_y)
     snow = rng.integers(140, 255, (height, w, 3), dtype=np.uint8)
     mask = rng.random((height, w, 1)) < 0.35 * k
@@ -170,7 +196,10 @@ def vhs(img: Image.Image, intensity: float = 0.5, seed: int | None = None) -> Im
 
 
 def chromatic(img: Image.Image, shift_x: int = 8, shift_y: int = 3) -> Image.Image:
-    sx, sy = clamp_int(shift_x, -48, 48, "shift_x"), clamp_int(shift_y, -48, 48, "shift_y")
+    sx, sy = (
+        clamp_int(shift_x, -48, 48, "shift_x"),
+        clamp_int(shift_y, -48, 48, "shift_y"),
+    )
     arr = to_array(img)
     arr[..., 0] = np.roll(np.roll(arr[..., 0], sx, axis=1), sy, axis=0)
     arr[..., 2] = np.roll(np.roll(arr[..., 2], -sx, axis=1), -sy, axis=0)

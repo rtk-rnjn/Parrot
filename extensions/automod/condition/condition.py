@@ -9,7 +9,13 @@ import discord
 
 from ..parsing import ParserSupport
 from .checks import evaluate
-from .configs import CategoriesConfig, ChannelsConfig, DurationConfig, NoConfig, RolesConfig
+from .configs import (
+    CategoriesConfig,
+    ChannelsConfig,
+    DurationConfig,
+    NoConfig,
+    RolesConfig,
+)
 from .mapping import _CONFIG_TYPES, ConditionConfig, ConditionType
 
 try:
@@ -62,7 +68,10 @@ _NO_CONFIG_TYPES = {
 }
 _ROLE_TYPES = {ConditionType.IGNORED_ROLES, ConditionType.REQUIRED_ROLES}
 _CHANNEL_TYPES = {ConditionType.IGNORED_CHANNELS, ConditionType.ACTIVE_CHANNELS}
-_CATEGORY_TYPES = {ConditionType.IGNORED_CATEGORIES, ConditionType.ACTIVE_CATEGORIES}
+_CATEGORY_TYPES = {
+    ConditionType.IGNORED_CATEGORIES,
+    ConditionType.ACTIVE_CATEGORIES,
+}
 _DURATION_TYPES = {
     ConditionType.ACCOUNT_AGE_ABOVE,
     ConditionType.ACCOUNT_AGE_BELOW,

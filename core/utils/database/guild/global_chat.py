@@ -77,7 +77,12 @@ class _GuildGlobalChatMixin(DatabaseMixin):
         if channel_id is not None:
             return int(channel_id)
 
-        guild_config = await self.guilds_collection.find_one({"_id": guild_id, "global_chat_config.channel_id": {"$exists": True}})
+        guild_config = await self.guilds_collection.find_one(
+            {
+                "_id": guild_id,
+                "global_chat_config.channel_id": {"$exists": True},
+            }
+        )
         if guild_config is None:
             return None
 
@@ -93,7 +98,12 @@ class _GuildGlobalChatMixin(DatabaseMixin):
         if webhook_uri is not None and isinstance(webhook_uri, str):
             return webhook_uri
 
-        guild_config = await self.guilds_collection.find_one({"_id": guild_id, "global_chat_config.webhook_uri": {"$exists": True}})
+        guild_config = await self.guilds_collection.find_one(
+            {
+                "_id": guild_id,
+                "global_chat_config.webhook_uri": {"$exists": True},
+            }
+        )
         if guild_config is None:
             return None
 

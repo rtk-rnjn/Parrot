@@ -36,10 +36,18 @@ class Report:
         """A *fresh* File each call (File objects are single-use once uploaded)."""
         if not self.chart_png:
             return None
-        return discord.File(io.BytesIO(self.chart_png), filename=self.chart_name, description=self.chart_alt[:1024])
+        return discord.File(
+            io.BytesIO(self.chart_png),
+            filename=self.chart_name,
+            description=self.chart_alt[:1024],
+        )
 
 
-def fill_days(series: Sequence[tuple[datetime, int]], start: datetime | None, end: datetime) -> list[tuple[datetime, int]]:
+def fill_days(
+    series: Sequence[tuple[datetime, int]],
+    start: datetime | None,
+    end: datetime,
+) -> list[tuple[datetime, int]]:
     """Insert zero-valued days so trends are not visually compressed."""
     if not series:
         return []
@@ -65,7 +73,12 @@ class _Base:
         clock: Callable[[], datetime] = utcnow,
         leaderboard_size: int = 10,
     ) -> None:
-        self.guild, self.repo, self.charts, self._clock = guild, repo, chart_service, clock
+        self.guild, self.repo, self.charts, self._clock = (
+            guild,
+            repo,
+            chart_service,
+            clock,
+        )
         self.size = leaderboard_size
         self.gid = str(guild.id)
 
@@ -80,10 +93,22 @@ class _Base:
     def footer(self, period: Period, now: datetime) -> str:
         return f"{period.label} \N{MIDDLE DOT} all times UTC \N{MIDDLE DOT} generated {now:%Y-%m-%d %H:%M} UTC"
 
-    async def _chart(self, scope: str, fn: Callable[..., bytes], data: Any, *args: Any, **kwargs: Any) -> bytes | None:
+    async def _chart(
+        self,
+        scope: str,
+        fn: Callable[..., bytes],
+        data: Any,
+        *args: Any,
+        **kwargs: Any,
+    ) -> bytes | None:
         """Render via the shared service; a rendering failure degrades to a text-only report."""
         try:
-            return await self.charts.render(self.charts.key(self.gid, scope, (data, args, sorted(kwargs.items()))), fn, *args, **kwargs)
+            return await self.charts.render(
+                self.charts.key(self.gid, scope, (data, args, sorted(kwargs.items()))),
+                fn,
+                *args,
+                **kwargs,
+            )
         except Exception:
             return None
 
@@ -107,15 +132,29 @@ class ActivityProvider(_Base):
         clock: Callable[[], datetime] = utcnow,
         leaderboard_size: int = 10,
     ) -> None:
-        super().__init__(guild, repo, chart_service, clock=clock, leaderboard_size=leaderboard_size)
+        super().__init__(
+            guild,
+            repo,
+            chart_service,
+            clock=clock,
+            leaderboard_size=leaderboard_size,
+        )
         self.uid = str(user_id) if user_id else None
         self.cid = str(channel_id) if channel_id else None
         self.subject = subject or safe_text(getattr(guild, "name", "Server"))
         self.scope = f"u{self.uid}" if self.uid else f"c{self.cid}" if self.cid else "g"
         if self.cid:
-            self.tabs, self.default_tab = (("messages", "Messages"), ("voice", "Voice")), "messages"
+            self.tabs, self.default_tab = (
+                (("messages", "Messages"), ("voice", "Voice")),
+                "messages",
+            )
         else:
-            self.tabs = (("overview", "Overview"), ("messages", "Messages"), ("voice", "Voice"), ("commands", "Commands"))
+            self.tabs = (
+                ("overview", "Overview"),
+                ("messages", "Messages"),
+                ("voice", "Voice"),
+                ("commands", "Commands"),
+            )
             self.default_tab = "overview"
 
     async def build(self, tab: str, period: Period) -> Report:
@@ -123,7 +162,12 @@ class ActivityProvider(_Base):
         start, end = period.bounds(now)
         kw = {"user_id": self.uid, "channel_id": self.cid}
         footer = self.footer(period, now)
-        builder = {"overview": self._overview, "messages": self._messages, "voice": self._voice, "commands": self._commands}[tab]
+        builder = {
+            "overview": self._overview,
+            "messages": self._messages,
+            "voice": self._voice,
+            "commands": self._commands,
+        }[tab]
         return await builder(period, start, end, kw, footer, now)
 
     async def _tops(self, metric: str, start, end, kw) -> list[str]:
@@ -182,13 +226,31 @@ class ActivityProvider(_Base):
             chart_alt=alt,
         )
 
-    async def _overview(self, period: Period, start: datetime | None, end: datetime, kw, footer: str, now: datetime) -> Report:
+    async def _overview(
+        self,
+        period: Period,
+        start: datetime | None,
+        end: datetime,
+        kw,
+        footer: str,
+        now: datetime,
+    ) -> Report:
         totals, series, users_or_ch = await asyncio.gather(
             self.repo.totals(self.gid, start, end, **kw),
             self.repo.series(self.gid, "messages", start, end, **kw),
             self._tops("messages", start, end, kw),
         )
-        png = await self._time_chart("overview", period, start, end, series, "count", "Message activity", now, footer)
+        png = await self._time_chart(
+            "overview",
+            period,
+            start,
+            end,
+            series,
+            "count",
+            "Message activity",
+            now,
+            footer,
+        )
         metrics = [
             f"**Messages** {fmt_count(totals['messages'])}   \N{MIDDLE DOT}   **Voice** {fmt_duration(totals['voice_ms'] / 1000)}"
             + (f"   \N{MIDDLE DOT}   **Commands** {fmt_count(totals.get('commands', 0))}" if not self.cid else "")
@@ -198,7 +260,12 @@ class ActivityProvider(_Base):
         if not totals["messages"] and not totals["voice_ms"] and not totals.get("commands"):
             metrics = []
         return self._report(
-            f"{self.subject} - Overview", period.label, metrics, footer, png, f"Daily message counts for {self.subject}, {period.label}"
+            f"{self.subject} - Overview",
+            period.label,
+            metrics,
+            footer,
+            png,
+            f"Daily message counts for {self.subject}, {period.label}",
         )
 
     async def _messages(
@@ -215,7 +282,17 @@ class ActivityProvider(_Base):
             self.repo.series(self.gid, "messages", start, end, **kw),
             self._tops("messages", start, end, kw),
         )
-        png = await self._time_chart("messages", period, start, end, series, "count", "Messages per day", now, footer)
+        png = await self._time_chart(
+            "messages",
+            period,
+            start,
+            end,
+            series,
+            "count",
+            "Messages per day",
+            now,
+            footer,
+        )
         metrics: list[str] = []
         if totals["messages"]:
             best = max(series, key=lambda s: s[1])
@@ -228,7 +305,14 @@ class ActivityProvider(_Base):
             ]
             if tops:
                 metrics.append("\n".join(tops))
-        return self._report(f"{self.subject} - Messages", period.label, metrics, footer, png, f"Messages per day, {period.label}")
+        return self._report(
+            f"{self.subject} - Messages",
+            period.label,
+            metrics,
+            footer,
+            png,
+            f"Messages per day, {period.label}",
+        )
 
     async def _voice(
         self,
@@ -240,9 +324,21 @@ class ActivityProvider(_Base):
         now: datetime,
     ) -> Report:
         totals, series, tops = await asyncio.gather(
-            self.repo.totals(self.gid, start, end, **kw), self.repo.series(self.gid, "voice", start, end, **kw), self._tops("voice", start, end, kw)
+            self.repo.totals(self.gid, start, end, **kw),
+            self.repo.series(self.gid, "voice", start, end, **kw),
+            self._tops("voice", start, end, kw),
         )
-        png = await self._time_chart("voice", period, start, end, series, "hours", "Voice hours per day", now, footer)
+        png = await self._time_chart(
+            "voice",
+            period,
+            start,
+            end,
+            series,
+            "hours",
+            "Voice hours per day",
+            now,
+            footer,
+        )
         metrics: list[str] = []
         if totals["voice_ms"]:
             secs = totals["voice_ms"] / 1000
@@ -251,7 +347,14 @@ class ActivityProvider(_Base):
             ]
             if tops:
                 metrics.append("\n".join(tops))
-        return self._report(f"{self.subject} - Voice", period.label, metrics, footer, png, f"Voice hours per day, {period.label}")
+        return self._report(
+            f"{self.subject} - Voice",
+            period.label,
+            metrics,
+            footer,
+            png,
+            f"Voice hours per day, {period.label}",
+        )
 
     async def _commands(
         self,
@@ -263,7 +366,14 @@ class ActivityProvider(_Base):
         now: datetime,
     ) -> Report:
         if self.cid:  # commands are not channel-scoped
-            return self._report(f"{self.subject} - Commands", period.label, ["Commands are not tracked per channel."], footer, None, "")
+            return self._report(
+                f"{self.subject} - Commands",
+                period.label,
+                ["Commands are not tracked per channel."],
+                footer,
+                None,
+                "",
+            )
         rows = await self.repo.top_commands(self.gid, start, end, limit=8, user_id=self.uid)
         png = await self._chart(
             f"{self.scope}:commands:{period.key}",
@@ -279,17 +389,32 @@ class ActivityProvider(_Base):
         if rows:
             att = sum(r["attempts"] for r in rows)
             ok, bad, rej = (sum(r[k] for r in rows) for k in ("success", "failed", "rejected"))
-            timed, dur = sum(r["timed"] for r in rows), sum(r["duration_ms"] for r in rows)
+            timed, dur = (
+                sum(r["timed"] for r in rows),
+                sum(r["duration_ms"] for r in rows),
+            )
             metrics = [
                 f"**Invocations** {fmt_count(att)}   \N{MIDDLE DOT}   **Succeeded** {fmt_count(ok)}   \N{MIDDLE DOT}   "
                 f"**Failed** {fmt_count(bad)}   \N{MIDDLE DOT}   **Rejected** {fmt_count(rej)}"
                 + (f"   \N{MIDDLE DOT}   **Avg runtime** {dur / timed:.0f} ms" if timed else ""),
                 "\n".join(f"{i}. `{safe_text(r['command'], 30)}` - {fmt_count(r['attempts'])}" for i, r in enumerate(rows[:5], 1)),
             ]
-        return self._report(f"{self.subject} - Commands", period.label, metrics, footer, png, f"Most-used commands, {period.label}")
+        return self._report(
+            f"{self.subject} - Commands",
+            period.label,
+            metrics,
+            footer,
+            png,
+            f"Most-used commands, {period.label}",
+        )
 
 
-LEADERBOARD_TABS = (("messages", "Members: Messages"), ("voice", "Members: Voice"), ("channels", "Channels"), ("commands", "Commands"))
+LEADERBOARD_TABS = (
+    ("messages", "Members: Messages"),
+    ("voice", "Members: Voice"),
+    ("channels", "Channels"),
+    ("commands", "Commands"),
+)
 
 
 class LeaderboardProvider(_Base):
@@ -308,10 +433,17 @@ class LeaderboardProvider(_Base):
 
         if tab == "commands":
             rows = await self.repo.top_commands(self.gid, start, end, limit=self.size, skip=skip)
-            labels, values = [r["command"] for r in rows], [r["attempts"] for r in rows]
+            labels, values = (
+                [r["command"] for r in rows],
+                [r["attempts"] for r in rows],
+            )
             texts = [fmt_count(v) for v in values]
         else:
-            metric, by = {"messages": ("messages", "user_id"), "voice": ("voice", "user_id"), "channels": ("messages", "channel_id")}[tab]
+            metric, by = {
+                "messages": ("messages", "user_id"),
+                "voice": ("voice", "user_id"),
+                "channels": ("messages", "channel_id"),
+            }[tab]
             rows = await self.repo.top(self.gid, metric, by, start, end, limit=self.size, skip=skip)
             name = self.channel_name if by == "channel_id" else self.user_name
             labels = [name(k) for k, _ in rows]

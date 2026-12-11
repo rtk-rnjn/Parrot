@@ -44,7 +44,13 @@ class VoiceTracker:
     def _open(self, guild_id: str, user_id: str, channel_id: str, now: datetime) -> tuple[ActiveSession, Event]:
         s = ActiveSession(uuid.uuid4().hex, guild_id, user_id, channel_id, now, now)
         self._sessions[(guild_id, user_id)] = s
-        return s, voice_start_event(session_id=s.session_id, guild_id=guild_id, user_id=user_id, channel_id=channel_id, started_at=now)
+        return s, voice_start_event(
+            session_id=s.session_id,
+            guild_id=guild_id,
+            user_id=user_id,
+            channel_id=channel_id,
+            started_at=now,
+        )
 
     def _close(self, s: ActiveSession, end: datetime) -> Event:
         self._sessions.pop((s.guild_id, s.user_id), None)
@@ -58,7 +64,14 @@ class VoiceTracker:
             ended_at=end,
         )
 
-    def transition(self, guild_id: str, user_id: str, before: str | None, after: str | None, now: datetime) -> list[Event]:
+    def transition(
+        self,
+        guild_id: str,
+        user_id: str,
+        before: str | None,
+        after: str | None,
+        now: datetime,
+    ) -> list[Event]:
         """Handle ``on_voice_state_update``. Order of returned events matters: close, then start."""
         if before == after:
             return []
@@ -84,7 +97,13 @@ class VoiceTracker:
         self._sessions[key] = s
         return True
 
-    def reconcile(self, guild_id: str, present: dict[str, str], now: datetime, max_gap: timedelta) -> tuple[list[Event], list[str]]:
+    def reconcile(
+        self,
+        guild_id: str,
+        present: dict[str, str],
+        now: datetime,
+        max_gap: timedelta,
+    ) -> tuple[list[Event], list[str]]:
         """Align tracked sessions with the *observed* voice states of one guild.
 
         ``present`` maps user_id -> channel_id for humans currently in voice.

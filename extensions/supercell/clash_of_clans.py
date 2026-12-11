@@ -10,7 +10,15 @@ from core.utils.formats import safe_text
 from core.utils.views import NoticeLayout
 
 from . import render
-from .api import CLASH_OF_CLANS, Forbidden, NotFound, SupercellError, Tag, enc, parse_time
+from .api import (
+    CLASH_OF_CLANS,
+    Forbidden,
+    NotFound,
+    SupercellError,
+    Tag,
+    enc,
+    parse_time,
+)
 from .base import Page
 from .base import Supercell as SupercellCog
 
@@ -21,9 +29,18 @@ if TYPE_CHECKING:
 
 FOOTER = "Clash of Clans \N{BULLET} Supercell API"
 
-ROLES = {"member": "Member", "admin": "Elder", "coLeader": "Co-leader", "leader": "Leader"}
+ROLES = {
+    "member": "Member",
+    "admin": "Elder",
+    "coLeader": "Co-leader",
+    "leader": "Leader",
+}
 CLAN_TYPES = {"open": "Open", "inviteOnly": "Invite only", "closed": "Closed"}
-WAR_RESULTS = {"win": "\N{LARGE GREEN CIRCLE} Win", "lose": "\N{LARGE RED CIRCLE} Loss", "tie": "\N{MEDIUM WHITE CIRCLE} Tie"}
+WAR_RESULTS = {
+    "win": "\N{LARGE GREEN CIRCLE} Win",
+    "lose": "\N{LARGE RED CIRCLE} Loss",
+    "tie": "\N{MEDIUM WHITE CIRCLE} Tie",
+}
 BOARDS = {
     "players": ("players", "trophies"),
     "clans": ("clans", "clanPoints"),
@@ -53,7 +70,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag] | None = None,
-        user: discord.User = commands.parameter(default=lambda ctx: ctx.author, description="Show the linked account of this member."),  # noqa: B008
+        user: discord.User = commands.parameter(
+            default=lambda ctx: ctx.author,
+            description="Show the linked account of this member.",
+        ),  # noqa: B008
     ) -> None:
         """Show a Clash of Clans player profile."""
         async with ctx.typing():
@@ -66,7 +86,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag],
-        token: str | None = commands.parameter(default=None, description="Add your in-game API token to verify ownership."),
+        token: str | None = commands.parameter(
+            default=None,
+            description="Add your in-game API token to verify ownership.",
+        ),
     ) -> None:
         """Link your account. Add the in-game API token (Settings > More Settings) to verify ownership."""
         verified = False
@@ -92,7 +115,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         tag: Annotated[str, Tag] | None = None,
-        user: discord.User = commands.parameter(default=lambda ctx: ctx.author, description="Show the linked account of this member."),  # noqa: B008
+        user: discord.User = commands.parameter(
+            default=lambda ctx: ctx.author,
+            description="Show the linked account of this member.",
+        ),  # noqa: B008
     ) -> None:
         """Show a clan, by tag or via a player's linked account."""
         async with ctx.typing():
@@ -125,7 +151,11 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         async with ctx.typing():
             location_id, location_name = await self.resolve_location(location)
             path, key = BOARDS[kind]
-            data = await self.api.get(f"/locations/{location_id}/rankings/{path}", params={"limit": 100}, ttl=300)
+            data = await self.api.get(
+                f"/locations/{location_id}/rankings/{path}",
+                params={"limit": 100},
+                ttl=300,
+            )
 
         lines: list[str] = []
         for item in data.get("items", []):
@@ -133,7 +163,11 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
             suffix = f" \N{MIDDLE DOT} {safe_text(clan)}" if clan else f" \N{MIDDLE DOT} {item.get('members', 0)}/50" if "members" in item else ""
             lines.append(f"{item.get('rank', len(lines) + 1)}. **{safe_text(item.get('name', '?'))}** \N{MIDDLE DOT} {item.get(key, 0):,}{suffix}")
 
-        await self.paginate(ctx, f"{location_name} \N{MIDDLE DOT} {kind.replace('-', ' ').title()}", lines)
+        await self.paginate(
+            ctx,
+            f"{location_name} \N{MIDDLE DOT} {kind.replace('-', ' ').title()}",
+            lines,
+        )
 
     @coc.command(name="goldpass")
     async def goldpass(self, ctx: commands.Context[Bot]) -> None:
@@ -141,7 +175,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         async with ctx.typing():
             season = await self.api.get("/goldpass/seasons/current", ttl=3600)
 
-        start, end = parse_time(season.get("startTime")), parse_time(season.get("endTime"))
+        start, end = (
+            parse_time(season.get("startTime")),
+            parse_time(season.get("endTime")),
+        )
         if start is None or end is None:
             message = "Supercell didn't return Gold Pass dates."
             raise NotFound(message)
@@ -210,7 +247,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         return Page(text=await self.link_text(player["tag"]), image=image)
 
     async def _heroes(self, player: dict) -> Page:
-        bars = [*_home(player.get("heroes", [])), *_home(player.get("heroEquipment", []))]
+        bars = [
+            *_home(player.get("heroes", [])),
+            *_home(player.get("heroEquipment", [])),
+        ]
         if not bars:
             return Page(text="No heroes unlocked yet.")
 
@@ -225,7 +265,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         return Page(image=image)
 
     async def _army(self, player: dict) -> Page:
-        bars = [*_home(player.get("troops", [])), *_home(player.get("spells", []))]
+        bars = [
+            *_home(player.get("troops", [])),
+            *_home(player.get("spells", [])),
+        ]
         if not bars:
             return Page(text="No troops or spells yet.")
 
@@ -253,7 +296,10 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
             ("War frequency", str(clan.get("warFrequency", "-")).title()),
             ("Type", CLAN_TYPES.get(clan.get("type", ""), "-")),
             ("War league", (clan.get("warLeague") or {}).get("name", "-")),
-            ("Capital league", (clan.get("capitalLeague") or {}).get("name", "-")),
+            (
+                "Capital league",
+                (clan.get("capitalLeague") or {}).get("name", "-"),
+            ),
             ("Location", (clan.get("location") or {}).get("name", "-")),
         ]
         image = await asyncio.to_thread(
@@ -292,7 +338,11 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
         attacks = war.get("teamSize", 0) * war.get("attacksPerMember", 2)
         state = war["state"]
         target = parse_time(war.get("startTime" if state == "preparation" else "endTime"))
-        label = {"preparation": "Battle day starts", "inWar": "Ends", "warEnded": "Ended"}.get(state, state)
+        label = {
+            "preparation": "Battle day starts",
+            "inWar": "Ends",
+            "warEnded": "Ended",
+        }.get(state, state)
 
         lines = [
             f"### {safe_text(clan['name'])} vs {safe_text(opponent['name'])}",

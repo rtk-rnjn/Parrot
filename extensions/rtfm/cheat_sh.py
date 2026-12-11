@@ -345,7 +345,10 @@ class CheatView(discord.ui.View):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.author_id:
-            await interaction.response.send_message("This cheat sheet belongs to someone else, run the command yourself!", ephemeral=True)
+            await interaction.response.send_message(
+                "This cheat sheet belongs to someone else, run the command yourself!",
+                ephemeral=True,
+            )
             return False
         return True
 
@@ -356,12 +359,20 @@ class CheatView(discord.ui.View):
             with contextlib.suppress(discord.HTTPException):
                 await self.message.edit(view=self)
 
-    @discord.ui.button(emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(
+        emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}",
+        style=discord.ButtonStyle.secondary,
+        row=0,
+    )
     async def first(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         self.index = 0
         await self._show(interaction)
 
-    @discord.ui.button(emoji="\N{BLACK LEFT-POINTING TRIANGLE}", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(
+        emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+        style=discord.ButtonStyle.primary,
+        row=0,
+    )
     async def prev(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         self.index = max(0, self.index - 1)
         await self._show(interaction)
@@ -370,17 +381,30 @@ class CheatView(discord.ui.View):
     async def counter(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         pass
 
-    @discord.ui.button(emoji="\N{BLACK RIGHT-POINTING TRIANGLE}", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(
+        emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+        style=discord.ButtonStyle.primary,
+        row=0,
+    )
     async def next(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         self.index = min(len(self.pages) - 1, self.index + 1)
         await self._show(interaction)
 
-    @discord.ui.button(emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(
+        emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}",
+        style=discord.ButtonStyle.secondary,
+        row=0,
+    )
     async def last(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         self.index = len(self.pages) - 1
         await self._show(interaction)
 
-    @discord.ui.button(label="Another answer", emoji="\N{TWISTED RIGHTWARDS ARROWS}", style=discord.ButtonStyle.success, row=1)
+    @discord.ui.button(
+        label="Another answer",
+        emoji="\N{TWISTED RIGHTWARDS ARROWS}",
+        style=discord.ButtonStyle.success,
+        row=1,
+    )
     async def another(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         # Try the next alternative; if it doesn't exist, wrap around to the first.
         await self._reload(
@@ -388,7 +412,12 @@ class CheatView(discord.ui.View):
             [replace(self.req, alt=self.req.alt + 1), replace(self.req, alt=0)],
         )
 
-    @discord.ui.button(label="Hide comments", emoji="\N{SPEECH BALLOON}", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(
+        label="Hide comments",
+        emoji="\N{SPEECH BALLOON}",
+        style=discord.ButtonStyle.secondary,
+        row=1,
+    )
     async def comments(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         await self._reload(interaction, [replace(self.req, quiet=not self.req.quiet)])
 
@@ -423,7 +452,12 @@ class CheatSheet:
         result = Result(status, clean_text(raw))
         if result.ok:
             if len(self._cheat_sh_response_cache) >= CACHE_MAX:
-                self._cheat_sh_response_cache.pop(min(self._cheat_sh_response_cache, key=lambda k: self._cheat_sh_response_cache[k][0]))
+                self._cheat_sh_response_cache.pop(
+                    min(
+                        self._cheat_sh_response_cache,
+                        key=lambda k: self._cheat_sh_response_cache[k][0],
+                    )
+                )
             self._cheat_sh_response_cache[url] = (now, result)
         return result
 
@@ -438,9 +472,15 @@ class CheatSheet:
                 if hint:
                     desc += f"\n```\n{hint}\n```"
                 desc += "\nTry `cheat search <keyword>` or `cheat languages`."
-                return await ctx.reply(embed=error_embed("No cheat sheet found", desc), mention_author=False)
+                return await ctx.reply(
+                    embed=error_embed("No cheat sheet found", desc),
+                    mention_author=False,
+                )
             title = "Network problem" if result.status == 0 else f"cheat.sh returned HTTP {result.status}"
-            return await ctx.reply(embed=error_embed(title, result.text[:900] or "Try again later."), mention_author=False)
+            return await ctx.reply(
+                embed=error_embed(title, result.text[:900] or "Try again later."),
+                mention_author=False,
+            )
 
         view = CheatView(self, ctx.author.id, req, result.text)
         view.message = await ctx.reply(embed=view.build_embed(), view=view, mention_author=False)
@@ -450,7 +490,10 @@ class CheatSheet:
         try:
             req = builder()
         except QueryError as exc:
-            return await ctx.reply(embed=error_embed("Invalid query", str(exc)), mention_author=False)
+            return await ctx.reply(
+                embed=error_embed("Invalid query", str(exc)),
+                mention_author=False,
+            )
 
         return await self._run(ctx, req)
 
@@ -535,7 +578,11 @@ class CheatSheet:
             if language and not scope:
                 msg = f"`{language}` isn't a supported language. See `cheat languages`."
                 raise QueryError(msg)
-            req = special_request(scope, ":random", title=f"{scope or 'any'} \N{MIDDLE DOT} random")
+            req = special_request(
+                scope,
+                ":random",
+                title=f"{scope or 'any'} \N{MIDDLE DOT} random",
+            )
             req.highlight = HIGHLIGHT.get(scope, scope) if scope else "sh"
             return req
 
@@ -554,6 +601,10 @@ class CheatSheet:
             description=f"```\n{table}\n```",
             colour=BLURPLE,
         )
-        embed.add_field(name="Common aliases", value=alias_text + ", \N{HORIZONTAL ELLIPSIS}", inline=False)
+        embed.add_field(
+            name="Common aliases",
+            value=alias_text + ", \N{HORIZONTAL ELLIPSIS}",
+            inline=False,
+        )
         embed.set_footer(text="Anything else is treated as a UNIX/Linux command (e.g. `cheat tar`).")
         await ctx.reply(embed=embed, mention_author=False)

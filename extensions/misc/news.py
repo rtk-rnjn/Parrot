@@ -32,7 +32,15 @@ NEWS_TABS = (
     ("Science", "science"),
     ("Sports", "sports"),
 )
-NEWS_CATEGORIES = ["business", "entertainment", "general", "health", "science", "sports", "technology"]
+NEWS_CATEGORIES = [
+    "business",
+    "entertainment",
+    "general",
+    "health",
+    "science",
+    "sports",
+    "technology",
+]
 NEWS_CACHE: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 
 
@@ -58,7 +66,14 @@ async def fetch_news(*, topic: str | None, session: aiohttp.ClientSession) -> li
     elif topic in NEWS_CATEGORIES:
         endpoint, params = "top-headlines", {"category": topic}
     else:
-        endpoint, params = "everything", {"q": topic[:100], "sortBy": "publishedAt", "language": NEWS_LANGUAGE}
+        endpoint, params = (
+            "everything",
+            {
+                "q": topic[:100],
+                "sortBy": "publishedAt",
+                "language": NEWS_LANGUAGE,
+            },
+        )
     params["pageSize"] = str(NEWS_LIMIT + 5)
 
     key = f"{endpoint}:{sorted(params.items())}"
@@ -67,7 +82,11 @@ async def fetch_news(*, topic: str | None, session: aiohttp.ClientSession) -> li
         return cached[1]
 
     try:
-        response = await session.get(f"{NEWS_API_URL}/{endpoint}", params=params, headers={"X-Api-Key": NEWS_API_KEY or ""})
+        response = await session.get(
+            f"{NEWS_API_URL}/{endpoint}",
+            params=params,
+            headers={"X-Api-Key": NEWS_API_KEY or ""},
+        )
         data = await response.json(content_type=None, loads=discord.utils._from_json)
         status = response.status
     except (aiohttp.ClientError, TimeoutError) as exc:
@@ -91,7 +110,12 @@ async def fetch_news(*, topic: str | None, session: aiohttp.ClientSession) -> li
 
 
 class NewsView(BaseLayoutView):
-    def __init__(self, ctx: commands.Context, topic: str | None, articles: list[dict[str, Any]]) -> None:
+    def __init__(
+        self,
+        ctx: commands.Context,
+        topic: str | None,
+        articles: list[dict[str, Any]],
+    ) -> None:
         super().__init__(ctx.author, timeout=300)
         self.topic = topic
         self.articles = articles
@@ -173,7 +197,15 @@ class NewsView(BaseLayoutView):
         if isinstance(image, str) and image.startswith(("http://", "https://")):
             self.container.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(image, description=truncate(title, 100))))
 
-        self.container.add_item(discord.ui.ActionRow(discord.ui.Button(label="Read full article", emoji="\N{NEWSPAPER}", url=article["url"])))
+        self.container.add_item(
+            discord.ui.ActionRow(
+                discord.ui.Button(
+                    label="Read full article",
+                    emoji="\N{NEWSPAPER}",
+                    url=article["url"],
+                )
+            )
+        )
         self.container.add_item(discord.ui.Separator())
 
         options = [
@@ -189,9 +221,17 @@ class NewsView(BaseLayoutView):
         self.select.callback = self.pick
         self.container.add_item(discord.ui.ActionRow(self.select))
 
-        previous = discord.ui.Button(label="Previous", emoji="\N{BLACK LEFT-POINTING TRIANGLE}", disabled=self.index == 0)
+        previous = discord.ui.Button(
+            label="Previous",
+            emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
+            disabled=self.index == 0,
+        )
         counter = discord.ui.Button(label=f"{self.index + 1} / {len(self.articles)}", disabled=True)
-        following = discord.ui.Button(label="Next", emoji="\N{BLACK RIGHT-POINTING TRIANGLE}", disabled=self.index >= len(self.articles) - 1)
+        following = discord.ui.Button(
+            label="Next",
+            emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
+            disabled=self.index >= len(self.articles) - 1,
+        )
         previous.callback = self.step(-1)
         following.callback = self.step(1)
         self.container.add_item(discord.ui.ActionRow(previous, counter, following))

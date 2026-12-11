@@ -330,4 +330,12 @@ COLLECTION_COMPLEXITY: dict[str, tuple[str, str, str]] = {
 }
 
 
-__all__ = ("COLLECTION_COMPLEXITY", "EDITION_SUMMARIES", "GOTCHAS", "IDIOMS", "SYNTAX", "RustReference", "RustTip")
+__all__ = (
+    "COLLECTION_COMPLEXITY",
+    "EDITION_SUMMARIES",
+    "GOTCHAS",
+    "IDIOMS",
+    "SYNTAX",
+    "RustReference",
+    "RustTip",
+)

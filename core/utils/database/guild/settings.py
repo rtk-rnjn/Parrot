@@ -91,7 +91,10 @@ _SECTION_CACHE_KEYS: dict[str, tuple[RedisKeys, ...]] = {
         RedisKeys.GUILD_TICKET_CONFIG_BOT_MESSAGE_ID,
         RedisKeys.GUILD_TICKET_CONFIG_BOT_CHANNEL_ID,
     ),
-    "events": (RedisKeys.GUILD_EVENT_ENABLED, RedisKeys.GUILD_EVENT_WEBHOOK_URI),
+    "events": (
+        RedisKeys.GUILD_EVENT_ENABLED,
+        RedisKeys.GUILD_EVENT_WEBHOOK_URI,
+    ),
 }
 
 SETTING_SECTIONS: tuple[GuildSettingSection, ...] = cast(tuple[GuildSettingSection, ...], tuple(_SECTION_CACHE_KEYS))
@@ -142,7 +145,10 @@ class _GuildSettingsMixin(DatabaseMixin):
         if preserved and isinstance(value, dict):
             document = await self.guilds_collection.find_one({"_id": guild_id}, {section: 1})
             current = (document or {}).get(section) or {}
-            value = {**value, **{field: current[field] for field in preserved if field in current}}
+            value = {
+                **value,
+                **{field: current[field] for field in preserved if field in current},
+            }
 
         await self.guilds_collection.update_one({"_id": guild_id}, {"$set": {section: value}}, upsert=True)
         await self.__invalidate_section_cache(guild_id=guild_id, section=section)

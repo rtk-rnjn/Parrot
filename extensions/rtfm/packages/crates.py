@@ -7,7 +7,17 @@ from core.utils import code
 
 from .constants import SEARCH_LIMIT
 from .ecosystem import CRATES
-from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList, compact
+from .utils import (
+    DependencyList,
+    PackageInfo,
+    Registry,
+    RegistryError,
+    SearchHit,
+    SearchResult,
+    VersionEntry,
+    VersionList,
+    compact,
+)
 
 
 class CratesRegistry(Registry):
@@ -15,7 +25,11 @@ class CratesRegistry(Registry):
     base = "https://crates.io/api/v1"
 
     async def crate(self, name: str) -> dict[str, Any]:
-        return await self.fetch.json(f"{self.base}/crates/{quote(name, safe='')}", source="crates.io", missing=f"The crate `{name}` was not found.")
+        return await self.fetch.json(
+            f"{self.base}/crates/{quote(name, safe='')}",
+            source="crates.io",
+            missing=f"The crate `{name}` was not found.",
+        )
 
     @staticmethod
     def default_version(data: dict[str, Any]) -> str | None:
@@ -27,13 +41,18 @@ class CratesRegistry(Registry):
         crate = data["crate"]
         versions = data.get("versions") or []
         number = self.default_version(data)
-        latest = next((entry for entry in versions if entry["num"] == number), versions[0] if versions else {})
+        latest = next(
+            (entry for entry in versions if entry["num"] == number),
+            versions[0] if versions else {},
+        )
 
         dependencies = None
         if number:
             payload = await self.attempt(
                 self.fetch.json(
-                    f"{self.base}/crates/{quote(crate['name'], safe='')}/{quote(number, safe='')}/dependencies", source="crates.io", missing=""
+                    f"{self.base}/crates/{quote(crate['name'], safe='')}/{quote(number, safe='')}/dependencies",
+                    source="crates.io",
+                    missing="",
                 )
             )
             if payload:
@@ -49,7 +68,12 @@ class CratesRegistry(Registry):
 
         facts_list = [("All-time downloads", f"{crate['downloads']:,}")] if crate.get("downloads") else []
         if publisher:
-            facts_list.append(("Published by", publisher.get("name") or publisher.get("login") or "unknown"))
+            facts_list.append(
+                (
+                    "Published by",
+                    publisher.get("name") or publisher.get("login") or "unknown",
+                )
+            )
         if categories:
             facts_list.append(("Categories", ", ".join(filter(None, categories[:4]))))
 
@@ -64,7 +88,10 @@ class CratesRegistry(Registry):
             repository=crate.get("repository"),
             documentation=docs,
             released=latest.get("created_at"),
-            first_release=min((entry["created_at"] for entry in versions if entry.get("created_at")), default=None),
+            first_release=min(
+                (entry["created_at"] for entry in versions if entry.get("created_at")),
+                default=None,
+            ),
             release_count=len(versions) or None,
             dependencies=dependencies,
             downloads=crate.get("recent_downloads"),
@@ -90,7 +117,13 @@ class CratesRegistry(Registry):
             for entry in data.get("versions") or []
         ]
         entries.sort(key=lambda entry: entry.released or "", reverse=True)
-        return VersionList(crate["name"], self.default_version(data), entries, len(entries), f"{CRATES.page_url(crate['name'])}/versions")
+        return VersionList(
+            crate["name"],
+            self.default_version(data),
+            entries,
+            len(entries),
+            f"{CRATES.page_url(crate['name'])}/versions",
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         data = await self.crate(name)
@@ -117,11 +150,25 @@ class CratesRegistry(Registry):
                 title = "Dependencies"
             groups.setdefault(title, []).append(f"{dep['crate_id']}@{dep['req']}")
 
-        order = ("Dependencies", "Optional dependencies", "Build dependencies", "Dev dependencies")
+        order = (
+            "Dependencies",
+            "Optional dependencies",
+            "Build dependencies",
+            "Dev dependencies",
+        )
         ordered = {title: sorted(groups[title], key=str.lower) for title in order if title in groups}
 
-        match = next((entry for entry in data.get("versions") or [] if entry["num"] == number), {})
-        return DependencyList(crate["name"], number, ordered, CRATES.page_url(crate["name"]), match.get("rust_version"))
+        match = next(
+            (entry for entry in data.get("versions") or [] if entry["num"] == number),
+            {},
+        )
+        return DependencyList(
+            crate["name"],
+            number,
+            ordered,
+            CRATES.page_url(crate["name"]),
+            match.get("rust_version"),
+        )
 
     async def search(self, query: str) -> SearchResult:
         data = await self.fetch.json(

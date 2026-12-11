@@ -7,7 +7,15 @@ import random
 from collections import defaultdict
 from collections.abc import Awaitable, Iterable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple, cast, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    ClassVar,
+    Literal,
+    NamedTuple,
+    cast,
+    overload,
+)
 
 import discord
 from discord.ext import commands
@@ -151,7 +159,10 @@ class PlayerQueueingView(discord.ui.View):
             return
 
         if interaction.user == self.game.host:
-            await interaction.response.send_message("You cannot leave this game as you are the host.", ephemeral=True)
+            await interaction.response.send_message(
+                "You cannot leave this game as you are the host.",
+                ephemeral=True,
+            )
             return
 
         self.players.remove(interaction.user)
@@ -186,7 +197,12 @@ class WildCardSubview(discord.ui.View):
         self.game.turn += self.game.direction
         self.game.current = self.cards[-1]
 
-    async def handle(self, color: Color, button: discord.ui.Button, interaction: discord.Interaction) -> None:
+    async def handle(
+        self,
+        color: Color,
+        button: discord.ui.Button,
+        interaction: discord.Interaction,
+    ) -> None:
         await interaction.response.defer()
         self._update(color)
 
@@ -214,7 +230,12 @@ class WildCardSubview(discord.ui.View):
 
 
 class WildPlus4Subview(WildCardSubview):
-    async def handle(self, color: Color, button: discord.ui.Button, interaction: discord.Interaction) -> None:
+    async def handle(
+        self,
+        color: Color,
+        button: discord.ui.Button,
+        interaction: discord.Interaction,
+    ) -> None:
         self._update(color)
 
         for card in self.cards:
@@ -448,7 +469,10 @@ class GameView(discord.ui.View):
                 cards = [cards]
 
             self.game.draw_queue = 0
-            await interaction.response.send_message(f"You drew: {' '.join(card.emoji for card in cards)}", ephemeral=True)
+            await interaction.response.send_message(
+                f"You drew: {' '.join(card.emoji for card in cards)}",
+                ephemeral=True,
+            )
 
             self.game.turn += self.game.direction
             await self.game._update(f"{interaction.user.name} drew {len(cards)} cards.")
@@ -471,7 +495,10 @@ class GameView(discord.ui.View):
     async def uno(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         async with self._uno_lock:
             if interaction.user in self.game._uno_safe:
-                await interaction.response.send_message("You are already safe from being called out!", ephemeral=True)
+                await interaction.response.send_message(
+                    "You are already safe from being called out!",
+                    ephemeral=True,
+                )
                 return
 
             hand = discord.utils.get(self.game.hands, player=interaction.user)
@@ -479,7 +506,10 @@ class GameView(discord.ui.View):
             assert hand is not None
 
             if len(hand) != 1:
-                await interaction.response.send_message('You must only have one card in order to say "UNO".', ephemeral=True)
+                await interaction.response.send_message(
+                    'You must only have one card in order to say "UNO".',
+                    ephemeral=True,
+                )
                 return
 
             self.game._uno_safe.add(interaction.user)
@@ -746,7 +776,12 @@ class UNO:
             self._internal_view.stop()
             self._internal_view = None
 
-        await self._resend(content, embed=self.build_embed(), view=self._internal_view, **kwargs)
+        await self._resend(
+            content,
+            embed=self.build_embed(),
+            view=self._internal_view,
+            **kwargs,
+        )
 
     def can_play(self, card: Card, /) -> bool:
         if self.current is None:
@@ -784,7 +819,10 @@ class UNO:
         else:
             color = COLORS[self._wild_card_color_store]
 
-        embed = discord.Embed(color=discord.Color.from_rgb(*color), timestamp=discord.utils.utcnow())
+        embed = discord.Embed(
+            color=discord.Color.from_rgb(*color),
+            timestamp=discord.utils.utcnow(),
+        )
 
         embed.set_thumbnail(url=self.current.image_url)
         embed.description = "\n".join(map(self._embed_format, self.hands))
@@ -850,7 +888,10 @@ class UNO:
             await interaction.response.send_message("You have already discarded this card.", ephemeral=True)
             valid = False
         if valid and self.draw_queue > 0 and not self.rule_set.progressive:
-            await interaction.response.send_message("You cannot play anything, you must draw instead.", ephemeral=True)
+            await interaction.response.send_message(
+                "You cannot play anything, you must draw instead.",
+                ephemeral=True,
+            )
             valid = False
         if (
             valid
@@ -859,11 +900,20 @@ class UNO:
             and self.current is not None
             and not ((card.type is self.current.type is CardType.plus_2) or card.type is CardType.plus_4)
         ):
-            await interaction.response.send_message("You must stack onto the draw, or draw yourself.", ephemeral=True)
+            await interaction.response.send_message(
+                "You must stack onto the draw, or draw yourself.",
+                ephemeral=True,
+            )
             valid = False
         return valid
 
-    async def _dispatch_card(self, interaction: discord.Interaction, hand: Hand, card: Card, cards: list[Card]) -> None:
+    async def _dispatch_card(
+        self,
+        interaction: discord.Interaction,
+        hand: Hand,
+        card: Card,
+        cards: list[Card],
+    ) -> None:
         handlers = {
             CardType.number: self.handle_play,
             CardType.reverse: self.handle_reverse_card,
@@ -877,7 +927,11 @@ class UNO:
         if card.color is not Color.wild:
             return
         cls = WildCardSubview if card.type is CardType.wild else WildPlus4Subview
-        kwargs = {"content": "What will the new color be?", "view": cls(self, hand, cards), "ephemeral": True}
+        kwargs = {
+            "content": "What will the new color be?",
+            "view": cls(self, hand, cards),
+            "ephemeral": True,
+        }
         try:
             await interaction.response.send_message(**kwargs)
         except discord.InteractionResponded, discord.NotFound:

@@ -336,7 +336,11 @@ class BetaCountryGuesser(CountryGuesser):
 
         self.embed_color = embed_color
         self.embed = self.get_embed()
-        self.embed.add_field(name="Guess Log", value="```diff\n\N{ZERO WIDTH SPACE}\n```", inline=False)
+        self.embed.add_field(
+            name="Guess Log",
+            value="```diff\n\N{ZERO WIDTH SPACE}\n```",
+            inline=False,
+        )
 
         self.view = CountryView(self, user=ctx.author, timeout=timeout)
         self.message = await ctx.reply(embed=self.embed, file=file, view=self.view)

@@ -178,7 +178,14 @@ class Position(NamedTuple):
 
 
 class Board:
-    def __init__(self, *, size: int = ORIGINAL, base: int = 10, board=None, magic_number=None) -> None:
+    def __init__(
+        self,
+        *,
+        size: int = ORIGINAL,
+        base: int = 10,
+        board=None,
+        magic_number=None,
+    ) -> None:
         self.size = size
         self.base = base
 
@@ -192,7 +199,12 @@ class Board:
         self.columns = board
         self.number = magic_number
 
-    def board_contains(self, numbers: str, pos: Position | None = None, passed: list[Position] | None = None) -> bool:
+    def board_contains(
+        self,
+        numbers: str,
+        pos: Position | None = None,
+        passed: list[Position] | None = None,
+    ) -> bool:
         if passed is None:
             passed = []
         # Empty numbers
@@ -256,7 +268,14 @@ class Game(discord.ui.View):
     name: str | None = "Foggle"
     footer: str | None = None
 
-    def __init__(self, *, size: int = ORIGINAL, base: int = 10, timeout: float | None = 180.0, **kwargs) -> None:
+    def __init__(
+        self,
+        *,
+        size: int = ORIGINAL,
+        base: int = 10,
+        timeout: float | None = 180.0,
+        **kwargs,
+    ) -> None:
         super().__init__(timeout=timeout, **kwargs)
         self.board = Board(size=size, base=base)
         self.ctx: Context | None = None
@@ -341,7 +360,10 @@ class Game(discord.ui.View):
     async def check_message(self, message: discord.Message) -> None:
         raise NotImplementedError
 
-    @discord.ui.button(emoji="\N{BLACK SQUARE FOR STOP}\ufe0f", style=discord.ButtonStyle.danger)
+    @discord.ui.button(
+        emoji="\N{BLACK SQUARE FOR STOP}\ufe0f",
+        style=discord.ButtonStyle.danger,
+    )
     async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.stop()
         button.disabled = True
@@ -379,7 +401,11 @@ class ShuffflingGame(Game):
                 "1 minute",
                 "30 seconds",
             ][i]
-            await self.message.edit(content=f"Board Updated! You have {time} left!", embed=self.state, view=self)
+            await self.message.edit(
+                content=f"Board Updated! You have {time} left!",
+                embed=self.state,
+                view=self,
+            )
 
     async def start(self, *args, **kwargs) -> None:
         await super().start(*args, **kwargs)
@@ -408,7 +434,11 @@ class DiscordGame(Game):
         i = 0
         old = None
 
-        for user, equations in sorted(self.equations.items(), key=lambda v: self.get_points(v[1]), reverse=True):
+        for user, equations in sorted(
+            self.equations.items(),
+            key=lambda v: self.get_points(v[1]),
+            reverse=True,
+        ):
             points = self.get_points(equations)
             correct = self.get_correct(equations)
 

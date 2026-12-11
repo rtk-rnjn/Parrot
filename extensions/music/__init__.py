@@ -16,7 +16,13 @@ from core.utils import plural
 
 from .models import PRESETS, LoopMode
 from .panel import MusicPanel, SearchView, Tab
-from .player import LavalinkPlayer, LocalPlayer, MusicPlayer, SessionMixin, VoteResult
+from .player import (
+    LavalinkPlayer,
+    LocalPlayer,
+    MusicPlayer,
+    SessionMixin,
+    VoteResult,
+)
 from .sources import Resolved, ResolveError, local_available, resolve
 from .ui import describe_song
 
@@ -163,8 +169,18 @@ class Music(commands.Cog):
             except pomice.NoNodesAvailable:
                 continue  # Lavalink went away between the check and the connect: try the next backend
             except (discord.ClientException, TimeoutError) as exc:
-                _log.warning("Could not connect to voice channel %s (%s): %s", channel, channel.id, exc)
-                await ctx.reply(view=Notice.error(f"Bot could not connect to {channel.mention}.", footer=str(exc)))
+                _log.warning(
+                    "Could not connect to voice channel %s (%s): %s",
+                    channel,
+                    channel.id,
+                    exc,
+                )
+                await ctx.reply(
+                    view=Notice.error(
+                        f"Bot could not connect to {channel.mention}.",
+                        footer=str(exc),
+                    )
+                )
                 return None
 
             player.ctx = ctx
@@ -186,13 +202,20 @@ class Music(commands.Cog):
 
             channel = player.channel
             state = player.snapshot()
-            _log.warning("Guild %s: Lavalink is failing (%s), switching to local playback.", channel.guild.id, reason)
+            _log.warning(
+                "Guild %s: Lavalink is failing (%s), switching to local playback.",
+                channel.guild.id,
+                reason,
+            )
             await player.detach()
 
             try:
                 local = await channel.connect(cls=LocalPlayer)
             except discord.ClientException, TimeoutError:
-                _log.exception("Could not start the local fallback in guild %s.", channel.guild.id)
+                _log.exception(
+                    "Could not start the local fallback in guild %s.",
+                    channel.guild.id,
+                )
                 if state["panel"] is not None:
                     await state["panel"].close("Lavalink failed and the local fallback could not start.")
                 return
@@ -200,7 +223,10 @@ class Music(commands.Cog):
             self.players[channel.guild.id] = local
             await local.restore(state)
             await local._notify(  # pylint: disable=protected-access
-                Notice.warning("Lavalink is having trouble, so playback moved to the local fallback.", footer="Filters and the queue were kept.")
+                Notice.warning(
+                    "Lavalink is having trouble, so playback moved to the local fallback.",
+                    footer="Filters and the queue were kept.",
+                )
             )
 
     async def _resolve(self, ctx: Context[Bot], query: str, *, limit: int = 1) -> Resolved | None:
@@ -209,7 +235,12 @@ class Music(commands.Cog):
                 return await resolve(self.bot, ctx, query, limit=limit)
         except ResolveError as exc:
             if exc.errors:
-                await ctx.reply(view=Notice.error("Every source failed to load that query.", footer=exc.errors[-1][:200]))
+                await ctx.reply(
+                    view=Notice.error(
+                        "Every source failed to load that query.",
+                        footer=exc.errors[-1][:200],
+                    )
+                )
             else:
                 await ctx.reply(view=Notice.warning(f"Bot found nothing for **{discord.utils.escape_markdown(query)}**."))
             return None
@@ -219,7 +250,12 @@ class Music(commands.Cog):
         if result.passed:
             await ctx.reply(view=Notice.success(passed))
         else:
-            await ctx.reply(view=Notice.info(pending, footer=f"{result.votes}/{result.required} votes needed."))
+            await ctx.reply(
+                view=Notice.info(
+                    pending,
+                    footer=f"{result.votes}/{result.required} votes needed.",
+                )
+            )
 
     @commands.command(name="join", aliases=["connect"])
     async def join(self, ctx: Context[Bot]) -> None:
@@ -244,7 +280,12 @@ class Music(commands.Cog):
         player = await self._connect(ctx, channel)
         if player is not None:
             player.sync_idle()
-            await ctx.reply(view=Notice.success(f"Joined {channel.mention}.", footer=f"Backend: {player.backend_name}"))
+            await ctx.reply(
+                view=Notice.success(
+                    f"Joined {channel.mention}.",
+                    footer=f"Backend: {player.backend_name}",
+                )
+            )
 
     @commands.command(name="forcejoin", aliases=["fj"])
     @commands.has_permissions(manage_channels=True)
@@ -350,7 +391,12 @@ class Music(commands.Cog):
 
         async with player.lock:
             result = await player.vote_skip(member)
-        await self._report_vote(ctx, result, passed="Skipped the current track.", pending="Your vote to skip has been counted.")
+        await self._report_vote(
+            ctx,
+            result,
+            passed="Skipped the current track.",
+            pending="Your vote to skip has been counted.",
+        )
         await player.refresh_panel()
 
     @commands.command(name="stop")
@@ -363,7 +409,12 @@ class Music(commands.Cog):
 
         async with player.lock:
             result = await player.vote_stop(member)
-        await self._report_vote(ctx, result, passed="Playback stopped and the queue was cleared.", pending="Your vote to stop has been counted.")
+        await self._report_vote(
+            ctx,
+            result,
+            passed="Playback stopped and the queue was cleared.",
+            pending="Your vote to stop has been counted.",
+        )
         await player.refresh_panel()
 
     @commands.command(name="pause")
@@ -380,7 +431,12 @@ class Music(commands.Cog):
 
         async with player.lock:
             result = await player.vote_pause(member)
-        await self._report_vote(ctx, result, passed="Paused.", pending="Your vote to pause has been counted.")
+        await self._report_vote(
+            ctx,
+            result,
+            passed="Paused.",
+            pending="Your vote to pause has been counted.",
+        )
         await player.refresh_panel()
 
     @commands.command(name="resume", aliases=["unpause"])
@@ -397,7 +453,12 @@ class Music(commands.Cog):
 
         async with player.lock:
             result = await player.vote_resume(member)
-        await self._report_vote(ctx, result, passed="Resumed.", pending="Your vote to resume has been counted.")
+        await self._report_vote(
+            ctx,
+            result,
+            passed="Resumed.",
+            pending="Your vote to resume has been counted.",
+        )
         await player.refresh_panel()
 
     @commands.command(name="shuffle")
@@ -414,7 +475,12 @@ class Music(commands.Cog):
 
         async with player.lock:
             result = await player.vote_shuffle(member)
-        await self._report_vote(ctx, result, passed="Shuffled the queue.", pending="Your vote to shuffle has been counted.")
+        await self._report_vote(
+            ctx,
+            result,
+            passed="Shuffled the queue.",
+            pending="Your vote to shuffle has been counted.",
+        )
         await player.refresh_panel()
 
     @commands.command(name="queue", aliases=["q"])
@@ -460,7 +526,10 @@ class Music(commands.Cog):
     async def loop(
         self,
         ctx: Context[Bot],
-        mode: str | None = commands.parameter(default=None, description="off, track or queue. Leave empty to cycle."),
+        mode: str | None = commands.parameter(
+            default=None,
+            description="off, track or queue. Leave empty to cycle.",
+        ),
     ) -> None:
         """Sets the loop mode. Only the DJ can change it."""
         got = await self._controls(ctx, dj=True)
@@ -511,14 +580,19 @@ class Music(commands.Cog):
     async def filter(
         self,
         ctx: Context[Bot],
-        name: str | None = commands.parameter(default=None, description="A filter name, or `off`. Leave empty to list them."),
+        name: str | None = commands.parameter(
+            default=None,
+            description="A filter name, or `off`. Leave empty to list them.",
+        ),
     ) -> None:
         """Applies an audio filter such as nightcore or bassboost. Only the DJ can change it."""
         if name is None:
             listing = "\n".join(f"{preset.emoji} `{preset.key}`: {preset.description}" for preset in PRESETS.values())
             await ctx.reply(
                 view=Notice.info(
-                    listing, title="Filters", footer=f"Use `{ctx.clean_prefix}filter <name>` or `off`, or open the Filters tab on the panel."
+                    listing,
+                    title="Filters",
+                    footer=f"Use `{ctx.clean_prefix}filter <name>` or `off`, or open the Filters tab on the panel.",
                 )
             )
             return
@@ -590,7 +664,11 @@ class Music(commands.Cog):
 
     @commands.Cog.listener()
     async def on_pomice_track_end(self, player: pomice.Player, track: pomice.Track | None, reason: str) -> None:
-        _log.debug("Track ended: %s (reason: %s)", track.title if track else None, reason)
+        _log.debug(
+            "Track ended: %s (reason: %s)",
+            track.title if track else None,
+            reason,
+        )
         if not isinstance(player, LavalinkPlayer) or reason.lower() not in ADVANCE_ON_TRACK_END:
             return
 
@@ -602,15 +680,33 @@ class Music(commands.Cog):
                 await player.advance()
 
     @commands.Cog.listener()
-    async def on_pomice_track_exception(self, player: pomice.Player, track: pomice.Track | None, exception: object) -> None:
+    async def on_pomice_track_exception(
+        self,
+        player: pomice.Player,
+        track: pomice.Track | None,
+        exception: object,
+    ) -> None:
         # Lavalink follows a track exception with a track end event, which is what advances the queue.
-        _log.warning("Track exception: %s (track: %s)", exception, track.title if track else None)
+        _log.warning(
+            "Track exception: %s (track: %s)",
+            exception,
+            track.title if track else None,
+        )
         if isinstance(player, LavalinkPlayer):
             player.note_failure(str(exception))
 
     @commands.Cog.listener()
-    async def on_pomice_track_stuck(self, player: pomice.Player, track: pomice.Track | None, threshold_ms: float) -> None:
-        _log.warning("Track stuck for %s ms, skipping: %s", threshold_ms, track.title if track else None)
+    async def on_pomice_track_stuck(
+        self,
+        player: pomice.Player,
+        track: pomice.Track | None,
+        threshold_ms: float,
+    ) -> None:
+        _log.warning(
+            "Track stuck for %s ms, skipping: %s",
+            threshold_ms,
+            track.title if track else None,
+        )
         if not isinstance(player, LavalinkPlayer) or player.song is None or not player.song.is_track(track):
             return
 
@@ -620,7 +716,12 @@ class Music(commands.Cog):
                 await player.advance(skipped=True)
 
     @commands.Cog.listener()
-    async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState) -> None:
+    async def on_voice_state_update(
+        self,
+        member: discord.Member,
+        before: discord.VoiceState,
+        after: discord.VoiceState,
+    ) -> None:
         player = self.players.get(member.guild.id)
         if player is None or player.torn_down:
             return

@@ -35,31 +35,41 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
 
     async def __cache_custom_command(self, guild_id: int, command: CustomCommand) -> None:
         await self.redis_client.set(
-            RedisKeys.GUILD_CUSTOM_COMMAND_RESPONSE.format(guild_id=guild_id, command_name=command["name"]), command["response"]
+            RedisKeys.GUILD_CUSTOM_COMMAND_RESPONSE.format(guild_id=guild_id, command_name=command["name"]),
+            command["response"],
         )
         if command.get("ignored_roles"):
             await self.redis_client.sadd(
-                RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES.format(guild_id=guild_id, command_name=command["name"]), *command["ignored_roles"]
+                RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES.format(guild_id=guild_id, command_name=command["name"]),
+                *command["ignored_roles"],
             )
         if command.get("ignored_channels"):
             await self.redis_client.sadd(
-                RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS.format(guild_id=guild_id, command_name=command["name"]), *command["ignored_channels"]
+                RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS.format(guild_id=guild_id, command_name=command["name"]),
+                *command["ignored_channels"],
             )
         await self.redis_client.set(
-            RedisKeys.GUILD_CUSTOM_COMMAND_ENABLED.format(guild_id=guild_id, command_name=command["name"]), int(command["enabled"])
+            RedisKeys.GUILD_CUSTOM_COMMAND_ENABLED.format(guild_id=guild_id, command_name=command["name"]),
+            int(command["enabled"]),
         )
         await self.redis_client.set(
             RedisKeys.GUILD_CUSTOM_COMMAND_REQUIRE_PREFIX.format(guild_id=guild_id, command_name=command["name"]),
             int(command.get("require_prefix", True)),
         )
-        await self.redis_client.sadd(RedisKeys.GUILD_CUSTOM_COMMAND_NAMES.format(guild_id=guild_id), command["name"])
+        await self.redis_client.sadd(
+            RedisKeys.GUILD_CUSTOM_COMMAND_NAMES.format(guild_id=guild_id),
+            command["name"],
+        )
 
     async def __invalidate_custom_command_cache(self, guild_id: int, command_name: str) -> None:
         await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_RESPONSE.format(guild_id=guild_id, command_name=command_name))
         await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES.format(guild_id=guild_id, command_name=command_name))
         await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS.format(guild_id=guild_id, command_name=command_name))
         await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_ENABLED.format(guild_id=guild_id, command_name=command_name))
-        await self.redis_client.srem(RedisKeys.GUILD_CUSTOM_COMMAND_NAMES.format(guild_id=guild_id), command_name)
+        await self.redis_client.srem(
+            RedisKeys.GUILD_CUSTOM_COMMAND_NAMES.format(guild_id=guild_id),
+            command_name,
+        )
 
     async def add_custom_command(
         self,
@@ -121,7 +131,10 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         return result.deleted_count > 0
 
     async def rename_custom_command(self, *, guild_id: int, old_name: str, new_name: str) -> bool:
-        result = await self.custom_commands_collection.update_one({"guild_id": guild_id, "name": old_name}, {"$set": {"name": new_name}})
+        result = await self.custom_commands_collection.update_one(
+            {"guild_id": guild_id, "name": old_name},
+            {"$set": {"name": new_name}},
+        )
         if result.matched_count == 0:
             return False
 
@@ -141,7 +154,14 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
     async def push_custom_command_log(self, *, guild_id: int, log_entry: str) -> None:
         await self.guilds_collection.update_one(
             {"_id": guild_id},
-            {"$push": {"custom_commands_logs": {"$each": [log_entry], "$slice": -100}}},
+            {
+                "$push": {
+                    "custom_commands_logs": {
+                        "$each": [log_entry],
+                        "$slice": -100,
+                    }
+                }
+            },
             upsert=True,
         )
 
@@ -164,7 +184,10 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         if command is None:
             return False
 
-        await self.redis_client.set(RedisKeys.GUILD_CUSTOM_COMMAND_ENABLED.format(guild_id=guild_id, command_name=name), int(command["enabled"]))
+        await self.redis_client.set(
+            RedisKeys.GUILD_CUSTOM_COMMAND_ENABLED.format(guild_id=guild_id, command_name=name),
+            int(command["enabled"]),
+        )
         return command["enabled"]
 
     async def does_custom_command_exist(self, *, guild_id: int, name: str) -> bool:
@@ -188,7 +211,10 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         if command is None:
             return None
 
-        await self.redis_client.set(RedisKeys.GUILD_CUSTOM_COMMAND_RESPONSE.format(guild_id=guild_id, command_name=name), command["response"])
+        await self.redis_client.set(
+            RedisKeys.GUILD_CUSTOM_COMMAND_RESPONSE.format(guild_id=guild_id, command_name=name),
+            command["response"],
+        )
         return command["response"]
 
     async def get_custom_command_ignored_roles(self, *, guild_id: int, name: str) -> list[int]:
@@ -201,7 +227,8 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
             return []
 
         await self.redis_client.sadd(
-            RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES.format(guild_id=guild_id, command_name=name), *command["ignored_roles"]
+            RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES.format(guild_id=guild_id, command_name=name),
+            *command["ignored_roles"],
         )
         return command["ignored_roles"]
 
@@ -215,7 +242,8 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
             return []
 
         await self.redis_client.sadd(
-            RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS.format(guild_id=guild_id, command_name=name), *command["ignored_channels"]
+            RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS.format(guild_id=guild_id, command_name=name),
+            *command["ignored_channels"],
         )
         return command["ignored_channels"]
 
@@ -229,7 +257,8 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
             return True  # Default to requiring prefix if the command doesn't exist
 
         await self.redis_client.set(
-            RedisKeys.GUILD_CUSTOM_COMMAND_REQUIRE_PREFIX.format(guild_id=guild_id, command_name=name), int(command.get("require_prefix", True))
+            RedisKeys.GUILD_CUSTOM_COMMAND_REQUIRE_PREFIX.format(guild_id=guild_id, command_name=name),
+            int(command.get("require_prefix", True)),
         )
         return command.get("require_prefix", True)
 
@@ -269,7 +298,10 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
 
         async def delete(self, *, guild_id: int, key: str) -> None:
             field = _validate_db_key(str(key))
-            await self.collection.update_one({"_id": guild_id}, {"$unset": {f"custom_commands_db.{field}": ""}})
+            await self.collection.update_one(
+                {"_id": guild_id},
+                {"$unset": {f"custom_commands_db.{field}": ""}},
+            )
             await self.redis_client.hdel(_db_hash_key(guild_id), field)
 
         async def exists(self, *, guild_id: int, key: str) -> bool:

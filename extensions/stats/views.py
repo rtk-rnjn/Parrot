@@ -39,8 +39,20 @@ def _clip(text: str) -> str:
 
 
 class _SwitchButton(discord.ui.Button["StatsView"]):
-    def __init__(self, *, label: str, active: bool, disabled: bool, tab: str | None = None, period: str | None = None) -> None:
-        super().__init__(label=label, style=discord.ButtonStyle.primary if active else discord.ButtonStyle.secondary, disabled=disabled)
+    def __init__(
+        self,
+        *,
+        label: str,
+        active: bool,
+        disabled: bool,
+        tab: str | None = None,
+        period: str | None = None,
+    ) -> None:
+        super().__init__(
+            label=label,
+            style=discord.ButtonStyle.primary if active else discord.ButtonStyle.secondary,
+            disabled=disabled,
+        )
         self.tab, self.period = tab, period
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -66,18 +78,36 @@ def build_container(
     if report.chart_png:
         children += [
             discord.ui.Separator(),
-            discord.ui.MediaGallery().add_item(media=f"attachment://{report.chart_name}", description=report.chart_alt[:1024] or None),
+            discord.ui.MediaGallery().add_item(
+                media=f"attachment://{report.chart_name}",
+                description=report.chart_alt[:1024] or None,
+            ),
         ]
     children.append(discord.ui.Separator())
     if len(tabs) > 1:
         children.append(
-            discord.ui.ActionRow(*[_SwitchButton(label=label, tab=key, active=key == active_tab, disabled=disabled) for key, label in tabs])
+            discord.ui.ActionRow(
+                *[
+                    _SwitchButton(
+                        label=label,
+                        tab=key,
+                        active=key == active_tab,
+                        disabled=disabled,
+                    )
+                    for key, label in tabs
+                ]
+            )
         )
     if show_periods:
         children.append(
             discord.ui.ActionRow(
                 *[
-                    _SwitchButton(label=p.label.replace("Last ", ""), period=p.key, active=p.key == active_period, disabled=disabled)
+                    _SwitchButton(
+                        label=p.label.replace("Last ", ""),
+                        period=p.key,
+                        active=p.key == active_period,
+                        disabled=disabled,
+                    )
                     for p in PERIODS.values()
                 ]
             )
@@ -98,7 +128,11 @@ class StatsView(discord.ui.LayoutView):
         show_periods: bool = True,
     ) -> None:
         super().__init__(timeout=timeout)
-        self.provider, self.invoker_id, self.show_periods = provider, invoker_id, show_periods
+        self.provider, self.invoker_id, self.show_periods = (
+            provider,
+            invoker_id,
+            show_periods,
+        )
         self.tab = tab or provider.default_tab
         self.period = period or PERIODS["7d"]
         self.message: discord.Message | None = None
@@ -108,20 +142,35 @@ class StatsView(discord.ui.LayoutView):
     def set_report(self, report: Report, *, disabled: bool = False) -> None:
         self.report = report
         self.clear_items()
-        self.add_item(build_container(report, self.provider.tabs, self.tab, self.period.key, show_periods=self.show_periods, disabled=disabled))
+        self.add_item(
+            build_container(
+                report,
+                self.provider.tabs,
+                self.tab,
+                self.period.key,
+                show_periods=self.show_periods,
+                disabled=disabled,
+            )
+        )
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id == self.invoker_id:
             return True
         try:
             await interaction.response.send_message(
-                "These controls belong to the member who ran the command. Run it yourself to get your own view.", ephemeral=True
+                "These controls belong to the member who ran the command. Run it yourself to get your own view.",
+                ephemeral=True,
             )
         except discord.HTTPException:
             log.debug("could not notify non-invoker", exc_info=True)
         return False
 
-    async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item) -> None:
+    async def on_error(
+        self,
+        interaction: discord.Interaction,
+        error: Exception,
+        item: discord.ui.Item,
+    ) -> None:
         log.error("stats view callback failed", exc_info=error)
 
     async def on_timeout(self) -> None:
@@ -133,29 +182,51 @@ class StatsView(discord.ui.LayoutView):
         except discord.HTTPException:
             log.debug("could not disable expired stats view", exc_info=True)
 
-    async def switch(self, interaction: discord.Interaction, *, tab: str | None = None, period: str | None = None) -> None:
+    async def switch(
+        self,
+        interaction: discord.Interaction,
+        *,
+        tab: str | None = None,
+        period: str | None = None,
+    ) -> None:
         try:
             await interaction.response.defer()  # ack inside the 3 s window, before any I/O
         except discord.HTTPException:
             log.debug("interaction expired before defer", exc_info=True)
             return
-        new_tab, new_period = tab or self.tab, PERIODS[period] if period else self.period
-        if self._busy.locked() or (new_tab, new_period) == (self.tab, self.period):
+        new_tab, new_period = (
+            tab or self.tab,
+            PERIODS[period] if period else self.period,
+        )
+        if self._busy.locked() or (new_tab, new_period) == (
+            self.tab,
+            self.period,
+        ):
             return  # already updating / nothing to change
         async with self._busy:
             try:
                 report = await self.provider.build(new_tab, new_period)
             except Exception:
                 log.exception("failed to build stats report")
-                await self._notify(interaction, "Bot could not load those statistics. Try again shortly.")
+                await self._notify(
+                    interaction,
+                    "Bot could not load those statistics. Try again shortly.",
+                )
                 return
             self.tab, self.period = new_tab, new_period
             self.set_report(report)
             file = report.file()
             try:
-                await interaction.edit_original_response(view=self, attachments=[file] if file else [], allowed_mentions=NO_MENTIONS)
+                await interaction.edit_original_response(
+                    view=self,
+                    attachments=[file] if file else [],
+                    allowed_mentions=NO_MENTIONS,
+                )
             except discord.HTTPException:
-                log.info("stats message could not be edited; stopping view", exc_info=True)
+                log.info(
+                    "stats message could not be edited; stopping view",
+                    exc_info=True,
+                )
                 self.stop()
 
     @staticmethod

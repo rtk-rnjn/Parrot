@@ -59,7 +59,10 @@ class _GuildGiveawayMixin(DatabaseMixin):
         if not updates:
             return False
 
-        result = await self.guilds_collection.update_one({"_id": guild_id, "giveaway_config": {"$exists": True}}, {"$set": updates})
+        result = await self.guilds_collection.update_one(
+            {"_id": guild_id, "giveaway_config": {"$exists": True}},
+            {"$set": updates},
+        )
         if result.matched_count == 0:
             return False
 
@@ -89,7 +92,10 @@ class _GuildGiveawayMixin(DatabaseMixin):
             return value
 
         config = await self.guilds_collection.find_one(
-            {"_id": guild_id, "giveaway_config.giveaway_channel_id": {"$exists": True}},
+            {
+                "_id": guild_id,
+                "giveaway_config.giveaway_channel_id": {"$exists": True},
+            },
             {"giveaway_config": 1},
         )
         if config is None:
@@ -105,7 +111,10 @@ class _GuildGiveawayMixin(DatabaseMixin):
             return value
 
         config = await self.guilds_collection.find_one(
-            {"_id": guild_id, "giveaway_config.giveaway_role_id": {"$exists": True}},
+            {
+                "_id": guild_id,
+                "giveaway_config.giveaway_role_id": {"$exists": True},
+            },
             {"giveaway_config": 1},
         )
         if config is None:
@@ -153,7 +162,13 @@ class _GuildGiveawayMixin(DatabaseMixin):
     async def get_giveaway_by_message(self, *, guild_id: int, message_id: int) -> GiveawayEntry | None:
         return await self.giveaways_collection.find_one({"guild_id": guild_id, "message_id": message_id})
 
-    async def get_giveaways(self, *, guild_id: int | None = None, ended: bool | None = None, include_entrants: bool = True) -> list[GiveawayEntry]:
+    async def get_giveaways(
+        self,
+        *,
+        guild_id: int | None = None,
+        ended: bool | None = None,
+        include_entrants: bool = True,
+    ) -> list[GiveawayEntry]:
         query: dict[str, object] = {}
         if guild_id is not None:
             query["guild_id"] = guild_id
@@ -178,12 +193,18 @@ class _GuildGiveawayMixin(DatabaseMixin):
 
     async def add_giveaway_entrant(self, *, giveaway_id: ObjectId, user_id: int) -> bool:
         """Add a user. ``False`` means they were already in (or the giveaway ended)."""
-        result = await self.giveaways_collection.update_one({"_id": giveaway_id, "ended": False}, {"$addToSet": {"entrants": user_id}})
+        result = await self.giveaways_collection.update_one(
+            {"_id": giveaway_id, "ended": False},
+            {"$addToSet": {"entrants": user_id}},
+        )
         return result.modified_count > 0
 
     async def remove_giveaway_entrant(self, *, giveaway_id: ObjectId, user_id: int) -> bool:
         """Remove a user. ``False`` means they were not in (or the giveaway ended)."""
-        result = await self.giveaways_collection.update_one({"_id": giveaway_id, "ended": False}, {"$pull": {"entrants": user_id}})
+        result = await self.giveaways_collection.update_one(
+            {"_id": giveaway_id, "ended": False},
+            {"$pull": {"entrants": user_id}},
+        )
         return result.modified_count > 0
 
     async def is_giveaway_entrant(self, giveaway_id: ObjectId, user_id: int, /) -> bool:
@@ -192,7 +213,12 @@ class _GuildGiveawayMixin(DatabaseMixin):
     async def count_giveaway_entrants(self, giveaway_id: ObjectId, /) -> int:
         pipeline = [
             {"$match": {"_id": giveaway_id}},
-            {"$project": {"_id": 0, "count": {"$size": {"$ifNull": ["$entrants", []]}}}},
+            {
+                "$project": {
+                    "_id": 0,
+                    "count": {"$size": {"$ifNull": ["$entrants", []]}},
+                }
+            },
         ]
         cursor = await self.giveaways_collection.aggregate(pipeline)
         rows = await cursor.to_list(length=1)
@@ -209,7 +235,13 @@ class _GuildGiveawayMixin(DatabaseMixin):
     async def end_giveaway(self, giveaway_id: ObjectId, /, *, cancelled: bool = False) -> GiveawayEntry | None:
         return await self.giveaways_collection.find_one_and_update(
             {"_id": giveaway_id, "ended": False},
-            {"$set": {"ended": True, "cancelled": cancelled, "ended_at": datetime.now(UTC)}},
+            {
+                "$set": {
+                    "ended": True,
+                    "cancelled": cancelled,
+                    "ended_at": datetime.now(UTC),
+                }
+            },
             return_document=pymongo.ReturnDocument.AFTER,
         )
 

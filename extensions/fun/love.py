@@ -229,7 +229,11 @@ class Love(commands.Cog, command_attrs={"hidden": True}):
     def _build_zodiac_embed(self, zodiac: str, embed: discord.Embed):
         embed.title = f"__{zodiac}__"
         embed.description = self.zodiac_fact[zodiac]["About"]
-        embed.add_field(name="__Motto__", value=self.zodiac_fact[zodiac]["Motto"], inline=False).add_field(
+        embed.add_field(
+            name="__Motto__",
+            value=self.zodiac_fact[zodiac]["Motto"],
+            inline=False,
+        ).add_field(
             name="__Strengths__",
             value=self.zodiac_fact[zodiac]["Strengths"],
             inline=False,
@@ -279,7 +283,11 @@ class Love(commands.Cog, command_attrs={"hidden": True}):
 
         await ctx.reply(embed=embed)
 
-    @commands.group(name="zodiac", invoke_without_command=True, extras={"examples": ["zodiac leo", "zodiac date 20 March"]})
+    @commands.group(
+        name="zodiac",
+        invoke_without_command=True,
+        extras={"examples": ["zodiac leo", "zodiac date 20 March"]},
+    )
     async def zodiac(self, ctx: commands.Context[Bot], zodiac_sign: str) -> None:
         """Provides information about zodiac sign by taking zodiac sign name as input."""
         final_embed = self.zodiac_build_embed(zodiac_sign)
@@ -311,7 +319,11 @@ class Love(commands.Cog, command_attrs={"hidden": True}):
 
         await ctx.reply(embed=final_embed)
 
-    @zodiac.command(name="partnerzodiac", aliases=["partner"], extras={"examples": ["zodiac partner leo"]})
+    @zodiac.command(
+        name="partnerzodiac",
+        aliases=["partner"],
+        extras={"examples": ["zodiac partner leo"]},
+    )
     async def partner_zodiac(self, ctx: commands.Context[Bot], zodiac_sign: str) -> None:
         """Provides a random counter compatible zodiac sign to the given user's zodiac sign."""
         embed = discord.Embed(color=discord.Color.dark_magenta())
@@ -393,7 +405,10 @@ class Love(commands.Cog, command_attrs={"hidden": True}):
         embed.set_image(url=self.valenstates[valenstate]["flag"])
         await ctx.reply(embed=embed)
 
-    @commands.command(aliases=["love_calculator", "love_calc"], extras={"examples": ["love @member1 @member2"]})
+    @commands.command(
+        aliases=["love_calculator", "love_calc"],
+        extras={"examples": ["love @member1 @member2"]},
+    )
     @commands.cooldown(rate=1, per=5, type=commands.BucketType.user)
     async def love(self, ctx: commands.Context[Bot], who: Member, whom: Member) -> None:
         """Tells you how much the two love each other.

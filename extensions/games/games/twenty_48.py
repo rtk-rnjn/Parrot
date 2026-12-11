@@ -413,7 +413,11 @@ class BetaTwenty48(Twenty48):
         # [ ] [^] [-]
         # [<] [v] [>]
 
-        blank_button = discord.ui.Button(style=discord.ButtonStyle.gray, label="\N{ZERO WIDTH SPACE}", disabled=True)
+        blank_button = discord.ui.Button(
+            style=discord.ButtonStyle.gray,
+            label="\N{ZERO WIDTH SPACE}",
+            disabled=True,
+        )
         up_button = Twenty48_Button(self, "\N{UPWARDS BLACK ARROW}")
         quit_button = Twenty48_Button(self, "\N{BLACK SQUARE FOR STOP}")
 

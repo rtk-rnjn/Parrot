@@ -42,7 +42,11 @@ class HexRegistry(Registry):
 
         rel_detail = (
             await self.attempt(
-                self.fetch.json(f"{self.base}/packages/{quote(data['name'], safe='')}/releases/{quote(ver, safe='')}", source="Hex.pm", missing="")
+                self.fetch.json(
+                    f"{self.base}/packages/{quote(data['name'], safe='')}/releases/{quote(ver, safe='')}",
+                    source="Hex.pm",
+                    missing="",
+                )
             )
             if ver != "unknown"
             else None
@@ -100,7 +104,13 @@ class HexRegistry(Registry):
             for rel in releases
             if rel.get("version")
         ]
-        return VersionList(data["name"], latest, entries, len(entries), data.get("html_url") or HEX.page_url(data["name"]))
+        return VersionList(
+            data["name"],
+            latest,
+            entries,
+            len(entries),
+            data.get("html_url") or HEX.page_url(data["name"]),
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         data = await self.package(name)
@@ -123,7 +133,13 @@ class HexRegistry(Registry):
             groups.setdefault(title, []).append(f"{dep_name} {req}".strip())
 
         ordered = {title: sorted(groups[title], key=str.lower) for title in ("Dependencies", "Optional dependencies") if title in groups}
-        return DependencyList(data["name"], str(ver), ordered, data.get("html_url") or HEX.page_url(data["name"]), rel.get("elixir"))
+        return DependencyList(
+            data["name"],
+            str(ver),
+            ordered,
+            data.get("html_url") or HEX.page_url(data["name"]),
+            rel.get("elixir"),
+        )
 
     async def search(self, query: str) -> SearchResult:
         data = await self.fetch.json(

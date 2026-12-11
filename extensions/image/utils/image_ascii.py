@@ -122,7 +122,12 @@ _BRAILLE_DOTS = (
 )
 
 
-def braille_from_bytes(data: bytes, columns: int = 44, invert_dots: bool = False, max_chars: int = 1900) -> str:
+def braille_from_bytes(
+    data: bytes,
+    columns: int = 44,
+    invert_dots: bool = False,
+    max_chars: int = 1900,
+) -> str:
     """Render an image as high-density Unicode Braille art (2x4 subpixels per character)."""
     img = load_image(data, max_dim=256)
     cols = clamp_int(columns, 8, 80, "columns")
@@ -185,7 +190,13 @@ def emoji_mosaic_from_bytes(data: bytes, columns: int = 22) -> str:
     return "\n".join(lines)
 
 
-def ascii_from_bytes(data: bytes, columns: int = 60, *, invert_ramp: bool = False, max_chars: int = 1900) -> str:
+def ascii_from_bytes(
+    data: bytes,
+    columns: int = 60,
+    *,
+    invert_ramp: bool = False,
+    max_chars: int = 1900,
+) -> str:
     """Decode the first frame of ``data`` and return ASCII art that fits ``max_chars``."""
     img = load_image(data, max_dim=256)
     return ascii_art(img, columns, invert_ramp=invert_ramp, max_chars=max_chars)

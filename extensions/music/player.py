@@ -27,7 +27,13 @@ if TYPE_CHECKING:
 
     from .panel import MusicPanel
 
-__all__ = ("LavalinkPlayer", "LocalPlayer", "MusicPlayer", "SessionMixin", "VoteResult")
+__all__ = (
+    "LavalinkPlayer",
+    "LocalPlayer",
+    "MusicPlayer",
+    "SessionMixin",
+    "VoteResult",
+)
 
 _log = logging.getLogger(__name__)
 
@@ -250,10 +256,20 @@ class SessionMixin:
         try:
             await self._start(song, start_ms)
         except Exception as exc:  # pylint: disable=broad-exception-caught
-            _log.warning("Could not start %r on %s: %s", song.title, self.backend_name, exc)
+            _log.warning(
+                "Could not start %r on %s: %s",
+                song.title,
+                self.backend_name,
+                exc,
+            )
             self.song = None
             self.note_failure(str(exc))
-            await self._notify(Notice.warning(f"Could not play **{discord.utils.escape_markdown(song.title)}**, skipping it.", footer=str(exc)[:200]))
+            await self._notify(
+                Notice.warning(
+                    f"Could not play **{discord.utils.escape_markdown(song.title)}**, skipping it.",
+                    footer=str(exc)[:200],
+                )
+            )
             return False
 
         self.last_change = time.monotonic()
@@ -419,7 +435,11 @@ class LavalinkPlayer(SessionMixin, pomice.Player):
     async def _start(self, song: Song, start_ms: int) -> None:
         track = song.source
         if track is None:  # resolved by yt-dlp earlier (for example after a fallback): let Lavalink find it now
-            result = await self.node.get_tracks(song.uri or song.search_text, ctx=self.ctx, search_type=pomice.SearchType.ytsearch)
+            result = await self.node.get_tracks(
+                song.uri or song.search_text,
+                ctx=self.ctx,
+                search_type=pomice.SearchType.ytsearch,
+            )
             candidates = result.tracks if isinstance(result, pomice.Playlist) else result
             track = song.source = candidates[0]  # pyright: ignore[reportOptionalSubscript]
 
@@ -507,7 +527,11 @@ class LocalPlayer(SessionMixin, discord.VoiceClient):
             self.stop()
 
         self._speed = preset.speed if preset is not None else 1.0
-        self._offset, self._started, self._paused_at = float(start_ms), time.monotonic(), None
+        self._offset, self._started, self._paused_at = (
+            float(start_ms),
+            time.monotonic(),
+            None,
+        )
         self.failures = 0
         self.play(source, after=lambda error: self._after(error, generation))
 

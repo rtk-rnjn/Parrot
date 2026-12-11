@@ -35,8 +35,18 @@ class NpmRegistry(Registry):
 
     async def info(self, name: str) -> PackageInfo:
         manifest, weekly = await asyncio.gather(
-            self.fetch.json(f"{self.base}/{self.encode(name)}/latest", source="npm", missing=f"`{name}` was not found on npm."),
-            self.attempt(self.fetch.json(f"https://api.npmjs.org/downloads/point/last-week/{quote(name, safe='@/')}", source="npm", missing="")),
+            self.fetch.json(
+                f"{self.base}/{self.encode(name)}/latest",
+                source="npm",
+                missing=f"`{name}` was not found on npm.",
+            ),
+            self.attempt(
+                self.fetch.json(
+                    f"https://api.npmjs.org/downloads/point/last-week/{quote(name, safe='@/')}",
+                    source="npm",
+                    missing="",
+                )
+            ),
         )
         dependencies = manifest.get("dependencies") or {}
         maintainers = [person(entry) or "" for entry in manifest.get("maintainers") or []]
@@ -59,7 +69,12 @@ class NpmRegistry(Registry):
             requires=(manifest.get("engines") or {}).get("node") if isinstance(manifest.get("engines"), dict) else None,
             keywords=[word for word in manifest.get("keywords") or [] if isinstance(word, str)][:10],
             deprecated=manifest.get("deprecated") or None,
-            facts=[("Maintainers", ", ".join(maintainers[:5]) + (f" +{len(maintainers) - 5}" if len(maintainers) > MAX_MAINTAINERS_COUNT else ""))]
+            facts=[
+                (
+                    "Maintainers",
+                    ", ".join(maintainers[:5]) + (f" +{len(maintainers) - 5}" if len(maintainers) > MAX_MAINTAINERS_COUNT else ""),
+                )
+            ]
             if maintainers
             else [],
         )
@@ -75,7 +90,12 @@ class NpmRegistry(Registry):
         return None
 
     async def versions(self, name: str) -> VersionList:
-        data = await self.fetch.json(f"{self.base}/{self.encode(name)}", source="npm", missing=f"`{name}` was not found on npm.", limit=MAX_PACKUMENT)
+        data = await self.fetch.json(
+            f"{self.base}/{self.encode(name)}",
+            source="npm",
+            missing=f"`{name}` was not found on npm.",
+            limit=MAX_PACKUMENT,
+        )
         published = data.get("time") or {}
         tags = data.get("dist-tags") or {}
         tagged: dict[str, list[str]] = {}
@@ -93,7 +113,13 @@ class NpmRegistry(Registry):
             for version, manifest in (data.get("versions") or {}).items()
         ]
         entries.sort(key=lambda entry: entry.released or "", reverse=True)
-        return VersionList(data.get("name", name), tags.get("latest"), entries, len(entries), NPM.page_url(data.get("name", name)))
+        return VersionList(
+            data.get("name", name),
+            tags.get("latest"),
+            entries,
+            len(entries),
+            NPM.page_url(data.get("name", name)),
+        )
 
     async def dependencies(self, name: str, version: str | None) -> DependencyList:
         manifest = await self.fetch.json(
@@ -111,15 +137,27 @@ class NpmRegistry(Registry):
         for title, key in sections:
             entries = manifest.get(key) or {}
             if isinstance(entries, dict) and entries:
-                groups[title] = sorted((f"{package}@{requirement}" for package, requirement in entries.items()), key=str.lower)
+                groups[title] = sorted(
+                    (f"{package}@{requirement}" for package, requirement in entries.items()),
+                    key=str.lower,
+                )
 
         engines = manifest.get("engines")
         node = engines.get("node") if isinstance(engines, dict) else None
-        return DependencyList(manifest["name"], manifest["version"], groups, NPM.page_url(manifest["name"]), node)
+        return DependencyList(
+            manifest["name"],
+            manifest["version"],
+            groups,
+            NPM.page_url(manifest["name"]),
+            node,
+        )
 
     async def search(self, query: str) -> SearchResult:
         data = await self.fetch.json(
-            f"{self.base}/-/v1/search", params={"text": query, "size": SEARCH_LIMIT}, source="npm", missing="npm search is unavailable."
+            f"{self.base}/-/v1/search",
+            params={"text": query, "size": SEARCH_LIMIT},
+            source="npm",
+            missing="npm search is unavailable.",
         )
         hits = []
         for entry in data.get("objects") or []:

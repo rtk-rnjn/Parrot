@@ -55,14 +55,34 @@ ModActionType = Literal[
 _ACTION_META: dict[str, tuple[str, str, discord.Colour]] = {
     "kick": ("\N{WOMANS BOOTS}", "Member Kicked", discord.Colour.orange()),
     "ban": ("\N{HAMMER}", "Member Banned", discord.Colour.red()),
-    "softban": ("\N{HAMMER AND WRENCH}", "Member Softbanned", discord.Colour.dark_red()),
+    "softban": (
+        "\N{HAMMER AND WRENCH}",
+        "Member Softbanned",
+        discord.Colour.dark_red(),
+    ),
     "unban": ("\N{DOVE OF PEACE}", "Member Unbanned", discord.Colour.green()),
-    "mute": ("\N{SPEAKER WITH CANCELLATION STROKE}", "Member Muted", discord.Colour.dark_orange()),
-    "unmute": ("\N{SPEAKER WITH THREE SOUND WAVES}", "Member Unmuted", discord.Colour.green()),
-    "timeout": ("\N{HOURGLASS WITH FLOWING SAND}", "Member Timed Out", discord.Colour.gold()),
+    "mute": (
+        "\N{SPEAKER WITH CANCELLATION STROKE}",
+        "Member Muted",
+        discord.Colour.dark_orange(),
+    ),
+    "unmute": (
+        "\N{SPEAKER WITH THREE SOUND WAVES}",
+        "Member Unmuted",
+        discord.Colour.green(),
+    ),
+    "timeout": (
+        "\N{HOURGLASS WITH FLOWING SAND}",
+        "Member Timed Out",
+        discord.Colour.gold(),
+    ),
     "untimeout": ("\N{ALARM CLOCK}", "Timeout Removed", discord.Colour.green()),
     "warn": ("\N{WARNING SIGN}", "Member Warned", discord.Colour.yellow()),
-    "unwarn": ("\N{WHITE HEAVY CHECK MARK}", "Warning Removed", discord.Colour.green()),
+    "unwarn": (
+        "\N{WHITE HEAVY CHECK MARK}",
+        "Warning Removed",
+        discord.Colour.green(),
+    ),
     "clearwarns": ("\N{BROOM}", "Warnings Cleared", discord.Colour.green()),
     "purge": ("\N{WASTEBASKET}", "Messages Purged", discord.Colour.blurple()),
 }
@@ -140,7 +160,10 @@ class Snowflake:
 
 class PurgeFlags(commands.FlagConverter, case_insensitive=True, prefix="--", delimiter=" "):
     limit: commands.Range[int, 1, 2000] = commands.flag(
-        description="The number of messages to search through (1-1000)", default=100, aliases=["count"], positional=True
+        description="The number of messages to search through (1-1000)",
+        default=100,
+        aliases=["count"],
+        positional=True,
     )
     user: discord.User | None = commands.flag(description="Remove messages from this user", default=None)
     contains: str | None = commands.flag(
@@ -155,14 +178,44 @@ class PurgeFlags(commands.FlagConverter, case_insensitive=True, prefix="--", del
         description="Remove messages that end with this string (case sensitive)",
         default=None,
     )
-    after: Annotated[int | None, Snowflake] = commands.flag(description="Search for messages that come after this message ID", default=None)
-    before: Annotated[int | None, Snowflake] = commands.flag(description="Search for messages that come before this message ID", default=None)
-    bot: bool = commands.flag(description="Remove messages from bots (not webhooks!)", default=False, aliases=["bots"])
-    webhooks: bool = commands.flag(description="Remove messages from webhooks", default=False, aliases=["webhook"])
-    embeds: bool = commands.flag(description="Remove messages that have embeds", default=False, aliases=["embed"])
-    files: bool = commands.flag(description="Remove messages that have attachments", default=False, aliases=["attachment", "attachments", "file"])
-    emoji: bool = commands.flag(description="Remove messages that have custom emoji", default=False, aliases=["emojis", "emotes", "emote"])
-    reactions: bool = commands.flag(description="Remove messages that have reactions", default=False, aliases=["reaction"])
+    after: Annotated[int | None, Snowflake] = commands.flag(
+        description="Search for messages that come after this message ID",
+        default=None,
+    )
+    before: Annotated[int | None, Snowflake] = commands.flag(
+        description="Search for messages that come before this message ID",
+        default=None,
+    )
+    bot: bool = commands.flag(
+        description="Remove messages from bots (not webhooks!)",
+        default=False,
+        aliases=["bots"],
+    )
+    webhooks: bool = commands.flag(
+        description="Remove messages from webhooks",
+        default=False,
+        aliases=["webhook"],
+    )
+    embeds: bool = commands.flag(
+        description="Remove messages that have embeds",
+        default=False,
+        aliases=["embed"],
+    )
+    files: bool = commands.flag(
+        description="Remove messages that have attachments",
+        default=False,
+        aliases=["attachment", "attachments", "file"],
+    )
+    emoji: bool = commands.flag(
+        description="Remove messages that have custom emoji",
+        default=False,
+        aliases=["emojis", "emotes", "emote"],
+    )
+    reactions: bool = commands.flag(
+        description="Remove messages that have reactions",
+        default=False,
+        aliases=["reaction"],
+    )
     require: Literal["any", "all"] = commands.flag(
         description='Whether any or all of the flags should be met before deleting messages. Defaults to "all"',
         default="all",
@@ -349,14 +402,21 @@ class Mod(commands.Cog, name="Moderation"):
 
         channel = guild.get_channel(channel_id)
         if not isinstance(channel, discord.TextChannel):
-            _log.warning("Moderation log channel not found or is not a text channel for guild: %s", guild.id)
+            _log.warning(
+                "Moderation log channel not found or is not a text channel for guild: %s",
+                guild.id,
+            )
             return
 
         view = await self.build_case_view(guild, entry)
         try:
             await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException:
-            _log.warning("Could not send mod log message in guild %s", guild.id, exc_info=True)
+            _log.warning(
+                "Could not send mod log message in guild %s",
+                guild.id,
+                exc_info=True,
+            )
 
     async def _resolve_user(self, guild: discord.Guild, user_id: int) -> discord.Member | discord.User | None:
         user = guild.get_member(user_id) or self.bot.get_user(user_id)
@@ -375,7 +435,11 @@ class Mod(commands.Cog, name="Moderation"):
         """Render a case as a components-v2 layout (used by the mod log and ``case``)."""
         emoji, title, colour = _ACTION_META.get(
             entry.action,
-            ("\N{SHIELD}", entry.action.replace("_", " ").title(), discord.Colour.default()),
+            (
+                "\N{SHIELD}",
+                entry.action.replace("_", " ").title(),
+                discord.Colour.default(),
+            ),
         )
 
         shown_ids = entry.target_ids[:MAX_DISPLAY_TARGETS]
@@ -397,7 +461,12 @@ class Mod(commands.Cog, name="Moderation"):
 
         header = discord.ui.TextDisplay(f"{heading}\n**Moderator**:\n{moderator_text}")
         if moderator is not None:
-            container.add_item(discord.ui.Section(header, accessory=discord.ui.Thumbnail(media=moderator.display_avatar.url)))
+            container.add_item(
+                discord.ui.Section(
+                    header,
+                    accessory=discord.ui.Thumbnail(media=moderator.display_avatar.url),
+                )
+            )
         else:
             container.add_item(header)
 
@@ -442,7 +511,10 @@ class Mod(commands.Cog, name="Moderation"):
 
     @staticmethod
     def _case_line(entry: ModAction) -> str:
-        emoji, title, _ = _ACTION_META.get(entry.action, ("\N{SHIELD}", entry.action.title(), discord.Colour.default()))
+        emoji, title, _ = _ACTION_META.get(
+            entry.action,
+            ("\N{SHIELD}", entry.action.title(), discord.Colour.default()),
+        )
         moderator = f"<@{entry.moderator_id}>" if entry.moderator_id else "System"
         targets = ", ".join(f"<@{target_id}>" for target_id in entry.target_ids[:3])
         if len(entry.target_ids) > MAX_ENTRY_TARGET_IDS_COUNT:
@@ -461,7 +533,11 @@ class Mod(commands.Cog, name="Moderation"):
         colour: discord.Colour | None = None,
     ) -> discord.Message:
         embeds = [
-            discord.Embed(title=title, description="\n".join(chunk), colour=colour or discord.Colour.blurple())
+            discord.Embed(
+                title=title,
+                description="\n".join(chunk),
+                colour=colour or discord.Colour.blurple(),
+            )
             for chunk in discord.utils.as_chunks(lines, per_page)
         ]
         return await PaginationView(author=ctx.author, items=embeds).start(ctx)
@@ -488,7 +564,11 @@ class Mod(commands.Cog, name="Moderation"):
         view = await self.build_case_view(ctx.guild, ModAction.from_document(document))
         return await ctx.reply(view=view, allowed_mentions=discord.AllowedMentions.none())
 
-    @commands.command(name="cases", aliases=["modlogs"], extras={"examples": ["cases", "cases @member"]})
+    @commands.command(
+        name="cases",
+        aliases=["modlogs"],
+        extras={"examples": ["cases", "cases @member"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def cases(
@@ -554,7 +634,12 @@ class Mod(commands.Cog, name="Moderation"):
         if not isinstance(user, (discord.Member, discord.User)):
             return False
 
-        embed = discord.Embed(title=title, description=note, colour=discord.Colour.orange(), timestamp=discord.utils.utcnow())
+        embed = discord.Embed(
+            title=title,
+            description=note,
+            colour=discord.Colour.orange(),
+            timestamp=discord.utils.utcnow(),
+        )
         embed.add_field(name="Reason", value=reason or "No reason provided.", inline=False)
         embed.set_footer(text=guild.name, icon_url=guild.icon.url if guild.icon else None)
 
@@ -564,7 +649,10 @@ class Mod(commands.Cog, name="Moderation"):
             return False
         return True
 
-    @commands.command(name="kick", extras={"examples": ["kick @member", "kick @member repeated spam"]})
+    @commands.command(
+        name="kick",
+        extras={"examples": ["kick @member", "kick @member repeated spam"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(kick_members=True)
     @commands.bot_has_guild_permissions(kick_members=True)
@@ -592,17 +680,32 @@ class Mod(commands.Cog, name="Moderation"):
         if problem is not None:
             return await ctx.reply(problem)
 
-        await self._dm_user(member, ctx.guild, f"You have been kicked from {ctx.guild.name}", reason)
+        await self._dm_user(
+            member,
+            ctx.guild,
+            f"You have been kicked from {ctx.guild.name}",
+            reason,
+        )
 
         try:
             await ctx.guild.kick(member, reason=audit_reason(ctx, reason))
         except discord.HTTPException as exc:
             return await ctx.reply(_http_error(exc))
 
-        entry = await self.log_action(guild=ctx.guild, action="kick", moderator=ctx.author, targets=[member], reason=reason)
+        entry = await self.log_action(
+            guild=ctx.guild,
+            action="kick",
+            moderator=ctx.author,
+            targets=[member],
+            reason=reason,
+        )
         return await ctx.reply(f"**{member}** (ID: {member.id}) has been kicked from the server.{_case_note(entry)}")
 
-    @commands.command(name="ban", aliases=["hackban"], extras={"examples": ["ban @member", "ban 123456789012345678 raid spam"]})
+    @commands.command(
+        name="ban",
+        aliases=["hackban"],
+        extras={"examples": ["ban @member", "ban 123456789012345678 raid spam"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(ban_members=True)
     @commands.bot_has_guild_permissions(ban_members=True)
@@ -627,14 +730,25 @@ class Mod(commands.Cog, name="Moderation"):
         if problem is not None:
             return await ctx.reply(problem)
 
-        await self._dm_user(member, ctx.guild, f"You have been banned from {ctx.guild.name}", reason)
+        await self._dm_user(
+            member,
+            ctx.guild,
+            f"You have been banned from {ctx.guild.name}",
+            reason,
+        )
 
         try:
             await ctx.guild.ban(member, reason=audit_reason(ctx, reason))
         except discord.HTTPException as exc:
             return await ctx.reply(_http_error(exc))
 
-        entry = await self.log_action(guild=ctx.guild, action="ban", moderator=ctx.author, targets=[member], reason=reason)
+        entry = await self.log_action(
+            guild=ctx.guild,
+            action="ban",
+            moderator=ctx.author,
+            targets=[member],
+            reason=reason,
+        )
 
         if isinstance(member, discord.Object):
             return await ctx.reply(f"ID: {member.id} has been banned from the server.{_case_note(entry)}")
@@ -643,7 +757,12 @@ class Mod(commands.Cog, name="Moderation"):
     @commands.command(
         name="massban",
         aliases=["mass-ban", "multiban", "multi-ban"],
-        extras={"examples": ["massban @member1 @member2", "massban 123456789012345678 234567890123456789 raid spam"]},
+        extras={
+            "examples": [
+                "massban @member1 @member2",
+                "massban 123456789012345678 234567890123456789 raid spam",
+            ]
+        },
     )
     @commands.guild_only()
     @commands.has_permissions(ban_members=True)
@@ -724,7 +843,9 @@ class Mod(commands.Cog, name="Moderation"):
         return await ctx.reply(message + self._format_skipped_members(skipped) + _case_note(*entries))
 
     @staticmethod
-    def _format_skipped_members(members: list[discord.Member | discord.Object]) -> str:
+    def _format_skipped_members(
+        members: list[discord.Member | discord.Object],
+    ) -> str:
         if not members:
             return ""
 
@@ -737,7 +858,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         return message
 
-    @commands.command(name="softban", aliases=["soft-ban"], extras={"examples": ["softban @member", "softban @member spam cleanup"]})
+    @commands.command(
+        name="softban",
+        aliases=["soft-ban"],
+        extras={"examples": ["softban @member", "softban @member spam cleanup"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(kick_members=True)
     @commands.bot_has_guild_permissions(ban_members=True)
@@ -746,7 +871,10 @@ class Mod(commands.Cog, name="Moderation"):
         ctx: commands.Context[Bot],
         member: Annotated[discord.Member | discord.Object, MemberID] = commands.parameter(description="The member to softban from the server."),  # noqa: B008
         *,
-        reason: Annotated[str | None, ActionReason] = commands.parameter(description="The reason for softbanning the member(s).", default=None),
+        reason: Annotated[str | None, ActionReason] = commands.parameter(
+            description="The reason for softbanning the member(s).",
+            default=None,
+        ),
     ) -> discord.Message:
         """Softban a member from the server.
 
@@ -762,19 +890,41 @@ class Mod(commands.Cog, name="Moderation"):
         if problem is not None:
             return await ctx.reply(problem)
 
-        await self._dm_user(member, ctx.guild, f"You have been softbanned from {ctx.guild.name}", reason)
+        await self._dm_user(
+            member,
+            ctx.guild,
+            f"You have been softbanned from {ctx.guild.name}",
+            reason,
+        )
 
         try:
-            await ctx.guild.ban(member, reason=audit_reason(ctx, reason), delete_message_seconds=7 * 24 * 60 * 60)
-            await ctx.guild.unban(member, reason=f"Softban completed by {ctx.author} (ID: {ctx.author.id})")
+            await ctx.guild.ban(
+                member,
+                reason=audit_reason(ctx, reason),
+                delete_message_seconds=7 * 24 * 60 * 60,
+            )
+            await ctx.guild.unban(
+                member,
+                reason=f"Softban completed by {ctx.author} (ID: {ctx.author.id})",
+            )
         except discord.HTTPException as exc:
             return await ctx.reply(_http_error(exc))
 
-        entry = await self.log_action(guild=ctx.guild, action="softban", moderator=ctx.author, targets=[member], reason=reason)
+        entry = await self.log_action(
+            guild=ctx.guild,
+            action="softban",
+            moderator=ctx.author,
+            targets=[member],
+            reason=reason,
+        )
         label = f"**{member}** (ID: {member.id})" if isinstance(member, discord.Member) else f"ID: {member.id}"
         return await ctx.reply(f"{label} has been softbanned from the server.{_case_note(entry)}")
 
-    @commands.command(name="unban", aliases=["pardon"], extras={"examples": ["unban 123456789012345678"]})
+    @commands.command(
+        name="unban",
+        aliases=["pardon"],
+        extras={"examples": ["unban 123456789012345678"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(ban_members=True)
     @commands.bot_has_guild_permissions(ban_members=True)
@@ -799,7 +949,13 @@ class Mod(commands.Cog, name="Moderation"):
         except discord.HTTPException as exc:
             return await ctx.reply(_http_error(exc))
 
-        entry = await self.log_action(guild=ctx.guild, action="unban", moderator=ctx.author, targets=[member.user], reason=reason)
+        entry = await self.log_action(
+            guild=ctx.guild,
+            action="unban",
+            moderator=ctx.author,
+            targets=[member.user],
+            reason=reason,
+        )
         return await ctx.reply(f"**{member.user}** (ID: {member.user.id}) has been unbanned from the server.{_case_note(entry)}")
 
     async def _timeout_or_mute(
@@ -820,7 +976,12 @@ class Mod(commands.Cog, name="Moderation"):
         use_role = duration is None or duration.dt - discord.utils.utcnow() > MAX_TIMEOUT
         action: ModActionType = "mute" if use_role else "timeout"
 
-        await self._dm_user(member, ctx.guild, f"You have been {'muted' if use_role else 'timed out'} in {ctx.guild.name}", reason)
+        await self._dm_user(
+            member,
+            ctx.guild,
+            f"You have been {'muted' if use_role else 'timed out'} in {ctx.guild.name}",
+            reason,
+        )
 
         try:
             if use_role:
@@ -863,7 +1024,10 @@ class Mod(commands.Cog, name="Moderation"):
             raise commands.CommandError(message)
 
         # A re-mute replaces any pending unmute timer.
-        await ctx.bot.event_scheduler.delete(event_name="mute", metadata_filter={"guild_id": ctx.guild.id, "member_id": member.id})
+        await ctx.bot.event_scheduler.delete(
+            event_name="mute",
+            metadata_filter={"guild_id": ctx.guild.id, "member_id": member.id},
+        )
 
         if duration is not None:
             await ctx.bot.event_scheduler.create_timer(
@@ -884,7 +1048,16 @@ class Mod(commands.Cog, name="Moderation"):
             return f"**{member}** (ID: {member.id}) has been muted until {discord.utils.format_dt(duration.dt, style='R')}."
         return f"**{member}** (ID: {member.id}) has been muted indefinitely."
 
-    @commands.command(name="timeout", aliases=["stfu"], extras={"examples": ["timeout @member 10m spam", "timeout @member 1d repeated harassment"]})
+    @commands.command(
+        name="timeout",
+        aliases=["stfu"],
+        extras={
+            "examples": [
+                "timeout @member 10m spam",
+                "timeout @member 1d repeated harassment",
+            ]
+        },
+    )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     @commands.bot_has_guild_permissions(moderate_members=True, manage_roles=True)
@@ -908,7 +1081,11 @@ class Mod(commands.Cog, name="Moderation"):
         """
         return await self._timeout_or_mute(ctx, member, duration, reason)
 
-    @commands.command(name="unmute", aliases=["untimeout"], extras={"examples": ["unmute @member", "unmute @member appeal accepted"]})
+    @commands.command(
+        name="unmute",
+        aliases=["untimeout"],
+        extras={"examples": ["unmute @member", "unmute @member appeal accepted"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     @commands.bot_has_guild_permissions(moderate_members=True, manage_roles=True)
@@ -946,7 +1123,10 @@ class Mod(commands.Cog, name="Moderation"):
                 await ctx.bot.database.remove_muted_member(guild_id=ctx.guild.id, member_id=member.id)
                 await ctx.bot.event_scheduler.delete(
                     event_name="mute",
-                    metadata_filter={"guild_id": ctx.guild.id, "member_id": member.id},
+                    metadata_filter={
+                        "guild_id": ctx.guild.id,
+                        "member_id": member.id,
+                    },
                 )
                 if has_role and mute_role is not None:
                     await member.remove_roles(mute_role, reason=audit)
@@ -957,7 +1137,16 @@ class Mod(commands.Cog, name="Moderation"):
         if not actions:
             return await ctx.reply(f"**{member}** (ID: {member.id}) is not currently muted in this server.")
 
-        entries = [await self.log_action(guild=ctx.guild, action=action, moderator=ctx.author, targets=[member], reason=reason) for action in actions]
+        entries = [
+            await self.log_action(
+                guild=ctx.guild,
+                action=action,
+                moderator=ctx.author,
+                targets=[member],
+                reason=reason,
+            )
+            for action in actions
+        ]
         return await ctx.reply(f"**{member}** (ID: {member.id}) has been unmuted from the server.{_case_note(*entries)}")
 
     @commands.group(
@@ -1037,7 +1226,11 @@ class Mod(commands.Cog, name="Moderation"):
                 create_private_threads=False,
             )
             try:
-                await channel.set_permissions(role, overwrite=overwrite, reason=f"Mute role sync by {ctx.author} (ID: {ctx.author.id})")
+                await channel.set_permissions(
+                    role,
+                    overwrite=overwrite,
+                    reason=f"Mute role sync by {ctx.author} (ID: {ctx.author.id})",
+                )
             except discord.HTTPException:
                 failed += 1
 
@@ -1046,7 +1239,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         return failed
 
-    @mute.command(name="sync", aliases=["synchronize", "synchronise"], extras={"examples": ["mute sync"]})
+    @mute.command(
+        name="sync",
+        aliases=["synchronize", "synchronise"],
+        extras={"examples": ["mute sync"]},
+    )
     @commands.has_permissions(moderate_members=True, manage_roles=True, manage_channels=True)
     @commands.bot_has_guild_permissions(manage_roles=True, manage_channels=True)
     async def mute_sync(self, ctx: commands.Context[Bot]) -> discord.Message:
@@ -1075,7 +1272,11 @@ class Mod(commands.Cog, name="Moderation"):
         await message.edit(content=result)
         return message
 
-    @mute.command(name="create", aliases=["new", "make", "setup"], extras={"examples": ["mute create", "mute create Silenced"]})
+    @mute.command(
+        name="create",
+        aliases=["new", "make", "setup"],
+        extras={"examples": ["mute create", "mute create Silenced"]},
+    )
     @commands.has_permissions(moderate_members=True, manage_roles=True, manage_channels=True)
     @commands.bot_has_guild_permissions(manage_roles=True, manage_channels=True)
     async def mute_create(
@@ -1116,7 +1317,11 @@ class Mod(commands.Cog, name="Moderation"):
         await message.edit(content=result)
         return message
 
-    @mute.command(name="remove", aliases=["delete", "del", "rm", "unbind"], extras={"examples": ["mute remove"]})
+    @mute.command(
+        name="remove",
+        aliases=["delete", "del", "rm", "unbind"],
+        extras={"examples": ["mute remove"]},
+    )
     @commands.has_permissions(moderate_members=True, manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
     async def mute_remove(self, ctx: commands.Context[Bot]) -> discord.Message:
@@ -1137,7 +1342,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         # DB first so the sticky-mute listener doesn't fight the role deletion.
         await ctx.bot.database.delete_mute_role(guild_id=ctx.guild.id)
-        await ctx.bot.event_scheduler.delete(event_name="mute", metadata_filter={"guild_id": ctx.guild.id}, multiple=True)
+        await ctx.bot.event_scheduler.delete(
+            event_name="mute",
+            metadata_filter={"guild_id": ctx.guild.id},
+            multiple=True,
+        )
 
         try:
             await mute_role.delete(reason=f"Mute role removed by {ctx.author} (ID: {ctx.author.id})")
@@ -1146,7 +1355,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         return await ctx.reply(f"The mute role **{mute_role}** (ID: {mute_role.id}) has been removed from the server.")
 
-    @mute.command(name="list", aliases=["show", "view", "ls"], extras={"examples": ["mute list"]})
+    @mute.command(
+        name="list",
+        aliases=["show", "view", "ls"],
+        extras={"examples": ["mute list"]},
+    )
     @commands.has_permissions(moderate_members=True)
     async def mute_list(self, ctx: commands.Context[Bot]) -> discord.Message:
         """List all currently muted members in the server.
@@ -1171,7 +1384,12 @@ class Mod(commands.Cog, name="Moderation"):
             return await ctx.reply("There are no currently muted members in this server.")
 
         lines.sort(key=str.lower)
-        return await self._paginate_lines(ctx, [f"- {line}" for line in lines], title="Currently muted members", per_page=15)
+        return await self._paginate_lines(
+            ctx,
+            [f"- {line}" for line in lines],
+            title="Currently muted members",
+            per_page=15,
+        )
 
     @commands.Cog.listener()
     async def on_mute_timer_complete(self, metadata: MuteMetadata) -> None:
@@ -1193,7 +1411,10 @@ class Mod(commands.Cog, name="Moderation"):
             return
 
         with contextlib.suppress(discord.HTTPException):
-            await member.remove_roles(mute_role, reason=f"Mute expired. Originally muted by moderator ID {metadata['moderator_id']}.")
+            await member.remove_roles(
+                mute_role,
+                reason=f"Mute expired. Originally muted by moderator ID {metadata['moderator_id']}.",
+            )
 
         await self.log_action(
             guild=guild,
@@ -1304,7 +1525,12 @@ class Mod(commands.Cog, name="Moderation"):
             metadata={"reason": reason} if reason else {},
         )
 
-        active = await self.bot.database.get_violations(guild_id=guild.id, user_id=member.id, violation_name=WARN_VIOLATION, active_only=True)
+        active = await self.bot.database.get_violations(
+            guild_id=guild.id,
+            user_id=member.id,
+            violation_name=WARN_VIOLATION,
+            active_only=True,
+        )
         active_count = len(active)
 
         entry = await self.log_action(
@@ -1328,7 +1554,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         return WarnResult(entry=entry, active_count=active_count, dm_sent=dm_sent)
 
-    @commands.command(name="warn", aliases=["strike"], extras={"examples": ["warn @member", "warn @member repeated spam"]})
+    @commands.command(
+        name="warn",
+        aliases=["strike"],
+        extras={"examples": ["warn @member", "warn @member repeated spam"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def warn_member(
@@ -1360,13 +1590,20 @@ class Mod(commands.Cog, name="Moderation"):
             lines.append("-# Could not DM the member.")
         return await ctx.reply("\n".join(lines) + _case_note(result.entry))
 
-    @commands.command(name="warnings", aliases=["strikes", "infractions"], extras={"examples": ["warnings", "warnings @member"]})
+    @commands.command(
+        name="warnings",
+        aliases=["strikes", "infractions"],
+        extras={"examples": ["warnings", "warnings @member"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def warnings_list(
         self,
         ctx: commands.Context[Bot],
-        user: discord.User | None = commands.parameter(description="The user to show warnings for (defaults to you).", default=None),  # noqa: B008
+        user: discord.User | None = commands.parameter(
+            description="The user to show warnings for (defaults to you).",
+            default=None,
+        ),  # noqa: B008
     ) -> discord.Message:
         """Show the warnings of a user, newest first, including expired ones.
 
@@ -1376,7 +1613,11 @@ class Mod(commands.Cog, name="Moderation"):
             assert ctx.guild is not None
 
         target = user or ctx.author
-        violations = await ctx.bot.database.get_violations(guild_id=ctx.guild.id, user_id=target.id, violation_name=WARN_VIOLATION)
+        violations = await ctx.bot.database.get_violations(
+            guild_id=ctx.guild.id,
+            user_id=target.id,
+            violation_name=WARN_VIOLATION,
+        )
         if not violations:
             return await ctx.reply(f"**{target}** has no warnings.")
 
@@ -1394,14 +1635,27 @@ class Mod(commands.Cog, name="Moderation"):
                 status += f" (expires {discord.utils.format_dt(expires_at, 'R')})"
 
             issuer = f"<@{violation['issued_by']}>" if violation.get("issued_by") else "AutoMod"
-            warn_reason = _truncate(violation.get("metadata", {}).get("reason") or "No reason provided", 100)
+            warn_reason = _truncate(
+                violation.get("metadata", {}).get("reason") or "No reason provided",
+                100,
+            )
             when = discord.utils.format_dt(issued_at, "R") if issued_at else "unknown"
             lines.append(f"`#{index}` {status}\n-# {when} \N{BULLET} by {issuer} \N{BULLET} {warn_reason}")
 
         title = f"Warnings for {target} ({active_count} active / {len(violations)} total)"
-        return await self._paginate_lines(ctx, lines, title=title, per_page=CASES_PER_PAGE, colour=discord.Colour.yellow())
+        return await self._paginate_lines(
+            ctx,
+            lines,
+            title=title,
+            per_page=CASES_PER_PAGE,
+            colour=discord.Colour.yellow(),
+        )
 
-    @commands.command(name="unwarn", aliases=["delwarn", "removewarn"], extras={"examples": ["unwarn @member 2", "unwarn @member 2 appeal accepted"]})
+    @commands.command(
+        name="unwarn",
+        aliases=["delwarn", "removewarn"],
+        extras={"examples": ["unwarn @member 2", "unwarn @member 2 appeal accepted"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
     async def unwarn_member(
@@ -1419,7 +1673,11 @@ class Mod(commands.Cog, name="Moderation"):
         if TYPE_CHECKING:
             assert ctx.guild is not None
 
-        violations = await ctx.bot.database.get_violations(guild_id=ctx.guild.id, user_id=user.id, violation_name=WARN_VIOLATION)
+        violations = await ctx.bot.database.get_violations(
+            guild_id=ctx.guild.id,
+            user_id=user.id,
+            violation_name=WARN_VIOLATION,
+        )
         if not 1 <= number <= len(violations):
             return await ctx.reply(f"**{user}** has no warning #{number}. Use `warnings {user.id}` to see the list.")
 
@@ -1431,13 +1689,25 @@ class Mod(commands.Cog, name="Moderation"):
         if removed_reason is not None:
             metadata["removed_warning"] = _truncate(removed_reason, 200)
 
-        entry = await self.log_action(guild=ctx.guild, action="unwarn", moderator=ctx.author, targets=[user], reason=reason, metadata=metadata)
+        entry = await self.log_action(
+            guild=ctx.guild,
+            action="unwarn",
+            moderator=ctx.author,
+            targets=[user],
+            reason=reason,
+            metadata=metadata,
+        )
         return await ctx.reply(f"Removed warning #{number} from **{user}** (ID: {user.id}).{_case_note(entry)}")
 
     @commands.command(
         name="clearwarns",
         aliases=["clearwarnings", "resetwarns"],
-        extras={"examples": ["clearwarns @member", "clearwarns @member warnings reviewed"]},
+        extras={
+            "examples": [
+                "clearwarns @member",
+                "clearwarns @member warnings reviewed",
+            ]
+        },
     )
     @commands.guild_only()
     @commands.has_permissions(moderate_members=True)
@@ -1452,7 +1722,11 @@ class Mod(commands.Cog, name="Moderation"):
         if TYPE_CHECKING:
             assert ctx.guild is not None
 
-        previous = await ctx.bot.database.reset_violations(guild_id=ctx.guild.id, violation_name=WARN_VIOLATION, user_id=user.id)
+        previous = await ctx.bot.database.reset_violations(
+            guild_id=ctx.guild.id,
+            violation_name=WARN_VIOLATION,
+            user_id=user.id,
+        )
         if not previous:
             return await ctx.reply(f"**{user}** has no warnings.")
 
@@ -1575,7 +1849,16 @@ class Mod(commands.Cog, name="Moderation"):
 
         return predicates
 
-    @commands.command(aliases=["bulkdelete"], extras={"examples": ["purge 100", "purge 100 --user @member", "purge 200 --contains spam"]})
+    @commands.command(
+        aliases=["bulkdelete"],
+        extras={
+            "examples": [
+                "purge 100",
+                "purge 100 --user @member",
+                "purge 200 --contains spam",
+            ]
+        },
+    )
     @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
     @commands.bot_has_permissions(manage_messages=True)
@@ -1660,7 +1943,10 @@ class Mod(commands.Cog, name="Moderation"):
                     guild=ctx.guild,
                     action="purge",
                     moderator=ctx.author,
-                    metadata={"channel": ctx.channel.mention, "messages_removed": str(deleted)},  # pyright: ignore[reportAttributeAccessIssue]
+                    metadata={
+                        "channel": ctx.channel.mention,
+                        "messages_removed": str(deleted),
+                    },  # pyright: ignore[reportAttributeAccessIssue]
                 )
 
         to_send = "\n".join(messages)
@@ -1671,7 +1957,11 @@ class Mod(commands.Cog, name="Moderation"):
             await ctx.send(to_send, delete_after=10)
         return None
 
-    @commands.command(name="clear_reactions", aliases=["clear-reactions"], extras={"examples": ["clear-reactions", "clear-reactions 500"]})
+    @commands.command(
+        name="clear_reactions",
+        aliases=["clear-reactions"],
+        extras={"examples": ["clear-reactions", "clear-reactions 500"]},
+    )
     @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
     @commands.bot_has_permissions(manage_messages=True)
@@ -1720,10 +2010,17 @@ class Mod(commands.Cog, name="Moderation"):
         return await ctx.send_help(ctx.command)
 
     async def _add_role_to_member(
-        self, member: discord.Member, role: discord.Role, target: str, author: discord.User | discord.Member
+        self,
+        member: discord.Member,
+        role: discord.Role,
+        target: str,
+        author: discord.User | discord.Member,
     ) -> tuple[bool, str | None]:
         try:
-            await member.add_roles(role, reason=f"Role assigned to {target} by {author} (ID: {author.id})")
+            await member.add_roles(
+                role,
+                reason=f"Role assigned to {target} by {author} (ID: {author.id})",
+            )
         except discord.Forbidden:
             return False, "Permission denied"
         except discord.HTTPException as exc:
@@ -1733,7 +2030,12 @@ class Mod(commands.Cog, name="Moderation"):
         return True, None
 
     async def _assign_role(
-        self, ctx: commands.Context[Bot], role: discord.Role, members: list[discord.Member], *, target: Literal["bots", "humans", "members"]
+        self,
+        ctx: commands.Context[Bot],
+        role: discord.Role,
+        members: list[discord.Member],
+        *,
+        target: Literal["bots", "humans", "members"],
     ) -> discord.Message:
         """Assign a role to multiple members with a rolling progress display."""
         if TYPE_CHECKING:
@@ -1787,7 +2089,10 @@ class Mod(commands.Cog, name="Moderation"):
 
             if now - last_edit >= edit_interval or len(results) == len(members):
                 try:
-                    await message.edit(content=build_progress(), allowed_mentions=discord.AllowedMentions.none())
+                    await message.edit(
+                        content=build_progress(),
+                        allowed_mentions=discord.AllowedMentions.none(),
+                    )
                 except discord.HTTPException:
                     pass
                 else:
@@ -1810,7 +2115,10 @@ class Mod(commands.Cog, name="Moderation"):
             for reason, count in failures.items():
                 lines.append(f"- `{count}` - {reason}")
 
-        await message.edit(content="\n".join(lines), allowed_mentions=discord.AllowedMentions.none())
+        await message.edit(
+            content="\n".join(lines),
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
         return message
 
@@ -1833,7 +2141,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         return await self._assign_role(ctx, role, bots, target="bots")
 
-    @role.command(name="human", aliases=["humans"], extras={"examples": ["role human @role"]})
+    @role.command(
+        name="human",
+        aliases=["humans"],
+        extras={"examples": ["role human @role"]},
+    )
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
     @commands.max_concurrency(1, commands.BucketType.guild)
@@ -1852,7 +2164,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         return await self._assign_role(ctx, role, humans, target="humans")
 
-    @role.command(name="everyone", aliases=["all"], extras={"examples": ["role everyone @role"]})
+    @role.command(
+        name="everyone",
+        aliases=["all"],
+        extras={"examples": ["role everyone @role"]},
+    )
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
     @commands.max_concurrency(1, commands.BucketType.guild)
@@ -1869,7 +2185,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         return await self._assign_role(ctx, role, list(ctx.guild.members), target="members")
 
-    @role.command(name="add", aliases=["assign", "give", "+=", "+"], extras={"examples": ["role add @member @role"]})
+    @role.command(
+        name="add",
+        aliases=["assign", "give", "+=", "+"],
+        extras={"examples": ["role add @member @role"]},
+    )
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
     async def role_add(
@@ -1889,14 +2209,21 @@ class Mod(commands.Cog, name="Moderation"):
             return await ctx.reply(problem)
 
         try:
-            await member.add_roles(role, reason=f"Role assigned by {ctx.author} (ID: {ctx.author.id})")
+            await member.add_roles(
+                role,
+                reason=f"Role assigned by {ctx.author} (ID: {ctx.author.id})",
+            )
         except discord.Forbidden:
             return await ctx.reply(f"Failed to assign the role **{role}** (ID: {role.id}) to {member} due to insufficient permissions.")
         except discord.HTTPException as e:
             return await ctx.reply(f"Failed to assign the role **{role}** (ID: {role.id}) to {member} due to an error: {e}.")
         return await ctx.reply(f"Successfully assigned the role **{role}** (ID: {role.id}) to {member}.")
 
-    @role.command(name="remove", aliases=["unassign", "take", "-=", "-"], extras={"examples": ["role remove @member @role"]})
+    @role.command(
+        name="remove",
+        aliases=["unassign", "take", "-=", "-"],
+        extras={"examples": ["role remove @member @role"]},
+    )
     @commands.has_permissions(manage_roles=True)
     @commands.bot_has_permissions(manage_roles=True)
     async def role_remove(
@@ -1916,7 +2243,10 @@ class Mod(commands.Cog, name="Moderation"):
             return await ctx.reply(problem)
 
         try:
-            await member.remove_roles(role, reason=f"Role removed by {ctx.author} (ID: {ctx.author.id})")
+            await member.remove_roles(
+                role,
+                reason=f"Role removed by {ctx.author} (ID: {ctx.author.id})",
+            )
         except discord.Forbidden:
             return await ctx.reply(f"Failed to remove the role **{role}** (ID: {role.id}) from {member} due to insufficient permissions.")
         except discord.HTTPException as e:

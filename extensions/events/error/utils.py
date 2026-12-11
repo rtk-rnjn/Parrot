@@ -45,7 +45,12 @@ def find_closest[T: Named](argument: str, objects: Sequence[T], *, cutoff: int =
     if not argument or not objects:
         return None
 
-    found = process.extractOne(argument, [o.name for o in objects], scorer=fuzz.WRatio, score_cutoff=cutoff)
+    found = process.extractOne(
+        argument,
+        [o.name for o in objects],
+        scorer=fuzz.WRatio,
+        score_cutoff=cutoff,
+    )
     if found is None:
         return None
 

@@ -10,7 +10,18 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from .card_core import RANK_ORDER, ButtonSpec, CardGame, PromptSpec, SeatView, TableView, label, new_deck, rank_of, suit_of
+from .card_core import (
+    RANK_ORDER,
+    ButtonSpec,
+    CardGame,
+    PromptSpec,
+    SeatView,
+    TableView,
+    label,
+    new_deck,
+    rank_of,
+    suit_of,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -22,13 +33,40 @@ __all__ = ("Poker", "describe", "equity", "evaluate")
 
 FULL_DECK = [f"{rank}{suit}" for suit in "CDHS" for rank in RANK_ORDER]
 RANK_NAMES = dict(
-    zip(range(2, 15), ("Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Jack", "Queen", "King", "Ace"), strict=True)
+    zip(
+        range(2, 15),
+        (
+            "Two",
+            "Three",
+            "Four",
+            "Five",
+            "Six",
+            "Seven",
+            "Eight",
+            "Nine",
+            "Ten",
+            "Jack",
+            "Queen",
+            "King",
+            "Ace",
+        ),
+        strict=True,
+    )
 )
 PLURALS = {rank: name + ("es" if name == "Six" else "s") for rank, name in RANK_NAMES.items()}
 STREETS = ("Pre-flop", "Flop", "Turn", "River")
 
 ACE = 14
-STRAIGHT_FLUSH, QUADS, FULL_HOUSE, FLUSH, STRAIGHT, TRIPS, TWO_PAIR, PAIR = 8, 7, 6, 5, 4, 3, 2, 1
+STRAIGHT_FLUSH, QUADS, FULL_HOUSE, FLUSH, STRAIGHT, TRIPS, TWO_PAIR, PAIR = (
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+)
 HEADS_UP = 2
 FLOP = 3
 FIVE_CARD_HAND_SIZE = 5
@@ -40,7 +78,10 @@ PAIR_RANK_COUNT = 2
 def _straight_high(ranks: set[int]) -> int | None:
     if ACE in ranks:
         ranks = ranks | {1}
-    return next((high for high in range(ACE, 4, -1) if all(r in ranks for r in range(high - 4, high + 1))), None)
+    return next(
+        (high for high in range(ACE, 4, -1) if all(r in ranks for r in range(high - 4, high + 1))),
+        None,
+    )
 
 
 def evaluate(cards: Sequence[str]) -> tuple[int, ...]:  # noqa: PLR0911
@@ -48,14 +89,25 @@ def evaluate(cards: Sequence[str]) -> tuple[int, ...]:  # noqa: PLR0911
     ranks = sorted((rank_of(c) for c in cards), reverse=True)
     suits = Counter(suit_of(c) for c in cards)
     flush_suit = next((s for s, n in suits.items() if n >= FIVE_CARD_HAND_SIZE), None)
-    flush_ranks = sorted((rank_of(c) for c in cards if suit_of(c) == flush_suit), reverse=True) if flush_suit else []
+    flush_ranks = (
+        sorted(
+            (rank_of(c) for c in cards if suit_of(c) == flush_suit),
+            reverse=True,
+        )
+        if flush_suit
+        else []
+    )
 
     if flush_ranks:
         high = _straight_high(set(flush_ranks))
         if high is not None:
             return (STRAIGHT_FLUSH, high)
 
-    groups = sorted(Counter(ranks).items(), key=lambda item: (item[1], item[0]), reverse=True)
+    groups = sorted(
+        Counter(ranks).items(),
+        key=lambda item: (item[1], item[0]),
+        reverse=True,
+    )
     (top, count), *rest = groups
     if count == FOUR_OF_A_KIND_COUNT:
         return (QUADS, top, max(r for r in ranks if r != top))
@@ -70,7 +122,12 @@ def evaluate(cards: Sequence[str]) -> tuple[int, ...]:  # noqa: PLR0911
         return (TRIPS, top, *[r for r in ranks if r != top][:2])
     if count == PAIR_RANK_COUNT and rest and rest[0][1] == PAIR_RANK_COUNT:
         second = rest[0][0]
-        return (TWO_PAIR, top, second, max(r for r in ranks if r not in (top, second)))
+        return (
+            TWO_PAIR,
+            top,
+            second,
+            max(r for r in ranks if r not in (top, second)),
+        )
     if count == PAIR_RANK_COUNT:
         return (PAIR, top, *[r for r in ranks if r != top][:3])
     return (0, *ranks[:5])
@@ -297,7 +354,10 @@ class Poker(CardGame):
             all_in = player.bet + player.chips
             minimum = self.current_bet + self.min_raise
             pot_size = self.current_bet + self.pot + to_call
-            for key, amount in (("raise", minimum), ("pot", max(minimum, pot_size))):
+            for key, amount in (
+                ("raise", minimum),
+                ("pot", max(minimum, pot_size)),
+            ):
                 if amount < all_in and amount not in raises.values():
                     raises[key] = amount
             raises["allin"] = all_in
@@ -320,7 +380,13 @@ class Poker(CardGame):
             buttons = [ButtonSpec("call", call_label, discord.ButtonStyle.success)]
             for key, amount in options.raises.items():
                 text = f"All-in ${amount}" if key == "allin" else f"Raise to ${amount}"
-                buttons.append(ButtonSpec(key, text, discord.ButtonStyle.secondary if key == "allin" else discord.ButtonStyle.primary))
+                buttons.append(
+                    ButtonSpec(
+                        key,
+                        text,
+                        discord.ButtonStyle.secondary if key == "allin" else discord.ButtonStyle.primary,
+                    )
+                )
             buttons.append(ButtonSpec("fold", "Fold", discord.ButtonStyle.danger))
             caption = (
                 f"**Pot** `${self.pot}` \N{MIDDLE DOT} **To call** `${options.to_call}` \N{MIDDLE DOT} **Your chips** `${player.chips}`\n"
@@ -347,7 +413,10 @@ class Poker(CardGame):
         if guess is None:  # a human who ran out of time: check or fold
             return "call" if options.to_call == 0 else "fold"
 
-        raise_key = next((key for key in ("raise", "pot", "allin") if key in options.raises), None)
+        raise_key = next(
+            (key for key in ("raise", "pot", "allin") if key in options.raises),
+            None,
+        )
         big_key = "pot" if "pot" in options.raises else raise_key
         wants_raise = raise_key is not None and random.random() < self.RAISE_CHANCE
         if options.to_call == 0:
@@ -441,7 +510,11 @@ class Poker(CardGame):
                     badge_kind=kind,
                 )
             )
-        return TableView(seats, centre=tuple(self.board), note=f"Pot ${self.pot} \N{MIDDLE DOT} {STREETS[self.street]}")
+        return TableView(
+            seats,
+            centre=tuple(self.board),
+            note=f"Pot ${self.pot} \N{MIDDLE DOT} {STREETS[self.street]}",
+        )
 
     def hand_of(self, seat: Seat) -> list[str]:
         player = self.players.get(seat)

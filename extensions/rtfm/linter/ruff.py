@@ -9,8 +9,14 @@ POSSIBLE_RUFF_CODE = re.compile(r"([A-Z]\d{2,4})")
 
 class RuffConverter(commands.FlagConverter, case_insensitive=True, delimiter=" ", prefix="--"):
     code: str = commands.flag(description="The code to lint with ruff.")
-    ignore: str | None = commands.flag(description="Comma-separated list of error codes to ignore.", default=None)
-    select: str | None = commands.flag(description="Comma-separated list of error codes to select.", default=None)
+    ignore: str | None = commands.flag(
+        description="Comma-separated list of error codes to ignore.",
+        default=None,
+    )
+    select: str | None = commands.flag(
+        description="Comma-separated list of error codes to select.",
+        default=None,
+    )
     line_length: int | None = commands.flag(description="Maximum allowed line length.", default=None)
     max_doc_length: int | None = commands.flag(description="Maximum allowed docstring length.", default=None)
     max_complexity: int | None = commands.flag(description="Maximum allowed complexity.", default=None)

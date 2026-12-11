@@ -408,7 +408,9 @@ class ColorHandler:
         return c, m, y, round(k * 100)
 
     @staticmethod
-    def _rgb_to_hex(rgb: tuple[int, int, int] | tuple[int, int, int, int]) -> str:
+    def _rgb_to_hex(
+        rgb: tuple[int, int, int] | tuple[int, int, int, int],
+    ) -> str:
         """Convert RGB values to HEX code."""
         hex_ = "".join([hex(val)[2:].zfill(2) for val in rgb])
         return f"#{hex_}".upper()
@@ -417,7 +419,11 @@ class ColorHandler:
         """Convert RGB values to a fuzzy matched name."""
         input_hex_colour = self._rgb_to_hex(rgb)
         try:
-            maybe_none = rf_extract_one(query=input_hex_colour, choices=color_names.values(), score_cutoff=80)
+            maybe_none = rf_extract_one(
+                query=input_hex_colour,
+                choices=color_names.values(),
+                score_cutoff=80,
+            )
             if maybe_none is None:
                 raise TypeError
             match, _, _ = maybe_none
@@ -429,7 +435,11 @@ class ColorHandler:
     def match_colour_name(self, input_colour_name: str) -> str | None:
         """Convert a colour name to HEX code."""
         try:
-            maybe_none = rf_extract_one(query=input_colour_name, choices=color_names.keys(), score_cutoff=80)
+            maybe_none = rf_extract_one(
+                query=input_colour_name,
+                choices=color_names.keys(),
+                score_cutoff=80,
+            )
             if maybe_none is None:
                 raise TypeError
             match, _, _ = maybe_none
@@ -452,13 +462,21 @@ class Fun(commands.Cog, ColorHandler):
         self.templates = self._load_templates()
         self.current_duck_games: dict[int, DuckGame] = {}
 
-    @commands.group(name="random", invoke_without_command=True, extras={"examples": ["random number 1 100", "random choice tea coffee"]})
+    @commands.group(
+        name="random",
+        invoke_without_command=True,
+        extras={"examples": ["random number 1 100", "random choice tea coffee"]},
+    )
     async def random_command(self, ctx: commands.Context[Bot]):
         """Some fun commands regarding RNG."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
-    @random_command.command(name="number", aliases=["num"], extras={"examples": ["random number", "random number 1 100"]})
+    @random_command.command(
+        name="number",
+        aliases=["num"],
+        extras={"examples": ["random number", "random number 1 100"]},
+    )
     async def random_number(
         self,
         ctx: commands.Context[Bot],
@@ -477,7 +495,14 @@ class Fun(commands.Cog, ColorHandler):
         await ctx.reply(random.choice(["\N{COIN} **Heads!**", "\N{COIN} **Tails!**"]))
 
     @random_command.command(
-        name="choice", aliases=["choose", "pick"], extras={"examples": ["random choice tea coffee", "random choice red blue green"]}
+        name="choice",
+        aliases=["choose", "pick"],
+        extras={
+            "examples": [
+                "random choice tea coffee",
+                "random choice red blue green",
+            ]
+        },
     )
     async def random_choice(self, ctx: commands.Context[Bot], *options: str):
         """Randomly choose between options."""
@@ -490,8 +515,17 @@ class Fun(commands.Cog, ColorHandler):
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
-    @random_command.command(name="8ball", aliases=["eightball"], extras={"examples": ["random 8ball Will I ace the exam?"]})
-    async def random_8ball(self, ctx: commands.Context[Bot], *, question: str = commands.parameter(description="The yes-or-no question to ask")):
+    @random_command.command(
+        name="8ball",
+        aliases=["eightball"],
+        extras={"examples": ["random 8ball Will I ace the exam?"]},
+    )
+    async def random_8ball(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        question: str = commands.parameter(description="The yes-or-no question to ask"),
+    ):
         """Ask the magic 8-ball a question."""
         responses = [
             "Yes.",
@@ -511,12 +545,18 @@ class Fun(commands.Cog, ColorHandler):
 
         await ctx.reply(f"\N{BILLIARDS} **Answer:** {random.choice(responses)}")
 
-    @random_command.command(name="chance", extras={"examples": ["random chance", "random chance it will snow tomorrow"]})
+    @random_command.command(
+        name="chance",
+        extras={"examples": ["random chance", "random chance it will snow tomorrow"]},
+    )
     async def random_chance(
         self,
         ctx: commands.Context[Bot],
         *,
-        thing: str = commands.parameter(description="The thing to calculate the chance of happening.", default="something"),
+        thing: str = commands.parameter(
+            description="The thing to calculate the chance of happening.",
+            default="something",
+        ),
     ):
         """Generate a random chance for something."""
         # need to make this deterministic based on the input, so that the same input always gives the same output
@@ -525,7 +565,10 @@ class Fun(commands.Cog, ColorHandler):
 
         await ctx.reply(f"\N{DIRECT HIT} The chance of **{thing}** happening is **{percent}%**.")
 
-    @random_command.command(name="rate", extras={"examples": ["random rate", "random rate pineapple pizza"]})
+    @random_command.command(
+        name="rate",
+        extras={"examples": ["random rate", "random rate pineapple pizza"]},
+    )
     async def random_rate(
         self,
         ctx: commands.Context[Bot],
@@ -551,7 +594,10 @@ class Fun(commands.Cog, ColorHandler):
         member = random.choice(members)
         await ctx.reply(f"\N{DIRECT HIT} Random member: {member.display_name} ({member.id})")
 
-    @random_command.command(name="password", extras={"examples": ["random password", "random password 16"]})
+    @random_command.command(
+        name="password",
+        extras={"examples": ["random password", "random password 16"]},
+    )
     async def random_password(
         self,
         ctx: commands.Context[Bot],
@@ -578,7 +624,11 @@ class Fun(commands.Cog, ColorHandler):
         ]
         await ctx.reply("\n".join(contents))
 
-    @random_command.command(name="dice", aliases=["roll"], extras={"examples": ["random dice", "random dice 2 20"]})
+    @random_command.command(
+        name="dice",
+        aliases=["roll"],
+        extras={"examples": ["random dice", "random dice 2 20"]},
+    )
     async def random_dice(
         self,
         ctx: commands.Context[Bot],
@@ -589,7 +639,11 @@ class Fun(commands.Cog, ColorHandler):
         results = [random.randint(1, number_of_sides) for _ in range(number_of_dice)]
         await ctx.reply(f"\N{GAME DIE} You rolled: {', '.join(map(str, results))}")
 
-    @commands.command(name="guess-the-number", aliases=["gtn"], extras={"examples": ["guess-the-number", "guess-the-number 50 10"]})
+    @commands.command(
+        name="guess-the-number",
+        aliases=["gtn"],
+        extras={"examples": ["guess-the-number", "guess-the-number 50 10"]},
+    )
     @commands.max_concurrency(1, per=commands.BucketType.user)
     async def guess_the_number(
         self,
@@ -730,7 +784,10 @@ class Fun(commands.Cog, ColorHandler):
     async def fun_animation_virus(
         self,
         ctx: Context[Bot],
-        user: discord.Member = commands.parameter(description="The user to infect.", default=commands.parameters.Author),  # noqa: B008
+        user: discord.Member = commands.parameter(
+            description="The user to infect.",
+            default=commands.parameters.Author,
+        ),  # noqa: B008
         virus: str = commands.parameter(description="The name of the virus to insert.", default="trojan"),
     ):
         """Insert a virus to yourself or someone else."""
@@ -807,7 +864,11 @@ class Fun(commands.Cog, ColorHandler):
         await self._play(
             ctx,
             itertools.chain(
-                (f"`(\\{d}-{d})\\  {top}`", f"`(\\{d}{sq}{d})\\  {top}`", f"`(-{d}{sq}{d})-  {top}`"),
+                (
+                    f"`(\\{d}-{d})\\  {top}`",
+                    f"`(\\{d}{sq}{d})\\  {top}`",
+                    f"`(-{d}{sq}{d})-  {top}`",
+                ),
                 (f"`{lifted}{' ' * pad}{arrow}`" for pad, arrow in zip(range(2, 16, 2), arrows, strict=False)),
                 (f"`(\\{d}-{d})\\{' ' * 17}{top}`",),
             ),
@@ -838,8 +899,17 @@ class Fun(commands.Cog, ColorHandler):
             ctx,
             itertools.chain(
                 (self._diff(window(start)) for start in range(26, 44, 2)),
-                (imminent("0.5"), self._diff(window(3)), imminent("0.2"), self._diff(window(14)), imminent("0.01")),
-                (self._diff(f"SHUT-DOWN EXIT ERROR {face}"), self._diff("CTRL + R FOR MANUAL OVERRIDE...")),
+                (
+                    imminent("0.5"),
+                    self._diff(window(3)),
+                    imminent("0.2"),
+                    self._diff(window(14)),
+                    imminent("0.01"),
+                ),
+                (
+                    self._diff(f"SHUT-DOWN EXIT ERROR {face}"),
+                    self._diff("CTRL + R FOR MANUAL OVERRIDE..."),
+                ),
             ),
         )
 
@@ -891,7 +961,11 @@ class Fun(commands.Cog, ColorHandler):
         )
         await self._play(ctx, (self._diff(step, "+") for step in steps))
 
-    @commands.group(aliases=["color"], invoke_without_command=True, extras={"examples": ["colour #5865F2", "colour rgb 88 101 242"]})
+    @commands.group(
+        aliases=["color"],
+        invoke_without_command=True,
+        extras={"examples": ["colour #5865F2", "colour rgb 88 101 242"]},
+    )
     async def colour(
         self,
         ctx: Context[Bot],
@@ -1013,7 +1087,11 @@ class Fun(commands.Cog, ColorHandler):
         hex_tuple = ImageColor.getrgb(f"#{hex_colour}")
         await self.send_colour_response(ctx, hex_tuple)
 
-    @commands.command(name="urbandictionary", aliases=["ud", "urban"], extras={"examples": ["urbandictionary yeet"]})
+    @commands.command(
+        name="urbandictionary",
+        aliases=["ud", "urban"],
+        extras={"examples": ["urbandictionary yeet"]},
+    )
     async def urban_dictionary(
         self,
         ctx: Context[Bot],
@@ -1050,9 +1128,16 @@ class Fun(commands.Cog, ColorHandler):
         view = PaginationView(author=ctx.author, items=pages)
         return await view.start(ctx)
 
-    @commands.command(name="bottomify", aliases=["bottom"], extras={"examples": ["bottomify hello there"]})
+    @commands.command(
+        name="bottomify",
+        aliases=["bottom"],
+        extras={"examples": ["bottomify hello there"]},
+    )
     async def _bottomify(
-        self, ctx: Context, *, text: Annotated[str, commands.clean_content] = commands.parameter(description="The text to turn into bottom")
+        self,
+        ctx: Context,
+        *,
+        text: Annotated[str, commands.clean_content] = commands.parameter(description="The text to turn into bottom"),
     ):
         """Bottomify your text."""
         text = to_bottom(text)
@@ -1061,9 +1146,16 @@ class Fun(commands.Cog, ColorHandler):
         else:
             await ctx.reply(text)
 
-    @commands.command(name="debottomify", aliases=["debottom"], extras={"examples": ["debottomify h e l l o"]})
+    @commands.command(
+        name="debottomify",
+        aliases=["debottom"],
+        extras={"examples": ["debottomify h e l l o"]},
+    )
     async def _debottomify(
-        self, ctx: Context, *, text: Annotated[str, commands.clean_content] = commands.parameter(description="The bottom text to translate back")
+        self,
+        ctx: Context,
+        *,
+        text: Annotated[str, commands.clean_content] = commands.parameter(description="The bottom text to translate back"),
     ):
         """Debottomify your text."""
         text = from_bottom(text)
@@ -1072,7 +1164,11 @@ class Fun(commands.Cog, ColorHandler):
         else:
             await ctx.reply(text)
 
-    @commands.command(name="pour", aliases=["pourpuzzle"], extras={"examples": ["pour", "pour 5"]})
+    @commands.command(
+        name="pour",
+        aliases=["pourpuzzle"],
+        extras={"examples": ["pour", "pour 5"]},
+    )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def pour_puzzle(
         self,
@@ -1088,7 +1184,10 @@ class Fun(commands.Cog, ColorHandler):
         file = discord.File(img_buf, filename="pour_game.png")
         embed.set_image(url="attachment://pour_game.png")
 
-        embed.set_footer(text=f"Game played by: {ctx.author}", icon_url=ctx.author.display_avatar.url)
+        embed.set_footer(
+            text=f"Game played by: {ctx.author}",
+            icon_url=ctx.author.display_avatar.url,
+        )
         view.message = await ctx.reply(file=file, embed=embed, view=view)
 
     @commands.command(extras={"examples": ["uwuify Hello, how are you?"]})
@@ -1099,7 +1198,12 @@ class Fun(commands.Cog, ColorHandler):
         text: Annotated[str, commands.clean_content] = commands.parameter(description="The text to uwuify."),
     ):
         """Converts a given `text` into it's uwu equivalent."""
-        conversion_func = functools.partial(replace_many, replacements=UWU_WORDS, ignore_case=True, match_case=True)
+        conversion_func = functools.partial(
+            replace_many,
+            replacements=UWU_WORDS,
+            ignore_case=True,
+            match_case=True,
+        )
 
         converted_text = conversion_func(text)
         converted_text = suppress_links(converted_text)
@@ -1312,7 +1416,10 @@ class Fun(commands.Cog, ColorHandler):
             color=discord.Colour.random(),
         )
 
-        story_embed.set_footer(text=f"Generated for {ctx.author}", icon_url=ctx.author.display_avatar.url)
+        story_embed.set_footer(
+            text=f"Generated for {ctx.author}",
+            icon_url=ctx.author.display_avatar.url,
+        )
 
         await ctx.send(embed=story_embed)
 
@@ -1364,7 +1471,11 @@ class Fun(commands.Cog, ColorHandler):
                 try:
                     del self.current_duck_games[channel.id]
                     game.scores[msg.author] += CORRECT_GOOSE
-                    await self.end_game(channel, game, end_message=f"{msg.author.display_name} GOOSED!")
+                    await self.end_game(
+                        channel,
+                        game,
+                        end_message=f"{msg.author.display_name} GOOSED!",
+                    )
                 except KeyError:
                     pass
             else:
@@ -1478,7 +1589,11 @@ class Fun(commands.Cog, ColorHandler):
         embed.set_footer(text="Tip: using Discord's compact message display mode can help keep the board on the screen")
         return await ctx.send(file=file, embed=embed)
 
-    @commands.command(name="truth", aliases=["dare"], extras={"examples": ["truth", "truth @member"]})
+    @commands.command(
+        name="truth",
+        aliases=["dare"],
+        extras={"examples": ["truth", "truth @member"]},
+    )
     async def truth_or_dare(
         self,
         ctx: Context[Bot],
@@ -1502,7 +1617,11 @@ class Fun(commands.Cog, ColorHandler):
             embed.set_footer(text=f"Challenge for {member.display_name}")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="neverhaveiever", aliases=["nhie"], extras={"examples": ["neverhaveiever", "neverhaveiever @member"]})
+    @commands.command(
+        name="neverhaveiever",
+        aliases=["nhie"],
+        extras={"examples": ["neverhaveiever", "neverhaveiever @member"]},
+    )
     async def never_have_i_ever(
         self,
         ctx: Context[Bot],
@@ -1525,7 +1644,11 @@ class Fun(commands.Cog, ColorHandler):
             embed.set_footer(text=f"Challenge for {member.display_name}")
         await ctx.reply(embed=embed)
 
-    @commands.command(name="fortune", aliases=["fortunecookie", "cookie"], extras={"examples": ["fortune"]})
+    @commands.command(
+        name="fortune",
+        aliases=["fortunecookie", "cookie"],
+        extras={"examples": ["fortune"]},
+    )
     async def fortune_cookie(self, ctx: commands.Context[Bot]) -> None:
         """Crack open a fortune cookie with lucky numbers."""
         seed = ctx.author.id + int(arrow.utcnow().format("YYYYMMDD"))
@@ -1538,7 +1661,10 @@ class Fun(commands.Cog, ColorHandler):
             description=f'*"{fortune}"*',
             color=discord.Color.gold(),
         )
-        embed.add_field(name="Lucky Numbers", value=", ".join(f"`{n}`" for n in lucky_numbers))
+        embed.add_field(
+            name="Lucky Numbers",
+            value=", ".join(f"`{n}`" for n in lucky_numbers),
+        )
         await ctx.reply(embed=embed)
 
 

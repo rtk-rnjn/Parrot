@@ -24,7 +24,15 @@ from discord.ext import commands
 from core.utils import clip_text as clip
 from core.utils import esc
 
-from .wiki_scrapper import WIKI_LANGS, SearchPage, WikiArticle, WikiClient, WikiError, WikiTable, paginate
+from .wiki_scrapper import (
+    WIKI_LANGS,
+    SearchPage,
+    WikiArticle,
+    WikiClient,
+    WikiError,
+    WikiTable,
+    paginate,
+)
 
 if TYPE_CHECKING:
     from core import Bot
@@ -306,7 +314,11 @@ class ServerView(BaseView):
         motd = "\n".join(f"> {esc(line)}" if line.strip() else "> " for line in (data_dict.get("motd") or {}).get("clean", [])) or "> *(no MOTD)*"
         pl = data_dict.get("players") or {}
         on, mx = int(pl.get("online", 0)), int(pl.get("max", 0))
-        lines = [motd, "", f"\N{BUSTS IN SILHOUETTE} **Players** {on:,} / {mx:,}  {bar(on, mx)}"]
+        lines = [
+            motd,
+            "",
+            f"\N{BUSTS IN SILHOUETTE} **Players** {on:,} / {mx:,}  {bar(on, mx)}",
+        ]
         ver = data_dict.get("version")
         if ver or data_dict.get("software"):
             lines.append(
@@ -320,7 +332,10 @@ class ServerView(BaseView):
             lines.append(f"\N{VIDEO GAME} **Gamemode** {esc(data_dict['gamemode'])}")
         if (data_dict.get("map") or {}).get("clean"):
             lines.append(f"\N{WORLD MAP}\N{VARIATION SELECTOR-16} **Map** {esc(data_dict['map']['clean'])}")
-        host, port = data_dict.get("hostname") or self.address, data_dict.get("port")
+        host, port = (
+            data_dict.get("hostname") or self.address,
+            data_dict.get("port"),
+        )
         join = f"`{host}`" if java and port in (None, 25565) else f"`{host}` port `{port}`"
         lines.append(f"\N{ROUND PUSHPIN} **Join** {join}")
         cached = (data_dict.get("debug") or {}).get("cachetime")
@@ -389,7 +404,11 @@ class ServerView(BaseView):
 
     def render(self) -> None:
         self.clear_items()
-        d, online, java = self.data, bool(self.data.get("online")), self.edition == "java"
+        d, online, java = (
+            self.data,
+            bool(self.data.get("online")),
+            self.edition == "java",
+        )
         host = d.get("hostname") or d.get("ip") or self.address
         icon = f"{MCSRV}/icon/{quote(self.address, safe=':')}" if online and d.get("icon") else None
         container = discord.ui.Container(accent_colour=GREEN if online else RED)
@@ -474,7 +493,13 @@ class PlayerView(BaseView):
         ("cape", "Cape", "\N{SCARF}"),
     ]
 
-    def __init__(self, cog: Minecraft, user_id: int, profile: Profile, tab: str = "overview") -> None:
+    def __init__(
+        self,
+        cog: Minecraft,
+        user_id: int,
+        profile: Profile,
+        tab: str = "overview",
+    ) -> None:
         super().__init__(cog, user_id)
         self.p, self.tab = profile, tab
 
@@ -541,7 +566,15 @@ class PlayerView(BaseView):
         info_container.add_item(
             discord.ui.ActionRow(
                 select(
-                    [opt(option_label, tab_key, emoji=emoji_icon, default=tab_key == self.tab) for tab_key, option_label, emoji_icon in self.TABS],
+                    [
+                        opt(
+                            option_label,
+                            tab_key,
+                            emoji=emoji_icon,
+                            default=tab_key == self.tab,
+                        )
+                        for tab_key, option_label, emoji_icon in self.TABS
+                    ],
                     lambda i, v: self.run(i, self._set_tab, v),
                     "View\N{HORIZONTAL ELLIPSIS}",
                 )
@@ -563,7 +596,11 @@ class PlayerView(BaseView):
                     url=f"{HEADS}/download/{uid}",
                     emoji="\N{DOWNWARDS BLACK ARROW}\N{VARIATION SELECTOR-16}",
                 ),
-                button("NameMC", url=f"https://namemc.com/profile/{uid}", emoji="\N{GLOBE WITH MERIDIANS}"),
+                button(
+                    "NameMC",
+                    url=f"https://namemc.com/profile/{uid}",
+                    emoji="\N{GLOBE WITH MERIDIANS}",
+                ),
             )
         )
         info_container.add_item(
@@ -656,7 +693,10 @@ class WikiView(BaseView):
         assert article_instance
         self.key, self.pi = key, 0
         if key == "intro":
-            self.pages = paginate(article_instance.summary or "*(This page has no introduction.)*", 1700)
+            self.pages = paginate(
+                article_instance.summary or "*(This page has no introduction.)*",
+                1700,
+            )
         elif key == "infobox":
             lines = []
             for infobox_key, infobox_value in article_instance.infobox.items():
@@ -667,7 +707,10 @@ class WikiView(BaseView):
             self.pages = paginate("\n".join(lines), 1700) or ["*Empty infobox.*"]
         elif key.startswith("s:"):
             sec = article_instance.flat_sections()[int(key[2:])]
-            self.pages = paginate(sec.text or "*(Nothing here directly; see its subsections.)*", 1700)
+            self.pages = paginate(
+                sec.text or "*(Nothing here directly; see its subsections.)*",
+                1700,
+            )
         elif key.startswith("t:"):
             t = article_instance.tables[int(key[2:])]
             slices = [t.rows[i : i + 12] for i in range(0, len(t.rows), 12)] or [[]]
@@ -709,7 +752,15 @@ class WikiView(BaseView):
             container.add_item(
                 discord.ui.ActionRow(
                     select(
-                        [opt(h.title, h.title, desc=h.snippet or None, emoji="\N{OPEN BOOK}") for h in results_response.hits],
+                        [
+                            opt(
+                                h.title,
+                                h.title,
+                                desc=h.snippet or None,
+                                emoji="\N{OPEN BOOK}",
+                            )
+                            for h in results_response.hits
+                        ],
                         lambda i, v: self.run(i, self.open, v),
                         "Open an article\N{HORIZONTAL ELLIPSIS}",
                     )
@@ -745,7 +796,10 @@ class WikiView(BaseView):
             )
         elif self.article:
             article_instance = self.article
-            label = next((label_text for entry_key, label_text, _ in self.entries if entry_key == self.key), "")
+            label = next(
+                (label_text for entry_key, label_text, _ in self.entries if entry_key == self.key),
+                "",
+            )
             meta = [f"{WIKI_LANGS.get(article_instance.lang, article_instance.lang)} edition"]
             timestamp = epoch(article_instance.last_modified) if article_instance.last_modified else None
             if timestamp:
@@ -764,7 +818,15 @@ class WikiView(BaseView):
             container.add_item(
                 discord.ui.ActionRow(
                     select(
-                        [opt(label, key, emoji=emoji_icon, default=key == self.key) for key, label, emoji_icon in self.entries],
+                        [
+                            opt(
+                                label,
+                                key,
+                                emoji=emoji_icon,
+                                default=key == self.key,
+                            )
+                            for key, label, emoji_icon in self.entries
+                        ],
                         lambda i, v: self.run(i, self._jump, v),
                         "Jump to section\N{HORIZONTAL ELLIPSIS}",
                     )
@@ -808,13 +870,25 @@ class WikiView(BaseView):
                         placeholder="enchanting table",
                         on_query=lambda i, q: self.run(i, self.do_search, q),
                     ),
-                    button("Random", lambda i: self.run(i, self.random), emoji="\N{GAME DIE}"),
+                    button(
+                        "Random",
+                        lambda i: self.run(i, self.random),
+                        emoji="\N{GAME DIE}",
+                    ),
                 )
             )
             container.add_item(
                 discord.ui.ActionRow(
-                    button("Open on wiki", url=article_instance.url, emoji="\N{GLOBE WITH MERIDIANS}"),
-                    button("History & authors", url=article_instance.history_url, emoji="\N{SCROLL}"),
+                    button(
+                        "Open on wiki",
+                        url=article_instance.url,
+                        emoji="\N{GLOBE WITH MERIDIANS}",
+                    ),
+                    button(
+                        "History & authors",
+                        url=article_instance.history_url,
+                        emoji="\N{SCROLL}",
+                    ),
                     button(
                         "CC BY-NC-SA 3.0",
                         url=LICENSE_URL,
@@ -836,7 +910,13 @@ class Described:
 
 
 class DataView(BaseView):
-    COLOR: ClassVar = {"item": GOLD, "mob": RED, "enchant": 0x8E44AD, "effect": 0x1ABC9C, "biome": GREEN}
+    COLOR: ClassVar = {
+        "item": GOLD,
+        "mob": RED,
+        "enchant": 0x8E44AD,
+        "effect": 0x1ABC9C,
+        "biome": GREEN,
+    }
     thumb: str | None = None
 
     def __init__(
@@ -849,7 +929,12 @@ class DataView(BaseView):
         versions: list[str],
     ) -> None:
         super().__init__(cog, user_id)
-        self.kind, self.version, self.name, self.versions = kind, version, name, versions
+        self.kind, self.version, self.name, self.versions = (
+            kind,
+            version,
+            name,
+            versions,
+        )
         self.d: Described | None = None
 
     async def load(self, version: str | None = None) -> None:
@@ -875,7 +960,15 @@ class DataView(BaseView):
         ui_container.add_item(sep())
         ui_container.add_item(text("\n".join(game_data.lines)))
         ui_container.add_item(sep())
-        opts = [opt(v, v, default=v == self.version, desc="newest" if i == 0 else None) for i, v in enumerate(self.versions[:25])]
+        opts = [
+            opt(
+                v,
+                v,
+                default=v == self.version,
+                desc="newest" if i == 0 else None,
+            )
+            for i, v in enumerate(self.versions[:25])
+        ]
         ui_container.add_item(
             discord.ui.ActionRow(
                 select(
@@ -931,7 +1024,12 @@ class VersionView(BaseView):
         protocol: dict | None,
     ) -> None:
         super().__init__(cog, user_id)
-        self.manifest, self.entry, self.detail, self.proto = manifest, entry, detail, protocol
+        self.manifest, self.entry, self.detail, self.proto = (
+            manifest,
+            entry,
+            detail,
+            protocol,
+        )
         self.kind = entry.get("type") if entry.get("type") in ("release", "snapshot") else "release"
 
     async def pick(self, vid: str) -> None:
@@ -955,7 +1053,12 @@ class VersionView(BaseView):
 
     def render(self) -> None:
         self.clear_items()
-        m, entry_data, details, p = self.manifest, self.entry, self.detail or {}, self.proto
+        m, entry_data, details, p = (
+            self.manifest,
+            self.entry,
+            self.detail or {},
+            self.proto,
+        )
         latest = m["latest"]
         rel = epoch(entry_data.get("releaseTime"))
         lines = [f"**Type** `{entry_data.get('type')}`" + (f" \N{MIDDLE DOT} released <t:{rel}:D> (<t:{rel}:R>)" if rel else "")]
@@ -1066,7 +1169,13 @@ class VersionView(BaseView):
                 )
             )
         if downloads.get("client"):
-            links.append(button("Client JAR", url=downloads["client"]["url"], emoji="\N{VIDEO GAME}"))
+            links.append(
+                button(
+                    "Client JAR",
+                    url=downloads["client"]["url"],
+                    emoji="\N{VIDEO GAME}",
+                )
+            )
         if entry_data.get("url"):
             links.append(button("Version JSON", url=entry_data["url"], emoji="\N{RECEIPT}"))
         version_container.add_item(discord.ui.ActionRow(*links))
@@ -1135,7 +1244,12 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         name="minecraft",
         aliases=["mc"],
         invoke_without_command=True,
-        extras={"examples": ["minecraft server mc.hypixel.net", "minecraft player Notch"]},
+        extras={
+            "examples": [
+                "minecraft server mc.hypixel.net",
+                "minecraft player Notch",
+            ]
+        },
     )
     async def mc(self, ctx: commands.Context[Any]) -> None:
         """Everything Minecraft: servers, players, wiki, items, and versions."""
@@ -1173,7 +1287,15 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         names.reverse()
         return names[0] if len(names) == 1 else f"{names[0]} \N{EN DASH} {names[-1]}"
 
-    @mc.command(name="server", extras={"examples": ["minecraft server mc.hypixel.net", "minecraft server play.cubecraft.net bedrock"]})
+    @mc.command(
+        name="server",
+        extras={
+            "examples": [
+                "minecraft server mc.hypixel.net",
+                "minecraft server play.cubecraft.net bedrock",
+            ]
+        },
+    )
     @commands.cooldown(2, 10.0, commands.BucketType.user)
     async def server(
         self,
@@ -1190,7 +1312,15 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             mapped = await self.protocol_names(ed, (data.get("protocol") or {}).get("version"))
         await self.send(
             ctx,
-            ServerView(self, ctx.author.id, clean_address(address), edition, ed, data, mapped),
+            ServerView(
+                self,
+                ctx.author.id,
+                clean_address(address),
+                edition,
+                ed,
+                data,
+                mapped,
+            ),
         )
 
     async def get_profile(self, query: str) -> Profile:
@@ -1216,7 +1346,11 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         if not prof:
             msg = "No profile exists for that UUID."
             raise MCError(msg)
-        profile = Profile(uuid=uuidlib.UUID(uid), name=prof.get("name", trimmed_query), legacy=bool(prof.get("legacy")))
+        profile = Profile(
+            uuid=uuidlib.UUID(uid),
+            name=prof.get("name", trimmed_query),
+            legacy=bool(prof.get("legacy")),
+        )
         for prop in prof.get("properties", []):
             if prop.get("name") == "textures":
                 try:
@@ -1297,12 +1431,18 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         proto = None
         try:
             _, plist = await self.http(f"{DATA_RAW}/pc/common/protocolVersions.json", ttl=21600)
-            proto = next((p for p in plist or [] if p.get("minecraftVersion") == entry["id"]), None)
+            proto = next(
+                (p for p in plist or [] if p.get("minecraftVersion") == entry["id"]),
+                None,
+            )
         except MCError:
             pass
         return detail, proto
 
-    @mc.command(name="version", extras={"examples": ["minecraft version", "minecraft version 1.20.4"]})
+    @mc.command(
+        name="version",
+        extras={"examples": ["minecraft version", "minecraft version 1.20.4"]},
+    )
     @commands.cooldown(2, 8.0, commands.BucketType.user)
     async def version(
         self,
@@ -1316,7 +1456,10 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         async with ctx.typing():
             m = await self.manifest()
             vid = version or m["latest"]["release"]
-            entry = next((v for v in m["versions"] if v["id"].lower() == vid.lower()), None)
+            entry = next(
+                (v for v in m["versions"] if v["id"].lower() == vid.lower()),
+                None,
+            )
             if not entry:
                 msg = f"Unknown version `{esc(vid)}`."
                 raise MCError(msg)
@@ -1428,7 +1571,10 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         return await f(ver, name)
 
     async def _fetch_item_details(self, ver: str, name: str) -> Described | None:  # noqa: PLR0912
-        items, blocks = await self.mc_opt_index(ver, "items"), await self.mc_opt_index(ver, "blocks")
+        items, blocks = (
+            await self.mc_opt_index(ver, "items"),
+            await self.mc_opt_index(ver, "blocks"),
+        )
         item, block = items.get(name), blocks.get(name)
         if not item and not block:
             return None
@@ -1507,13 +1653,22 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             f"**Hitbox** {entity_data.get('width')} wide \N{MULTIPLICATION SIGN} {entity_data.get('height')} tall (blocks)",
             f"**Summon** `/summon minecraft:{name}`",
         ]
-        return Described(entity_data["displayName"], "Entity", L, entity_data["displayName"], await self.wiki_thumb(entity_data["displayName"]))
+        return Described(
+            entity_data["displayName"],
+            "Entity",
+            L,
+            entity_data["displayName"],
+            await self.wiki_thumb(entity_data["displayName"]),
+        )
 
     async def _d_ench(self, ver: str, name: str) -> Described | None:
         enchantment_data = (await self.mc_index(ver, "enchantments")).get(name)
         if not enchantment_data:
             return None
-        min_cost_data, max_cost = enchantment_data.get("minCost", {}), enchantment_data.get("maxCost", {})
+        min_cost_data, max_cost = (
+            enchantment_data.get("minCost", {}),
+            enchantment_data.get("maxCost", {}),
+        )
         excl = ", ".join(f"`{x}`" for x in enchantment_data.get("exclude", [])) or "none"
         L = [
             f"**ID** `minecraft:{name}`",
@@ -1526,7 +1681,11 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             f"**Command** `/enchant @s minecraft:{name} {enchantment_data['maxLevel']}`",
         ]
         return Described(
-            enchantment_data["displayName"], "Enchantment", L, enchantment_data["displayName"], await self.wiki_thumb(enchantment_data["displayName"])
+            enchantment_data["displayName"],
+            "Enchantment",
+            L,
+            enchantment_data["displayName"],
+            await self.wiki_thumb(enchantment_data["displayName"]),
         )
 
     async def _d_effect(self, ver: str, name: str) -> Described | None:
@@ -1561,9 +1720,21 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         if isinstance(biome_data.get("color"), int):
             L.append(f"**Map colour** `#{biome_data['color']:06X}`")
         L.append(f"**Locate** `/locate biome minecraft:{name}`")
-        return Described(biome_data["displayName"], "Biome", L, biome_data["displayName"], await self.wiki_thumb(biome_data["displayName"]))
+        return Described(
+            biome_data["displayName"],
+            "Biome",
+            L,
+            biome_data["displayName"],
+            await self.wiki_thumb(biome_data["displayName"]),
+        )
 
-    async def _open_data(self, ctx: commands.Context[Any], kind: str, name: str, version: str | None) -> None:
+    async def _open_data(
+        self,
+        ctx: commands.Context[Any],
+        kind: str,
+        name: str,
+        version: str | None,
+    ) -> None:
         async with ctx.typing():
             ver = await self.resolve_version(version)
             versions = await self.mc_versions()
@@ -1609,7 +1780,15 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             return []
         return [app_commands.Choice(name=v, value=v) for v in vs if current.lower() in v.lower()][:25]
 
-    @mc.command(name="item", extras={"examples": ["minecraft item diamond_sword", "minecraft item diamond_sword 1.20.4"]})
+    @mc.command(
+        name="item",
+        extras={
+            "examples": [
+                "minecraft item diamond_sword",
+                "minecraft item diamond_sword 1.20.4",
+            ]
+        },
+    )
     @commands.cooldown(3, 10.0, commands.BucketType.user)
     async def item(
         self,
@@ -1621,7 +1800,12 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         ),
     ) -> None:
         """Item/block data: IDs, stack size, hardness, drops, recipes, states, texture."""
-        await self._open_data(ctx, "item", name.lower().replace(" ", "_").replace("minecraft:", ""), version)
+        await self._open_data(
+            ctx,
+            "item",
+            name.lower().replace(" ", "_").replace("minecraft:", ""),
+            version,
+        )
 
     async def item_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["items", "blocks"])
@@ -1641,7 +1825,12 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         ),
     ) -> None:
         """Entity data: ID, type, hitbox."""
-        await self._open_data(ctx, "mob", name.lower().replace(" ", "_").replace("minecraft:", ""), version)
+        await self._open_data(
+            ctx,
+            "mob",
+            name.lower().replace(" ", "_").replace("minecraft:", ""),
+            version,
+        )
 
     async def mob_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["entities"])
@@ -1661,7 +1850,12 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         ),
     ) -> None:
         """Enchantment data: levels, cost formula, exclusions."""
-        await self._open_data(ctx, "enchant", name.lower().replace(" ", "_").replace("minecraft:", ""), version)
+        await self._open_data(
+            ctx,
+            "enchant",
+            name.lower().replace(" ", "_").replace("minecraft:", ""),
+            version,
+        )
 
     async def enchant_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["enchantments"])
@@ -1701,7 +1895,12 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         ),
     ) -> None:
         """Biome data: category, dimension, temperature."""
-        await self._open_data(ctx, "biome", name.lower().replace(" ", "_").replace("minecraft:", ""), version)
+        await self._open_data(
+            ctx,
+            "biome",
+            name.lower().replace(" ", "_").replace("minecraft:", ""),
+            version,
+        )
 
     async def biome_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["biomes"])

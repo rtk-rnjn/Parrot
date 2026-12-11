@@ -756,7 +756,7 @@ class CustomCommandPanel(BaseLayoutView):
         )
 
 
-class CC(commands.Cog, name="Custom Commands"):
+class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
     """Manage custom commands."""
 
     help_emoji = "\N{JIGSAW PUZZLE PIECE}"

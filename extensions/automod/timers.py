@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from core import Bot
 
 
-class AutomodTimers(commands.Cog):
+class AutomodTimers(commands.Cog, command_attrs={"hidden": True}):
     """Reverts temporary automod effects when their timers run out."""
 
     def __init__(self, bot: Bot) -> None:

@@ -1177,14 +1177,14 @@ class JavaScript(commands.Cog):
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
 
-        self._tc39_cache: tuple[float, list[dict[str, Any]]] | None = None
-        self._cache_lock = asyncio.Lock()
+        self.__tc39_cache: tuple[float, list[dict[str, Any]]] | None = None
+        self.__cache_lock = asyncio.Lock()
 
-        self._cve_cache: dict[str, tuple[float, list[CveRecord]]] = {}
-        self._cycles_cache: tuple[float, list[dict[str, Any]]] | None = None
-        self._glossary_cache: dict[str, GlossaryTerm] = {}
+        self.__cve_cache: dict[str, tuple[float, list[CveRecord]]] = {}
+        self.__cycles_cache: tuple[float, list[dict[str, Any]]] | None = None
+        self.__glossary_cache: dict[str, GlossaryTerm] = {}
 
-    async def fetch_bytes(self, url: str, *, missing: str = "JavaScript documentation could not find that.") -> bytes:
+    async def __fetch_bytes(self, url: str, *, missing: str = "JavaScript documentation could not find that.") -> bytes:
         try:
             response = await self.bot.http_session.get(url, timeout=REQUEST_TIMEOUT)
             if response.status == HTTP_NOT_FOUND_STATUS:
@@ -1197,8 +1197,8 @@ class JavaScript(commands.Cog):
             msg = "Could not reach JavaScript documentation servers right now. Try again in a moment."
             raise JavaScriptError(msg) from error
 
-    async def fetch_json(
-        self, url: str, *, params: dict[str, Any] | None = None, missing: str = "Requested JavaScript resource was not found."
+    async def __fetch_json(
+        self, url: str, *, params: dict[str, Any] | None = None, missing: str = "Requested JavaScript resource was not found.",
     ) -> Any:
         headers = {"Accept": "application/json"}
         try:
@@ -1213,37 +1213,37 @@ class JavaScript(commands.Cog):
             msg = "Could not fetch data from JavaScript servers right now. Try again in a moment."
             raise JavaScriptError(msg) from error
 
-    async def optional_text(self, url: str) -> str | None:
+    async def __optional_text(self, url: str) -> str | None:
         try:
-            raw = await self.fetch_bytes(url)
+            raw = await self.__fetch_bytes(url)
             return raw.decode("utf-8", "replace")
         except JavaScriptError:
             return None
 
-    async def optional_json(self, url: str, *, params: dict[str, Any] | None = None) -> Any | None:
+    async def __optional_json(self, url: str, *, params: dict[str, Any] | None = None) -> Any | None:
         try:
-            return await self.fetch_json(url, params=params)
+            return await self.__fetch_json(url, params=params)
         except JavaScriptError:
             return None
 
-    async def get_tc39_proposals(self) -> list[dict[str, Any]]:
-        if self._tc39_cache and time.monotonic() - self._tc39_cache[0] < CACHE_TTL:
-            return self._tc39_cache[1]
-        async with self._cache_lock:
-            if self._tc39_cache and time.monotonic() - self._tc39_cache[0] < CACHE_TTL:
-                return self._tc39_cache[1]
-            data = await self.optional_json(TC39_PROPOSALS_URL)
+    async def __get_tc39_proposals(self) -> list[dict[str, Any]]:
+        if self.__tc39_cache and time.monotonic() - self.__tc39_cache[0] < CACHE_TTL:
+            return self.__tc39_cache[1]
+        async with self.__cache_lock:
+            if self.__tc39_cache and time.monotonic() - self.__tc39_cache[0] < CACHE_TTL:
+                return self.__tc39_cache[1]
+            data = await self.__optional_json(TC39_PROPOSALS_URL)
             if not isinstance(data, list):
-                data = await self.fetch_json(TC39_PROPOSALS_FALLBACK_URL, missing="Could not load the TC39 proposals dataset.")
+                data = await self.__fetch_json(TC39_PROPOSALS_FALLBACK_URL, missing="Could not load the TC39 proposals dataset.")
             if not isinstance(data, list) or not data:
                 msg = "Received an unexpected TC39 proposals payload."
                 raise JavaScriptError(msg)
             proposals = [p for p in data if isinstance(p, dict)]
-            self._tc39_cache = (time.monotonic(), proposals)
+            self.__tc39_cache = (time.monotonic(), proposals)
             return proposals
 
-    async def search_mdn(self, query: str, *, js_only: bool = True) -> list[MdnEntry]:
-        data = await self.fetch_json(
+    async def __search_mdn(self, query: str, *, js_only: bool = True) -> list[MdnEntry]:
+        data = await self.__fetch_json(
             MDN_SEARCH_API_URL,
             params={"q": query, "locale": "en-US"},
             missing="Could not query MDN Web Docs search.",
@@ -1255,7 +1255,7 @@ class JavaScript(commands.Cog):
             entries = await asyncio.to_thread(parse_mdn_search_results, data, js_only=False)
         return entries
 
-    async def dispatch_view(self, ctx: commands.Context[Bot], producer: Awaitable[JavaScriptView]) -> discord.Message:
+    async def __javascript_dispatch_view(self, ctx: commands.Context[Bot], producer: Awaitable[JavaScriptView]) -> discord.Message:
         """Await the view, then send it. Any :class:`JavaScriptError` becomes an error notice instead."""
         none = discord.AllowedMentions.none()
         async with ctx.typing():
@@ -1269,7 +1269,7 @@ class JavaScript(commands.Cog):
         return message
 
     @staticmethod
-    def build_javascript_page_view(ctx: commands.Context[Bot], page: Page) -> JavaScriptView:
+    def __build_javascript_page_view(ctx: commands.Context[Bot], page: Page) -> JavaScriptView:
         return JavaScriptView(ctx.author, [page])
 
     @commands.group(
@@ -1300,7 +1300,7 @@ class JavaScript(commands.Cog):
         proposal: str = commands.parameter(description="The TC39 proposal name or topic (e.g. `Temporal`, `signals`, `decorators`)."),
     ) -> discord.Message:
         """Look up an ECMAScript (TC39) proposal by name, keyword, or stage."""
-        return await self.dispatch_view(ctx, self.tc39_view(ctx, proposal))
+        return await self.__javascript_dispatch_view(ctx, self.__tc39_view(ctx, proposal))
 
     @javascript.command(
         name="tc39",
@@ -1315,11 +1315,11 @@ class JavaScript(commands.Cog):
         proposal: str = commands.parameter(description="The TC39 proposal name or topic (e.g. `Temporal`, `signals`, `decorators`)."),
     ) -> discord.Message:
         """Look up an ECMAScript (TC39) proposal by name, keyword, or stage."""
-        return await self.dispatch_view(ctx, self.tc39_view(ctx, proposal))
+        return await self.__javascript_dispatch_view(ctx, self.__tc39_view(ctx, proposal))
 
-    async def tc39_view(self, ctx: commands.Context[Bot], target: str) -> JavaScriptView:
+    async def __tc39_view(self, ctx: commands.Context[Bot], target: str) -> JavaScriptView:
         cleaned = target.strip().strip("`")
-        proposals = await self.get_tc39_proposals()
+        proposals = await self.__get_tc39_proposals()
 
         stage_match = TC39_STAGE_PATTERN.match(cleaned)
         if stage_match:
@@ -1332,7 +1332,7 @@ class JavaScript(commands.Cog):
                 (str(p.get("id") or p.get("name") or "?").removeprefix("proposal-"), f"{p.get('name')} (Stage {p.get('stage')})")
                 for p in filtered[:18]
             ]
-            return self.build_javascript_page_view(
+            return self.__build_javascript_page_view(
                 ctx,
                 Page(
                     partial(topic_list_items, f"TC39 Stage {wanted_stage} Proposals", "js tc39", entries),
@@ -1368,7 +1368,7 @@ class JavaScript(commands.Cog):
 
         prop_url = str(selected.get("url") or selected.get("link") or TC39_REPO_URL)
         spec_url = str(selected.get("spec") or "")
-        html = await self.optional_text(prop_url) if valid_url(prop_url) else None
+        html = await self.__optional_text(prop_url) if valid_url(prop_url) else None
         abstract = await asyncio.to_thread(extract_proposal_abstract, html) if html else None
 
         stage_str = str(selected.get("stage", "?"))
@@ -1377,7 +1377,7 @@ class JavaScript(commands.Cog):
         if valid_url(spec_url) and spec_url != prop_url:
             links.insert(0, ("Specification Text", spec_url))
 
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(tc39_items, selected, abstract),
@@ -1401,7 +1401,7 @@ class JavaScript(commands.Cog):
         query: str = commands.parameter(description="The JavaScript object, method, statement, or Web API to look up on MDN."),
     ) -> discord.Message:
         """Retrieve JavaScript or Web API documentation from MDN Web Docs."""
-        return await self.dispatch_view(ctx, self.retrieve_mdn_js_docs(ctx, query))
+        return await self.__javascript_dispatch_view(ctx, self.__retrieve_mdn_js_docs(ctx, query))
 
     @javascript.command(
         name="doc",
@@ -1416,21 +1416,21 @@ class JavaScript(commands.Cog):
         query: str = commands.parameter(description="The JavaScript object, method, statement, or Web API to look up on MDN."),
     ) -> discord.Message:
         """Retrieve JavaScript or Web API documentation from MDN Web Docs."""
-        return await self.dispatch_view(ctx, self.retrieve_mdn_js_docs(ctx, query))
+        return await self.__javascript_dispatch_view(ctx, self.__retrieve_mdn_js_docs(ctx, query))
 
-    async def retrieve_mdn_js_docs(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __retrieve_mdn_js_docs(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         cleaned = query.strip().strip("`")
         if not cleaned:
             msg = "Provide a JavaScript object, method, or Web API name to look up."
             raise JavaScriptError(msg)
 
-        matches = await self.search_mdn(cleaned, js_only=True)
+        matches = await self.__search_mdn(cleaned, js_only=True)
         if not matches:
             msg = f"No MDN JavaScript documentation entries matched {code(cleaned, 40)}."
             raise JavaScriptError(msg)
 
         primary = matches[0]
-        html = await self.optional_text(primary.url)
+        html = await self.__optional_text(primary.url)
         if html:
             signature, description, members = await asyncio.to_thread(extract_mdn_doc_section, html)
             if description.startswith("*Open") and primary.summary:
@@ -1438,7 +1438,7 @@ class JavaScript(commands.Cog):
         else:
             signature, description, members = None, primary.summary or "*Documentation preview unavailable.*", []
 
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(mdn_doc_items, primary, signature, description, members, matches[1:6]),
@@ -1460,7 +1460,7 @@ class JavaScript(commands.Cog):
         module: str = commands.parameter(description="The Node.js built-in module name (e.g. `fs`, `path`, `crypto`, `stream`)."),
     ) -> discord.Message:
         """Explain a Node.js built-in module and link its documentation and source."""
-        return await self.dispatch_view(ctx, self.retrieve_node_api_reference(ctx, module))
+        return await self.__javascript_dispatch_view(ctx, self.__retrieve_node_api_reference(ctx, module))
 
     @javascript.command(
         name="stdlib",
@@ -1474,9 +1474,9 @@ class JavaScript(commands.Cog):
         module: str = commands.parameter(description="The Node.js built-in module name (e.g. `fs`, `path`, `crypto`, `stream`)."),
     ) -> discord.Message:
         """Explain a Node.js built-in module and link its documentation and source."""
-        return await self.dispatch_view(ctx, self.retrieve_node_api_reference(ctx, module))
+        return await self.__javascript_dispatch_view(ctx, self.__retrieve_node_api_reference(ctx, module))
 
-    async def retrieve_node_api_reference(self, ctx: commands.Context[Bot], module: str) -> JavaScriptView:
+    async def __retrieve_node_api_reference(self, ctx: commands.Context[Bot], module: str) -> JavaScriptView:
         cleaned = module.strip().strip("`").removeprefix("node:").split("/", 1)[0].split(".", 1)[0]
         known_modules = NODE_STDLIB_MODULES | frozenset(STDLIB_CURATED.keys())
 
@@ -1491,7 +1491,7 @@ class JavaScript(commands.Cog):
         doc_url = f"{NODE_DOCS_URL}/{quote(cleaned, safe='')}.html"
         json_url = f"{NODE_DOCS_URL}/{quote(cleaned, safe='')}.json"
 
-        api_json = await self.optional_json(json_url)
+        api_json = await self.__optional_json(json_url)
         scraped_synopsis: str | None = None
         exports: list[str] = []
         stability: str | None = None
@@ -1507,7 +1507,7 @@ class JavaScript(commands.Cog):
             ("Node.js API Index", f"{NODE_DOCS_URL}/index.html"),
         ]
 
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(stdlib_items, cleaned, doc_url, curated, synopsis, exports, source_url, stability),
@@ -1526,7 +1526,7 @@ class JavaScript(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def jsversions_command(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show supported Node.js LTS versions and ECMAScript edition status."""
-        return await self.dispatch_view(ctx, self.fetch_js_versions(ctx))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_js_versions(ctx))
 
     @javascript.command(
         name="versions",
@@ -1536,10 +1536,10 @@ class JavaScript(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def js_versions(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show supported Node.js LTS versions and ECMAScript edition status."""
-        return await self.dispatch_view(ctx, self.fetch_js_versions(ctx))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_js_versions(ctx))
 
-    async def fetch_js_versions(self, ctx: commands.Context[Bot]) -> JavaScriptView:
-        cycles = await self.get_cycles()
+    async def __fetch_js_versions(self, ctx: commands.Context[Bot]) -> JavaScriptView:
+        cycles = await self.__get_cycles()
         now_str = arrow.utcnow().format("YYYY-MM-DD")
         active = [c for c in cycles if not (isinstance(c.get("eol"), str) and c["eol"] <= now_str)]
         eol_list = [c for c in cycles if isinstance(c.get("eol"), str) and c["eol"] <= now_str][:8]
@@ -1580,9 +1580,9 @@ class JavaScript(commands.Cog):
         error_name: str = commands.parameter(description="The error name (e.g. `TypeError`, `ReferenceError`, `SyntaxError`, `RangeError`)."),
     ) -> discord.Message:
         """Explain common JavaScript runtime and syntax errors."""
-        return await self.dispatch_view(ctx, self.fetch_java_script_error_info(ctx, error_name))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_java_script_error_info(ctx, error_name))
 
-    async def fetch_java_script_error_info(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __fetch_java_script_error_info(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         cleaned = query.strip().strip("`")
         lookup = {k.casefold(): k for k in ERRORS_DB}
 
@@ -1597,7 +1597,7 @@ class JavaScript(commands.Cog):
             proto_chain = JS_STANDARD_ERRORS.get(canonical, (f"`Object` \N{RIGHTWARDS ARROW} `Error` \N{RIGHTWARDS ARROW} `{info.name}`", ""))[0]
             anchor = getattr(info, "anchor", None) or info.name
             doc_url = f"{MDN_JS_URL}/Reference/Global_Objects/{anchor}"
-            return self.build_javascript_page_view(
+            return self.__build_javascript_page_view(
                 ctx,
                 Page(
                     partial(error_items, info, proto_chain, doc_url),
@@ -1625,7 +1625,7 @@ class JavaScript(commands.Cog):
             example=f"try {{\n  // operation that may throw {found_key}\n}} catch (err) {{\n  if (err instanceof {found_key}) {{\n    console.error(err.message);\n  }}\n}}",
         )
         doc_url = f"{MDN_JS_URL}/Reference/Global_Objects/{found_key}"
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(error_items, dynamic_info, proto_chain, doc_url),
@@ -1649,9 +1649,9 @@ class JavaScript(commands.Cog):
         name: str = commands.parameter(description="The operator symbol (e.g. `??`, `?.`, `===`, `=>`, `...`) or name (`nullish`, `spread`)."),
     ) -> discord.Message:
         """Explain a JavaScript operator and its precedence."""
-        return await self.dispatch_view(ctx, self.fetch_javas_cript_operator_info(ctx, name))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_javascript_operator_info(ctx, name))
 
-    async def fetch_javas_cript_operator_info(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __fetch_javascript_operator_info(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         cleaned = query.strip().strip("`").casefold()
         selected: OperatorInfo | None = None
         for entry in OPERATORS_DB:
@@ -1673,7 +1673,7 @@ class JavaScript(commands.Cog):
             selected = alias_map[match[0]]
 
         doc_url = f"{MDN_JS_URL}/Reference/Operators/{selected.anchor}" if getattr(selected, "anchor", None) else f"{MDN_JS_URL}/Reference/Operators"
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(operator_items, selected, doc_url),
@@ -1696,9 +1696,9 @@ class JavaScript(commands.Cog):
         name: str = commands.parameter(description="The standard built-in object or global function (e.g. `Promise`, `Array`, `Map`, `Intl`)."),
     ) -> discord.Message:
         """Look up standard JavaScript built-in objects and global functions."""
-        return await self.dispatch_view(ctx, self.get_java_script_builtin_info(ctx, name))
+        return await self.__javascript_dispatch_view(ctx, self.__get_javascript_builtin_info(ctx, name))
 
-    async def get_java_script_builtin_info(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __get_javascript_builtin_info(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         cleaned = query.strip().strip("`").rstrip("()")
         if cleaned.casefold() in {k.casefold() for k in JS_HARD_KEYWORDS}:
             msg = f"`{cleaned}` is a JavaScript reserved keyword, not a built-in global object. Use `js keyword {cleaned}` instead."
@@ -1706,7 +1706,7 @@ class JavaScript(commands.Cog):
 
         err_lookup = {k.casefold(): k for k in (set(ERRORS_DB) | set(JS_STANDARD_ERRORS))}
         if cleaned.casefold() in err_lookup:
-            return await self.fetch_java_script_error_info(ctx, err_lookup[cleaned.casefold()])
+            return await self.__fetch_java_script_error_info(ctx, err_lookup[cleaned.casefold()])
 
         curated_map = {k.casefold(): k for k in BUILTINS_DB}
         std_map = {k.casefold(): k for k in JS_BUILTIN_OBJECTS}
@@ -1728,7 +1728,7 @@ class JavaScript(commands.Cog):
         is_web_global = canonical in {"structuredClone", "fetch", "queueMicrotask", "setTimeout", "setInterval", "atob", "btoa"}
         doc_url = f"{MDN_BASE_URL}/en-US/docs/Web/API/{canonical}" if is_web_global else f"{MDN_JS_URL}/Reference/Global_Objects/{canonical}"
 
-        html = await self.optional_text(doc_url)
+        html = await self.__optional_text(doc_url)
         scraped_sig, scraped_desc, scraped_members = (None, "", [])
         if html:
             scraped_sig, scraped_desc, scraped_members = await asyncio.to_thread(extract_mdn_doc_section, html)
@@ -1737,7 +1737,7 @@ class JavaScript(commands.Cog):
         doc_summary = curated.summary if curated and curated.summary else (scraped_desc or f"Standard JavaScript built-in `{canonical}`.")
         methods = list(curated.methods) if curated and getattr(curated, "methods", None) else scraped_members
 
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(builtin_items, canonical, kind, final_sig, doc_summary, methods, doc_url),
@@ -1763,9 +1763,9 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """Explain JavaScript / V8 data-structure and algorithmic time complexity."""
-        return await self.dispatch_view(ctx, self.fetch_java_script_complexity_info(ctx, algorithm))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_javascript_complexity_info(ctx, algorithm))
 
-    async def fetch_java_script_complexity_info(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __fetch_javascript_complexity_info(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         cleaned = query.strip().strip("`").casefold()
         selected: ComplexityInfo | None = None
         for entry in COMPLEXITY_DB:
@@ -1787,7 +1787,7 @@ class JavaScript(commands.Cog):
                 raise JavaScriptError(msg)
             selected = alias_map[match[0]]
 
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(complexity_items, selected),
@@ -1798,21 +1798,21 @@ class JavaScript(commands.Cog):
             ),
         )
 
-    async def get_cycles(self) -> list[dict[str, Any]]:
+    async def __get_cycles(self) -> list[dict[str, Any]]:
         """endoflife.date Node.js data, cached for an hour, with the bundled fallback."""
-        if self._cycles_cache and time.monotonic() - self._cycles_cache[0] < CACHE_TTL:
-            return self._cycles_cache[1]
+        if self.__cycles_cache and time.monotonic() - self.__cycles_cache[0] < CACHE_TTL:
+            return self.__cycles_cache[1]
         try:
-            data = await self.fetch_json(ENDOFLIFE_NODE_URL)
+            data = await self.__fetch_json(ENDOFLIFE_NODE_URL)
             cycles = data if isinstance(data, list) and data else FALLBACK_NODE_CYCLES
         except JavaScriptError:
             cycles = FALLBACK_NODE_CYCLES
-        self._cycles_cache = (time.monotonic(), cycles)
+        self.__cycles_cache = (time.monotonic(), cycles)
         return cycles
 
-    async def resolve_release(self, raw: str | None) -> tuple[str, dict[str, Any] | None]:
+    async def __resolve_release(self, raw: str | None) -> tuple[str, dict[str, Any] | None]:
         """Turn ``None``, ``22`` or ``22.15.0`` into ``("22.15.0", cycle)``."""
-        cycles = await self.get_cycles()
+        cycles = await self.__get_cycles()
         if not raw or not raw.strip():
             cycle = latest_released_cycle(cycles)
             return str(cycle.get("latest")).lstrip("v"), cycle
@@ -1833,7 +1833,7 @@ class JavaScript(commands.Cog):
             raise JavaScriptError(msg)
         return latest, cycle
 
-    async def javascript_find_curated(self, items: Sequence[Any], query: str, noun: str) -> Any:
+    async def __javascript_find_curated(self, items: Sequence[Any], query: str, noun: str) -> Any:
         names = curated_names(items)
         cleaned = normalise_key(query)
         item = names.get(cleaned)
@@ -1845,14 +1845,14 @@ class JavaScript(commands.Cog):
             item = names[match[0]]
         return item
 
-    async def url_exists(self, url: str) -> bool:
+    async def __url_exists(self, url: str) -> bool:
         try:
             response = await self.bot.http_session.head(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
             return response.status < HTTP_BAD_REQUEST_STATUS
         except TimeoutError, aiohttp.ClientError:
             return False
 
-    async def fetch_nvd(self, params: dict[str, Any]) -> dict[str, Any]:
+    async def __fetch_nvd(self, params: dict[str, Any]) -> dict[str, Any]:
         headers = {"Accept": "application/json"}
         try:
             response = await self.bot.http_session.get(NVD_URL, params=params, headers=headers, timeout=NVD_TIMEOUT)
@@ -1874,14 +1874,14 @@ class JavaScript(commands.Cog):
             raise JavaScriptError(msg)
         return data
 
-    async def nvd_records(self, key: str, params: dict[str, Any]) -> list[CveRecord]:
-        cached = self._cve_cache.get(key)
+    async def __nvd_records(self, key: str, params: dict[str, Any]) -> list[CveRecord]:
+        cached = self.__cve_cache.get(key)
         if cached and time.monotonic() - cached[0] < CACHE_TTL:
             return cached[1]
-        records = await asyncio.to_thread(parse_nvd, await self.fetch_nvd(params))
-        if len(self._cve_cache) >= MAX_SELF_CVE_CACHE_COUNT:
-            self._cve_cache.pop(min(self._cve_cache, key=lambda k: self._cve_cache[k][0]))
-        self._cve_cache[key] = (time.monotonic(), records)
+        records = await asyncio.to_thread(parse_nvd, await self.__fetch_nvd(params))
+        if len(self.__cve_cache) >= MAX_SELF_CVE_CACHE_COUNT:
+            self.__cve_cache.pop(min(self.__cve_cache, key=lambda k: self.__cve_cache[k][0]))
+        self.__cve_cache[key] = (time.monotonic(), records)
         return records
 
     @javascript.command(
@@ -1897,14 +1897,14 @@ class JavaScript(commands.Cog):
         term: str = commands.parameter(description="The glossary term (e.g. `closure`, `hoisting`, `promise`, `prototype`)."),
     ) -> discord.Message:
         """Look up a JavaScript or Web term in the official MDN Glossary."""
-        return await self.dispatch_view(ctx, self.fetch_mdn_glossary_view(ctx, term))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_mdn_glossary_view(ctx, term))
 
-    async def fetch_mdn_glossary_view(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __fetch_mdn_glossary_view(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         cleaned = query.strip().strip("`")
         cache_key = cleaned.casefold()
-        if cache_key in self._glossary_cache:
-            entry = self._glossary_cache[cache_key]
-            return self.build_javascript_page_view(
+        if cache_key in self.__glossary_cache:
+            entry = self.__glossary_cache[cache_key]
+            return self.__build_javascript_page_view(
                 ctx,
                 Page(
                     partial(glossary_items, entry),
@@ -1914,7 +1914,7 @@ class JavaScript(commands.Cog):
                 ),
             )
 
-        data = await self.fetch_json(
+        data = await self.__fetch_json(
             MDN_SEARCH_API_URL,
             params={"q": f"{cleaned} glossary", "locale": "en-US"},
             missing="Could not search the MDN Glossary.",
@@ -1932,7 +1932,7 @@ class JavaScript(commands.Cog):
         full_url = f"{MDN_BASE_URL}{mdn_url}" if mdn_url.startswith("/") else mdn_url
         title_fallback = str(chosen.get("title") or cleaned)
 
-        html = await self.optional_text(full_url)
+        html = await self.__optional_text(full_url)
         if html:
             entry = await asyncio.to_thread(extract_mdn_glossary, html, title_fallback, full_url)
         else:
@@ -1942,8 +1942,8 @@ class JavaScript(commands.Cog):
                 url=full_url,
             )
 
-        self._glossary_cache[cache_key] = entry
-        return self.build_javascript_page_view(
+        self.__glossary_cache[cache_key] = entry
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(glossary_items, entry),
@@ -1966,9 +1966,9 @@ class JavaScript(commands.Cog):
         word: str = commands.parameter(description="The reserved or contextual keyword (e.g. `const`, `let`, `async`, `using`)."),
     ) -> discord.Message:
         """Explain a JavaScript reserved or contextual keyword."""
-        return await self.dispatch_view(ctx, self.get_java_script_keyword_details(ctx, word))
+        return await self.__javascript_dispatch_view(ctx, self.__get_java_script_keyword_details(ctx, word))
 
-    async def get_java_script_keyword_details(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __get_java_script_keyword_details(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         cleaned = query.strip().strip("`")
         known = JS_HARD_KEYWORDS | JS_CONTEXTUAL_KEYWORDS | set(KEYWORDS_DB)
         name = {k.casefold(): k for k in known}.get(cleaned.casefold())
@@ -1987,7 +1987,7 @@ class JavaScript(commands.Cog):
         )
         is_contextual = name in JS_CONTEXTUAL_KEYWORDS and name not in JS_HARD_KEYWORDS
         doc_url = info.doc if info.doc.startswith("http") else f"{MDN_JS_URL}/{info.doc.lstrip('/')}"
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(keyword_items, name, info, contextual=is_contextual, doc_url=doc_url),
@@ -2012,9 +2012,9 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """Explain a JavaScript Well-Known Symbol or meta-programming protocol method."""
-        return await self.dispatch_view(ctx, self.fetch_java_script_symbol_details(ctx, name))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_java_script_symbol_details(ctx, name))
 
-    async def fetch_java_script_symbol_details(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __fetch_java_script_symbol_details(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         info = lookup_symbol(query)
         if info is None:
             match = await asyncio.to_thread(extractOne, normalise_symbol(query), list(SYMBOLS_DB))
@@ -2026,7 +2026,7 @@ class JavaScript(commands.Cog):
         related = [op for op in OPERATORS_DB if info.name in str(getattr(op, "dunder", "") or getattr(op, "behavior", ""))]
         see_also = ", ".join(f"`js operator {op.symbol}`" for op in related[:3]) or None
         doc_url = info.doc if info.doc.startswith("http") else f"{MDN_JS_URL}/{info.doc.lstrip('/')}"
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(symbol_items, info, doc_url, see_also),
@@ -2050,9 +2050,9 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """Show the headline features and Stage 4 proposals of an ECMAScript release."""
-        return await self.dispatch_view(ctx, self.retrieve_js_editions_summary(ctx, edition))
+        return await self.__javascript_dispatch_view(ctx, self.__retrieve_js_editions_summary(ctx, edition))
 
-    async def retrieve_js_editions_summary(self, ctx: commands.Context[Bot], edition: str | None) -> JavaScriptView:  # noqa: PLR0912
+    async def __retrieve_js_editions_summary(self, ctx: commands.Context[Bot], edition: str | None) -> JavaScriptView:  # noqa: PLR0912
         current_year = str(arrow.utcnow().year)
         if edition and edition.strip():
             match = ES_EDITION_PATTERN.match(edition.strip())
@@ -2076,7 +2076,7 @@ class JavaScript(commands.Cog):
         es_label = f"ES{year}"
         proposals_raw: list[dict[str, Any]] = []
         try:
-            proposals_raw = await self.get_tc39_proposals()
+            proposals_raw = await self.__get_tc39_proposals()
         except JavaScriptError:
             proposals_raw = []
 
@@ -2141,9 +2141,9 @@ class JavaScript(commands.Cog):
         name: str = commands.parameter(description="The JS feature or Node.js API (e.g. `Array.prototype.at`, `fs.promises`, `Object.groupBy`)."),
     ) -> discord.Message:
         """Show when a JavaScript feature or Node.js API was added, changed, or deprecated."""
-        return await self.dispatch_view(ctx, self.fetch_java_script_feature_details(ctx, name))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_java_script_feature_details(ctx, name))
 
-    async def fetch_java_script_feature_details(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
+    async def __fetch_java_script_feature_details(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         cleaned = query.strip().strip("`")
         if not cleaned:
             msg = "Provide a JavaScript feature or Node.js module/method name to look up."
@@ -2156,10 +2156,10 @@ class JavaScript(commands.Cog):
         if head_mod in NODE_STDLIB_MODULES:
             json_url = f"{NODE_DOCS_URL}/{quote(head_mod, safe='')}.json"
             doc_url = f"{NODE_DOCS_URL}/{quote(head_mod, safe='')}.html"
-            api_json = await self.optional_json(json_url)
+            api_json = await self.__optional_json(json_url)
             if isinstance(api_json, dict):
                 label, notes = await asyncio.to_thread(find_node_symbol_history, api_json, member_q)
-                return self.build_javascript_page_view(
+                return self.__build_javascript_page_view(
                     ctx,
                     Page(
                         partial(since_items, label, "Node.js API", doc_url, notes),
@@ -2170,15 +2170,15 @@ class JavaScript(commands.Cog):
                     ),
                 )
 
-        matches = await self.search_mdn(cleaned, js_only=True)
+        matches = await self.__search_mdn(cleaned, js_only=True)
         if not matches:
             msg = f"No JavaScript or Node.js documentation entries matched {code(cleaned, 40)}."
             raise JavaScriptError(msg)
 
         primary = matches[0]
-        html = await self.optional_text(primary.url)
+        html = await self.__optional_text(primary.url)
         notes = await asyncio.to_thread(extract_mdn_compat_notes, html) if html else []
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(since_items, primary.title, primary.role_label, primary.url, notes),
@@ -2202,16 +2202,16 @@ class JavaScript(commands.Cog):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to `latest`."),
     ) -> discord.Message:
         """Look up a package on the npm registry."""
-        return await self.dispatch_view(ctx, self.fetch_npm_package_view(ctx, package, version))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_npm_package_view(ctx, package, version))
 
-    async def fetch_npm_package_view(self, ctx: commands.Context[Bot], package: str, version: str | None) -> JavaScriptView:
+    async def __fetch_npm_package_view(self, ctx: commands.Context[Bot], package: str, version: str | None) -> JavaScriptView:
         name = package.strip().strip("`")
         if not NPM_NAME_PATTERN.match(name):
             msg = "That doesn't look like a valid npm package name."
             raise JavaScriptError(msg)
 
         encoded_name = quote(name, safe="@/")
-        data = await self.fetch_json(
+        data = await self.__fetch_json(
             f"{NPM_REGISTRY_URL}/{encoded_name}",
             missing=f"npm has no package {code(name, 40)}.",
         )
@@ -2236,7 +2236,7 @@ class JavaScript(commands.Cog):
 
         ver_data = data["versions"][resolved_ver]
         page_url = f"{NPM_PACKAGE_URL}/{name}"
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(npm_items, data, resolved_ver),
@@ -2261,17 +2261,17 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """List known CVEs affecting a Node.js release, or look up one CVE."""
-        return await self.dispatch_view(ctx, self.get_cve_details(ctx, target))
+        return await self.__javascript_dispatch_view(ctx, self.__get_cve_details(ctx, target))
 
-    async def get_cve_details(self, ctx: commands.Context[Bot], target: str | None) -> JavaScriptView:
+    async def __get_cve_details(self, ctx: commands.Context[Bot], target: str | None) -> JavaScriptView:
         cleaned = (target or "").strip().strip("`")
         if CVE_ID_PATTERN.match(cleaned):
             cve_id = cleaned.upper()
-            records = await self.nvd_records(f"id:{cve_id}", {"cveId": cve_id})
+            records = await self.__nvd_records(f"id:{cve_id}", {"cveId": cve_id})
             label = cve_id
         else:
-            version, _ = await self.resolve_release(cleaned or None)
-            records = await self.nvd_records(
+            version, _ = await self.__resolve_release(cleaned or None)
+            records = await self.__nvd_records(
                 f"node-cpe:{version}",
                 {"cpeName": f"cpe:2.3:a:nodejs:node.js:{version}:*:*:*:*:*:*:*", "resultsPerPage": 200},
             )
@@ -2306,10 +2306,10 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """Link the official installers and binaries for a Node.js release."""
-        return await self.dispatch_view(ctx, self.retrieve_node_distribution(ctx, version))
+        return await self.__javascript_dispatch_view(ctx, self.__retrieve_node_distribution(ctx, version))
 
-    async def retrieve_node_distribution(self, ctx: commands.Context[Bot], raw: str | None) -> JavaScriptView:
-        version, cycle = await self.resolve_release(raw)
+    async def __retrieve_node_distribution(self, ctx: commands.Context[Bot], raw: str | None) -> JavaScriptView:
+        version, cycle = await self.__resolve_release(raw)
         release_url = f"{NODE_DIST_URL}/v{version}/"
         candidates = {
             "Windows (.msi)": f"{NODE_DIST_URL}/v{version}/node-v{version}-x64.msi",
@@ -2317,7 +2317,7 @@ class JavaScript(commands.Cog):
             "Linux x64 (.tar.xz)": f"{NODE_DIST_URL}/v{version}/node-v{version}-linux-x64.tar.xz",
             "Source (.tar.gz)": f"{NODE_DIST_URL}/v{version}/node-v{version}.tar.gz",
         }
-        results = await asyncio.gather(self.url_exists(release_url), *(self.url_exists(u) for u in candidates.values()))
+        results = await asyncio.gather(self.__url_exists(release_url), *(self.__url_exists(u) for u in candidates.values()))
         if not results[0]:
             msg = f"nodejs.org has no distribution directory for Node.js v{version}."
             raise JavaScriptError(msg)
@@ -2331,7 +2331,7 @@ class JavaScript(commands.Cog):
             "maintenance-lts": SECURITY_COLOUR,
             "end-of-life": EOL_COLOUR,
         }.get(phase, JS_COLOUR)
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(download_items, version, cycle, release_url, [label for label, _ in links[:-1]]),
@@ -2350,10 +2350,10 @@ class JavaScript(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def js_countdown(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Count down to upcoming Node.js release and LTS milestones."""
-        return await self.dispatch_view(ctx, self.fetch_node_release_schedule(ctx))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_node_release_schedule(ctx))
 
-    async def fetch_node_release_schedule(self, ctx: commands.Context[Bot]) -> JavaScriptView:
-        data = await self.fetch_json(NODE_SCHEDULE_URL, missing="Could not load the Node.js Release schedule.")
+    async def __fetch_node_release_schedule(self, ctx: commands.Context[Bot]) -> JavaScriptView:
+        data = await self.__fetch_json(NODE_SCHEDULE_URL, missing="Could not load the Node.js Release schedule.")
         if not isinstance(data, dict):
             msg = "Received an unexpected Node.js schedule payload."
             raise JavaScriptError(msg)
@@ -2362,7 +2362,7 @@ class JavaScript(commands.Cog):
             msg = "Could not parse any milestones from the Node.js release schedule."
             raise JavaScriptError(msg)
 
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(countdown_items, milestones),
@@ -2387,9 +2387,9 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """Link and preview the Node.js core source code of a built-in module or symbol."""
-        return await self.dispatch_view(ctx, self.fetch_java_script_source(ctx, target))
+        return await self.__javascript_dispatch_view(ctx, self.__fetch_java_script_source(ctx, target))
 
-    async def fetch_java_script_source(self, ctx: commands.Context[Bot], raw: str) -> JavaScriptView:
+    async def __fetch_java_script_source(self, ctx: commands.Context[Bot], raw: str) -> JavaScriptView:
         cleaned = raw.strip().strip("`").removesuffix("()").removeprefix("node:")
         if len(cleaned) > MAX_CLEANED_COUNT or not DOTTED_NAME_PATTERN.match(cleaned):
             msg = "Give a Node.js module or dotted symbol like `fs`, `events.EventEmitter`, or `util.promisify`."
@@ -2403,7 +2403,7 @@ class JavaScript(commands.Cog):
             raise JavaScriptError(msg)
 
         rel_path = f"lib/{mod_name}.js"
-        raw_source = await self.optional_text(f"{NODE_RAW_URL}/{rel_path}")
+        raw_source = await self.__optional_text(f"{NODE_RAW_URL}/{rel_path}")
         if not raw_source:
             msg = f"Could not fetch the JavaScript source for `node:{mod_name}` from `nodejs/node`."
             raise JavaScriptError(msg)
@@ -2447,7 +2447,7 @@ class JavaScript(commands.Cog):
             preview=preview,
             url=url,
         )
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(source_items, info),
@@ -2473,16 +2473,16 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """Show a classic JavaScript pitfall with the fix."""
-        return await self.dispatch_view(ctx, self.show_java_script_gotchas(ctx, topic))
+        return await self.__javascript_dispatch_view(ctx, self.__show_java_script_gotchas(ctx, topic))
 
-    async def show_java_script_gotchas(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
+    async def __show_java_script_gotchas(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(g.key, g.title) for g in GOTCHAS_DB]
-            return self.build_javascript_page_view(
+            return self.__build_javascript_page_view(
                 ctx, Page(partial(topic_list_items, "JavaScript Gotchas", "js gotcha", entries), colour=SECURITY_COLOUR)
             )
-        info = await self.javascript_find_curated(GOTCHAS_DB, topic, "gotcha")
-        return self.build_javascript_page_view(
+        info = await self.__javascript_find_curated(GOTCHAS_DB, topic, "gotcha")
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(gotcha_items, info),
@@ -2507,16 +2507,16 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """Show an idiomatic modern JavaScript (ES6+) recipe."""
-        return await self.dispatch_view(ctx, self.retrieve_js_idiom_view(ctx, topic))
+        return await self.__javascript_dispatch_view(ctx, self.__retrieve_js_idiom_view(ctx, topic))
 
-    async def retrieve_js_idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
+    async def __retrieve_js_idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(i.key, i.title) for i in IDIOMS_DB]
-            return self.build_javascript_page_view(
+            return self.__build_javascript_page_view(
                 ctx, Page(partial(topic_list_items, "JavaScript Idioms", "js idiom", entries), colour=ACTIVE_COLOUR)
             )
-        info = await self.javascript_find_curated(IDIOMS_DB, topic, "idiom")
-        return self.build_javascript_page_view(
+        info = await self.__javascript_find_curated(IDIOMS_DB, topic, "idiom")
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(idiom_items, info),
@@ -2542,17 +2542,17 @@ class JavaScript(commands.Cog):
         ),
     ) -> discord.Message:
         """Cheat sheet for TypeScript and JSDoc type annotations."""
-        return await self.dispatch_view(ctx, self.get_type_script_typing_info(ctx, topic))
+        return await self.__javascript_dispatch_view(ctx, self.__get_typescript_typing_info(ctx, topic))
 
-    async def get_type_script_typing_info(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
+    async def __get_typescript_typing_info(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(t.key, t.title) for t in TYPING_DB]
-            return self.build_javascript_page_view(
+            return self.__build_javascript_page_view(
                 ctx, Page(partial(topic_list_items, "TypeScript & JSDoc Typing", "js typing", entries), colour=TS_BLUE)
             )
-        info = await self.javascript_find_curated(TYPING_DB, topic, "typing topic")
+        info = await self.__javascript_find_curated(TYPING_DB, topic, "typing topic")
         doc_url = info.doc if info.doc.startswith("http") else f"https://www.typescriptlang.org/docs/{info.doc.lstrip('/')}"
-        return self.build_javascript_page_view(
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(typing_items, info, doc_url),
@@ -2571,10 +2571,10 @@ class JavaScript(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def js_zen(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show the Laws and Principles of JavaScript."""
-        return await self.dispatch_view(ctx, self.show_tc39_guidelines(ctx))
+        return await self.__javascript_dispatch_view(ctx, self.__show_tc39_guidelines(ctx))
 
-    async def show_tc39_guidelines(self, ctx: commands.Context[Bot]) -> JavaScriptView:
-        return self.build_javascript_page_view(
+    async def __show_tc39_guidelines(self, ctx: commands.Context[Bot]) -> JavaScriptView:
+        return self.__build_javascript_page_view(
             ctx,
             Page(
                 partial(zen_items),

@@ -1371,7 +1371,7 @@ class Rust(commands.Cog):
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
-        self._load_lock = asyncio.Lock()
+        self.__load_lock = asyncio.Lock()
 
         self._rust_doc_cache: dict[str, tuple[float, DocSource]] = {}
         self._rust_toc_cache: dict[str, tuple[float, list[TocEntry]]] = {}
@@ -1379,7 +1379,7 @@ class Rust(commands.Cog):
         self._rust_releases_cache: tuple[float, list[ReleaseInfo]] | None = None
         self._rust_cve_cache: dict[str, tuple[float, list[AdvisoryRecord]]] = {}
 
-    async def fetch_text_final(
+    async def __fetch_text_final(
         self, url: str, *, missing: str = "Rust documentation could not find that.", headers: dict[str, str] | None = None
     ) -> tuple[str, str]:
         """Return ``(body, final_url)`` so redirects (docs.rs ``latest``) can be resolved."""
@@ -1395,13 +1395,13 @@ class Rust(commands.Cog):
             msg = "Could not reach the Rust documentation servers right now. Try again in a moment."
             raise RustError(msg) from error
 
-    async def optional_text(self, url: str, *, headers: dict[str, str] | None = None) -> str | None:
+    async def __optional_text(self, url: str, *, headers: dict[str, str] | None = None) -> str | None:
         try:
-            return (await self.fetch_text_final(url, headers=headers))[0]
+            return (await self.__fetch_text_final(url, headers=headers))[0]
         except RustError:
             return None
 
-    async def retrieve_json_data(
+    async def __json_data(
         self,
         url: str,
         *,
@@ -1433,25 +1433,25 @@ class Rust(commands.Cog):
             msg = "Could not fetch data from Rust servers right now. Try again in a moment."
             raise RustError(msg) from error
 
-    async def fetch_json_safe(self, url: str, **kwargs: Any) -> Any | None:
+    async def __json_safe(self, url: str, **kwargs: Any) -> Any | None:
         try:
-            return await self.retrieve_json_data(url, **kwargs)
+            return await self.__json_data(url, **kwargs)
         except RustError:
             return None
 
-    async def url_exists(self, url: str) -> bool:
+    async def __url_exists(self, url: str) -> bool:
         try:
             async with self.bot.http_session.head(url, timeout=REQUEST_TIMEOUT, allow_redirects=True) as response:
                 return response.status < HTTP_BAD_REQUEST_STATUS
         except TimeoutError, aiohttp.ClientError:
             return False
 
-    async def get_doc_source(self, key: str) -> DocSource:
+    async def __get_doc_source(self, key: str) -> DocSource:
         """Item index of ``std`` / ``core`` / ``alloc`` or of a docs.rs crate (``docsrs:<crate>``)."""
         cached = self._rust_doc_cache.get(key)
         if cached and time.monotonic() - cached[0] < DOC_CACHE_TTL:
             return cached[1]
-        async with self._load_lock:
+        async with self.__load_lock:
             cached = self._rust_doc_cache.get(key)
             if cached and time.monotonic() - cached[0] < DOC_CACHE_TTL:
                 return cached[1]
@@ -1465,7 +1465,7 @@ class Rust(commands.Cog):
                 name = key
                 url = f"{RUST_DOCS_URL}/{quote(key, safe='')}/all.html"
                 missing = f"Could not load the {code(key, 20)} documentation index."
-            html, final = await self.fetch_text_final(url, missing=missing)
+            html, final = await self.__fetch_text_final(url, missing=missing)
             source = await asyncio.to_thread(build_doc_source, name, final, html)
             if not source.items:
                 msg = f"Could not read the item index of {code(name, 40)}."
@@ -1476,14 +1476,14 @@ class Rust(commands.Cog):
             self._rust_doc_cache[key] = (time.monotonic(), source)
             return source
 
-    async def get_toc(self, slug: str) -> list[TocEntry]:
+    async def __get_toc(self, slug: str) -> list[TocEntry]:
         cached = self._rust_toc_cache.get(slug)
         if cached and time.monotonic() - cached[0] < DOC_CACHE_TTL:
             return cached[1]
         book = BOOKS[slug]
         pairs: list[tuple[str, str]] = []
         for candidate in ("toc.html", "index.html"):
-            html = await self.optional_text(urljoin(book.url, candidate))
+            html = await self.__optional_text(urljoin(book.url, candidate))
             if html:
                 pairs = await asyncio.to_thread(parse_toc, html, book.url)
                 if pairs:
@@ -1495,13 +1495,13 @@ class Rust(commands.Cog):
         self._rust_toc_cache[slug] = (time.monotonic(), entries)
         return entries
 
-    async def get_lints(self) -> dict[str, ClippyLint]:
+    async def __get_lints(self) -> dict[str, ClippyLint]:
         if self._rust_lint_cache and time.monotonic() - self._rust_lint_cache[0] < DOC_CACHE_TTL:
             return self._rust_lint_cache[1]
-        async with self._load_lock:
+        async with self.__load_lock:
             if self._rust_lint_cache and time.monotonic() - self._rust_lint_cache[0] < DOC_CACHE_TTL:
                 return self._rust_lint_cache[1]
-            data = await self.retrieve_json_data(CLIPPY_LINTS_URL, missing="Could not load the Clippy lint list.")
+            data = await self.__json_data(CLIPPY_LINTS_URL, missing="Could not load the Clippy lint list.")
             lints = await asyncio.to_thread(parse_clippy, data)
             if not lints:
                 msg = "Could not parse the Clippy lint list."
@@ -1509,37 +1509,37 @@ class Rust(commands.Cog):
             self._rust_lint_cache = (time.monotonic(), lints)
             return lints
 
-    async def fetch_rust_releases(self) -> list[ReleaseInfo]:
+    async def __fetch_rust_releases(self) -> list[ReleaseInfo]:
         """Newest-first GitHub releases of rust-lang/rust; an empty list when GitHub is unreachable."""
         if self._rust_releases_cache:
             ttl = CACHE_TTL if self._rust_releases_cache[1] else NEGATIVE_CACHE_TTL
             if time.monotonic() - self._rust_releases_cache[0] < ttl:
                 return self._rust_releases_cache[1]
         try:
-            data = await self.retrieve_json_data(f"{GITHUB_API_URL}/releases", params={"per_page": 30}, headers=GITHUB_HEADERS)
+            data = await self.__json_data(f"{GITHUB_API_URL}/releases", params={"per_page": 30}, headers=GITHUB_HEADERS)
             releases = parse_releases(data)
         except RustError:
             releases = []
         self._rust_releases_cache = (time.monotonic(), releases)
         return releases
 
-    async def fetch_rust_latest_stable(self) -> str:
-        releases = await self.fetch_rust_releases()
+    async def __fetch_rust_latest_stable(self) -> str:
+        releases = await self.__fetch_rust_releases()
         return releases[0].version if releases else computed_latest(today_date())[0]
 
-    async def schedule_base(self) -> tuple[str, date]:
+    async def __schedule_base(self) -> tuple[str, date]:
         """The newest ``1.N.0`` release and its date: GitHub when available, else the computed train."""
-        releases = await self.fetch_rust_releases()
+        releases = await self.__fetch_rust_releases()
         zero = next((r for r in releases if r.version.endswith(".0")), None)
         if zero is not None:
             return zero.version, date.fromisoformat(zero.date)
         return computed_latest(today_date())
 
-    async def train(self) -> tuple[list[tuple[str, date]], list[tuple[str, date]]]:
-        version, day = await self.schedule_base()
+    async def __train(self) -> tuple[list[tuple[str, date]], list[tuple[str, date]]]:
+        version, day = await self.__schedule_base()
         return build_train(version, day, today_date())
 
-    async def send_rust_view(self, ctx: commands.Context[Bot], producer: Awaitable[RustView]) -> discord.Message:
+    async def __dispatch_rust_view(self, ctx: commands.Context[Bot], producer: Awaitable[RustView]) -> discord.Message:
         """Await the view, then send it. Any :class:`RustError` becomes an error notice instead."""
         none = discord.AllowedMentions.none()
         async with ctx.typing():
@@ -1553,10 +1553,10 @@ class Rust(commands.Cog):
         return message
 
     @staticmethod
-    def build_rust_page_view(ctx: commands.Context[Bot], page: Page) -> RustView:
+    def __build_rust_page_view(ctx: commands.Context[Bot], page: Page) -> RustView:
         return RustView(ctx.author, [page])
 
-    async def rust_find_curated(self, items: Sequence[Any], query: str, noun: str) -> Any:
+    async def __rust_find_curated(self, items: Sequence[Any], query: str, noun: str) -> Any:
         names = curated_names(items)
         cleaned = normalise_key(query)
         item = names.get(cleaned)
@@ -1594,32 +1594,32 @@ class Rust(commands.Cog):
         """Look up anything Rust: std items, book chapters, tutorials, or use a reference subcommand."""
         if not query:
             return await ctx.send_help(ctx.command)
-        return await self.send_rust_view(ctx, self.default_view(ctx, query))
+        return await self.__dispatch_rust_view(ctx, self.__default_view(ctx, query))
 
-    async def default_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+    async def __default_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
         """Tutorial tag, then an exact std item, then a book chapter, then the closest std item."""
 
         cleaned = query.strip()
         single_word = " " not in cleaned
         if single_word:
             with contextlib.suppress(RustError):
-                return await self.doc_view(ctx, cleaned, fuzzy=False)
+                return await self.__doc_view(ctx, cleaned, fuzzy=False)
         try:
-            return await self.book_view(ctx, cleaned)
+            return await self.__book_view(ctx, cleaned)
         except RustError:
             if not single_word:
                 raise
-            return await self.doc_view(ctx, cleaned)
+            return await self.__doc_view(ctx, cleaned)
 
     @rust.command(name="concept", aliases=["kb"], extras={"examples": ["rust concept ownership", "rust concept lifetimes"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def rust_concept(self, ctx: commands.Context[Bot], *, topic: str) -> discord.Message:
         """Explain a core Rust concept from the curated knowledge base."""
-        return await self.send_rust_view(ctx, self.concept_view(ctx, topic))
+        return await self.__dispatch_rust_view(ctx, self.__concept_view(ctx, topic))
 
-    async def concept_view(self, ctx: commands.Context[Bot], topic: str) -> RustView:
-        concept: RustConcept = await self.rust_find_curated(KNOWLEDGE, topic, "concept")
-        return self.build_rust_page_view(
+    async def __concept_view(self, ctx: commands.Context[Bot], topic: str) -> RustView:
+        concept: RustConcept = await self.__rust_find_curated(KNOWLEDGE, topic, "concept")
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(concept_items, concept),
@@ -1634,14 +1634,14 @@ class Rust(commands.Cog):
     async def rust_explain(self, ctx: commands.Context[Bot], *, topic: str) -> discord.Message:
         """Explain a Rust concept or compiler error code."""
         query = topic.strip().strip("`")
-        view = self.error_view(ctx, query) if ERROR_CODE_PATTERN.fullmatch(query) else self.concept_view(ctx, query)
-        return await self.send_rust_view(ctx, view)
+        view = self.__error_view(ctx, query) if ERROR_CODE_PATTERN.fullmatch(query) else self.__concept_view(ctx, query)
+        return await self.__dispatch_rust_view(ctx, view)
 
     @rust.command(name="search", aliases=["docs", "find"], extras={"examples": ["rust search borrowing", "rust search iterator adapters"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def rust_search(self, ctx: commands.Context[Bot], *, query: str) -> discord.Message:
         """Search Rust book chapters by topic."""
-        return await self.send_rust_view(ctx, self.book_view(ctx, query))
+        return await self.__dispatch_rust_view(ctx, self.__book_view(ctx, query))
 
     @commands.command(
         name="rustdoc",
@@ -1656,7 +1656,7 @@ class Rust(commands.Cog):
         item: str = commands.parameter(description="A std item or member, e.g. `Vec`, `Vec::push`, `fs::read_to_string`, `vec!`."),
     ) -> discord.Message:
         """Look up a Rust standard-library item (struct, trait, function, macro, method...)."""
-        return await self.send_rust_view(ctx, self.doc_view(ctx, item))
+        return await self.__dispatch_rust_view(ctx, self.__doc_view(ctx, item))
 
     @rust.command(
         name="doc",
@@ -1671,23 +1671,23 @@ class Rust(commands.Cog):
         item: str = commands.parameter(description="A std item or member, e.g. `Vec`, `Vec::push`, `fs::read_to_string`, `vec!`."),
     ) -> discord.Message:
         """Look up a Rust standard-library item (struct, trait, function, macro, method...)."""
-        return await self.send_rust_view(ctx, self.doc_view(ctx, item))
+        return await self.__dispatch_rust_view(ctx, self.__doc_view(ctx, item))
 
-    async def doc_view(self, ctx: commands.Context[Bot], query: str, *, fuzzy: bool = True) -> RustView:
+    async def __doc_view(self, ctx: commands.Context[Bot], query: str, *, fuzzy: bool = True) -> RustView:
         if not query.strip():
             msg = "Provide an item path like `Vec::push` or `collections::HashMap`."
             raise RustError(msg)
         crate, segments, hint = split_doc_query(query)
-        source = await self.get_doc_source(crate or "std")
-        return await self.doc_page(ctx, source, segments, hint, query, fuzzy=fuzzy)
+        source = await self.__get_doc_source(crate or "std")
+        return await self.__doc_page(ctx, source, segments, hint, query, fuzzy=fuzzy)
 
     @rust.command(name="member", aliases=["members", "method"], extras={"examples": ["rust member Option", "rust member Vec push"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def rust_member(self, ctx: commands.Context[Bot], *, query: str) -> discord.Message:
         """Look up a standard-library item or member."""
-        return await self.send_rust_view(ctx, self.doc_view(ctx, query))
+        return await self.__dispatch_rust_view(ctx, self.__doc_view(ctx, query))
 
-    async def doc_page(
+    async def __doc_page(
         self,
         ctx: commands.Context[Bot],
         source: DocSource,
@@ -1697,8 +1697,8 @@ class Rust(commands.Cog):
         *,
         fuzzy: bool = True,
     ) -> RustView:
-        lookup = await self.resolve_item(source, segments, hint, label, fuzzy=fuzzy)
-        html = await self.optional_text(lookup.item.url)
+        lookup = await self.__resolve_item(source, segments, hint, label, fuzzy=fuzzy)
+        html = await self.__optional_text(lookup.item.url)
         info = await asyncio.to_thread(extract_rustdoc_item, html, lookup.member) if html else None
         url = lookup.item.url + (f"#{info.anchor}" if info and info.anchor else "")
 
@@ -1712,9 +1712,9 @@ class Rust(commands.Cog):
             if source.name in LIBRARY_CRATES
             else ("Crate Docs", source.root.url)
         )
-        return self.build_rust_page_view(ctx, Page(partial(doc_items, source, lookup, info, url), url=url, label="Open Docs", links=links))
+        return self.__build_rust_page_view(ctx, Page(partial(doc_items, source, lookup, info, url), url=url, label="Open Docs", links=links))
 
-    async def resolve_item(self, source: DocSource, segments: list[str], hint: str | None, label: str, *, fuzzy: bool = True) -> DocLookup:
+    async def __resolve_item(self, source: DocSource, segments: list[str], hint: str | None, label: str, *, fuzzy: bool = True) -> DocLookup:
         if not segments:
             return DocLookup(source.root, None, [], exact=True)
         lookup = await asyncio.to_thread(lookup_doc_item, source, segments, hint, fuzzy=fuzzy)
@@ -1737,7 +1737,7 @@ class Rust(commands.Cog):
         path: str | None = commands.parameter(default=None, description="An item inside the crate (e.g. `Serialize`, `sync::Mutex`)."),
     ) -> discord.Message:
         """Look up an item from any crate on docs.rs."""
-        return await self.send_rust_view(ctx, self.docsrs_view(ctx, crate, path))
+        return await self.__dispatch_rust_view(ctx, self.__docsrs_view(ctx, crate, path))
 
     @rust.command(name="docsrs", aliases=["docs-rs", "drs", "crate-doc"], extras={"examples": ["rust docsrs serde Serialize"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -1749,18 +1749,18 @@ class Rust(commands.Cog):
         path: str | None = commands.parameter(default=None, description="An item inside the crate (e.g. `Serialize`, `sync::Mutex`)."),
     ) -> discord.Message:
         """Look up an item from any crate on docs.rs."""
-        return await self.send_rust_view(ctx, self.docsrs_view(ctx, crate, path))
+        return await self.__dispatch_rust_view(ctx, self.__docsrs_view(ctx, crate, path))
 
-    async def docsrs_view(self, ctx: commands.Context[Bot], crate: str, path: str | None) -> RustView:
+    async def __docsrs_view(self, ctx: commands.Context[Bot], crate: str, path: str | None) -> RustView:
         name = crate.strip().strip("`")
         if not CRATE_NAME_PATTERN.match(name):
             msg = "That doesn't look like a valid crate name."
             raise RustError(msg)
-        source = await self.get_doc_source(f"docsrs:{name.casefold()}")
+        source = await self.__get_doc_source(f"docsrs:{name.casefold()}")
         _, segments, hint = split_doc_query(path or "")
         if segments and segments[0].replace("-", "_").casefold() == source.name.casefold():
             segments = segments[1:]
-        return await self.doc_page(ctx, source, segments, hint, path or name)
+        return await self.__doc_page(ctx, source, segments, hint, path or name)
 
     @rust.command(
         name="since", aliases=["added", "history", "stability"], extras={"examples": ["rust since Option::is_some_and", "rust since let_chains"]}
@@ -1773,19 +1773,19 @@ class Rust(commands.Cog):
         item: str = commands.parameter(description="A std item or member (e.g. `Vec::extract_if`, `Option::is_some_and`)."),
     ) -> discord.Message:
         """Show which Rust version stabilised a std item, and whether it is deprecated or unstable."""
-        return await self.send_rust_view(ctx, self.since_view(ctx, item))
+        return await self.__dispatch_rust_view(ctx, self.__since_view(ctx, item))
 
-    async def since_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+    async def __since_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
         crate, segments, hint = split_doc_query(query)
         if not segments:
             msg = "Give an item path like `Option::is_some_and` or `collections::HashMap`."
             raise RustError(msg)
-        source = await self.get_doc_source(crate or "std")
-        lookup = await self.resolve_item(source, segments, hint, query)
-        html = await self.optional_text(lookup.item.url)
+        source = await self.__get_doc_source(crate or "std")
+        lookup = await self.__resolve_item(source, segments, hint, query)
+        html = await self.__optional_text(lookup.item.url)
         info = await asyncio.to_thread(extract_rustdoc_item, html, lookup.member) if html else None
         url = lookup.item.url + (f"#{info.anchor}" if info and info.anchor else "")
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(since_items, source, lookup, info, url),
@@ -1807,16 +1807,16 @@ class Rust(commands.Cog):
         item: str = commands.parameter(description="A std item or member (e.g. `Vec::push`, `mem::swap`)."),
     ) -> discord.Message:
         """Link and preview the source code of a standard-library item."""
-        return await self.send_rust_view(ctx, self.source_view(ctx, item))
+        return await self.__dispatch_rust_view(ctx, self.__source_view(ctx, item))
 
-    async def source_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+    async def __source_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
         crate, segments, hint = split_doc_query(query)
         if not segments:
             msg = "Give an item path like `Vec::push` or `mem::swap`."
             raise RustError(msg)
-        source = await self.get_doc_source(crate or "std")
-        lookup = await self.resolve_item(source, segments, hint, query)
-        html = await self.optional_text(lookup.item.url)
+        source = await self.__get_doc_source(crate or "std")
+        lookup = await self.__resolve_item(source, segments, hint, query)
+        html = await self.__optional_text(lookup.item.url)
         info = await asyncio.to_thread(extract_rustdoc_item, html, lookup.member) if html else None
         if info is None or not info.source_href:
             msg = f"rustdoc shows no source link for {code(query, 40)}."
@@ -1828,7 +1828,7 @@ class Rust(commands.Cog):
         kind = lookup.item.kind
         doc = first_sentence(info.description, 260) if info.description else ""
         if match is None or match["crate"] not in LIBRARY_CRATES or urlsplit(src_url).netloc != "doc.rust-lang.org":
-            return self.build_rust_page_view(
+            return self.__build_rust_page_view(
                 ctx,
                 Page(
                     partial(source_items, SourceInfo(name, kind, info.signature, doc, src_url, 1, 1, None, "docs", src_url)),
@@ -1841,16 +1841,16 @@ class Rust(commands.Cog):
         end = int(match["end"] or start + 13)
         end = min(end, start + 19)
         relative = f"library/{match['crate']}/src/{match['path']}"
-        ref = await self.stable_ref()
-        raw = await self.optional_text(f"{RUST_RAW_URL}/{ref}/{relative}")
+        ref = await self.__stable_ref()
+        raw = await self.__optional_text(f"{RUST_RAW_URL}/{ref}/{relative}")
         if raw is None and ref != "master":
             ref = "master"
-            raw = await self.optional_text(f"{RUST_RAW_URL}/master/{relative}")
+            raw = await self.__optional_text(f"{RUST_RAW_URL}/master/{relative}")
         preview = None
         if raw:
             preview = truncate("\n".join(raw.splitlines()[start - 1 : end]).replace("```", "'''"), 850) or None
         github = f"{RUST_REPO_URL}/blob/{ref}/{relative}#L{start}-L{end}"
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(source_items, SourceInfo(name, kind, info.signature, doc, relative, start, end, preview, ref, github)),
@@ -1860,8 +1860,8 @@ class Rust(commands.Cog):
             ),
         )
 
-    async def stable_ref(self) -> str:
-        releases = await self.fetch_rust_releases()
+    async def __stable_ref(self) -> str:
+        releases = await self.__fetch_rust_releases()
         return releases[0].version if releases else "master"
 
     @rust.command(
@@ -1879,22 +1879,22 @@ class Rust(commands.Cog):
         ),
     ) -> discord.Message:
         """Search the Rust books (The Book, Rust by Example, Reference, Cargo, Nomicon...) by chapter title."""
-        return await self.send_rust_view(ctx, self.book_view(ctx, query))
+        return await self.__dispatch_rust_view(ctx, self.__book_view(ctx, query))
 
-    async def book_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+    async def __book_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
         scope, remainder = split_book_scope(query)
         if not remainder:
             msg = "Provide a topic to search for, e.g. `ownership` or `cargo workspaces`."
             raise RustError(msg)
         if scope in LIBRARY_CRATES:
-            source = await self.get_doc_source(scope)
+            source = await self.__get_doc_source(scope)
             crate, segments, hint = split_doc_query(remainder)
             if crate:
                 msg = f"Don't repeat the library name after it has already been selected: {code(scope, 20)}."
                 raise RustError(msg)
-            return await self.doc_page(ctx, source, segments, hint, remainder)
+            return await self.__doc_page(ctx, source, segments, hint, remainder)
         slugs = [scope] if scope else [slug for slug, book in BOOKS.items() if book.searchable]
-        results = await asyncio.gather(*(self.get_toc(slug) for slug in slugs), return_exceptions=True)
+        results = await asyncio.gather(*(self.__get_toc(slug) for slug in slugs), return_exceptions=True)
         entries = [entry for result in results if isinstance(result, list) for entry in result]
         if not entries:
             msg = "Could not load the Rust book indexes right now. Try again in a moment."
@@ -1906,10 +1906,10 @@ class Rust(commands.Cog):
             raise RustError(msg)
 
         primary = matches[0]
-        html = await self.optional_text(primary.url)
+        html = await self.__optional_text(primary.url)
         page = await asyncio.to_thread(extract_book_page, html) if html else None
         book = BOOKS[primary.book]
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(book_items, primary, page, matches[1:6]),
@@ -1928,7 +1928,7 @@ class Rust(commands.Cog):
         rfc: str = commands.parameter(description="The RFC number (e.g. `2094`) or title keywords."),
     ) -> discord.Message:
         """Look up a Rust RFC by number or title."""
-        return await self.send_rust_view(ctx, self.rfc_view(ctx, rfc))
+        return await self.__dispatch_rust_view(ctx, self.__rfc_view(ctx, rfc))
 
     @rust.command(name="rfc", aliases=["rfcs", "proposal"], extras={"examples": ["rust rfc 1214", "rust rfc let else"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -1939,10 +1939,10 @@ class Rust(commands.Cog):
         rfc: str = commands.parameter(description="The RFC number (e.g. `2094`) or title keywords."),
     ) -> discord.Message:
         """Look up a Rust RFC by number or title."""
-        return await self.send_rust_view(ctx, self.rfc_view(ctx, rfc))
+        return await self.__dispatch_rust_view(ctx, self.__rfc_view(ctx, rfc))
 
-    async def rfc_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
-        entries = await self.get_toc("rfcs")
+    async def __rfc_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+        entries = await self.__get_toc("rfcs")
         cleaned = query.strip().strip("`")
 
         def slug(entry: TocEntry) -> str:
@@ -1966,11 +1966,11 @@ class Rust(commands.Cog):
         stem = slug(entry)
         number = int(stem.partition("-")[0] or 0)
         name = stem.partition("-")[2].replace("-", " ").title()
-        html = await self.optional_text(entry.url)
+        html = await self.__optional_text(entry.url)
         doc = await asyncio.to_thread(extract_rfc, html, entry.url) if html else None
         links = [(label, url) for label, url in (doc.links if doc else ())][:3]
         links.append(("RFC Index", f"{RFCS_URL}/"))
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(partial(rfc_items, number, name, entry.url, doc), url=entry.url, label=f"Open RFC {number}", colour=RUST_SAND, links=links),
         )
@@ -1987,18 +1987,18 @@ class Rust(commands.Cog):
         code_id: str = commands.parameter(description="The compiler error code (e.g. `E0382` or just `382`)."),
     ) -> discord.Message:
         """Explain a rustc error code with the erroneous example and the fix."""
-        return await self.send_rust_view(ctx, self.error_view(ctx, code_id))
+        return await self.__dispatch_rust_view(ctx, self.__error_view(ctx, code_id))
 
-    async def error_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+    async def __error_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
         match = ERROR_CODE_PATTERN.match(query.strip().strip("`"))
         if not match:
             msg = "Give an error code like `E0382` or `382`."
             raise RustError(msg)
         code_id = f"E{int(match[1]):04d}"
         url = f"{RUST_DOCS_URL}/error_codes/{code_id}.html"
-        html, _ = await self.fetch_text_final(url, missing=f"{code(code_id, 10)} is not a known Rust error code.")
+        html, _ = await self.__fetch_text_final(url, missing=f"{code(code_id, 10)} is not a known Rust error code.")
         info = await asyncio.to_thread(extract_error_code, html)
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(error_code_items, code_id, url, info),
@@ -2022,10 +2022,10 @@ class Rust(commands.Cog):
         name: str = commands.parameter(description="The Clippy lint name (e.g. `needless_collect`, `clippy::unwrap_used`)."),
     ) -> discord.Message:
         """Explain a Clippy lint with its rationale and example."""
-        return await self.send_rust_view(ctx, self.lint_view(ctx, name))
+        return await self.__dispatch_rust_view(ctx, self.__lint_view(ctx, name))
 
-    async def lint_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
-        lints = await self.get_lints()
+    async def __lint_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+        lints = await self.__get_lints()
         cleaned = query.strip().strip("`").casefold().removeprefix("clippy::").replace("-", "_").replace(" ", "_")
         lint = lints.get(cleaned)
         if lint is None:
@@ -2034,7 +2034,7 @@ class Rust(commands.Cog):
                 msg = f"No Clippy lint matched {code(cleaned, 40)}."
                 raise RustError(msg)
             lint = lints[match[0]]
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(lint_items, lint),
@@ -2058,9 +2058,9 @@ class Rust(commands.Cog):
         word: str = commands.parameter(description="The keyword (e.g. `async`, `impl`, `where`, `Self`)."),
     ) -> discord.Message:
         """Explain a Rust keyword."""
-        return await self.send_rust_view(ctx, self.keyword_view(ctx, word))
+        return await self.__dispatch_rust_view(ctx, self.__keyword_view(ctx, word))
 
-    async def keyword_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+    async def __keyword_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
         cleaned = query.strip().strip("`")
         known = all_keywords()
         name = cleaned if cleaned in known else {k.casefold(): k for k in known}.get(cleaned.casefold())
@@ -2073,11 +2073,11 @@ class Rust(commands.Cog):
 
         kind, edition = keyword_kind(name)
         page = REGISTERED_KNOWN_KEYWORD_PAGES.get(name, name)
-        html = await self.optional_text(f"{RUST_DOCS_URL}/std/keyword.{page}.html") if re.fullmatch(r"\w+", name) else None
+        html = await self.__optional_text(f"{RUST_DOCS_URL}/std/keyword.{page}.html") if re.fullmatch(r"\w+", name) else None
         info = await asyncio.to_thread(extract_rustdoc_item, html, None) if html else None
         reference = f"{RUST_DOCS_URL}/reference/keywords.html"
         doc_url = f"{RUST_DOCS_URL}/std/keyword.{page}.html" if html else reference
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(partial(keyword_items, name, kind, edition, info, doc_url), url=doc_url, label="Open Docs", links=[("All Keywords", reference)]),
         )
@@ -2095,9 +2095,9 @@ class Rust(commands.Cog):
         symbol: str = commands.parameter(description="The symbol (`?`, `&`, `..=`, `'a`, `=>`, `|x|`) or its name (`turbofish`, `lifetime`)."),
     ) -> discord.Message:
         """Explain a piece of Rust syntax: operators, sigils and punctuation."""
-        return await self.send_rust_view(ctx, self.syntax_view(ctx, symbol))
+        return await self.__dispatch_rust_view(ctx, self.__syntax_view(ctx, symbol))
 
-    async def syntax_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
+    async def __syntax_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
         cleaned = query.strip().strip("`").casefold()
         names: dict[str, SyntaxInfo] = {}
         for entry in SYNTAX_DB:
@@ -2112,7 +2112,7 @@ class Rust(commands.Cog):
                 raise RustError(msg)
             selected = names[match[0]]
         doc_url = f"{RUST_DOCS_URL}/{selected.doc}"
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(syntax_items, selected, doc_url),
@@ -2131,7 +2131,7 @@ class Rust(commands.Cog):
     #     version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the newest stable."),
     # ) -> discord.Message:
     #     """Look up a crate on crates.io."""
-    #     return await self.dispatch_view_reply(ctx, self.crate_view(ctx, name, version))
+    #     return await self.__dispatch_rust_view(ctx, self.__crate_view(ctx, name, version))
 
     @rust.command(
         name="crate", aliases=["crates", "pkg", "package", "crates.io"], extras={"examples": ["rust crate serde", "rust crate tokio 1.40.0"]}
@@ -2144,25 +2144,23 @@ class Rust(commands.Cog):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the newest stable."),
     ) -> discord.Message:
         """Look up a crate on crates.io."""
-        return await self.send_rust_view(ctx, self.crate_view(ctx, name, version))
+        return await self.__dispatch_rust_view(ctx, self.__crate_view(ctx, name, version))
 
-    async def crate_suggestions(self, name: str) -> str:
-        data = await self.fetch_json_safe(f"{CRATES_API_URL}", params={"q": name, "per_page": 5}, headers=BASE_HEADERS)
+    async def __crate_suggestions(self, name: str) -> str:
+        data = await self.__json_safe(f"{CRATES_API_URL}", params={"q": name, "per_page": 5}, headers=BASE_HEADERS)
         found = data.get("crates") if isinstance(data, dict) else None
         return ", ".join(f"`{c.get('name')}`" for c in (found or [])[:5] if isinstance(c, dict) and c.get("name"))
 
-    async def crate_view(self, ctx: commands.Context[Bot], name: str, version: str | None) -> RustView:
+    async def __crate_view(self, ctx: commands.Context[Bot], name: str, version: str | None) -> RustView:
         cleaned = name.strip().strip("`")
         if not CRATE_NAME_PATTERN.match(cleaned):
             msg = "That doesn't look like a valid crate name."
             raise RustError(msg)
         encoded = quote(cleaned, safe="")
         try:
-            data = await self.retrieve_json_data(
-                f"{CRATES_API_URL}/{encoded}", headers=BASE_HEADERS, missing=f"crates.io has no crate {code(cleaned, 40)}."
-            )
+            data = await self.__json_data(f"{CRATES_API_URL}/{encoded}", headers=BASE_HEADERS, missing=f"crates.io has no crate {code(cleaned, 40)}.")
         except RustError as error:
-            suggestions = await self.crate_suggestions(cleaned)
+            suggestions = await self.__crate_suggestions(cleaned)
             if suggestions:
                 msg = f"{error} Did you mean {suggestions}?"
                 raise RustError(msg) from error
@@ -2185,7 +2183,7 @@ class Rust(commands.Cog):
             msg = f"{code(cleaned, 40)} has no version {code(wanted, 30)}."
             raise RustError(msg)
 
-        deps_data = await self.fetch_json_safe(f"{CRATES_API_URL}/{encoded}/{quote(wanted, safe='')}/dependencies", headers=BASE_HEADERS)
+        deps_data = await self.__json_safe(f"{CRATES_API_URL}/{encoded}/{quote(wanted, safe='')}/dependencies", headers=BASE_HEADERS)
         deps = deps_data.get("dependencies") if isinstance(deps_data, dict) else None
 
         page_url = f"{CRATES_URL}/{encoded}"
@@ -2197,7 +2195,7 @@ class Rust(commands.Cog):
         ]
         links = [(label, url) for label, url in links if url and valid_url(url)]
         deduped = list({url: (label, url) for label, url in links}.values())
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(partial(crate_items, data, ver, deps), url=page_url, label="Open on crates.io", colour=RUST_SAND, links=deduped[:4]),
         )
@@ -2206,17 +2204,17 @@ class Rust(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def rustversions_command(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show the current stable, beta and nightly Rust versions and recent releases."""
-        return await self.send_rust_view(ctx, self.rust_versions_view(ctx))
+        return await self.__dispatch_rust_view(ctx, self.__rust_versions_view(ctx))
 
     @rust.command(name="versions", aliases=["version", "releases", "status", "channels"], extras={"examples": ["rust versions"]})
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def rust_versions(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Show the current stable, beta and nightly Rust versions and recent releases."""
-        return await self.send_rust_view(ctx, self.rust_versions_view(ctx))
+        return await self.__dispatch_rust_view(ctx, self.__rust_versions_view(ctx))
 
-    async def rust_versions_view(self, ctx: commands.Context[Bot]) -> RustView:
-        released, upcoming = await self.train()
-        releases = await self.fetch_rust_releases()
+    async def __rust_versions_view(self, ctx: commands.Context[Bot]) -> RustView:
+        released, upcoming = await self.__train()
+        releases = await self.__fetch_rust_releases()
         pages = [
             Page(
                 partial(channel_items, released, upcoming, EDITIONS_DB[-1]),
@@ -2250,9 +2248,9 @@ class Rust(commands.Cog):
         version: str | None = commands.parameter(default=None, description="The Rust version (e.g. `1.85`). Defaults to the newest release."),
     ) -> discord.Message:
         """Show the release notes of a Rust version."""
-        return await self.send_rust_view(ctx, self.generate_rust_release_view(ctx, version))
+        return await self.__dispatch_rust_view(ctx, self.__generate_rust_release_view(ctx, version))
 
-    async def generate_rust_release_view(self, ctx: commands.Context[Bot], raw: str | None) -> RustView:
+    async def __generate_rust_release_view(self, ctx: commands.Context[Bot], raw: str | None) -> RustView:
         if raw and raw.strip():
             match = RUST_VERSION_PATTERN.match(raw.strip())
             if not match:
@@ -2260,12 +2258,12 @@ class Rust(commands.Cog):
                 raise RustError(msg)
             version = f"1.{match[1]}.{match[2] or 0}"
         else:
-            version, _ = await self.schedule_base()
+            version, _ = await self.__schedule_base()
 
-        releases = await self.fetch_rust_releases()
+        releases = await self.__fetch_rust_releases()
         release = next((r for r in releases if r.version == version), None)
         if release is None:
-            data = await self.retrieve_json_data(
+            data = await self.__json_data(
                 f"{GITHUB_API_URL}/releases/tags/{quote(version, safe='')}",
                 headers=GITHUB_HEADERS,
                 missing=f"No release notes were found for Rust {version}.",
@@ -2306,10 +2304,10 @@ class Rust(commands.Cog):
         version: str | None = commands.parameter(default=None, description="A version (`1.85` or `1.85.0`). Defaults to the latest stable."),
     ) -> discord.Message:
         """Link the official installers and source for a Rust release."""
-        return await self.send_rust_view(ctx, self.get_rust_installation_links(ctx, version))
+        return await self.__dispatch_rust_view(ctx, self.__get_rust_installation_links(ctx, version))
 
-    async def get_rust_installation_links(self, ctx: commands.Context[Bot], raw: str | None) -> RustView:
-        latest = await self.fetch_rust_latest_stable()
+    async def __get_rust_installation_links(self, ctx: commands.Context[Bot], raw: str | None) -> RustView:
+        latest = await self.__fetch_rust_latest_stable()
         if raw and raw.strip():
             match = RUST_VERSION_PATTERN.match(raw.strip())
             if not match:
@@ -2325,13 +2323,13 @@ class Rust(commands.Cog):
             "Linux (x86_64)": f"{STATIC_DIST_URL}/rust-{version}-x86_64-unknown-linux-gnu.tar.xz",
             "Source": f"{STATIC_DIST_URL}/rustc-{version}-src.tar.xz",
         }
-        results = await asyncio.gather(*(self.url_exists(url) for url in files.values()))
+        results = await asyncio.gather(*(self.__url_exists(url) for url in files.values()))
         if not any(results):
             msg = f"No official downloads exist for Rust {version}."
             raise RustError(msg)
         links = [(label, url) for (label, url), ok in zip(files.items(), results, strict=True) if ok]
         notes_url = f"{RUST_REPO_URL}/releases/tag/{version}"
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(download_items, version, latest, [label for label, _ in links], notes_url),
@@ -2346,11 +2344,11 @@ class Rust(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def rust_countdown(self, ctx: commands.Context[Bot]) -> discord.Message:
         """Count down to the next Rust stable release."""
-        return await self.send_rust_view(ctx, self.get_rust_release_page(ctx))
+        return await self.__dispatch_rust_view(ctx, self.__get_rust_release_page(ctx))
 
-    async def get_rust_release_page(self, ctx: commands.Context[Bot]) -> RustView:
-        released, upcoming = await self.train()
-        return self.build_rust_page_view(
+    async def __get_rust_release_page(self, ctx: commands.Context[Bot]) -> RustView:
+        released, upcoming = await self.__train()
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(countdown_items, released, upcoming),
@@ -2385,9 +2383,9 @@ class Rust(commands.Cog):
         version: str | None = commands.parameter(default=None, description="A crate version, when `target` is a crate."),
     ) -> discord.Message:
         """List known advisories for a Rust release or crate, or look up a single advisory."""
-        return await self.send_rust_view(ctx, self.fetch_rust_advisories(ctx, target, version))
+        return await self.__dispatch_rust_view(ctx, self.__fetch_rust_advisories(ctx, target, version))
 
-    async def cached_records(self, key: str, loader: Callable[[], Awaitable[list[AdvisoryRecord]]]) -> list[AdvisoryRecord]:
+    async def __cached_records(self, key: str, loader: Callable[[], Awaitable[list[AdvisoryRecord]]]) -> list[AdvisoryRecord]:
         cached = self._rust_cve_cache.get(key)
         if cached and time.monotonic() - cached[0] < CACHE_TTL:
             return cached[1]
@@ -2397,8 +2395,8 @@ class Rust(commands.Cog):
         self._rust_cve_cache[key] = (time.monotonic(), records)
         return records
 
-    async def fetch_nvd_advisory_records(self, params: dict[str, Any]) -> list[AdvisoryRecord]:
-        data = await self.retrieve_json_data(
+    async def __fetch_nvd_advisory_records(self, params: dict[str, Any]) -> list[AdvisoryRecord]:
+        data = await self.__json_data(
             NVD_URL,
             params=params,
             timeout=NVD_TIMEOUT,
@@ -2409,34 +2407,34 @@ class Rust(commands.Cog):
             raise RustError(msg)
         return await asyncio.to_thread(parse_nvd, data)
 
-    async def osv_records(self, body: dict[str, Any]) -> list[AdvisoryRecord]:
-        data = await self.retrieve_json_data(OSV_QUERY_URL, body=body, timeout=NVD_TIMEOUT)
+    async def __osv_records(self, body: dict[str, Any]) -> list[AdvisoryRecord]:
+        data = await self.__json_data(OSV_QUERY_URL, body=body, timeout=NVD_TIMEOUT)
         vulns = data.get("vulns") if isinstance(data, dict) else None
         records = [r for r in (parse_osv(v) for v in vulns or []) if r is not None]
         records.sort(key=lambda r: r.published or "", reverse=True)
         return records[:MAX_CVES]
 
-    async def osv_by_id(self, vuln_id: str) -> list[AdvisoryRecord]:
-        data = await self.retrieve_json_data(f"{OSV_VULN_URL}/{quote(vuln_id, safe='')}", missing=f"OSV has no advisory {code(vuln_id, 30)}.")
+    async def __osv_by_id(self, vuln_id: str) -> list[AdvisoryRecord]:
+        data = await self.__json_data(f"{OSV_VULN_URL}/{quote(vuln_id, safe='')}", missing=f"OSV has no advisory {code(vuln_id, 30)}.")
         record = parse_osv(data)
         return [record] if record else []
 
-    async def fetch_rust_advisories(self, ctx: commands.Context[Bot], target: str | None, version: str | None) -> RustView:
+    async def __fetch_rust_advisories(self, ctx: commands.Context[Bot], target: str | None, version: str | None) -> RustView:
         cleaned = (target or "").strip().strip("`")
         source = "NVD"
         if CVE_ID_PATTERN.match(cleaned):
             cve_id = cleaned.upper()
-            records = await self.cached_records(f"nvd:{cve_id}", lambda: self.fetch_nvd_advisory_records({"cveId": cve_id}))
+            records = await self.__cached_records(f"nvd:{cve_id}", lambda: self.__fetch_nvd_advisory_records({"cveId": cve_id}))
             label = cve_id
         elif ADVISORY_ID_PATTERN.match(cleaned):
             vuln_id = cleaned.upper() if cleaned.upper().startswith("RUSTSEC") else f"GHSA-{cleaned[5:].lower()}"
-            records = await self.cached_records(f"osv:{vuln_id}", lambda: self.osv_by_id(vuln_id))
+            records = await self.__cached_records(f"osv:{vuln_id}", lambda: self.__osv_by_id(vuln_id))
             label, source = vuln_id, "OSV.dev"
         elif not cleaned or RUST_VERSION_PATTERN.match(cleaned):
             match = RUST_VERSION_PATTERN.match(cleaned)
-            rust_version = f"1.{match[1]}.{match[2] or 0}" if match else await self.fetch_rust_latest_stable()
+            rust_version = f"1.{match[1]}.{match[2] or 0}" if match else await self.__fetch_rust_latest_stable()
             params = {"cpeName": f"cpe:2.3:a:rust-lang:rust:{rust_version}:*:*:*:*:*:*:*", "resultsPerPage": 200}
-            records = await self.cached_records(f"nvd-rust:{rust_version}", lambda: self.fetch_nvd_advisory_records(params))
+            records = await self.__cached_records(f"nvd-rust:{rust_version}", lambda: self.__fetch_nvd_advisory_records(params))
             label = f"Rust {rust_version}"
         elif CRATE_NAME_PATTERN.match(cleaned):
             body: dict[str, Any] = {"package": {"name": cleaned, "ecosystem": "crates.io"}}
@@ -2446,7 +2444,7 @@ class Rust(commands.Cog):
                     msg = "That doesn't look like a valid version string."
                     raise RustError(msg)
                 body["version"] = crate_version
-            records = await self.cached_records(f"osv-crate:{cleaned.casefold()}:{crate_version}", lambda: self.osv_records(body))
+            records = await self.__cached_records(f"osv-crate:{cleaned.casefold()}:{crate_version}", lambda: self.__osv_records(body))
             label, source = f"{cleaned}{f' {crate_version}' if crate_version else ''}", "OSV.dev / RustSec"
         else:
             msg = "Give a Rust version (`1.85`), a crate name, or an advisory id like `RUSTSEC-2021-0003` or `CVE-2024-24576`."
@@ -2476,20 +2474,20 @@ class Rust(commands.Cog):
         year: str | None = commands.parameter(default=None, description="The edition (`2015`, `2018`, `2021`, `2024`). Leave empty to list them."),
     ) -> discord.Message:
         """Explain what a Rust edition changed and how to migrate."""
-        return await self.send_rust_view(ctx, self.edition_view(ctx, year))
+        return await self.__dispatch_rust_view(ctx, self.__edition_view(ctx, year))
 
-    async def edition_view(self, ctx: commands.Context[Bot], year: str | None) -> RustView:
+    async def __edition_view(self, ctx: commands.Context[Bot], year: str | None) -> RustView:
         if not year or not year.strip():
             entries = [(e.key, f"{e.title} (Rust {e.since})") for e in EDITIONS_DB]
-            return self.build_rust_page_view(
+            return self.__build_rust_page_view(
                 ctx,
                 Page(
                     partial(topic_list_items, "Rust Editions", "rust edition", entries), url=f"{RUST_DOCS_URL}/edition-guide/", label="Edition Guide"
                 ),
             )
-        info: EditionInfo = await self.rust_find_curated(EDITIONS_DB, year, "edition")
+        info: EditionInfo = await self.__rust_find_curated(EDITIONS_DB, year, "edition")
         doc_url = f"{RUST_DOCS_URL}/edition-guide/rust-{info.key}/index.html"
-        return self.build_rust_page_view(
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(edition_items, info, doc_url),
@@ -2513,14 +2511,14 @@ class Rust(commands.Cog):
         topic: str | None = commands.parameter(default=None, description="The pitfall (e.g. `use-after-move`). Leave empty to list them all."),
     ) -> discord.Message:
         """Show a classic Rust pitfall with the fix."""
-        return await self.send_rust_view(ctx, self.rust_gotcha_view(ctx, topic))
+        return await self.__dispatch_rust_view(ctx, self.__rust_gotcha_view(ctx, topic))
 
-    async def rust_gotcha_view(self, ctx: commands.Context[Bot], topic: str | None) -> RustView:
+    async def __rust_gotcha_view(self, ctx: commands.Context[Bot], topic: str | None) -> RustView:
         if not topic or not topic.strip():
             entries = [(g.key, g.title) for g in GOTCHAS_DB]
-            return self.build_rust_page_view(ctx, Page(partial(topic_list_items, "Rust Gotchas", "rust gotcha", entries), colour=SECURITY_COLOUR))
-        info: GotchaInfo = await self.rust_find_curated(GOTCHAS_DB, topic, "gotcha")
-        return self.build_rust_page_view(
+            return self.__build_rust_page_view(ctx, Page(partial(topic_list_items, "Rust Gotchas", "rust gotcha", entries), colour=SECURITY_COLOUR))
+        info: GotchaInfo = await self.__rust_find_curated(GOTCHAS_DB, topic, "gotcha")
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(gotcha_items, info),
@@ -2543,14 +2541,14 @@ class Rust(commands.Cog):
         topic: str | None = commands.parameter(default=None, description="The recipe (e.g. `read-file`, `builder`). Leave empty to list them all."),
     ) -> discord.Message:
         """Show an idiomatic Rust recipe."""
-        return await self.send_rust_view(ctx, self.rust_idiom_view(ctx, topic))
+        return await self.__dispatch_rust_view(ctx, self.__rust_idiom_view(ctx, topic))
 
-    async def rust_idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> RustView:
+    async def __rust_idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> RustView:
         if not topic or not topic.strip():
             entries = [(i.key, i.title) for i in IDIOMS_DB]
-            return self.build_rust_page_view(ctx, Page(partial(topic_list_items, "Rust Idioms", "rust idiom", entries), colour=ACTIVE_COLOUR))
-        info: IdiomInfo = await self.rust_find_curated(IDIOMS_DB, topic, "idiom")
-        return self.build_rust_page_view(
+            return self.__build_rust_page_view(ctx, Page(partial(topic_list_items, "Rust Idioms", "rust idiom", entries), colour=ACTIVE_COLOUR))
+        info: IdiomInfo = await self.__rust_find_curated(IDIOMS_DB, topic, "idiom")
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(idiom_items, info),
@@ -2576,14 +2574,14 @@ class Rust(commands.Cog):
         ),
     ) -> discord.Message:
         """Explain the time complexity of Rust's std collections and sorting."""
-        return await self.send_rust_view(ctx, self.rust_complexity_view(ctx, topic))
+        return await self.__dispatch_rust_view(ctx, self.__rust_complexity_view(ctx, topic))
 
-    async def rust_complexity_view(self, ctx: commands.Context[Bot], topic: str | None) -> RustView:
+    async def __rust_complexity_view(self, ctx: commands.Context[Bot], topic: str | None) -> RustView:
         if not topic or not topic.strip():
             entries = [(c.key, c.title) for c in COMPLEXITY_DB]
-            return self.build_rust_page_view(ctx, Page(partial(topic_list_items, "Rust Complexity", "rust complexity", entries), colour=RUST_SAND))
-        info: ComplexityInfo = await self.rust_find_curated(COMPLEXITY_DB, topic, "complexity topic")
-        return self.build_rust_page_view(
+            return self.__build_rust_page_view(ctx, Page(partial(topic_list_items, "Rust Complexity", "rust complexity", entries), colour=RUST_SAND))
+        info: ComplexityInfo = await self.__rust_find_curated(COMPLEXITY_DB, topic, "complexity topic")
+        return self.__build_rust_page_view(
             ctx,
             Page(
                 partial(complexity_items, info),

@@ -80,9 +80,9 @@ class Packages(commands.Cog, name="Packages"):
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
         fetch = Fetcher(bot.http_session)
-        self.manager_docs = ManagerDocs(fetch)
-        self.package_catalog = PackageCatalogs(fetch)
-        self.registries: dict[Ecosystem, Registry] = {
+        self.__manager_docs = ManagerDocs(fetch)
+        self.__package_catalog = PackageCatalogs(fetch)
+        self.__registries: dict[Ecosystem, Registry] = {
             PYPI: PyPIRegistry(fetch),
             NPM: NpmRegistry(fetch),
             CRATES: CratesRegistry(fetch),
@@ -100,7 +100,7 @@ class Packages(commands.Cog, name="Packages"):
             SWIFT: SwiftRegistry(fetch),
         }
 
-    async def send_package_view(self, ctx: commands.Context[Bot], producer: Awaitable[PackageView]) -> discord.Message:
+    async def __send_package_view(self, ctx: commands.Context[Bot], producer: Awaitable[PackageView]) -> discord.Message:
         none = discord.AllowedMentions.none()
 
         async with ctx.typing():
@@ -113,7 +113,7 @@ class Packages(commands.Cog, name="Packages"):
         view.message = message
         return message
 
-    async def manager_info(self, ctx: commands.Context[Bot], name: str) -> discord.Message:
+    async def __manager_info(self, ctx: commands.Context[Bot], name: str) -> discord.Message:
         try:
             manager = resolve_manager(name)
         except RegistryError as error:
@@ -137,11 +137,11 @@ class Packages(commands.Cog, name="Packages"):
         )
         return await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
-    async def package_manager_search(self, ctx: commands.Context[Bot], name: str, query: str) -> discord.Message:
+    async def __package_manager_search(self, ctx: commands.Context[Bot], name: str, query: str) -> discord.Message:
         try:
             manager = resolve_manager(name)
             async with ctx.typing():
-                summary, examples = await self.manager_docs.search(manager, query)
+                summary, examples = await self.__manager_docs.search(manager, query)
         except RegistryError as error:
             return await ctx.reply(view=NoticeLayout.error(str(error), title="Package manager docs"), allowed_mentions=discord.AllowedMentions.none())
 
@@ -162,7 +162,7 @@ class Packages(commands.Cog, name="Packages"):
         embed.add_field(name="References", value=" · ".join(references), inline=False)
         return await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
-    async def manager_exec(self, ctx: commands.Context[Bot], name: str, raw_command: str) -> discord.Message:
+    async def __manager_exec(self, ctx: commands.Context[Bot], name: str, raw_command: str) -> discord.Message:
         none = discord.AllowedMentions.none()
         if any(char in raw_command for char in (";", "|", "&", ">", "<", "$", "`", "\n", "\r")):
             msg = "`pm exec` accepts one package manager operation and package name; shell operators are not accepted."
@@ -173,11 +173,11 @@ class Packages(commands.Cog, name="Packages"):
             try:
                 operation, query = parse_manager_command(manager.key, raw_command)
             except MutationAttempt as attempt:
-                return await self.manager_exec_prank(ctx, manager, attempt.operation)
+                return await self.__manager_exec_prank(ctx, manager, attempt.operation)
 
             async with ctx.typing():
                 source_key = "pacman-msys2" if manager.key == "pacman" and name.casefold() in {"pacman-msys2", "pacman-windows", "msys2"} else None
-                catalog = await self.package_catalog.search(manager, query, source_key=source_key)
+                catalog = await self.__package_catalog.search(manager, query, source_key=source_key)
             hits = catalog.hits
             if operation == "info":
                 hits = [hit for hit in hits if hit.name.casefold() == query.casefold()]
@@ -212,7 +212,7 @@ class Packages(commands.Cog, name="Packages"):
             embed.set_footer(text="Remote metadata only · this does not inspect an installed system")
         return await ctx.reply(embed=embed, allowed_mentions=none)
 
-    async def manager_exec_prank(self, ctx: commands.Context[Bot], manager: PackageManager, operation: str) -> discord.Message:
+    async def __manager_exec_prank(self, ctx: commands.Context[Bot], manager: PackageManager, operation: str) -> discord.Message:
         """Playfully simulate a blocked write command without executing it."""
         action = {
             "add": "adding packages",
@@ -288,11 +288,11 @@ class Packages(commands.Cog, name="Packages"):
         return await message.edit(embed=embed)
 
     @staticmethod
-    def build_package_page_view(ctx: commands.Context[Bot], page: Page) -> PackageView:
+    def __build_package_page_view(ctx: commands.Context[Bot], page: Page) -> PackageView:
         return PackageView(ctx.author, [page])
 
-    async def info_view(self, ctx: commands.Context[Bot], eco: Ecosystem, package: str) -> PackageView:
-        registry = self.registries[eco]
+    async def __info_view(self, ctx: commands.Context[Bot], eco: Ecosystem, package: str) -> PackageView:
+        registry = self.__registries[eco]
         info = await registry.info(registry.validate(package))
 
         links: list[tuple[str, str]] = []
@@ -303,12 +303,12 @@ class Packages(commands.Cog, name="Packages"):
         if info.documentation and info.documentation != info.url:
             links.append(("Documentation", info.documentation))
         links.extend(info.extra_links)
-        return self.build_package_page_view(
+        return self.__build_package_page_view(
             ctx, Page(partial(info_items, info), url=info.url, label=f"Open on {eco.label}", colour=eco.colour, links=links)
         )
 
-    async def versions_view(self, ctx: commands.Context[Bot], eco: Ecosystem, package: str) -> PackageView:
-        registry = self.registries[eco]
+    async def __versions_view(self, ctx: commands.Context[Bot], eco: Ecosystem, package: str) -> PackageView:
+        registry = self.__registries[eco]
         vlist = await registry.versions(registry.validate(package))
         if not vlist.entries:
             msg = f"`{vlist.name}` has no published versions."
@@ -326,10 +326,10 @@ class Packages(commands.Cog, name="Packages"):
         ]
         return PackageView(ctx.author, pages)
 
-    async def dependencies_view(self, ctx: commands.Context[Bot], eco: Ecosystem, package: str, version: str | None) -> PackageView:
-        registry = self.registries[eco]
+    async def __dependencies_view(self, ctx: commands.Context[Bot], eco: Ecosystem, package: str, version: str | None) -> PackageView:
+        registry = self.__registries[eco]
         deps = await registry.dependencies(registry.validate(package), registry.validate_version(version))
-        return self.build_package_page_view(
+        return self.__build_package_page_view(
             ctx, Page(partial(dependency_items, eco, deps), url=deps.url, label=f"Open on {eco.label}", colour=eco.colour)
         )
 
@@ -341,7 +341,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The package to search for."),
     ) -> discord.Message:
         """Get info about a Python package directly from PyPI."""
-        return await self.send_package_view(ctx, self.info_view(ctx, PYPI, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, PYPI, package))
 
     @pypisearch.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["pypisearch versions requests"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -351,7 +351,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The package whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of a Python package, newest first."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, PYPI, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, PYPI, package))
 
     @pypisearch.command(
         name="dependencies",
@@ -366,7 +366,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the dependencies a Python package declares, including optional extras."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, PYPI, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, PYPI, package, version))
 
     @pypisearch.command(name="search", aliases=["find", "s"], extras={"examples": ["pypisearch search async http"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -377,7 +377,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on PyPI."),
     ) -> discord.Message:
         """Searches PyPI for packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, PYPI, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, PYPI, query))
 
     @commands.group(name="npmsearch", aliases=["npm"], invoke_without_command=True, extras={"examples": ["npmsearch react", "npmsearch @types/node"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -387,7 +387,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The package to search for."),
     ) -> discord.Message:
         """Get info about an npm package directly from the npm Registry."""
-        return await self.send_package_view(ctx, self.info_view(ctx, NPM, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, NPM, package))
 
     @npmsearch.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["npmsearch versions react"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -397,7 +397,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The package whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of an npm package, newest first, with their dist-tags."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, NPM, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, NPM, package))
 
     @npmsearch.command(
         name="deps",
@@ -412,7 +412,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version or dist-tag. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the dependencies, peer dependencies and dev dependencies of an npm package."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, NPM, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, NPM, package, version))
 
     @npmsearch.command(name="search", aliases=["find", "s"], extras={"examples": ["npmsearch search state management"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -423,7 +423,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on npm."),
     ) -> discord.Message:
         """Searches npm for packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, NPM, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, NPM, query))
 
     @commands.group(name="crate", aliases=["crates"], invoke_without_command=True, extras={"examples": ["crate serde"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -433,7 +433,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The crate to search for."),
     ) -> discord.Message:
         """Get info about a Rust crate directly from crates.io."""
-        return await self.send_package_view(ctx, self.info_view(ctx, CRATES, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, CRATES, package))
 
     @crate.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["crate versions serde"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -443,7 +443,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The crate whose published versions to list."),
     ) -> discord.Message:
         """Shows the published versions of a Rust crate, including yanked ones."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, CRATES, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, CRATES, package))
 
     @crate.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["crate deps serde", "crate deps serde 1.0.200"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -454,7 +454,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest stable one."),
     ) -> discord.Message:
         """Shows the normal, optional, build and dev dependencies of a Rust crate."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, CRATES, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, CRATES, package, version))
 
     @crate.command(name="search", aliases=["find", "s"], extras={"examples": ["crate search async runtime"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -465,7 +465,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on crates.io."),
     ) -> discord.Message:
         """Searches crates.io for Rust crates matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, CRATES, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, CRATES, query))
 
     @commands.group(
         name="gosearch",
@@ -480,7 +480,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Go module path or package keyword."),
     ) -> discord.Message:
         """Get info about a Go module or package from pkg.go.dev and the Go Module Proxy."""
-        return await self.send_package_view(ctx, self.info_view(ctx, GO, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, GO, package))
 
     @gosearch.command(
         name="versions", aliases=["version", "releases", "history"], extras={"examples": ["gosearch versions github.com/gin-gonic/gin"]}
@@ -492,7 +492,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Go module whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of a Go module, newest first."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, GO, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, GO, package))
 
     @gosearch.command(
         name="deps",
@@ -507,7 +507,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the direct and indirect module requirements declared in a Go module's go.mod."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, GO, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, GO, package, version))
 
     @gosearch.command(name="search", aliases=["find", "s"], extras={"examples": ["gosearch search websocket"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -518,7 +518,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on pkg.go.dev."),
     ) -> discord.Message:
         """Searches pkg.go.dev for Go packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, GO, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, GO, query))
 
     @commands.group(
         name="packagist",
@@ -533,7 +533,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Composer package (`vendor/package` or name)."),
     ) -> discord.Message:
         """Get info about a PHP Composer package from Packagist."""
-        return await self.send_package_view(ctx, self.info_view(ctx, PACKAGIST, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, PACKAGIST, package))
 
     @packagist.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["packagist versions monolog/monolog"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -543,7 +543,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The PHP package whose published versions to list."),
     ) -> discord.Message:
         """Lists the tagged releases of a PHP Composer package on Packagist."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, PACKAGIST, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, PACKAGIST, package))
 
     @packagist.command(
         name="deps",
@@ -558,7 +558,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest stable release."),
     ) -> discord.Message:
         """Shows the required packages, PHP extensions, dev dependencies and suggestions of a Composer package."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, PACKAGIST, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, PACKAGIST, package, version))
 
     @packagist.command(name="search", aliases=["find", "s"], extras={"examples": ["packagist search http client"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -569,7 +569,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on Packagist."),
     ) -> discord.Message:
         """Searches Packagist for PHP Composer packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, PACKAGIST, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, PACKAGIST, query))
 
     @commands.group(name="gem", aliases=["rubygems", "gemsearch"], invoke_without_command=True, extras={"examples": ["gem rails", "gem nokogiri"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -579,7 +579,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Ruby gem to look up."),
     ) -> discord.Message:
         """Get info about a Ruby gem from RubyGems.org."""
-        return await self.send_package_view(ctx, self.info_view(ctx, RUBYGEMS, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, RUBYGEMS, package))
 
     @gem.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["gem versions rails"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -589,7 +589,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The gem whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of a Ruby gem."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, RUBYGEMS, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, RUBYGEMS, package))
 
     @gem.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["gem deps rails", "gem deps sinatra 4.0.0"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -600,7 +600,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the runtime and development dependencies of a Ruby gem."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, RUBYGEMS, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, RUBYGEMS, package, version))
 
     @gem.command(name="search", aliases=["find", "s"], extras={"examples": ["gem search markdown parser"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -611,7 +611,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on RubyGems."),
     ) -> discord.Message:
         """Searches RubyGems.org for gems matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, RUBYGEMS, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, RUBYGEMS, query))
 
     @commands.group(
         name="nuget",
@@ -626,7 +626,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The NuGet package ID to look up."),
     ) -> discord.Message:
         """Get info about a .NET package from NuGet.org."""
-        return await self.send_package_view(ctx, self.info_view(ctx, NUGET, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, NUGET, package))
 
     @nuget.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["nuget versions Newtonsoft.Json"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -636,7 +636,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The NuGet package whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of a NuGet package."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, NUGET, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, NUGET, package))
 
     @nuget.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["nuget deps Serilog"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -647,7 +647,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the target-framework dependency groups of a NuGet package."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, NUGET, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, NUGET, package, version))
 
     @nuget.command(name="search", aliases=["find", "s"], extras={"examples": ["nuget search json serializer"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -658,7 +658,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on NuGet."),
     ) -> discord.Message:
         """Searches NuGet.org for .NET packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, NUGET, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, NUGET, query))
 
     @commands.group(
         name="pub",
@@ -673,7 +673,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Dart or Flutter package to look up."),
     ) -> discord.Message:
         """Get info about a Dart or Flutter package from pub.dev."""
-        return await self.send_package_view(ctx, self.info_view(ctx, PUB, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, PUB, package))
 
     @pub.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["pub versions dio"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -683,7 +683,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The pub.dev package whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of a Dart or Flutter package."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, PUB, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, PUB, package))
 
     @pub.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["pub deps dio"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -694,7 +694,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the dependencies and dev dependencies of a Dart or Flutter package."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, PUB, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, PUB, package, version))
 
     @pub.command(name="search", aliases=["find", "s"], extras={"examples": ["pub search state management"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -705,7 +705,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on pub.dev."),
     ) -> discord.Message:
         """Searches pub.dev for Dart and Flutter packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, PUB, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, PUB, query))
 
     @commands.group(
         name="hex",
@@ -720,7 +720,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Elixir or Erlang package to look up."),
     ) -> discord.Message:
         """Get info about an Elixir, Erlang or Gleam package from Hex.pm."""
-        return await self.send_package_view(ctx, self.info_view(ctx, HEX, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, HEX, package))
 
     @hex_command.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["hex versions phoenix"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -730,7 +730,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Hex package whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of a Hex.pm package."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, HEX, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, HEX, package))
 
     @hex_command.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["hex deps phoenix"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -741,7 +741,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest stable one."),
     ) -> discord.Message:
         """Shows the dependencies of a Hex.pm package."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, HEX, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, HEX, package, version))
 
     @hex_command.command(name="search", aliases=["find", "s"], extras={"examples": ["hex search graphql"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -752,7 +752,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on Hex.pm."),
     ) -> discord.Message:
         """Searches Hex.pm for Elixir and Erlang packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, HEX, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, HEX, query))
 
     @commands.group(
         name="maven",
@@ -767,7 +767,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Maven artifact (`groupId:artifactId` or artifact name)."),
     ) -> discord.Message:
         """Get info about a Java/JVM artifact from Maven Central."""
-        return await self.send_package_view(ctx, self.info_view(ctx, MAVEN, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, MAVEN, package))
 
     @maven.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["maven versions com.google.guava:guava"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -777,7 +777,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Maven artifact whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of an artifact on Maven Central."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, MAVEN, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, MAVEN, package))
 
     @maven.command(
         name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["maven deps com.fasterxml.jackson.core:jackson-databind"]}
@@ -790,7 +790,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the compile, runtime, test and optional dependencies declared in an artifact's POM."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, MAVEN, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, MAVEN, package, version))
 
     @maven.command(name="search", aliases=["find", "s"], extras={"examples": ["maven search slf4j"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -801,7 +801,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on Maven Central."),
     ) -> discord.Message:
         """Searches Maven Central for JVM artifacts matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, MAVEN, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, MAVEN, query))
 
     @commands.group(
         name="brew",
@@ -816,7 +816,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Homebrew formula to look up."),
     ) -> discord.Message:
         """Get info about a Homebrew formula from formulae.brew.sh."""
-        return await self.send_package_view(ctx, self.info_view(ctx, HOMEBREW, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, HOMEBREW, package))
 
     @brew.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["brew versions python@3.12"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -826,7 +826,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Homebrew formula whose versions to list."),
     ) -> discord.Message:
         """Lists the stable, HEAD and versioned formulae of a Homebrew package."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, HOMEBREW, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, HOMEBREW, package))
 
     @brew.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["brew deps ffmpeg"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -837,7 +837,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="Optional version."),
     ) -> discord.Message:
         """Shows the runtime, build, test and optional dependencies of a Homebrew formula."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, HOMEBREW, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, HOMEBREW, package, version))
 
     @brew.command(name="search", aliases=["find", "s"], extras={"examples": ["brew search http benchmark"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -848,7 +848,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on Homebrew."),
     ) -> discord.Message:
         """Searches Homebrew formulae matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, HOMEBREW, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, HOMEBREW, query))
 
     @commands.group(
         name="docker",
@@ -863,7 +863,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Docker Hub repository (`image` or `namespace/image`)."),
     ) -> discord.Message:
         """Get info about a container image repository from Docker Hub."""
-        return await self.send_package_view(ctx, self.info_view(ctx, DOCKER, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, DOCKER, package))
 
     @docker.command(name="versions", aliases=["version", "tags", "releases", "history"], extras={"examples": ["docker versions postgres"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -873,7 +873,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Docker Hub image whose published tags to list."),
     ) -> discord.Message:
         """Lists the published image tags and sizes on Docker Hub."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, DOCKER, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, DOCKER, package))
 
     @docker.command(
         name="deps", aliases=["dependencies", "arches", "images"], extras={"examples": ["docker deps alpine", "docker deps python 3.12-slim"]}
@@ -886,7 +886,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific tag. Defaults to `latest`."),
     ) -> discord.Message:
         """Shows the OS/architecture image variants and digests for a Docker Hub tag."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, DOCKER, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, DOCKER, package, version))
 
     @docker.command(name="search", aliases=["find", "s"], extras={"examples": ["docker search reverse proxy"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -897,7 +897,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on Docker Hub."),
     ) -> discord.Message:
         """Searches Docker Hub for container images matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, DOCKER, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, DOCKER, query))
 
     @commands.group(
         name="pod",
@@ -912,7 +912,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The CocoaPods pod name to look up."),
     ) -> discord.Message:
         """Get info about an iOS/macOS CocoaPod from CocoaPods.org."""
-        return await self.send_package_view(ctx, self.info_view(ctx, COCOAPODS, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, COCOAPODS, package))
 
     @pod.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["pod versions Alamofire"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -922,7 +922,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The CocoaPod whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions of a CocoaPod."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, COCOAPODS, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, COCOAPODS, package))
 
     @pod.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["pod deps Moya"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -933,7 +933,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the pod dependencies, subspecs and system frameworks of a CocoaPod."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, COCOAPODS, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, COCOAPODS, package, version))
 
     @pod.command(name="search", aliases=["find", "s"], extras={"examples": ["pod search networking"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -944,7 +944,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on CocoaPods."),
     ) -> discord.Message:
         """Searches CocoaPods.org for pods matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, COCOAPODS, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, COCOAPODS, query))
 
     @commands.group(
         name="conda",
@@ -959,7 +959,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Conda package (`package` or `channel/package`)."),
     ) -> discord.Message:
         """Get info about a Conda package from Anaconda.org (defaults to conda-forge)."""
-        return await self.send_package_view(ctx, self.info_view(ctx, CONDA, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, CONDA, package))
 
     @conda.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["conda versions numpy"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -969,7 +969,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Conda package whose published versions to list."),
     ) -> discord.Message:
         """Lists the published versions and build counts of a Conda package."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, CONDA, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, CONDA, package))
 
     @conda.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["conda deps pandas"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -980,7 +980,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the platform subdir dependencies of a Conda package."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, CONDA, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, CONDA, package, version))
 
     @conda.command(name="search", aliases=["find", "s"], extras={"examples": ["conda search bioinformatics"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -991,7 +991,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on Anaconda.org."),
     ) -> discord.Message:
         """Searches Anaconda.org channels for Conda packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, CONDA, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, CONDA, query))
 
     @commands.group(
         name="swift",
@@ -1006,7 +1006,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Swift package (`owner/repo` or package name)."),
     ) -> discord.Message:
         """Get info about a Swift package from the Swift Package Index and GitHub."""
-        return await self.send_package_view(ctx, self.info_view(ctx, SWIFT, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, SWIFT, package))
 
     @swift.command(name="versions", aliases=["version", "releases", "history"], extras={"examples": ["swift versions apple/swift-nio"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -1016,7 +1016,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The Swift package whose tagged releases to list."),
     ) -> discord.Message:
         """Lists the tagged releases and versions of a Swift package."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, SWIFT, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, SWIFT, package))
 
     @swift.command(name="deps", aliases=["dependencies", "dependency"], extras={"examples": ["swift deps vapor/vapor"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -1027,7 +1027,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version tag. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the package dependencies and platform targets declared in Package.swift."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, SWIFT, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, SWIFT, package, version))
 
     @swift.command(name="search", aliases=["find", "s"], extras={"examples": ["swift search argument parser"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -1038,7 +1038,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for on the Swift Package Index."),
     ) -> discord.Message:
         """Searches the Swift Package Index for packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, SWIFT, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, SWIFT, query))
 
     @commands.group(
         name="package",
@@ -1067,7 +1067,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The package name."),
     ) -> discord.Message:
         """Shows detailed metadata for a package in any supported ecosystem."""
-        return await self.send_package_view(ctx, self.info_view(ctx, ecosystem, package))
+        return await self.__send_package_view(ctx, self.__info_view(ctx, ecosystem, package))
 
     @package.command(
         name="versions",
@@ -1085,7 +1085,7 @@ class Packages(commands.Cog, name="Packages"):
         package: str = commands.parameter(description="The package whose versions to list."),
     ) -> discord.Message:
         """Lists the published versions of a package in any supported ecosystem."""
-        return await self.send_package_view(ctx, self.versions_view(ctx, ecosystem, package))
+        return await self.__send_package_view(ctx, self.__versions_view(ctx, ecosystem, package))
 
     @package.command(
         name="deps",
@@ -1104,7 +1104,7 @@ class Packages(commands.Cog, name="Packages"):
         version: str | None = commands.parameter(default=None, description="A specific version. Defaults to the latest."),
     ) -> discord.Message:
         """Shows the declared dependencies of a package in any supported ecosystem."""
-        return await self.send_package_view(ctx, self.dependencies_view(ctx, ecosystem, package, version))
+        return await self.__send_package_view(ctx, self.__dependencies_view(ctx, ecosystem, package, version))
 
     @package.command(
         name="compare",
@@ -1129,17 +1129,17 @@ class Packages(commands.Cog, name="Packages"):
         second: str = commands.parameter(description="The second package."),
     ) -> discord.Message:
         """Compares the metadata of two packages from the same ecosystem side by side."""
-        return await self.send_package_view(ctx, self.compare_view(ctx, ecosystem, first, second))
+        return await self.__send_package_view(ctx, self.__compare_view(ctx, ecosystem, first, second))
 
-    async def compare_view(self, ctx: commands.Context[Bot], eco: Ecosystem, first: str, second: str) -> PackageView:
-        registry = self.registries[eco]
+    async def __compare_view(self, ctx: commands.Context[Bot], eco: Ecosystem, first: str, second: str) -> PackageView:
+        registry = self.__registries[eco]
         first, second = registry.validate(first), registry.validate(second)
         if first.casefold() == second.casefold():
             msg = "Pick two different packages to compare."
             raise RegistryError(msg)
 
         left, right = await asyncio.gather(registry.info(first), registry.info(second))
-        return self.build_package_page_view(
+        return self.__build_package_page_view(
             ctx,
             Page(
                 partial(compare_items, left, right),
@@ -1174,7 +1174,7 @@ class Packages(commands.Cog, name="Packages"):
         query: str = commands.parameter(description="What to look for."),
     ) -> discord.Message:
         """Searches a package registry for packages matching your query."""
-        return await self.send_package_view(ctx, self.search_view(ctx, ecosystem, query))
+        return await self.__send_package_view(ctx, self.search_view(ctx, ecosystem, query))
 
     async def search_view(self, ctx: commands.Context[Bot], eco: Ecosystem, query: str) -> PackageView:
         query = " ".join(query.split())
@@ -1182,8 +1182,8 @@ class Packages(commands.Cog, name="Packages"):
             msg = "The search query must be between 1 and 100 characters."
             raise RegistryError(msg)
 
-        result = await self.registries[eco].search(query)
-        return self.build_package_page_view(ctx, Page(partial(search_items, eco, query, result), url=None, colour=eco.colour))
+        result = await self.__registries[eco].search(query)
+        return self.__build_package_page_view(ctx, Page(partial(search_items, eco, query, result), url=None, colour=eco.colour))
 
     @commands.group(
         name="pm",
@@ -1199,7 +1199,7 @@ class Packages(commands.Cog, name="Packages"):
         """Show manager info, command usage, and read-only package catalog lookups."""
         if manager is None:
             return await ctx.send_help(ctx.command)
-        return await self.manager_info(ctx, manager)
+        return await self.__manager_info(ctx, manager)
 
     @package_manager.command(name="list", aliases=["all", "managers"], extras={"examples": ["pm list"]})
     async def package_manager_list(self, ctx: commands.Context[Bot]) -> discord.Message:
@@ -1230,7 +1230,7 @@ class Packages(commands.Cog, name="Packages"):
         manager: str = commands.parameter(description="The package manager name. Use `pm list` to browse supported names."),
     ) -> discord.Message:
         """Shows what a package manager does, its supported platforms, and its official docs."""
-        return await self.manager_info(ctx, manager)
+        return await self.__manager_info(ctx, manager)
 
     @package_manager.command(
         name="search",
@@ -1250,7 +1250,7 @@ class Packages(commands.Cog, name="Packages"):
         if not query or len(query) > MAX_QUERY_LENGTH:
             msg = "The command search must be between 1 and 100 characters."
             return await ctx.reply(view=NoticeLayout.error(msg, title="Package manager docs"), allowed_mentions=discord.AllowedMentions.none())
-        return await self.package_manager_search(ctx, manager, query)
+        return await self.__package_manager_search(ctx, manager, query)
 
     @package_manager.command(
         name="exec",
@@ -1274,4 +1274,4 @@ class Packages(commands.Cog, name="Packages"):
         command: str = commands.parameter(description="A read-only command such as `search firefox` or `info ripgrep`."),
     ) -> discord.Message:
         """Emulates read-only package searches against remote catalogs; it does not run a shell command."""
-        return await self.manager_exec(ctx, manager, command)
+        return await self.__manager_exec(ctx, manager, command)

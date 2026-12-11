@@ -30,21 +30,21 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
-        self.document_indexes: dict[str, Index] = {}
-        self._resource_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self.__document_indexes: dict[str, Index] = {}
+        self.__resource_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
-    async def load_site(self, name: str, *, force: bool = False) -> Index | None:
-        if not force and name in self.document_indexes:
-            return self.document_indexes[name]
-        async with self._resource_locks[name]:
-            if not force and name in self.document_indexes:  # someone else finished first
-                return self.document_indexes[name]
+    async def __load_site(self, name: str, *, force: bool = False) -> Index | None:
+        if not force and name in self.__document_indexes:
+            return self.__document_indexes[name]
+        async with self.__resource_locks[name]:
+            if not force and name in self.__document_indexes:  # someone else finished first
+                return self.__document_indexes[name]
             index = await build_index(self.bot.http_session, name, SITES[name])
             if index is not None:  # on failure keep the old index
-                self.document_indexes[name] = index
-            return self.document_indexes.get(name)
+                self.__document_indexes[name] = index
+            return self.__document_indexes.get(name)
 
-    async def get_detail(self, site: str, entry: Entry) -> DetailInfo | None:
+    async def __get_detail(self, site: str, entry: Entry) -> DetailInfo | None:
         if entry.qualname and (SITES[site].packages or site == "python"):
             info = await asyncio.to_thread(build_detail, site, entry.qualname, entry.role)
             if info is not None:
@@ -90,7 +90,7 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
             return
 
         async with ctx.typing():
-            index = await self.load_site(name)
+            index = await self.__load_site(name)
             if index is None:
                 await ctx.send("Bot could not load those docs right now. Try again later.")
                 return

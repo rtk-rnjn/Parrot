@@ -111,7 +111,7 @@ def _bar(part: int, whole: int, width: int = 14) -> str:
     return "\N{FULL BLOCK}" * filled + "\N{LIGHT SHADE}" * (width - filled)
 
 
-def lc_daily_embed(daily: dict[str, Any]) -> discord.Embed:
+def __leetcode_daily_embed(daily: dict[str, Any]) -> discord.Embed:
     q = daily["question"]
     link = daily["link"]
     url = f"https://leetcode.com{link}" if link.startswith("/") else link
@@ -131,7 +131,7 @@ def lc_daily_embed(daily: dict[str, Any]) -> discord.Embed:
     return embed
 
 
-def lc_user_embed(data: dict[str, Any]) -> discord.Embed:
+def __leetcode_user_embed(data: dict[str, Any]) -> discord.Embed:
     user = data["matchedUser"]
     profile = user.get("profile") or {}
     totals = {row["difficulty"]: row["count"] for row in data.get("allQuestionsCount", [])}
@@ -320,12 +320,12 @@ class CodingStats(commands.Cog):
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
-        self._lc_cache = cachetools.TTLCache(300, ttl=300)
-        self._cf_cache = cachetools.TTLCache(300, ttl=300)
-        self._cf_lock = asyncio.Lock()
-        self._cf_last = 0.0
+        self.__lc_cache = cachetools.TTLCache(300, ttl=300)
+        self.__cf_cache = cachetools.TTLCache(300, ttl=300)
+        self.__cf_lock = asyncio.Lock()
+        self.__cf_last = 0.0
 
-    async def _lc_query(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def __leetcode_query(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
         headers = {"Referer": "https://leetcode.com", "User-Agent": USER_AGENT}
         try:
             resp = await self.bot.http_session.post(
@@ -344,32 +344,32 @@ class CodingStats(commands.Cog):
             raise LookupFailed(msg)
         return data
 
-    async def _lc_daily(self) -> dict[str, Any]:
-        hit = self._lc_cache.get("daily")
+    async def __leetcode_daily(self) -> dict[str, Any]:
+        hit = self.__lc_cache.get("daily")
         if hit is not None:
             return hit
-        data = await self._lc_query(LC_DAILY_QUERY)
+        data = await self.__leetcode_query(LC_DAILY_QUERY)
         daily = data.get("activeDailyCodingChallengeQuestion")
         if not daily:
             msg = "LeetCode didn't return today's challenge."
             raise LookupFailed(msg)
-        self._lc_cache["daily"] = daily
+        self.__lc_cache["daily"] = daily
 
         return daily
 
-    async def _lc_user(self, username: str) -> dict[str, Any]:
+    async def __leetcode_user(self, username: str) -> dict[str, Any]:
         if not LC_USER_RE.match(username):
             msg = "That isn't a valid LeetCode username."
             raise LookupFailed(msg)
         key = ("user", username.lower())
-        hit = self._lc_cache.get(key)
+        hit = self.__lc_cache.get(key)
         if hit is not None:
             return hit
-        data = await self._lc_query(LC_USER_QUERY, {"username": username})
+        data = await self.__leetcode_query(LC_USER_QUERY, {"username": username})
         if not data.get("matchedUser"):
             msg = f"No LeetCode user named `{username}`."
             raise LookupFailed(msg)
-        self._lc_cache[key] = data
+        self.__lc_cache[key] = data
         return data
 
     @commands.group(name="leetcode", aliases=["lc"], invoke_without_command=True, extras={"examples": ["leetcode daily", "leetcode user tourist"]})
@@ -382,22 +382,22 @@ class CodingStats(commands.Cog):
     async def leetcode_daily(self, ctx: commands.Context) -> None:
         """Show today's LeetCode daily challenge."""
         async with _reporting(ctx), ctx.typing():
-            daily = await self._lc_daily()
-            await ctx.send(embed=lc_daily_embed(daily))
+            daily = await self.__leetcode_daily()
+            await ctx.send(embed=__leetcode_daily_embed(daily))
 
     @leetcode.command(name="user", aliases=["stats", "profile"], extras={"examples": ["leetcode user tourist"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def leetcode_user(self, ctx: commands.Context, username: str = commands.parameter(description="LeetCode username")) -> None:
         """Show a LeetCode user's solved counts, streak and contest rating."""
         async with _reporting(ctx), ctx.typing():
-            data = await self._lc_user(username)
-            await ctx.send(embed=lc_user_embed(data), allowed_mentions=discord.AllowedMentions.none())
+            data = await self.__leetcode_user(username)
+            await ctx.send(embed=__leetcode_user_embed(data), allowed_mentions=discord.AllowedMentions.none())
 
-    async def _cf_call(self, method: str, params: dict[str, str], handle: str) -> Any:
+    async def __cf_call(self, method: str, params: dict[str, str], handle: str) -> Any:
         """One Codeforces API call, serialised so we never exceed 1 request / 2 seconds."""
-        async with self._cf_lock:
+        async with self.__cf_lock:
             loop = asyncio.get_running_loop()
-            wait = CF_MIN_INTERVAL - (loop.time() - self._cf_last)
+            wait = CF_MIN_INTERVAL - (loop.time() - self.__cf_last)
             if wait > 0:
                 await asyncio.sleep(wait)
             try:
@@ -407,7 +407,7 @@ class CodingStats(commands.Cog):
                 msg = "I couldn't reach Codeforces right now."
                 raise LookupFailed(msg) from exc
             finally:
-                self._cf_last = loop.time()
+                self.__cf_last = loop.time()
 
         if payload.get("status") != "OK":
             comment = str(payload.get("comment", ""))
@@ -421,32 +421,32 @@ class CodingStats(commands.Cog):
         return payload["result"]
 
     @staticmethod
-    def _cf_check_handle(handle: str) -> None:
+    def __cf_check_handle(handle: str) -> None:
         if not CF_HANDLE_RE.match(handle):
             msg = "That isn't a valid Codeforces handle."
             raise LookupFailed(msg)
 
-    async def _cf_user(self, handle: str) -> dict[str, Any]:
-        self._cf_check_handle(handle)
+    async def __cf_user(self, handle: str) -> dict[str, Any]:
+        self.__cf_check_handle(handle)
         key = ("info", handle.lower())
-        hit = self._cf_cache.get(key)
+        hit = self.__cf_cache.get(key)
         if hit is not None:
             return hit
-        user = (await self._cf_call("user.info", {"handles": handle}, handle))[0]
-        self._cf_cache[key] = user
+        user = (await self.__cf_call("user.info", {"handles": handle}, handle))[0]
+        self.__cf_cache[key] = user
         return user
 
-    async def _cf_history(self, handle: str) -> list[dict[str, Any]]:
-        self._cf_check_handle(handle)
+    async def __cf_history(self, handle: str) -> list[dict[str, Any]]:
+        self.__cf_check_handle(handle)
         key = ("rating", handle.lower())
-        hit = self._cf_cache.get(key)
+        hit = self.__cf_cache.get(key)
         if hit is not None:
             return hit
-        history = await self._cf_call("user.rating", {"handle": handle}, handle)
+        history = await self.__cf_call("user.rating", {"handle": handle}, handle)
         if not history:
             msg = f"`{handle}` hasn't taken part in any rated contests yet."
             raise LookupFailed(msg)
-        self._cf_cache[key] = history
+        self.__cf_cache[key] = history
         return history
 
     @commands.group(
@@ -464,7 +464,7 @@ class CodingStats(commands.Cog):
     async def codeforces_user(self, ctx: commands.Context, handle: str = commands.parameter(description="Codeforces handle")) -> None:
         """Show a Codeforces profile: rating, rank, peak and activity."""
         async with _reporting(ctx), ctx.typing():
-            user = await self._cf_user(handle)
+            user = await self.__cf_user(handle)
             await ctx.send(embed=cf_profile_embed(user), allowed_mentions=discord.AllowedMentions.none())
 
     @codeforces.command(name="rating", aliases=["graph", "history"], extras={"examples": ["codeforces rating tourist"]})
@@ -472,7 +472,7 @@ class CodingStats(commands.Cog):
     async def codeforces_rating(self, ctx: commands.Context, handle: str = commands.parameter(description="Codeforces handle")) -> None:
         """Show rating history with a graph."""
         async with _reporting(ctx), ctx.typing():
-            history = await self._cf_history(handle)
+            history = await self.__cf_history(handle)
             embed = cf_rating_embed(history)
             try:
                 png = await asyncio.to_thread(render_rating_graph, history)

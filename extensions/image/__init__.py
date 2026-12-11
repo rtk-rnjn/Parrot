@@ -253,7 +253,7 @@ class ImageCogBase:
         await self._send_image(ctx, enc, title, display, stem=name)
 
 
-class ImageCog(ImageCogBase, commands.Cog, name="Image"):
+class Image(ImageCogBase, commands.Cog):
     """Avatar effects, procedural art, animations, cards, utilities, and avatar compositions."""
 
     help_emoji = "\N{FRAME WITH PICTURE}\N{VARIATION SELECTOR-16}"
@@ -2208,4 +2208,4 @@ class ImageCog(ImageCogBase, commands.Cog, name="Image"):
 
 
 async def setup(bot: Bot) -> None:
-    await bot.add_cog(ImageCog(bot))
+    await bot.add_cog(Image(bot))

@@ -477,7 +477,7 @@ class SyntaxResults(ResultsView):
 
     async def on_web(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
-        view = await self.syntax.web_view(self.language, self.topic, interaction.user)
+        view = await self.syntax.__web_view(self.language, self.topic, interaction.user)
         if view is None:
             await interaction.followup.send("Bot found nothing on the web either.", ephemeral=True)
             return
@@ -491,22 +491,22 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
-        self.site_index_map: dict[str, SiteIndex] = {}
-        self._locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self.__site_index_map: dict[str, SiteIndex] = {}
+        self.__locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
-    async def load_language(self, name: str, *, force: bool = False) -> SiteIndex | None:
-        if not force and name in self.site_index_map:
-            return self.site_index_map[name]
-        async with self._locks[name]:
-            if not force and name in self.site_index_map:
-                return self.site_index_map[name]
+    async def __load_language(self, name: str, *, force: bool = False) -> SiteIndex | None:
+        if not force and name in self.__site_index_map:
+            return self.__site_index_map[name]
+        async with self.__locks[name]:
+            if not force and name in self.__site_index_map:
+                return self.__site_index_map[name]
             index = await build_language(self.bot.http_session, name)
             if index is not None:  # on failure keep the old index
-                self.site_index_map[name] = index
+                self.__site_index_map[name] = index
                 log.info("%s syntax: %s", name, index.describe())
-            return self.site_index_map.get(name)
+            return self.__site_index_map.get(name)
 
-    async def get_detail(self, site: str, entry: Entry) -> DetailInfo | None:
+    async def __get_detail(self, site: str, entry: Entry) -> DetailInfo | None:
         if entry.detail == "mdn":
             return await detail_mdn(self.bot.http_session, entry)
         extractor = EXTRACTORS.get(entry.detail or "")
@@ -518,7 +518,7 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
             return None
         return await asyncio.to_thread(render_page, data, url, anchor, extractor, entry.role)
 
-    async def web_view(self, language: str, topic: str, requester: discord.abc.User) -> ResultsView | None:
+    async def __web_view(self, language: str, topic: str, requester: discord.abc.User) -> ResultsView | None:
         domains = LANGUAGES[language].domains if language in LANGUAGES else ()
         matches = await search_web(self.bot.http_session, f"{language} {topic}", domains)
         if not matches:
@@ -549,14 +549,14 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
         name = ALIASES.get(language.lower())
         async with ctx.typing():
             matches: list[tuple[str, Entry]] = []
-            index = await self.load_language(name) if name else None
+            index = await self.__load_language(name) if name else None
             if index is not None:
                 matches = await index.search_async(topic)
             if name is not None and index is not None and relevant(topic, matches):
                 footer = f"Requested by {ctx.author} \N{MIDDLE DOT} {index.describe()}"
                 view: ResultsView | None = SyntaxResults(self, f"{name} syntax", matches, ctx.author.id, footer, language=name, topic=topic)
             else:
-                view = await self.web_view(name or language.lower(), topic, ctx.author)
+                view = await self.__web_view(name or language.lower(), topic, ctx.author)
         if view is None:
             await ctx.send("Bot found no documentation for that, in its references or on the web.")
             return

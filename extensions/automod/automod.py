@@ -35,7 +35,9 @@ class _ViolationManager:
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
 
-    async def add_violation(self, guild_id: int, user_id: int, name: str, *, rule_name: str, at: datetime) -> None:
+    async def add_violation(
+        self, guild_id: int, user_id: int, name: str, *, rule_name: str, at: datetime
+    ) -> None:
         await self.bot.database.add_violation(
             guild_id=guild_id,
             user_id=user_id,
@@ -46,13 +48,19 @@ class _ViolationManager:
             metadata={"rule_name": rule_name},
         )
 
-    async def reset_violations(self, guild_id: int, user_id: int, name: str | None) -> int:
-        return await self.bot.database.reset_violations(guild_id=guild_id, user_id=user_id, violation_name=name or "default")
+    async def reset_violations(
+        self, guild_id: int, user_id: int, name: str | None
+    ) -> int:
+        return await self.bot.database.reset_violations(
+            guild_id=guild_id, user_id=user_id, violation_name=name or "default"
+        )
 
-    async def mute_member(self, member: discord.Member, *, duration: timedelta | None, reason: str) -> None: ...
+    async def mute_member(
+        self, member: discord.Member, *, duration: timedelta | None, reason: str
+    ) -> None: ...
 
 
-class Automod(commands.Cog, name="Auto Moderation"):
+class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": True}):
     """Automod rule management."""
 
     help_emoji = "\N{ROBOT FACE}"
@@ -110,7 +118,12 @@ class Automod(commands.Cog, name="Auto Moderation"):
 
     @automod.command(name="edit", aliases=["modify", "change", "update"])
     @commands.has_permissions(administrator=True)
-    async def automod_edit(self, ctx: commands.Context[Bot], *, name: str = commands.parameter(description="The rule to edit")) -> None:
+    async def automod_edit(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        name: str = commands.parameter(description="The rule to edit"),
+    ) -> None:
         """Open an existing rule in the rule builder to change its trigger, conditions, effects, priority or name."""
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -135,7 +148,12 @@ class Automod(commands.Cog, name="Auto Moderation"):
 
     @automod.command(name="delete", aliases=["remove", "del", "rm"])
     @commands.has_permissions(administrator=True)
-    async def automod_delete(self, ctx: commands.Context[Bot], *, name: str = commands.parameter(description="The rule to delete")) -> None:
+    async def automod_delete(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        name: str = commands.parameter(description="The rule to delete"),
+    ) -> None:
         """Delete a rule after a confirmation prompt."""
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -175,7 +193,9 @@ class Automod(commands.Cog, name="Auto Moderation"):
         rule: Rule,
     ) -> None:
         await self._add_rule(guild_id, rule)
-        await interaction.response.edit_message(view=notice(f"## Saved Rule: {rule.name}", discord.Colour.green()))
+        await interaction.response.edit_message(
+            view=notice(f"## Saved Rule: {rule.name}", discord.Colour.green())
+        )
 
     async def finish_edit(
         self,
@@ -185,7 +205,9 @@ class Automod(commands.Cog, name="Auto Moderation"):
         rule: Rule,
     ) -> None:
         await self._edit_rule(guild_id, original, rule)
-        await interaction.response.edit_message(view=notice(f"## Updated Rule: {rule.name}", discord.Colour.green()))
+        await interaction.response.edit_message(
+            view=notice(f"## Updated Rule: {rule.name}", discord.Colour.green())
+        )
 
     async def finish_delete(
         self,
@@ -194,10 +216,16 @@ class Automod(commands.Cog, name="Auto Moderation"):
         interaction: discord.Interaction[discord.Client],
     ) -> None:
         await self._delete_rule(guild_id, name)
-        await interaction.response.edit_message(view=notice(f"## Deleted Rule: {name}", discord.Colour.green()))
+        await interaction.response.edit_message(
+            view=notice(f"## Deleted Rule: {name}", discord.Colour.green())
+        )
 
-    async def cancel_flow(self, interaction: discord.Interaction[discord.Client]) -> None:
-        await interaction.response.edit_message(view=notice("## Cancelled.", discord.Colour.red()))
+    async def cancel_flow(
+        self, interaction: discord.Interaction[discord.Client]
+    ) -> None:
+        await interaction.response.edit_message(
+            view=notice("## Cancelled.", discord.Colour.red())
+        )
 
     # Rule
 
@@ -208,7 +236,10 @@ class Automod(commands.Cog, name="Auto Moderation"):
         return Rule.parse(rule)
 
     async def _add_rule(self, guild_id: int, rule: Rule) -> None:
-        await self.bot.database.create_automod_rule(guild_id=guild_id, rule=asdict(rule))  # pyright: ignore[reportArgumentType]
+        await self.bot.database.create_automod_rule(
+            guild_id=guild_id,
+            rule=asdict(rule),  # pyright: ignore[reportArgumentType]
+        )
 
         # internal caching of rules
         if guild_id not in self.rules:
@@ -216,10 +247,14 @@ class Automod(commands.Cog, name="Auto Moderation"):
         self.rules[guild_id].append(rule)
 
     async def _edit_rule(self, guild_id: int, original: str, rule: Rule) -> None:
-        await self.bot.database.edit_automod_rule(guild_id=guild_id, name=original, **asdict(rule))
+        await self.bot.database.edit_automod_rule(
+            guild_id=guild_id, name=original, **asdict(rule)
+        )
 
         if guild_id in self.rules:
-            self.rules[guild_id] = [r for r in self.rules[guild_id] if r.name != original]
+            self.rules[guild_id] = [
+                r for r in self.rules[guild_id] if r.name != original
+            ]
         self.rules[guild_id].append(rule)
 
     async def _delete_rule(self, guild_id: int, name: str) -> None:
@@ -245,7 +280,13 @@ class Automod(commands.Cog, name="Auto Moderation"):
 
         await self.process_automod(guild=message.guild, message=message)
 
-    async def process_automod(self, *, guild: discord.Guild, message: discord.Message = MISSING, member: discord.Member = MISSING) -> None:
+    async def process_automod(
+        self,
+        *,
+        guild: discord.Guild,
+        message: discord.Message = MISSING,
+        member: discord.Member = MISSING,
+    ) -> None:
         if TYPE_CHECKING:
             assert isinstance(message.author, discord.Member)
 
@@ -253,10 +294,20 @@ class Automod(commands.Cog, name="Auto Moderation"):
             if not rule.enabled:
                 continue
 
-            if not await rule.trigger.check(message=message, member=member, key=rule.name, env=self.__trigger_environment):
+            if not await rule.trigger.check(
+                message=message,
+                member=member,
+                key=rule.name,
+                env=self.__trigger_environment,
+            ):
                 continue
 
-            _log.info("Rule %r triggered by %r in guild %r", rule.name, message.author.id, guild.id)
+            _log.info(
+                "Rule %r triggered by %r in guild %r",
+                rule.name,
+                message.author.id,
+                guild.id,
+            )
 
             if (
                 await first_failed(
@@ -298,7 +349,15 @@ class Automod(commands.Cog, name="Auto Moderation"):
 
         detail = f": {outcome.detail}" if outcome.status is not Status.DONE else ""
 
-        log("Effect %r %s for rule %r triggered by %r in guild %r%s", outcome.type.value, action, rule.name, message.author.id, guild_id, detail)
+        log(
+            "Effect %r %s for rule %r triggered by %r in guild %r%s",
+            outcome.type.value,
+            action,
+            rule.name,
+            message.author.id,
+            guild_id,
+            detail,
+        )
 
     def create_effect_store(self) -> EffectStore:
         return _ViolationManager(self.bot)
@@ -307,7 +366,9 @@ class Automod(commands.Cog, name="Auto Moderation"):
     async def on_automod_violation(self, member: discord.Member, name: str) -> None:
         for rule in await self.rules_for(member.guild.id, TriggerEvent.VIOLATION):
             if (
-                await rule.trigger.check(member=member, env=self.__trigger_environment, key=rule.name)
+                await rule.trigger.check(
+                    member=member, env=self.__trigger_environment, key=rule.name
+                )
                 and await first_failed(rule.conditions, member=member) is None
             ):
                 ctx = EffectContext(

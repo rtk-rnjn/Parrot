@@ -41,16 +41,7 @@ dependencies = [
     "uvloop; sys_platform != 'win32'",
     "watchfiles",
     "wikipedia-api",
-]
-
-[project.optional-dependencies]
-# Linear-time regex engine for user-supplied automod patterns (ReDoS protection).
-# The code falls back to the stdlib `re` when this is missing. Build it from source
-# (needs abseil + re2 headers) until a wheel exists for your Python version.
-re2 = ["google-re2"]
-
-[dependency-groups]
-dev = [
+    "google-re2",
     "autopep8",
     "bandit[sarif]",
     "black",
@@ -62,9 +53,6 @@ dev = [
     "ruff",
     "yapf",
 ]
-
-[tool.uv]
-default-groups = ["dev"]
 
 [tool.ruff]
 line-length = 150

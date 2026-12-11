@@ -584,14 +584,14 @@ class HackerNews(commands.Cog):
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
-        self.client: HackerNewsClient
+        self.__client: HackerNewsClient
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
     async def cog_load(self) -> None:
-        self.client = HackerNewsClient(self.bot.http_session)
+        self.__client = HackerNewsClient(self.bot.http_session)
 
     @contextlib.asynccontextmanager
-    async def _guard(self, ctx: commands.Context[Bot]) -> AsyncGenerator[None]:
+    async def __guard(self, ctx: commands.Context[Bot]) -> AsyncGenerator[None]:
         """Turn network failures into a friendly reply; every other error still propagates."""
         try:
             yield
@@ -606,10 +606,10 @@ class HackerNews(commands.Cog):
         Opens the top stories. Use the menu to switch feeds, and the buttons to search,
         open an item by ID or link, or look up a user.
         """
-        async with ctx.typing(), self._guard(ctx):
-            stories = await self.client.stories("top")
+        async with ctx.typing(), self.__guard(ctx):
+            stories = await self.__client.stories("top")
 
-            hub = HackerNewsHub(ctx.author, self.client)
+            hub = HackerNewsHub(ctx.author, self.__client)
             hub.set_stories(f"### Hacker News \N{MIDDLE DOT} {FEEDS['top'].title}", stories, "top")
             await hub.start(ctx, allowed_mentions=NO_MENTIONS)
 

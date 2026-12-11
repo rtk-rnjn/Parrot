@@ -2478,7 +2478,9 @@ class JavaScript(commands.Cog):
     async def show_java_script_gotchas(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(g.key, g.title) for g in GOTCHAS_DB]
-            return self.build_javascript_page_view(ctx, Page(partial(topic_list_items, "JavaScript Gotchas", "js gotcha", entries), colour=SECURITY_COLOUR))
+            return self.build_javascript_page_view(
+                ctx, Page(partial(topic_list_items, "JavaScript Gotchas", "js gotcha", entries), colour=SECURITY_COLOUR)
+            )
         info = await self.javascript_find_curated(GOTCHAS_DB, topic, "gotcha")
         return self.build_javascript_page_view(
             ctx,
@@ -2510,7 +2512,9 @@ class JavaScript(commands.Cog):
     async def retrieve_js_idiom_view(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(i.key, i.title) for i in IDIOMS_DB]
-            return self.build_javascript_page_view(ctx, Page(partial(topic_list_items, "JavaScript Idioms", "js idiom", entries), colour=ACTIVE_COLOUR))
+            return self.build_javascript_page_view(
+                ctx, Page(partial(topic_list_items, "JavaScript Idioms", "js idiom", entries), colour=ACTIVE_COLOUR)
+            )
         info = await self.javascript_find_curated(IDIOMS_DB, topic, "idiom")
         return self.build_javascript_page_view(
             ctx,
@@ -2543,7 +2547,9 @@ class JavaScript(commands.Cog):
     async def get_type_script_typing_info(self, ctx: commands.Context[Bot], topic: str | None) -> JavaScriptView:
         if not topic or not topic.strip():
             entries = [(t.key, t.title) for t in TYPING_DB]
-            return self.build_javascript_page_view(ctx, Page(partial(topic_list_items, "TypeScript & JSDoc Typing", "js typing", entries), colour=TS_BLUE))
+            return self.build_javascript_page_view(
+                ctx, Page(partial(topic_list_items, "TypeScript & JSDoc Typing", "js typing", entries), colour=TS_BLUE)
+            )
         info = await self.javascript_find_curated(TYPING_DB, topic, "typing topic")
         doc_url = info.doc if info.doc.startswith("http") else f"https://www.typescriptlang.org/docs/{info.doc.lstrip('/')}"
         return self.build_javascript_page_view(

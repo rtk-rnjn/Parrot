@@ -129,7 +129,7 @@ _MUTATING_BINARIES: dict[str, frozenset[str]] = {
 _GLOBAL_FLAGS = frozenset({"-y", "--yes", "--assumeyes", "-q", "--quiet", "--non-interactive"})
 
 
-def parse_manager_command(manager: str, raw_command: str) -> tuple[str, str]:
+def parse_manager_command(manager: str, raw_command: str) -> tuple[str, str]:  # noqa: PLR0912
     """Translate common read-only manager CLI forms into a catalog operation."""
     try:
         parts = shlex.split(raw_command)
@@ -162,7 +162,15 @@ def parse_manager_command(manager: str, raw_command: str) -> tuple[str, str]:
     }:
         raise MutationAttempt(operation_token.removeprefix("--"))
     if manager == "pacman" and operation_token.startswith(("-s", "-r", "-u")) and operation_token not in {"-ss", "-si"}:
-        action = "upgrade" if "u" in operation_token else "update" if "y" in operation_token else "remove" if operation_token.startswith("-r") else "install"
+        action = (
+            "upgrade"
+            if "u" in operation_token
+            else "update"
+            if "y" in operation_token
+            else "remove"
+            if operation_token.startswith("-r")
+            else "install"
+        )
         raise MutationAttempt(action)
     if operation_token in _SEARCH or operation_token in _SEARCH_FLAGS.get(manager, frozenset()):
         operation = "search"

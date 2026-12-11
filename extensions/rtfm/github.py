@@ -815,7 +815,9 @@ class GitHub(commands.Cog):
         homepage = data.get("homepage") or ""
         if homepage:
             links.append(("Homepage", homepage if homepage.startswith("http") else f"https://{homepage}"))
-        return self.build_github_page_view(ctx, Page(partial(repository_items, data, languages), url=data["html_url"], label="Open repository", links=links))
+        return self.build_github_page_view(
+            ctx, Page(partial(repository_items, data, languages), url=data["html_url"], label="Open repository", links=links)
+        )
 
     @github_group.command(name="issue", aliases=["issues", "i"], extras={"examples": ["github issue python/cpython 1234"]})
     async def github_issue(
@@ -956,7 +958,9 @@ class GitHub(commands.Cog):
             colour = CLOSED_COLOUR
         else:
             colour = OPEN_COLOUR
-        return self.build_github_page_view(ctx, Page(partial(compare_items, repo, base, head, data), url=data["html_url"], label="Open comparison", colour=colour))
+        return self.build_github_page_view(
+            ctx, Page(partial(compare_items, repo, base, head, data), url=data["html_url"], label="Open comparison", colour=colour)
+        )
 
     @github_group.command(name="topics", aliases=["topic"], extras={"examples": ["github topics python/cpython"]})
     async def github_topics(
@@ -989,7 +993,9 @@ class GitHub(commands.Cog):
         if not rows:
             msg = f"`{repo.full_name}` has no contributors yet."
             raise GitHubError(msg)
-        return self.build_github_page_view(ctx, Page(partial(contributors_items, repo, rows), url=f"{repo.url}/graphs/contributors", label="Open contributors"))
+        return self.build_github_page_view(
+            ctx, Page(partial(contributors_items, repo, rows), url=f"{repo.url}/graphs/contributors", label="Open contributors")
+        )
 
     @github_group.command(name="gist", aliases=["g"], extras={"examples": ["github gist 0123456789abcdef0123456789abcdef"]})
     async def github_gist(

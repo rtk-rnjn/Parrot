@@ -213,7 +213,9 @@ class PackageCatalogs:
                 version = snap.get("version")
                 summary = snap.get("summary")
                 hits.append(
-                    SearchHit(name, str(version) if version else None, str(summary) if summary else None, f"https://snapcraft.io/{quote(name, safe='')}")
+                    SearchHit(
+                        name, str(version) if version else None, str(summary) if summary else None, f"https://snapcraft.io/{quote(name, safe='')}"
+                    )
                 )
 
         return PackageCatalog("snapcraft", "Snap Store", "https://snapcraft.io/store", hits[:PACKAGE_SEARCH_LIMIT], len(hits))

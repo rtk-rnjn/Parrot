@@ -303,7 +303,9 @@ class Packages(commands.Cog, name="Packages"):
         if info.documentation and info.documentation != info.url:
             links.append(("Documentation", info.documentation))
         links.extend(info.extra_links)
-        return self.build_package_page_view(ctx, Page(partial(info_items, info), url=info.url, label=f"Open on {eco.label}", colour=eco.colour, links=links))
+        return self.build_package_page_view(
+            ctx, Page(partial(info_items, info), url=info.url, label=f"Open on {eco.label}", colour=eco.colour, links=links)
+        )
 
     async def versions_view(self, ctx: commands.Context[Bot], eco: Ecosystem, package: str) -> PackageView:
         registry = self.registries[eco]
@@ -327,7 +329,9 @@ class Packages(commands.Cog, name="Packages"):
     async def dependencies_view(self, ctx: commands.Context[Bot], eco: Ecosystem, package: str, version: str | None) -> PackageView:
         registry = self.registries[eco]
         deps = await registry.dependencies(registry.validate(package), registry.validate_version(version))
-        return self.build_package_page_view(ctx, Page(partial(dependency_items, eco, deps), url=deps.url, label=f"Open on {eco.label}", colour=eco.colour))
+        return self.build_package_page_view(
+            ctx, Page(partial(dependency_items, eco, deps), url=deps.url, label=f"Open on {eco.label}", colour=eco.colour)
+        )
 
     @commands.group(name="pypisearch", aliases=["pypi"], invoke_without_command=True, extras={"examples": ["pypisearch requests"]})
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -1213,7 +1217,9 @@ class Packages(commands.Cog, name="Packages"):
         for title, keys in groups:
             entries = [manager for manager in MANAGERS if manager.key in keys]
             embed.add_field(name=title, value=" · ".join(f"`{manager.key}`" for manager in entries), inline=False)
-        embed.set_footer(text="Use `pm <name>` for info, `pm search <name> <topic>` for docs, or `pm exec <name> search <package>` for catalog lookup.")
+        embed.set_footer(
+            text="Use `pm <name>` for info, `pm search <name> <topic>` for docs, or `pm exec <name> search <package>` for catalog lookup."
+        )
         return await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @package_manager.command(name="info", aliases=["about", "show"], extras={"examples": ["pm info apt", "pm info nix", "pm info pkgsrc"]})

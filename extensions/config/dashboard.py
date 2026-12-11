@@ -111,7 +111,12 @@ class ConfigDashboard(BaseLayoutView):
             )
         )
 
-    async def start(self, ctx: commands.Context[Bot]) -> discord.Message:
+    async def start(self, ctx: commands.Context[Bot], *, page_key: str | None = None) -> discord.Message:
+        if page_key is not None:
+            if page_key not in self.pages:
+                msg = f"Unknown configuration page: {page_key}"
+                raise ValueError(msg)
+            self.current_key = page_key
         await self.page.prepare()
         self.render()
         self.message = await ctx.reply(view=self, ephemeral=True)

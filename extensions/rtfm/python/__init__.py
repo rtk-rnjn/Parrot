@@ -2489,7 +2489,9 @@ class Python(commands.Cog):
     async def python_gotcha_view(self, ctx: commands.Context[Bot], topic: str | None) -> PythonView:
         if not topic or not topic.strip():
             entries = [(g.key, g.title) for g in GOTCHAS_DB]
-            return self.build_python_page_view(ctx, Page(partial(topic_list_items, "Python Gotchas", "python gotcha", entries), colour=SECURITY_COLOUR))
+            return self.build_python_page_view(
+                ctx, Page(partial(topic_list_items, "Python Gotchas", "python gotcha", entries), colour=SECURITY_COLOUR)
+            )
         info = await self.python_find_curated(GOTCHAS_DB, topic, "gotcha")
         return self.build_python_page_view(
             ctx,

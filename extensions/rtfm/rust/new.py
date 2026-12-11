@@ -2158,7 +2158,9 @@ class Rust(commands.Cog):
             raise RustError(msg)
         encoded = quote(cleaned, safe="")
         try:
-            data = await self.retrieve_json_data(f"{CRATES_API_URL}/{encoded}", headers=BASE_HEADERS, missing=f"crates.io has no crate {code(cleaned, 40)}.")
+            data = await self.retrieve_json_data(
+                f"{CRATES_API_URL}/{encoded}", headers=BASE_HEADERS, missing=f"crates.io has no crate {code(cleaned, 40)}."
+            )
         except RustError as error:
             suggestions = await self.crate_suggestions(cleaned)
             if suggestions:

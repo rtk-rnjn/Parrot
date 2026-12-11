@@ -677,7 +677,7 @@ class ResultsView(OwnedView):
 
     async def show_details(self, entry: Entry, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
-        info = await self.cog.fetch_entry_detail(self.site, entry)
+        info = await self.fetch_details_callback(self.site, entry)
         if info is None:
             with contextlib.suppress(discord.HTTPException):
                 await interaction.followup.send(

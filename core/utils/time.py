@@ -43,7 +43,7 @@ SHORT_RE = re.compile(
 )
 
 DISCORD_TS_RE = re.compile(r"<t:(?P<ts>\d+)(?:\:[RFfDdTt])?>")
-
+UTC = dt.UTC
 
 def _as_arrow_now(now: dt.datetime | None, tzinfo: dt.tzinfo) -> arrow.Arrow:
     if now is None:
@@ -94,7 +94,7 @@ class ShortTime:
         argument: str,
         *,
         now: dt.datetime | None = None,
-        tzinfo: dt.tzinfo = dt.UTC,
+        tzinfo: dt.tzinfo = UTC,
     ) -> None:
         base = _as_arrow_now(now, tzinfo)
         parsed = _parse_short(argument, base) or _parse_discord_ts(argument, tzinfo)
@@ -105,7 +105,7 @@ class ShortTime:
 
     @classmethod
     async def convert(cls, ctx: commands.Context[Bot], argument: str) -> ShortTime:
-        tzinfo = dt.UTC
+        tzinfo = UTC
         reminder = ctx.bot.reminder
         if reminder is not None:
             tzinfo = await reminder.get_tzinfo(ctx.author.id)
@@ -271,18 +271,18 @@ class UserFriendlyTime(commands.Converter):
         if m and m.group(0):
             data = {k: int(v or 0) for k, v in m.groupdict().items()}
             if any(data.values()):
-                dt = arrow.get(now).to(tzinfo).shift(check_imaginary=True, **data).datetime
+                datetime_result = arrow.get(now).to(tzinfo).shift(check_imaginary=True, **data).datetime
                 remaining = argument[m.end() :].strip()
-                r = FriendlyTimeResult(dt)
+                r = FriendlyTimeResult(datetime_result)
                 await r.ensure_constraints(ctx, self, now, remaining)
                 return r
 
         # 2) leading discord timestamp
         m = ShortTime.discord_fmt.match(argument)
         if m:
-            dt = arrow.get(int(m.group("ts"))).to(tzinfo).datetime
+            datetime_result = arrow.get(int(m.group("ts"))).to(tzinfo).datetime
             remaining = argument[m.end() :].strip()
-            r = FriendlyTimeResult(dt)
+            r = FriendlyTimeResult(datetime_result)
             await r.ensure_constraints(ctx, self, now, remaining)
             return r
 

@@ -253,7 +253,8 @@ class Developer(*DEPENDENCIES, commands.Cog):
                 show_stats=flags.show_stats,
             )
 
-            return await ctx.reply(output)
+            codeblock_output = self._format_codeblock(output, language)
+            return await ctx.reply(codeblock_output, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(extras={"examples": ["man printf", "man git-commit"]})
     async def man(
@@ -674,13 +675,19 @@ class Developer(*DEPENDENCIES, commands.Cog):
         return await ctx.reply(embed=embed)
 
     def _format_codeblock(self, content: str, lang: str = "") -> str:
-        """Safely wraps output in a codeblock and truncates if over Discord's 2000-char limit."""
-        # Prevent breaking out of the codeblock
-        safe_content = content.replace("```", "`\u200b``")
-        max_len = 1950 - len(lang)
-        if len(safe_content) > max_len:
-            safe_content = safe_content[:max_len] + "\n... [Output Truncated]"
-        return f"```{lang}\n{safe_content}\n```"
+        """Safely wraps output in a Discord codeblock within the 2000-char limit."""
+        content = re.sub(r"`+", lambda m: "`\u200b".join(m.group()), content)
+
+        opening = f"```{lang}\n"
+        closing = "\n```"
+        suffix = "\n... [Output Truncated]"
+
+        limit = 2000 - len(opening) - len(closing)
+
+        if len(content) > limit:
+            content = content[: limit - len(suffix)] + suffix
+
+        return f"{opening}{content}{closing}"
 
     @staticmethod
     def _int_to_base(n: int, base: int) -> str:

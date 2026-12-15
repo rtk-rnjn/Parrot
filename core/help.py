@@ -7,7 +7,7 @@ import os
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, get_args, get_origin
+from typing import TYPE_CHECKING, Any, Literal, Protocol, get_args, get_origin
 
 import arrow
 import discord
@@ -21,6 +21,10 @@ from .utils import BaseLayoutView, NoticeLayout, human_join, truncate
 
 if TYPE_CHECKING:
     from core import Bot
+
+    class ButtonHandler(Protocol):
+        async def __call__(self, interaction: discord.Interaction[Bot]) -> None: ...
+
 
 load_dotenv(verbose=True)
 
@@ -447,7 +451,7 @@ class HelpView(BaseLayoutView):
     def button(
         self,
         label: str,
-        handler: Any,
+        handler: ButtonHandler,
         *,
         emoji: str | None = None,
         style: discord.ButtonStyle = discord.ButtonStyle.secondary,

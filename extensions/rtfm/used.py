@@ -8,7 +8,6 @@ import aiohttp
 import discord
 from bs4 import BeautifulSoup, Comment, Tag
 from bs4.element import NavigableString
-from discord.utils import escape_markdown
 from yaml import safe_load as yaml_load
 
 from .tio import Tio
@@ -104,7 +103,7 @@ async def execute_run(
             # Too much output removes these markers.
             pass
 
-    return f"```\n{escape_markdown(result.strip())}```"
+    return result.strip()
 
 
 @dataclass

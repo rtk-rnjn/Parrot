@@ -18,7 +18,7 @@ class TicketCreateView(discord.ui.View):
         style=discord.ButtonStyle.primary,
         custom_id="create_ticket_button",
     )
-    async def create_ticket_button(self, interaction: discord.Interaction[Bot], button: discord.ui.Button) -> None:
+    async def create_ticket_button(self, interaction: discord.Interaction[Bot], _: discord.ui.Button) -> None:
         if interaction.guild is None:
             await interaction.response.send_message(
                 "This command can only be used in a server (guild).",
@@ -87,7 +87,10 @@ class Ticket(commands.Cog, command_attrs={"hidden": True}):
         embed = discord.Embed(
             title=f"{ctx.guild.name} Ticket System",
             description=message
-            or "Click the button below to create a new ticket. A staff member will assist you shortly. Do not create multiple tickets for the same issue.",
+            or (
+                "Click the button below to create a new ticket. A staff member will assist you shortly."
+                "Do not create multiple tickets for the same issue."
+            ),
         )
         channel = ctx.guild.get_channel(channel_id) if channel_id is not None else None
         if channel is None:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
+import datetime as dt
 import functools
 import logging
 from collections import defaultdict
@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-CACHE_TTL = datetime.timedelta(minutes=15)
-ERROR_TTL = datetime.timedelta(minutes=1)  # retry a site that failed soon, without hammering it
+CACHE_TTL = dt.timedelta(minutes=15)
+ERROR_TTL = dt.timedelta(minutes=1)  # retry a site that failed soon, without hammering it
 VIEW_TIMEOUT = 600
 PER_PAGE = 4  # 4 sections with link buttons keep the message under Discord's 40-component limit
 
@@ -35,17 +35,17 @@ class Snapshot:
 
     platform: Platform
     contests: list[Contest]
-    fetched_at: datetime.datetime
+    fetched_at: dt.datetime
     error: str | None = None
 
     @property
     def expired(self) -> bool:
         ttl = ERROR_TTL if self.error else CACHE_TTL
-        return datetime.datetime.now(datetime.UTC) - self.fetched_at > ttl
+        return dt.datetime.now(dt.UTC) - self.fetched_at > ttl
 
 
-def order(contests: list[Contest], now: datetime.datetime) -> list[Contest]:
-    far = datetime.datetime.max.replace(tzinfo=datetime.UTC)
+def order(contests: list[Contest], now: dt.datetime) -> list[Contest]:
+    far = dt.datetime.max.replace(tzinfo=dt.UTC)
     live = [contest for contest in contests if contest.status(now) != "ended"]
     return sorted(
         live,
@@ -56,7 +56,7 @@ def order(contests: list[Contest], now: datetime.datetime) -> list[Contest]:
     )
 
 
-def describe(contest: Contest, now: datetime.datetime) -> str:
+def describe(contest: Contest, now: dt.datetime) -> str:
     name = discord.utils.escape_markdown(contest.name)
     url = contest.url.replace("(", "%28").replace(")", "%29")
     lines = [f"**[{name}]({url})**"]
@@ -86,7 +86,7 @@ class KontestsView(PaginationLayout):
     def __init__(self, author: discord.User | discord.Member, snapshots: list[Snapshot]) -> None:
         self.snapshots = snapshots
         self.active = 0
-        now = datetime.datetime.now(datetime.UTC)
+        now = dt.datetime.now(dt.UTC)
         self.pages = [self.pages_for(snapshot, now) for snapshot in snapshots]
         super().__init__(
             author,
@@ -98,7 +98,7 @@ class KontestsView(PaginationLayout):
         )
 
     @staticmethod
-    def pages_for(snapshot: Snapshot, now: datetime.datetime) -> list[list[discord.ui.Item]]:
+    def pages_for(snapshot: Snapshot, now: dt.datetime) -> list[list[discord.ui.Item]]:
         if snapshot.error:
             return [[discord.ui.TextDisplay(f"Bot could not read {snapshot.platform.name}'s contest list. {snapshot.error}")]]
         if not snapshot.contests:
@@ -129,7 +129,7 @@ class KontestsView(PaginationLayout):
 
     def _update_container(self) -> None:
         snapshot = self.snapshots[self.active]
-        now = datetime.datetime.now(datetime.UTC)
+        now = dt.datetime.now(dt.UTC)
         ongoing = sum(contest.status(now) == "ongoing" for contest in snapshot.contests)
         upcoming = len(snapshot.contests) - ongoing
         summary = " \N{MIDDLE DOT} ".join(
@@ -179,7 +179,7 @@ class Kontests(commands.Cog, name="Contests"):
             cached = self.__snapshot_cache.get(platform.key)
             if cached is not None and not cached.expired:  # another caller refreshed it first
                 return cached
-            now = datetime.datetime.now(datetime.UTC)
+            now = dt.datetime.now(dt.UTC)
             try:
                 contests = await platform.fetch(self.bot.http_session)
             except Exception:  # one site changing its markup must not take the others down

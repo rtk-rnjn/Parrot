@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import re
 from typing import TYPE_CHECKING, Literal
 
@@ -92,7 +92,7 @@ def _expand_year(raw: str, *, pivot: int = 69) -> int:
     return 1900 + n if n >= pivot else 2000 + n
 
 
-def _shift_year(date: datetime.date, year: int) -> datetime.date:
+def _shift_year(date: dt.date, year: int) -> dt.date:
     try:
         return date.replace(year=year)
     except ValueError:  # 29 Feb into a non-leap year
@@ -128,7 +128,7 @@ def _resolve_month_day(data: dict[str, str | None], *, dayfirst: bool) -> tuple[
     return month, day
 
 
-def _parse_time(text: str) -> tuple[datetime.time, int] | None:
+def _parse_time(text: str) -> tuple[dt.time, int] | None:
     m = _TIME_RE.match(text)
     if m is None:
         return None
@@ -153,7 +153,7 @@ def _parse_time(text: str) -> tuple[datetime.time, int] | None:
 
     if hour > MAX_HOUR or minute > MAX_MINUTE_OR_SECOND or second > MAX_MINUTE_OR_SECOND:
         return None
-    return datetime.time(hour, minute, second), m.end()
+    return dt.time(hour, minute, second), m.end()
 
 
 class HumanDate:
@@ -197,8 +197,8 @@ class HumanDate:
         self,
         argument: str,
         *,
-        now: datetime.datetime | None = None,
-        tzinfo: datetime.tzinfo | None = None,
+        now: dt.datetime | None = None,
+        tzinfo: dt.tzinfo | None = None,
         dayfirst: bool = True,
         prefer: Prefer = "current",
     ) -> None:
@@ -212,12 +212,12 @@ class HumanDate:
         month, day = _resolve_month_day(data, dayfirst=dayfirst)
 
         if tzinfo is None:
-            tzinfo = datetime.UTC
+            tzinfo = dt.UTC
 
         if now is None:
-            now = datetime.datetime.now(tzinfo)
+            now = dt.datetime.now(tzinfo)
         elif now.tzinfo is None:
-            now = now.replace(tzinfo=datetime.UTC)
+            now = now.replace(tzinfo=dt.UTC)
         today = now.astimezone(tzinfo).date()
 
         year_raw = data.get("year")
@@ -225,7 +225,7 @@ class HumanDate:
         year = _expand_year(year_raw) if year_raw else today.year
 
         try:
-            date = datetime.date(year, month, day)
+            date = dt.date(year, month, day)
         except ValueError:
             message = f"`{m.group(0)}` isn't a real date."
             raise commands.BadArgument(message) from None
@@ -242,19 +242,19 @@ class HumanDate:
             time, end = parsed_time
             rest = rest[end:].strip()
         else:
-            time = datetime.time(0, 0)
+            time = dt.time(0, 0)
 
         self.date = date
         self.has_time = parsed_time is not None
         self.remaining = rest
-        self.datetime = datetime.datetime.combine(date, time, tzinfo=tzinfo)
+        self.datetime = dt.datetime.combine(date, time, tzinfo=tzinfo)
 
     def __repr__(self) -> str:
         return f"<HumanDate date={self.date!r} has_year={self.has_year} remaining={self.remaining!r}>"
 
     @classmethod
     async def convert(cls, ctx: commands.Context[Bot], argument: str) -> HumanDate:
-        tzinfo = datetime.UTC
+        tzinfo = dt.UTC
         reminder = ctx.bot.reminder
         if reminder is not None:
             tzinfo = await reminder.get_tzinfo(ctx.author.id)
@@ -262,8 +262,8 @@ class HumanDate:
 
 
 class DateTransformer(app_commands.Transformer):
-    async def transform(self, interaction: discord.Interaction[Bot], value: str) -> datetime.datetime:
-        tzinfo = datetime.UTC
+    async def transform(self, interaction: discord.Interaction[Bot], value: str) -> dt.datetime:
+        tzinfo = dt.UTC
         reminder = interaction.client.reminder
         if reminder is not None:
             tzinfo = await reminder.get_tzinfo(interaction.user.id)

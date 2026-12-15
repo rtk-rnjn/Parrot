@@ -24,10 +24,10 @@ def _limit_resources() -> None:
 
 def main() -> int:
     # 1. Heavy imports + font cache warm-up BEFORE limits
-    import matplotlib  # noqa: PLC0415
+    import matplotlib as mpl  # noqa: PLC0415
 
-    matplotlib.use("Agg")
-    matplotlib.rcParams["text.usetex"] = False
+    mpl.use("Agg")
+    mpl.rcParams["text.usetex"] = False
     from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: PLC0415
     from matplotlib.figure import Figure  # noqa: PLC0415
 

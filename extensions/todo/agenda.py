@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import calendar
-import datetime
+import datetime as dt
 import logging
 from collections import defaultdict
 from dataclasses import dataclass
@@ -29,12 +29,12 @@ MAX_SELECT_OPTIONS = 25
 
 @dataclass(frozen=True, slots=True)
 class AgendaEntry:
-    when: datetime.datetime
+    when: dt.datetime
     icon: str
     text: str
 
 
-def month_grid(year: int, month: int, *, today: datetime.date, marked_days: set[int]) -> str:
+def month_grid(year: int, month: int, *, today: dt.date, marked_days: set[int]) -> str:
     """Render a Sunday-first month as a code block.
 
     Today is wrapped in brackets and days with tasks or reminders carry a dot.
@@ -45,7 +45,7 @@ def month_grid(year: int, month: int, *, today: datetime.date, marked_days: set[
     def cell(day: int) -> str:
         if day == 0:
             return "    "
-        if today == datetime.date(year, month, day):
+        if today == dt.date(year, month, day):
             return f"[{day:>2}]"
         return f" {day:>2}{'\N{BULLET}' if day in marked_days else ' '}"
 
@@ -60,9 +60,9 @@ class AgendaPanel(BaseLayoutView):
         super().__init__(author=author)
         self.cog = cog
         self.author = author
-        self.tz: datetime.tzinfo = datetime.UTC
-        self.entries: dict[datetime.date, list[AgendaEntry]] = defaultdict(list)
-        today = datetime.datetime.now(self.tz).date()
+        self.tz: dt.tzinfo = dt.UTC
+        self.entries: dict[dt.date, list[AgendaEntry]] = defaultdict(list)
+        today = dt.datetime.now(self.tz).date()
         self.year, self.month, self.day = today.year, today.month, today.day
 
     @classmethod
@@ -75,12 +75,12 @@ class AgendaPanel(BaseLayoutView):
         return panel
 
     @property
-    def today(self) -> datetime.date:
-        return datetime.datetime.now(self.tz).date()
+    def today(self) -> dt.date:
+        return dt.datetime.now(self.tz).date()
 
     @property
-    def selected_date(self) -> datetime.date:
-        return datetime.date(self.year, self.month, self.day)
+    def selected_date(self) -> dt.date:
+        return dt.date(self.year, self.month, self.day)
 
     def marked_days(self) -> set[int]:
         return {date.day for date in self.entries if (date.year, date.month) == (self.year, self.month)}
@@ -113,7 +113,7 @@ class AgendaPanel(BaseLayoutView):
                 str(timer["metadata"]["reminder_text"]),
             )
 
-    def _add(self, when: datetime.datetime, icon: str, text: str) -> None:
+    def _add(self, when: dt.datetime, icon: str, text: str) -> None:
         local = as_utc(when).astimezone(self.tz)
         self.entries[local.date()].append(AgendaEntry(when=local, icon=icon, text=clip(text, 70)))
 
@@ -153,8 +153,8 @@ class AgendaPanel(BaseLayoutView):
         if marked:
             options = [
                 discord.SelectOption(
-                    label=f"{datetime.date(self.year, self.month, day):%a} {day}",
-                    description=f"{len(self.entries[datetime.date(self.year, self.month, day)])} item(s)",
+                    label=f"{dt.date(self.year, self.month, day):%a} {day}",
+                    description=f"{len(self.entries[dt.date(self.year, self.month, day)])} item(s)",
                     value=str(day),
                     default=day == self.day,
                 )

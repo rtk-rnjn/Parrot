@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import logging
 import math
 from collections.abc import Awaitable, Callable
@@ -91,13 +91,13 @@ class TaskDraft:
 
     title: str
     notes: str | None
-    due: datetime.datetime | None
+    due: dt.datetime | None
     priority: TodoPriority
 
 
-def filter_items(items: list[TodoItem], selected: TodoFilter, tz: datetime.tzinfo) -> list[TodoItem]:
+def filter_items(items: list[TodoItem], selected: TodoFilter, tz: dt.tzinfo) -> list[TodoItem]:
     """Return the items that belong to ``selected``, preserving order."""
-    now = datetime.datetime.now(tz)
+    now = dt.datetime.now(tz)
 
     def keep(item: TodoItem) -> bool:
         done = item["status"] == TodoStatus.COMPLETED
@@ -145,7 +145,7 @@ class TaskModal(discord.ui.Modal):
         heading: str,
         on_save: Callable[[discord.Interaction, TaskDraft], Awaitable[None]],
         item: TodoItem | None = None,
-        tz: datetime.tzinfo = datetime.UTC,
+        tz: dt.tzinfo = dt.UTC,
         due_text: str = "",
     ) -> None:
         super().__init__(title=heading)
@@ -195,7 +195,7 @@ class TaskModal(discord.ui.Modal):
 
     async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         raw_due = self.due_input.value.strip()
-        due: datetime.datetime | None = None
+        due: dt.datetime | None = None
 
         if raw_due and self.item and self.item["due"] and raw_due == self.initial_due_text:
             due = self.item["due"]
@@ -242,7 +242,7 @@ class TodoPanel(BaseLayoutView):
         self.page = 0
         self.confirming_delete = False
         self.items: list[TodoItem] = []
-        self.tz: datetime.tzinfo = datetime.UTC
+        self.tz: dt.tzinfo = dt.UTC
 
     @classmethod
     async def open(cls, cog: Todo, author: discord.User | discord.Member, **kwargs: Any) -> Self:
@@ -358,7 +358,7 @@ class TodoPanel(BaseLayoutView):
                 ),
             )
         )
-        if self.tz == datetime.UTC:
+        if self.tz == dt.UTC:
             children.append(discord.ui.TextDisplay("-# Times you type are read as UTC. Use the `timezone set` command to change that."))
 
         return discord.ui.Container(*children, accent_colour=discord.Colour.blurple())
@@ -517,7 +517,7 @@ class TodoPanel(BaseLayoutView):
         await self.cog.update_task(self.author.id, item["id"], due=preset_due(values[0], self.tz))
         await self.refresh(interaction)
 
-    async def _apply_due(self, interaction: discord.Interaction, due: datetime.datetime) -> None:
+    async def _apply_due(self, interaction: discord.Interaction, due: dt.datetime) -> None:
         if self.selected_id is not None:
             await self.cog.update_task(self.author.id, self.selected_id, due=due)
         await self.refresh(interaction)
@@ -596,12 +596,12 @@ class TodoDueLayout(BaseLayoutView):
                     style=discord.ButtonStyle.success,
                 ),
                 make_button(
-                    partial(self._snooze, datetime.timedelta(hours=1)),
+                    partial(self._snooze, dt.timedelta(hours=1)),
                     label="Snooze 1h",
                     emoji="\N{SLEEPING FACE}",
                 ),
                 make_button(
-                    partial(self._snooze, datetime.timedelta(days=1)),
+                    partial(self._snooze, dt.timedelta(days=1)),
                     label="Tomorrow",
                     emoji="\N{CALENDAR}",
                 ),
@@ -614,7 +614,7 @@ class TodoDueLayout(BaseLayoutView):
         text = f"\N{WHITE HEAVY CHECK MARK} Marked **{clip(self.item['title'], 100)}** as done."
         await interaction.response.edit_message(view=NoticeLayout(text))
 
-    async def _snooze(self, delta: datetime.timedelta, interaction: discord.Interaction) -> None:
+    async def _snooze(self, delta: dt.timedelta, interaction: discord.Interaction) -> None:
         due = discord.utils.utcnow() + delta
         await self.cog.update_task(self.user.id, self.item["id"], due=due)
         text = f"\N{SLEEPING FACE} **{clip(self.item['title'], 100)}** snoozed until {discord.utils.format_dt(due, 'f')}."

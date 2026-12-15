@@ -7,6 +7,9 @@ requires-python = ">=3.14"
 dependencies = [
     "akinator",
     "arrow",
+    "autopep8",
+    "bandit[sarif]",
+    "black",
     "cachetools",
     "chess",
     "colorama",
@@ -14,16 +17,20 @@ dependencies = [
     "discord.py[speed,voice]",
     "docstring_parser",
     "english-words",
+    "flake8",
+    "flake8-bandit",
+    "google-re2",
     "humanfriendly",
     "humanize",
+    "isort",
     "itsdangerous",
     "jinja2",
     "jishaku[procinfo]",
     "lxml",
     "markdownify",
     "matplotlib",
-    "numpy",
     "numba",
+    "numpy",
     "opencv-python-headless",
     "orjson",
     "pandas",
@@ -31,28 +38,22 @@ dependencies = [
     "pillow",
     "pomice",
     "pygit2",
+    "pylint",
     "pymongo",
+    "pyright",
     "python-dotenv",
     "python-frontmatter",
     "qrcode[pil]",
     "rapidfuzz",
     "redis[hiredis]",
+    "ruff",
     "sympy",
     "uvloop; sys_platform != 'win32'",
     "watchfiles",
     "wikipedia-api",
-    "google-re2",
-    "autopep8",
-    "bandit[sarif]",
-    "black",
-    "flake8",
-    "flake8-bandit",
-    "isort",
-    "pylint",
-    "pyright",
-    "ruff",
     "yapf",
 ]
+
 
 [tool.ruff]
 line-length = 150
@@ -60,77 +61,38 @@ target-version = "py314"
 
 [tool.ruff.lint]
 select = [
-    # pycodestyle / Pyflakes
-    "E",
-    "W",
-    "F",
-
-    # isort
-    "I",
-
-    # Bugbear
-    "B",
-
-    # flake8-builtins
     "A",
-
-    # flake8-comprehensions
-    "C4",
-
-    # pyupgrade
-    "UP",
-
-    # flake8-simplify
-    "SIM",
-
-    # flake8-return
-    "RET",
-
-    # Ruff
-    "RUF",
-
-    # Async
+    "ARG",
     "ASYNC",
-
-    # Datetime
+    "B",
+    "BLE",
+    "C4",
     "DTZ",
-
-    # Future annotations
-    "FA",
-
-    # Implicit string concatenation
-    "ISC",
-
-    # Pylint
-    "PL",
-
-    # flake8-pie
-    "PIE",
-
-    # pygrep-hooks
-    "PGH",
-
-    # Debugger
-    "T10",
-
-    # Print
-    "T20",
-
-    # Error messages
+    "E",
     "EM",
-
-    # Logging
+    "F",
+    "FA",
+    "FBT",
     "G",
+    "I",
+    "ICN",
+    "ISC",
     "LOG",
-
-    # pathlib
-    "PTH",
-
-    # Performance
+    "N",
     "PERF",
-
-    # Bandit / security
+    "PGH",
+    "PIE",
+    "PL",
+    "PTH",
+    "RET",
+    "RUF",
     "S",
+    "SIM",
+    "SLF",
+    "T10",
+    "T20",
+    "UP",
+    "W",
 ]
 
 ignore = [
@@ -157,10 +119,21 @@ docstring-code-format = true
 [tool.pyright]
 include = ["core", "extensions"]
 typeCheckingMode = "basic"
-pythonVersion = "3.15"
+pythonVersion = "3.14"
 venvPath = "."
 venv = ".venv"
+
+useLibraryCodeForTypes = false
 reportUnnecessaryTypeIgnoreComment = "warning"
+
+exclude = [
+    "**/__pycache__",
+    "**/.pytest_cache",
+    "**/.ruff_cache",
+    "**/build",
+    "**/dist",
+    "**/tests",
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 15

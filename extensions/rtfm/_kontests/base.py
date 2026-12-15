@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
@@ -30,18 +30,18 @@ class Contest:
 
     name: str
     url: str
-    start: datetime.datetime | None
-    end: datetime.datetime | None
+    start: dt.datetime | None
+    end: dt.datetime | None
     kind: str | None = None  # "Heuristic", "Hackathon", "ICPC rules"
     rated: str | None = None  # "rated", "unrated", "rated to 1999"
     host: str | None = None  # who runs it, when the site says
     description: str = ""  # one short line, already plain
 
     @property
-    def duration(self) -> datetime.timedelta | None:
+    def duration(self) -> dt.timedelta | None:
         return self.end - self.start if self.start is not None and self.end is not None else None
 
-    def status(self, now: datetime.datetime) -> Status:
+    def status(self, now: dt.datetime) -> Status:
         if self.end is not None and now >= self.end:
             return "ended"
         if self.start is not None and now >= self.start:
@@ -92,8 +92,8 @@ def parse_each[T](items: Iterable[T], parse: Callable[[T], Contest | None], plat
     return contests
 
 
-def utc(timestamp: float) -> datetime.datetime:
-    return datetime.datetime.fromtimestamp(timestamp, tz=datetime.UTC)
+def utc(timestamp: float) -> dt.datetime:
+    return dt.datetime.fromtimestamp(timestamp, tz=dt.UTC)
 
 
 def plain_text(value: str | None) -> str:

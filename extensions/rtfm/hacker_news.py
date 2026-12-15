@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import datetime
+import datetime as dt
 import html
 import logging
 import re
@@ -119,7 +119,7 @@ def _timestamp(
     item: Item,
     style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R",
 ) -> str:
-    moment = datetime.datetime.fromtimestamp(item["time"], datetime.UTC)
+    moment = dt.datetime.fromtimestamp(item["time"], dt.UTC)
     return discord.utils.format_dt(moment, style=style)
 
 
@@ -177,10 +177,10 @@ def story_text(rank: int, item: Item) -> str:
 
 async def _user_tzinfo(
     interaction: discord.Interaction[Bot],
-) -> datetime.tzinfo:
+) -> dt.tzinfo:
     reminder = getattr(interaction.client, "reminder", None)
     if reminder is None:
-        return datetime.UTC
+        return dt.UTC
     return await reminder.get_tzinfo(interaction.user.id)
 
 
@@ -247,7 +247,7 @@ class HackerNewsClient:
     async def stories(self, feed: str) -> list[Item]:
         return await self.items((await self.feed(feed))[:MAX_STORIES])
 
-    async def search(self, query: str, *, since: datetime.datetime | None = None) -> list[Item]:
+    async def search(self, query: str, *, since: dt.datetime | None = None) -> list[Item]:
         """Search stories through Algolia, returning items shaped like the Firebase ones."""
         params = {
             "query": query,
@@ -563,7 +563,7 @@ class HackerNewsHub(PaginationLayout):
     async def search(self, interaction: discord.Interaction[Bot], query: str, since_text: str) -> None:
         query = query.strip()
 
-        since: datetime.datetime | None = None
+        since: dt.datetime | None = None
         if since_text.strip():
             try:
                 since = await self._parse_since(interaction, since_text)
@@ -592,7 +592,7 @@ class HackerNewsHub(PaginationLayout):
         await interaction.edit_original_response(view=self)
 
     @staticmethod
-    async def _parse_since(interaction: discord.Interaction[Bot], text: str) -> datetime.datetime:
+    async def _parse_since(interaction: discord.Interaction[Bot], text: str) -> dt.datetime:
         parsed = HumanDate(
             text,
             now=interaction.created_at,
@@ -643,7 +643,7 @@ class HackerNewsHub(PaginationLayout):
             )
             return
 
-        created = datetime.datetime.fromtimestamp(user["created"], datetime.UTC)
+        created = dt.datetime.fromtimestamp(user["created"], dt.UTC)
         lines = [
             f"**Karma:** {format_count(user.get('karma', 0))}",
             f"**Joined:** {discord.utils.format_dt(created, style='D')} ({discord.utils.format_dt(created, style='R')})",

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, cast
 
 from .base import Contest, Platform, get_json, one_line, parse_each, plain_text, utc
@@ -46,7 +46,7 @@ def parse(item: CodeforcesContest) -> Contest | None:
     if item["phase"] not in ("BEFORE", "CODING"):
         return None
     start = utc(item["startTimeSeconds"]) if "startTimeSeconds" in item else None
-    end = start + datetime.timedelta(seconds=item["durationSeconds"]) if start is not None else None
+    end = start + dt.timedelta(seconds=item["durationSeconds"]) if start is not None else None
     return Contest(
         name=item["name"],
         url=CONTEST_URL.format(id=item["id"]),

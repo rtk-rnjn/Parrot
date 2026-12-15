@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
+import datetime as dt
 import pathlib
 import random
 import string
@@ -152,7 +152,7 @@ class NumberMemory:
             self.embed.description = "```yml\nGuess!\n```"
             self.file = None
         else:
-            time = discord.utils.utcnow() + datetime.timedelta(seconds=self.pause_time + 1)
+            time = discord.utils.utcnow() + dt.timedelta(seconds=self.pause_time + 1)
             pause = discord.utils.format_dt(time, style="R")
             file = await self.generate_image()
             file = discord.File(file, "number.png")

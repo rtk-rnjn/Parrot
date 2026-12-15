@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
 from .base import Contest, Platform, get_json, one_line, parse_each, plain_text
@@ -44,8 +44,8 @@ def parse(item: HackerEarthEvent) -> Contest | None:
     return Contest(
         name=item["title"],
         url=item["url"],
-        start=datetime.datetime.fromisoformat(item["start_utc_tz"]),
-        end=datetime.datetime.fromisoformat(item["end_utc_tz"]),
+        start=dt.datetime.fromisoformat(item["start_utc_tz"]),
+        end=dt.datetime.fromisoformat(item["end_utc_tz"]),
         kind=item.get("challenge_type") or None,
         host="college" if item.get("college") else None,
         description=one_line(plain_text(item.get("description"))),

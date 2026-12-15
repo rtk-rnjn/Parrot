@@ -6,7 +6,7 @@ so views stay declarative.
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 from collections.abc import Awaitable, Callable, Sequence
 from typing import TYPE_CHECKING
 
@@ -64,29 +64,29 @@ def clip(
     return prefix + text[:available] + suffix
 
 
-def as_utc(value: datetime.datetime) -> datetime.datetime:
+def as_utc(value: dt.datetime) -> dt.datetime:
     """Treat naive datetimes (as returned by MongoDB) as UTC."""
-    return value.replace(tzinfo=datetime.UTC) if value.tzinfo is None else value
+    return value.replace(tzinfo=dt.UTC) if value.tzinfo is None else value
 
 
-def local_text(value: datetime.datetime, tz: datetime.tzinfo) -> str:
+def local_text(value: dt.datetime, tz: dt.tzinfo) -> str:
     """Format ``value`` in ``tz`` using a string the time parsers accept."""
     return as_utc(value).astimezone(tz).strftime("%Y-%m-%d %H:%M")
 
 
-def format_due(value: datetime.datetime) -> str:
+def format_due(value: dt.datetime) -> str:
     """Render a Discord timestamp as ``relative (full date)``."""
     value = as_utc(value)
     return f"{discord.utils.format_dt(value, 'R')} ({discord.utils.format_dt(value, 'f')})"
 
 
-async def get_user_tz(bot: Bot, user_id: int) -> datetime.tzinfo:
+async def get_user_tz(bot: Bot, user_id: int) -> dt.tzinfo:
     """Return the user's configured timezone, defaulting to UTC."""
     reminder = bot.reminder
-    return await reminder.get_tzinfo(user_id) if reminder is not None else datetime.UTC
+    return await reminder.get_tzinfo(user_id) if reminder is not None else dt.UTC
 
 
-async def parse_future(interaction: discord.Interaction[Bot], text: str) -> datetime.datetime:
+async def parse_future(interaction: discord.Interaction[Bot], text: str) -> dt.datetime:
     """Parse ``text`` as a future time in the invoking user's timezone.
 
     Raises
@@ -99,22 +99,22 @@ async def parse_future(interaction: discord.Interaction[Bot], text: str) -> date
     return FutureTime(text.strip(), now=interaction.created_at, tzinfo=tz).dt
 
 
-def preset_due(key: str, tz: datetime.tzinfo) -> datetime.datetime | None:
+def preset_due(key: str, tz: dt.tzinfo) -> dt.datetime | None:
     """Resolve a :data:`DUE_PRESETS` key to a concrete datetime in ``tz``."""
-    now = datetime.datetime.now(tz)
+    now = dt.datetime.now(tz)
 
-    def at(day: datetime.datetime, hour: int) -> datetime.datetime:
+    def at(day: dt.datetime, hour: int) -> dt.datetime:
         return day.replace(hour=hour, minute=0, second=0, microsecond=0)
 
     match key:
         case "today":
-            return max(at(now, 18), now + datetime.timedelta(hours=1))
+            return max(at(now, 18), now + dt.timedelta(hours=1))
         case "tomorrow":
-            return at(now + datetime.timedelta(days=1), 9)
+            return at(now + dt.timedelta(days=1), 9)
         case "weekend":
-            return at(now + datetime.timedelta(days=(5 - now.weekday()) % 7 or 7), 9)
+            return at(now + dt.timedelta(days=(5 - now.weekday()) % 7 or 7), 9)
         case "next_week":
-            return at(now + datetime.timedelta(days=7 - now.weekday()), 9)
+            return at(now + dt.timedelta(days=7 - now.weekday()), 9)
     return None
 
 
@@ -154,7 +154,7 @@ class WhenModal(discord.ui.Modal):
         self,
         *,
         heading: str,
-        on_pick: Callable[[discord.Interaction, datetime.datetime], Awaitable[None]],
+        on_pick: Callable[[discord.Interaction, dt.datetime], Awaitable[None]],
         default: str = "",
     ) -> None:
         super().__init__(title=heading)

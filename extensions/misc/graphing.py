@@ -16,7 +16,7 @@ __lazy_modules__ = {
     "sympy",
 }
 
-import matplotlib
+import matplotlib as mpl
 import numpy as np
 from jishaku.functools import executor_function
 from matplotlib import pyplot as plt
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
 
-matplotlib.use("agg")
+mpl.use("agg")
 plt.style.use(("bmh", "ggplot"))
 __all__ = ("boxplot", "plotfn")
 

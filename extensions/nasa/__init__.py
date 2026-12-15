@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import datetime
+import datetime as dt
 import html
 import io
 import json
@@ -62,8 +62,8 @@ EPIC_FALLBACK_URL = "https://api.nasa.gov/EPIC/api"
 EPIC_ARCHIVE = "https://epic.gsfc.nasa.gov/archive"
 LIBRARY_URL = "https://images-api.nasa.gov/search"
 
-APOD_FIRST = datetime.date(1995, 6, 16)
-APOD_TZ = datetime.timezone(datetime.timedelta(hours=-5))
+APOD_FIRST = dt.date(1995, 6, 16)
+APOD_TZ = dt.timezone(dt.timedelta(hours=-5))
 ROVERS = ("curiosity", "perseverance", "opportunity", "spirit")
 LIBRARY_MEDIA = (
     ("all", "Everything"),
@@ -219,8 +219,8 @@ def number(value: object) -> float:
         return 0.0
 
 
-def apod_today() -> datetime.date:
-    return datetime.datetime.now(APOD_TZ).date()
+def apod_today() -> dt.date:
+    return dt.datetime.now(APOD_TZ).date()
 
 
 def stamp(
@@ -230,11 +230,11 @@ def stamp(
     if not isinstance(value, str) or not value:
         return "unknown"
     try:
-        moment = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        moment = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return clean(value)
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=datetime.UTC)
+        moment = moment.replace(tzinfo=dt.UTC)
     return discord.utils.format_dt(moment, style)
 
 
@@ -486,9 +486,9 @@ class NasaLayout(BaseLayoutView):
         self.container = discord.ui.Container(accent_colour=NASA_BLUE)
         self.add_item(self.container)
 
-    async def parse_date(self, text: str, *, prefer: str = "current") -> datetime.date:
+    async def parse_date(self, text: str, *, prefer: str = "current") -> dt.date:
         reminder = self.bot.reminder
-        tzinfo = await reminder.get_tzinfo(self.user_id) if reminder is not None else datetime.UTC
+        tzinfo = await reminder.get_tzinfo(self.user_id) if reminder is not None else dt.UTC
         try:
             return HumanDate(text, now=discord.utils.utcnow(), tzinfo=tzinfo, prefer=prefer).date  # type: ignore[arg-type]
         except commands.BadArgument as exc:
@@ -759,7 +759,7 @@ class ApodPage(Page):
 
     def __init__(self, client: NasaClient) -> None:
         super().__init__(client)
-        self.date: datetime.date | None = None
+        self.date: dt.date | None = None
         self.entry: dict[str, Any] | None = None
 
     async def refresh(self) -> None:
@@ -781,7 +781,7 @@ class ApodPage(Page):
                 return entry
         raise last_err or NasaError("NASA sent an unexpected APOD response.")
 
-    async def _library_fallback(self, date: datetime.date | None) -> dict[str, Any]:
+    async def _library_fallback(self, date: dt.date | None) -> dict[str, Any]:
         data = await self.client.get(
             LIBRARY_URL,
             {
@@ -810,7 +810,7 @@ class ApodPage(Page):
             "copyright": meta.get("center") or "NASA",
         }
 
-    async def fetch(self, date: datetime.date | None, *, random: bool = False) -> None:
+    async def fetch(self, date: dt.date | None, *, random: bool = False) -> None:
         today_et = apod_today()
         target = min(date, today_et) if date is not None else None
         params: dict[str, Any] = {"thumbs": "true"}
@@ -826,7 +826,7 @@ class ApodPage(Page):
             entry = await self._request_apod(params, ttl)
         except NasaError as exc:
             if not random and (exc.status == HTTP_NOT_FOUND_STATUS or exc.server_error):
-                fallback_date = (target or today_et) - datetime.timedelta(days=1)
+                fallback_date = (target or today_et) - dt.timedelta(days=1)
                 try:
                     entry = await self._request_apod(
                         {"date": fallback_date.isoformat(), "thumbs": "true"},
@@ -851,7 +851,7 @@ class ApodPage(Page):
         if date < APOD_FIRST:
             msg = f"APOD starts on {APOD_FIRST.isoformat()}."
             raise NasaError(msg)
-        if date > discord.utils.utcnow().date() + datetime.timedelta(days=1):
+        if date > discord.utils.utcnow().date() + dt.timedelta(days=1):
             msg = "That date is in the future."
             raise NasaError(msg)
         await self.fetch(date)
@@ -895,7 +895,7 @@ class EpicPage(Page):
 
     def __init__(self, client: NasaClient) -> None:
         super().__init__(client)
-        self.date: datetime.date | None = None
+        self.date: dt.date | None = None
         self.collection = "natural"
         self.images: list[dict[str, Any]] = []
         self.index = 0
@@ -903,7 +903,7 @@ class EpicPage(Page):
     async def refresh(self) -> None:
         await self.fetch(self.date, self.collection)
 
-    async def fetch(self, date: datetime.date | None, collection: str) -> None:
+    async def fetch(self, date: dt.date | None, collection: str) -> None:
         suffix = f"/{collection}" + (f"/date/{date.isoformat()}" if date else "")
         ttl = 1800.0 if date is None else 21600.0
         data: Any = None
@@ -1037,14 +1037,14 @@ class MarsPage(Page):
     def __init__(self, client: NasaClient) -> None:
         super().__init__(client)
         self.rover = "curiosity"
-        self.date: datetime.date | None = None
+        self.date: dt.date | None = None
         self.photos: list[dict[str, Any]] = []
         self.index = 0
 
     async def refresh(self) -> None:
         await self.fetch(self.rover, self.date)
 
-    async def _fetch_library_mars(self, rover: str, date: datetime.date | None) -> list[dict[str, Any]]:
+    async def _fetch_library_mars(self, rover: str, date: dt.date | None) -> list[dict[str, Any]]:
         query = f"{rover} mars rover"
         params: dict[str, Any] = {
             "q": query,
@@ -1081,7 +1081,7 @@ class MarsPage(Page):
                 fallback_results.append(photo)
         return (results or fallback_results)[:100]
 
-    async def fetch(self, rover: str, date: datetime.date | None) -> None:
+    async def fetch(self, rover: str, date: dt.date | None) -> None:
         if date is None:
             url, params, key, ttl = (
                 f"{MARS_URL}/{rover}/latest_photos",
@@ -1206,10 +1206,10 @@ class AsteroidPage(Page):
     async def refresh(self) -> None:
         await self.feed(self.start, self.end)
 
-    async def _cad_fallback(self, start: datetime.date, end: datetime.date) -> list[dict[str, Any]]:
+    async def _cad_fallback(self, start: dt.date, end: dt.date) -> list[dict[str, Any]]:
         params = {
             "date-min": start.isoformat(),
-            "date-max": (end + datetime.timedelta(days=1)).isoformat(),
+            "date-max": (end + dt.timedelta(days=1)).isoformat(),
             "dist-max": "0.5",
             "diameter": "true",
             "fullname": "true",
@@ -1275,7 +1275,7 @@ class AsteroidPage(Page):
             )
         return rocks
 
-    async def feed(self, start: datetime.date, end: datetime.date) -> None:
+    async def feed(self, start: dt.date, end: dt.date) -> None:
         if end < start:
             msg = "The end date comes before the start date."
             raise NasaError(msg)
@@ -1437,14 +1437,14 @@ class DonkiPage(Page):
         today = discord.utils.utcnow().date()
         self.kind = "FLR"
         self.end = today
-        self.start = today - datetime.timedelta(days=7)
+        self.start = today - dt.timedelta(days=7)
         self.events: list[dict[str, Any]] = []
         self.index = 0
 
     async def refresh(self) -> None:
         await self.fetch(self.kind, self.start, self.end)
 
-    async def fetch(self, kind: str, start: datetime.date, end: datetime.date) -> None:
+    async def fetch(self, kind: str, start: dt.date, end: dt.date) -> None:
         if end < start:
             msg = "The end date comes before the start date."
             raise NasaError(msg)
@@ -1551,7 +1551,7 @@ class DonkiPage(Page):
                 text,
                 re.sub(
                     r"<t:(-?\d+):d>",
-                    lambda m: datetime.datetime.fromtimestamp(int(m.group(1)), datetime.UTC).strftime("%Y-%m-%d %H:%M UTC"),
+                    lambda m: dt.datetime.fromtimestamp(int(m.group(1)), dt.UTC).strftime("%Y-%m-%d %H:%M UTC"),
                     desc,
                 ),
             )
@@ -1859,13 +1859,13 @@ class NASA(
             "library",
         )
 
-    async def _fetch_gibs_earth(self, longitude: float, latitude: float, date: datetime.date | None) -> bytes:
+    async def _fetch_gibs_earth(self, longitude: float, latitude: float, date: dt.date | None) -> bytes:
         half = 0.25
         min_lon = max(-180.0, longitude - half)
         max_lon = min(180.0, longitude + half)
         min_lat = max(-90.0, latitude - half)
         max_lat = min(90.0, latitude + half)
-        target_date = date or (discord.utils.utcnow().date() - datetime.timedelta(days=1))
+        target_date = date or (discord.utils.utcnow().date() - dt.timedelta(days=1))
         params: dict[str, Any] = {
             "service": "WMS",
             "request": "GetMap",

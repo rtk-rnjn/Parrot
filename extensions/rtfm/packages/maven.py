@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
+import datetime as dt
 import xml.etree.ElementTree as ET
 from typing import Any
 from urllib.parse import quote
@@ -28,7 +28,7 @@ from .utils import (
 def _ms_to_iso(timestamp_ms: int | None) -> str | None:
     if not timestamp_ms:
         return None
-    return datetime.datetime.fromtimestamp(timestamp_ms / 1000, tz=datetime.UTC).isoformat()
+    return dt.datetime.fromtimestamp(timestamp_ms / 1000, tz=dt.UTC).isoformat()
 
 
 def _strip_ns(tag: str) -> str:

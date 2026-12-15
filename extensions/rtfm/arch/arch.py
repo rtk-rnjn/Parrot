@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
+import datetime as dt
 import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -51,7 +51,7 @@ type AurSearchBy = Literal[
     "checkdepends",
 ]
 
-_UTC = datetime.UTC
+_UTC = dt.UTC
 _DC_NS = "{http://purl.org/dc/elements/1.1/}"
 _REPO_PRIORITY = {"core": 0, "extra": 1, "multilib": 2}
 
@@ -84,21 +84,21 @@ def _tuple(value: Any) -> tuple[str, ...]:
     return tuple(str(item) for item in value) if value else ()
 
 
-def _dt_iso(value: Any) -> datetime.datetime | None:
+def _dt_iso(value: Any) -> dt.datetime | None:
     if not value or not isinstance(value, str):
         return None
     try:
-        parsed = datetime.datetime.fromisoformat(value)
+        parsed = dt.datetime.fromisoformat(value)
     except ValueError:
         return None
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=_UTC)
 
 
-def _dt_ts(value: Any) -> datetime.datetime | None:
+def _dt_ts(value: Any) -> dt.datetime | None:
     if value is None:
         return None
     try:
-        return datetime.datetime.fromtimestamp(int(value), tz=_UTC)
+        return dt.datetime.fromtimestamp(int(value), tz=_UTC)
     except TypeError, ValueError, OverflowError, OSError:
         return None
 
@@ -141,9 +141,9 @@ class Package:
     replaces: tuple[str, ...]
     compressed_size: int
     installed_size: int
-    build_date: datetime.datetime | None
-    last_update: datetime.datetime | None
-    flagged_at: datetime.datetime | None
+    build_date: dt.datetime | None
+    last_update: dt.datetime | None
+    flagged_at: dt.datetime | None
 
     @property
     def url(self) -> str:
@@ -194,9 +194,9 @@ class AURPackage:
     submitter: str | None
     votes: int
     popularity: float
-    out_of_date: datetime.datetime | None
-    first_submitted: datetime.datetime | None
-    last_modified: datetime.datetime | None
+    out_of_date: dt.datetime | None
+    first_submitted: dt.datetime | None
+    last_modified: dt.datetime | None
     depends: tuple[str, ...]
     make_depends: tuple[str, ...]
     opt_depends: tuple[str, ...]
@@ -260,7 +260,7 @@ class NewsItem:
     link: str
     summary: str
     author: str | None
-    published: datetime.datetime | None
+    published: dt.datetime | None
 
 
 class ArchScraper:

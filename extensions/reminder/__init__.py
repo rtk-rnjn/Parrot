@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import contextlib
-import datetime
+import datetime as dt
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -50,12 +50,12 @@ REPEAT_STEPS = {
     "monthly": relativedelta(months=1),
 }
 SNOOZE_OPTIONS = {
-    "5m": ("5 minutes", datetime.timedelta(minutes=5)),
-    "15m": ("15 minutes", datetime.timedelta(minutes=15)),
-    "30m": ("30 minutes", datetime.timedelta(minutes=30)),
-    "1h": ("1 hour", datetime.timedelta(hours=1)),
-    "3h": ("3 hours", datetime.timedelta(hours=3)),
-    "1d": ("Tomorrow", datetime.timedelta(days=1)),
+    "5m": ("5 minutes", dt.timedelta(minutes=5)),
+    "15m": ("15 minutes", dt.timedelta(minutes=15)),
+    "30m": ("30 minutes", dt.timedelta(minutes=30)),
+    "1h": ("1 hour", dt.timedelta(hours=1)),
+    "3h": ("3 hours", dt.timedelta(hours=3)),
+    "1d": ("Tomorrow", dt.timedelta(days=1)),
 }
 POPULAR_TIMEZONES = (
     ("India", "Asia/Kolkata"),
@@ -94,7 +94,7 @@ class ReminderMetadata(TypedDict):
 
 class ScheduledReminder(NamedTuple):
     timer_id: ObjectId
-    when: datetime.datetime
+    when: dt.datetime
     metadata: ReminderMetadata
 
 
@@ -103,7 +103,7 @@ class ReminderDraft:
     """User input collected by :class:`ReminderModal`."""
 
     text: str
-    when: datetime.datetime
+    when: dt.datetime
     repeat: str
 
 
@@ -144,7 +144,7 @@ class ReminderModal(discord.ui.Modal):
         text: str = "",
         when_text: str = "",
         repeat: str = "none",
-        keep_when: datetime.datetime | None = None,
+        keep_when: dt.datetime | None = None,
     ) -> None:
         super().__init__(title=heading)
         self.on_save = on_save
@@ -200,7 +200,7 @@ class ReminderPanel(BaseLayoutView):
         self.author = author
         self.page = 0
         self.timers: list[TimerData[ReminderMetadata]] = []
-        self.tz: datetime.tzinfo = datetime.UTC
+        self.tz: dt.tzinfo = dt.UTC
 
     @classmethod
     async def open(cls, cog: Reminder, author: discord.User | discord.Member) -> Self:
@@ -428,7 +428,7 @@ class ReminderView(BaseView):
         if url:
             self.add_item(discord.ui.Button(url=url, label="Original message"))
 
-    async def _snooze_until(self, interaction: discord.Interaction, when: datetime.datetime) -> None:
+    async def _snooze_until(self, interaction: discord.Interaction, when: dt.datetime) -> None:
         await self.cog.schedule(with_repeat(self.metadata, "none"), when)
         text = clip(self.metadata["reminder_text"], 200)
         content = f"\N{SLEEPING FACE} Snoozed until {discord.utils.format_dt(when, 't')} ({discord.utils.format_dt(when, 'R')}): {text}"
@@ -482,7 +482,7 @@ class TimezoneView(BaseView):
     async def _pick(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         key = values[0]
         await interaction.client.database.set_user_timezone(user_id=interaction.user.id, timezone=key)
-        now = datetime.datetime.now(ZoneInfo(key))
+        now = dt.datetime.now(ZoneInfo(key))
         await interaction.response.edit_message(
             content=f"\N{WHITE HEAVY CHECK MARK} Timezone set to **{key}**. Your local time is {now:%I:%M %p, %d %b}.",
             view=None,
@@ -549,15 +549,15 @@ class Reminder(commands.Cog):
     async def get_timezone(self, user_id: int, /) -> str | None:
         return await self.bot.database.get_user_timezone(user_id)
 
-    async def get_tzinfo(self, user_id: int, /) -> datetime.tzinfo:
+    async def get_tzinfo(self, user_id: int, /) -> dt.tzinfo:
         """Return the user's timezone as a :class:`~zoneinfo.ZoneInfo`, or UTC when unset or invalid."""
         key = await self.get_timezone(user_id)
         if key is None:
-            return datetime.UTC
+            return dt.UTC
         try:
             return ZoneInfo(key)
         except ZoneInfoNotFoundError, ValueError:
-            return datetime.UTC
+            return dt.UTC
 
     async def parse_bcp47_timezones(self) -> None:
         resp = await self.bot.http_session.get(self.BCP47_TIMEZONE_DATA_URL)
@@ -586,7 +586,7 @@ class Reminder(commands.Cog):
             else:
                 self._timezone_aliases[entry.description] = entry.aliases[0]
 
-    async def schedule(self, metadata: ReminderMetadata, when: datetime.datetime) -> ScheduledReminder:
+    async def schedule(self, metadata: ReminderMetadata, when: dt.datetime) -> ScheduledReminder:
         """Persist a reminder timer, recording its intended time in the metadata."""
         full: ReminderMetadata = {**metadata, "due": int(when.timestamp())}
         result, _ = await self.bot.event_scheduler.create_timer(event_name="reminder", expires_at=when, metadata=full)
@@ -652,7 +652,7 @@ class Reminder(commands.Cog):
 
         tz = await self.get_tzinfo(metadata["user_id"])
         now = discord.utils.utcnow()
-        upcoming = datetime.datetime.fromtimestamp(metadata.get("due", now.timestamp()), tz)
+        upcoming = dt.datetime.fromtimestamp(metadata.get("due", now.timestamp()), tz)
         while upcoming <= now:
             upcoming += step
         await self.schedule(metadata, upcoming)
@@ -727,8 +727,8 @@ class Reminder(commands.Cog):
         timezone: TimeZone = commands.parameter(description="The timezone to get info about."),  # noqa: B008
     ) -> discord.Message:
         """Retrieve the current time and UTC offset of a timezone."""
-        now = datetime.datetime.now(ZoneInfo(timezone.key))
-        offset = now.utcoffset() or datetime.timedelta()
+        now = dt.datetime.now(ZoneInfo(timezone.key))
+        offset = now.utcoffset() or dt.timedelta()
         total_minutes = int(offset.total_seconds() // 60)
         sign = "+" if total_minutes >= 0 else "-"
         hours, minutes = divmod(abs(total_minutes), 60)

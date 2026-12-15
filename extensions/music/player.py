@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import datetime
+import datetime as dt
 import logging
 import math
 import time
@@ -55,7 +55,7 @@ class VoteResult(NamedTuple):
     required: int
 
 
-def _joined_at(member: discord.Member) -> datetime.datetime:
+def _joined_at(member: discord.Member) -> dt.datetime:
     return member.joined_at or discord.utils.snowflake_time(member.id)
 
 

@@ -1032,37 +1032,37 @@ class LogoInterpreter:
         self._reg(
             ("FD", "FORWARD"),
             1,
-            lambda a, e, t: self.turtle.forward(self._to_number(a[0], "FD")),
+            lambda a, _e, _t: self.turtle.forward(self._to_number(a[0], "FD")),
         )
         self._reg(
             ("BK", "BACK", "BACKWARD"),
             1,
-            lambda a, e, t: self.turtle.backward(self._to_number(a[0], "BK")),
+            lambda a, _e, _t: self.turtle.backward(self._to_number(a[0], "BK")),
         )
         self._reg(
             ("RT", "RIGHT"),
             1,
-            lambda a, e, t: self.turtle.right(self._to_number(a[0], "RT")),
+            lambda a, _e, _t: self.turtle.right(self._to_number(a[0], "RT")),
         )
         self._reg(
             ("LT", "LEFT"),
             1,
-            lambda a, e, t: self.turtle.left(self._to_number(a[0], "LT")),
+            lambda a, _e, _t: self.turtle.left(self._to_number(a[0], "LT")),
         )
-        self._reg(("PU", "PENUP"), 0, lambda a, e, t: self.turtle.pen_up())
-        self._reg(("PD", "PENDOWN"), 0, lambda a, e, t: self.turtle.pen_down_mode())
-        self._reg(("PPT", "PENPAINT"), 0, lambda a, e, t: self.turtle.pen_paint())
-        self._reg(("PE", "PENERASE"), 0, lambda a, e, t: self.turtle.pen_erase())
-        self._reg(("PX", "PENREVERSE"), 0, lambda a, e, t: self.turtle.pen_reverse())
-        self._reg(("ST", "SHOWTURTLE"), 0, lambda a, e, t: self.turtle.show_turtle())
-        self._reg(("HT", "HIDETURTLE"), 0, lambda a, e, t: self.turtle.hide_turtle())
-        self._reg("HOME", 0, lambda a, e, t: self.turtle.home())
-        self._reg(("CS", "CLEARSCREEN"), 0, lambda a, e, t: self.turtle.clear_screen())
-        self._reg("CLEAN", 0, lambda a, e, t: self.turtle.clean())
+        self._reg(("PU", "PENUP"), 0, lambda _a, _e, _t: self.turtle.pen_up())
+        self._reg(("PD", "PENDOWN"), 0, lambda _a, _e, _t: self.turtle.pen_down_mode())
+        self._reg(("PPT", "PENPAINT"), 0, lambda _a, _e, _t: self.turtle.pen_paint())
+        self._reg(("PE", "PENERASE"), 0, lambda _a, _e, _t: self.turtle.pen_erase())
+        self._reg(("PX", "PENREVERSE"), 0, lambda _a, _e, _t: self.turtle.pen_reverse())
+        self._reg(("ST", "SHOWTURTLE"), 0, lambda _a, _e, _t: self.turtle.show_turtle())
+        self._reg(("HT", "HIDETURTLE"), 0, lambda _a, _e, _t: self.turtle.hide_turtle())
+        self._reg("HOME", 0, lambda _a, _e, _t: self.turtle.home())
+        self._reg(("CS", "CLEARSCREEN"), 0, lambda _a, _e, _t: self.turtle.clear_screen())
+        self._reg("CLEAN", 0, lambda _a, _e, _t: self.turtle.clean())
         self._reg(
             "SETXY",
             2,
-            lambda a, e, t: self.turtle.set_xy(
+            lambda a, _e, _t: self.turtle.set_xy(
                 self._to_number(a[0], "SETXY"),
                 self._to_number(a[1], "SETXY"),
             ),
@@ -1071,43 +1071,43 @@ class LogoInterpreter:
         self._reg(
             "SETX",
             1,
-            lambda a, e, t: self.turtle.set_x(self._to_number(a[0], "SETX")),
+            lambda a, _e, _t: self.turtle.set_x(self._to_number(a[0], "SETX")),
         )
         self._reg(
             "SETY",
             1,
-            lambda a, e, t: self.turtle.set_y(self._to_number(a[0], "SETY")),
+            lambda a, _e, _t: self.turtle.set_y(self._to_number(a[0], "SETY")),
         )
         self._reg(
             ("SETH", "SETHEADING"),
             1,
-            lambda a, e, t: self.turtle.set_heading(self._to_number(a[0], "SETH")),
+            lambda a, _e, _t: self.turtle.set_heading(self._to_number(a[0], "SETH")),
         )
         self._reg(
             "POS",
             0,
-            lambda a, e, t: LogoList.from_values(list(self.turtle.get_pos())),
+            lambda _a, _e, _t: LogoList.from_values(list(self.turtle.get_pos())),
         )
-        self._reg("XCOR", 0, lambda a, e, t: self.turtle.get_xcor())
-        self._reg("YCOR", 0, lambda a, e, t: self.turtle.get_ycor())
-        self._reg("HEADING", 0, lambda a, e, t: self.turtle.get_heading())
+        self._reg("XCOR", 0, lambda _a, _e, _t: self.turtle.get_xcor())
+        self._reg("YCOR", 0, lambda _a, _e, _t: self.turtle.get_ycor())
+        self._reg("HEADING", 0, lambda _a, _e, _t: self.turtle.get_heading())
         self._reg("TOWARDS", 1, self._prim_towards)
         self._reg(("DIST", "DISTANCE"), 1, self._prim_distance)
         self._reg(
             ("SHOWNP", "SHOWN?"),
             0,
-            lambda a, e, t: 1.0 if self.turtle.visible else 0.0,
+            lambda _a, _e, _t: 1.0 if self.turtle.visible else 0.0,
         )
         self._reg(
             ("PENDOWNP", "PENDOWN?"),
             0,
-            lambda a, e, t: 1.0 if self.turtle.pen_down else 0.0,
+            lambda _a, _e, _t: 1.0 if self.turtle.pen_down else 0.0,
         )
 
         self._reg(
             "ARC",
             2,
-            lambda a, e, t: self.turtle.arc(
+            lambda a, _e, _t: self.turtle.arc(
                 self._to_number(a[0], "ARC angle"),
                 self._to_number(a[1], "ARC radius"),
             ),
@@ -1115,43 +1115,43 @@ class LogoInterpreter:
         self._reg(
             "CIRCLE",
             1,
-            lambda a, e, t: self.turtle.arc(360.0, self._to_number(a[0], "CIRCLE radius")),
+            lambda a, _e, _t: self.turtle.arc(360.0, self._to_number(a[0], "CIRCLE radius")),
         )
         self._reg(
             "ELLIPSE",
             2,
-            lambda a, e, t: self.turtle.ellipse(
+            lambda a, _e, _t: self.turtle.ellipse(
                 self._to_number(a[0], "ELLIPSE rx"),
                 self._to_number(a[1], "ELLIPSE ry"),
             ),
         )
         self._reg("DOT", 0, self._prim_dot, min_arity=0, max_arity=1)
-        self._reg("FILL", 0, lambda a, e, t: self.turtle.fill())
+        self._reg("FILL", 0, lambda _a, _e, _t: self.turtle.fill())
         self._reg("FILLED", 2, self._prim_filled)
         self._reg(
             "LABEL",
             1,
-            lambda a, e, t: self.turtle.label(self._format_value(a[0])),
+            lambda a, _e, _t: self.turtle.label(self._format_value(a[0])),
         )
         self._reg(
             ("SETLABELHEIGHT", "SETFONTSIZE"),
             1,
-            lambda a, e, t: self.turtle.set_label_height(self._require_int(a[0], "SETLABELHEIGHT")),
+            lambda a, _e, _t: self.turtle.set_label_height(self._require_int(a[0], "SETLABELHEIGHT")),
         )
         self._reg(
             ("SETPC", "SETPENCOLOR", "SETPENCOLOUR"),
             1,
-            lambda a, e, t: self.turtle.set_color(parse_color(a[0])),
+            lambda a, _e, _t: self.turtle.set_color(parse_color(a[0])),
         )
         self._reg(
             ("SETFC", "SETFLOODCOLOR", "SETFLOODCOLOUR"),
             1,
-            lambda a, e, t: self.turtle.set_flood_color(parse_color(a[0])),
+            lambda a, _e, _t: self.turtle.set_flood_color(parse_color(a[0])),
         )
         self._reg(
             ("SETBG", "SETSC", "SETSCREENCOLOR", "SETBACKGROUNDCOLOR"),
             1,
-            lambda a, e, t: self.turtle.set_bg_color(parse_color(a[0])),
+            lambda a, _e, _t: self.turtle.set_bg_color(parse_color(a[0])),
         )
         self._reg(
             ("SETPENSIZE", "SETWIDTH", "SETW"),
@@ -1161,28 +1161,28 @@ class LogoInterpreter:
         self._reg(
             ("PENCOLOR", "PC"),
             0,
-            lambda a, e, t: LogoList.from_values(list(self.turtle.pen_color)),
+            lambda _a, _e, _t: LogoList.from_values(list(self.turtle.pen_color)),
         )
         self._reg(
             ("SCREENCOLOR", "SC", "BG"),
             0,
-            lambda a, e, t: LogoList.from_values(list(self.turtle.bg_color)),
+            lambda _a, _e, _t: LogoList.from_values(list(self.turtle.bg_color)),
         )
-        self._reg("PENSIZE", 0, lambda a, e, t: float(self.turtle.pen_width))
+        self._reg("PENSIZE", 0, lambda _a, _e, _t: float(self.turtle.pen_width))
 
         self._reg(
             "SETTURTLE",
             1,
-            lambda a, e, t: self.turtle.set_turtle(self._require_int(a[0], "SETTURTLE")),
+            lambda a, _e, _t: self.turtle.set_turtle(self._require_int(a[0], "SETTURTLE")),
         )
-        self._reg("TURTLE", 0, lambda a, e, t: float(self.turtle._active_ids[0]))
-        self._reg("TURTLES", 0, lambda a, e, t: float(self.turtle.max_turtle_id()))
+        self._reg("TURTLE", 0, lambda _a, _e, _t: float(self.turtle._active_ids[0]))
+        self._reg("TURTLES", 0, lambda _a, _e, _t: float(self.turtle.max_turtle_id()))
         self._reg("WHO", 0, self._prim_who)
         self._reg("TELL", 1, self._prim_tell)
         self._reg("ASK", 2, self._prim_ask)
 
         self._reg("REPEAT", 2, self._prim_repeat)
-        self._reg("REPCOUNT", 0, lambda a, e, t: float(e.get_repcount()))
+        self._reg("REPCOUNT", 0, lambda _a, e, _t: float(e.get_repcount()))
         self._reg("IF", 2, self._prim_if, min_arity=2, max_arity=3)
         self._reg("IFELSE", 3, self._prim_ifelse)
         self._reg("TEST", 1, self._prim_test)
@@ -1195,7 +1195,7 @@ class LogoInterpreter:
         self._reg("RUN", 1, self._prim_run)
         self._reg("STOP", 0, self._prim_stop)
         self._reg(("OUTPUT", "OP"), 1, self._prim_output)
-        self._reg("IGNORE", 1, lambda a, e, t: None)
+        self._reg("IGNORE", 1, lambda _a, _e, _t: None)
 
         self._reg("MAKE", 2, self._prim_make, raw_first_var_fallback=True)
         self._reg(
@@ -1214,12 +1214,12 @@ class LogoInterpreter:
         self._reg(
             "DIFFERENCE",
             2,
-            lambda a, e, t: self._apply_binary_op("-", a[0], a[1]),
+            lambda a, _e, _t: self._apply_binary_op("-", a[0], a[1]),
         )
         self._reg(
             "MINUS",
             1,
-            lambda a, e, t: self._check_finite(-self._to_number(a[0], "MINUS")),
+            lambda a, _e, _t: self._check_finite(-self._to_number(a[0], "MINUS")),
         )
         self._reg("PRODUCT", 2, self._prim_product, min_arity=0, max_arity=-1)
         self._reg("QUOTIENT", 2, self._prim_quotient, min_arity=1, max_arity=2)
@@ -1229,7 +1229,7 @@ class LogoInterpreter:
         self._reg(
             "POWER",
             2,
-            lambda a, e, t: self._safe_power(self._to_number(a[0], "POWER"), self._to_number(a[1], "POWER")),
+            lambda a, _e, _t: self._safe_power(self._to_number(a[0], "POWER"), self._to_number(a[1], "POWER")),
         )
         self._reg("EXP", 1, self._prim_exp)
         self._reg("LN", 1, self._prim_ln)
@@ -1237,28 +1237,28 @@ class LogoInterpreter:
         self._reg(
             "SIN",
             1,
-            lambda a, e, t: self._check_finite(math.sin(math.radians(self._to_number(a[0], "SIN")))),
+            lambda a, _e, _t: self._check_finite(math.sin(math.radians(self._to_number(a[0], "SIN")))),
         )
         self._reg(
             "COS",
             1,
-            lambda a, e, t: self._check_finite(math.cos(math.radians(self._to_number(a[0], "COS")))),
+            lambda a, _e, _t: self._check_finite(math.cos(math.radians(self._to_number(a[0], "COS")))),
         )
         self._reg(
             "TAN",
             1,
-            lambda a, e, t: self._check_finite(math.tan(math.radians(self._to_number(a[0], "TAN")))),
+            lambda a, _e, _t: self._check_finite(math.tan(math.radians(self._to_number(a[0], "TAN")))),
         )
         self._reg("ARCTAN", 1, self._prim_arctan, min_arity=1, max_arity=2)
         self._reg(
             "RADSIN",
             1,
-            lambda a, e, t: self._check_finite(math.sin(self._to_number(a[0], "RADSIN"))),
+            lambda a, _e, _t: self._check_finite(math.sin(self._to_number(a[0], "RADSIN"))),
         )
         self._reg(
             "RADCOS",
             1,
-            lambda a, e, t: self._check_finite(math.cos(self._to_number(a[0], "RADCOS"))),
+            lambda a, _e, _t: self._check_finite(math.cos(self._to_number(a[0], "RADCOS"))),
         )
         self._reg("RADARCTAN", 1, self._prim_radarctan, min_arity=1, max_arity=2)
         self._reg("RANDOM", 1, self._prim_random, min_arity=1, max_arity=2)
@@ -1266,54 +1266,54 @@ class LogoInterpreter:
         self._reg(
             "INT",
             1,
-            lambda a, e, t: float(math.trunc(self._to_number(a[0], "INT"))),
+            lambda a, _e, _t: float(math.trunc(self._to_number(a[0], "INT"))),
         )
         self._reg("ROUND", 1, self._prim_round)
-        self._reg("ABS", 1, lambda a, e, t: abs(self._to_number(a[0], "ABS")))
+        self._reg("ABS", 1, lambda a, _e, _t: abs(self._to_number(a[0], "ABS")))
         self._reg("SIGN", 1, self._prim_sign)
-        self._reg("PI", 0, lambda a, e, t: math.pi)
+        self._reg("PI", 0, lambda _a, _e, _t: math.pi)
 
         # Comparisons & Boolean Logic
         self._reg(
             ("EQUALP", "EQUAL?"),
             2,
-            lambda a, e, t: 1.0 if self._values_equal(a[0], a[1]) else 0.0,
+            lambda a, _e, _t: 1.0 if self._values_equal(a[0], a[1]) else 0.0,
         )
         self._reg(
             ("NOTEQUALP", "NOTEQUAL?"),
             2,
-            lambda a, e, t: 0.0 if self._values_equal(a[0], a[1]) else 1.0,
+            lambda a, _e, _t: 0.0 if self._values_equal(a[0], a[1]) else 1.0,
         )
         self._reg(
             ("LESSP", "LESS?"),
             2,
-            lambda a, e, t: self._apply_binary_op("<", a[0], a[1]),
+            lambda a, _e, _t: self._apply_binary_op("<", a[0], a[1]),
         )
         self._reg(
             ("GREATERP", "GREATER?"),
             2,
-            lambda a, e, t: self._apply_binary_op(">", a[0], a[1]),
+            lambda a, _e, _t: self._apply_binary_op(">", a[0], a[1]),
         )
         self._reg(
             ("LESSEQUALP", "LESSEQUAL?"),
             2,
-            lambda a, e, t: self._apply_binary_op("<=", a[0], a[1]),
+            lambda a, _e, _t: self._apply_binary_op("<=", a[0], a[1]),
         )
         self._reg(
             ("GREATEREQUALP", "GREATEREQUAL?"),
             2,
-            lambda a, e, t: self._apply_binary_op(">=", a[0], a[1]),
+            lambda a, _e, _t: self._apply_binary_op(">=", a[0], a[1]),
         )
         self._reg("AND", 2, self._prim_and, min_arity=1, max_arity=-1)
         self._reg("OR", 2, self._prim_or, min_arity=1, max_arity=-1)
-        self._reg("NOT", 1, lambda a, e, t: 0.0 if self._to_bool(a[0]) else 1.0)
-        self._reg("TRUE", 0, lambda a, e, t: 1.0)
-        self._reg("FALSE", 0, lambda a, e, t: 0.0)
+        self._reg("NOT", 1, lambda a, _e, _t: 0.0 if self._to_bool(a[0]) else 1.0)
+        self._reg("TRUE", 0, lambda _a, _e, _t: 1.0)
+        self._reg("FALSE", 0, lambda _a, _e, _t: 0.0)
 
         self._reg(
             "LIST",
             2,
-            lambda a, e, t: LogoList.from_values(a),
+            lambda a, _e, _t: LogoList.from_values(a),
             min_arity=0,
             max_arity=-1,
         )
@@ -1338,17 +1338,17 @@ class LogoInterpreter:
         self._reg(
             ("WORDP", "WORD?"),
             1,
-            lambda a, e, t: 0.0 if isinstance(a[0], LogoList) else 1.0,
+            lambda a, _e, _t: 0.0 if isinstance(a[0], LogoList) else 1.0,
         )
         self._reg(
             ("LISTP", "LIST?"),
             1,
-            lambda a, e, t: 1.0 if isinstance(a[0], LogoList) else 0.0,
+            lambda a, _e, _t: 1.0 if isinstance(a[0], LogoList) else 0.0,
         )
         self._reg(("NUMBERP", "NUMBER?"), 1, self._prim_numberp)
         self._reg(("MEMBERP", "MEMBER?"), 2, self._prim_memberp)
-        self._reg("LOWERCASE", 1, lambda a, e, t: self._to_word_str(a[0]).lower())
-        self._reg("UPPERCASE", 1, lambda a, e, t: self._to_word_str(a[0]).upper())
+        self._reg("LOWERCASE", 1, lambda a, _e, _t: self._to_word_str(a[0]).lower())
+        self._reg("UPPERCASE", 1, lambda a, _e, _t: self._to_word_str(a[0]).upper())
         self._reg("ASCII", 1, self._prim_ascii)
         self._reg("CHAR", 1, self._prim_char)
 

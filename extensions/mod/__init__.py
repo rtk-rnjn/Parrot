@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import datetime
+import datetime as dt
 import logging
 import re
 import textwrap
@@ -29,12 +29,12 @@ DISCORD_MESSAGE_LIMIT = 1900
 DISCORD_HARD_LIMIT = 2000
 MAX_DISPLAY_TARGETS = 5
 MAX_BULK_BAN = 200
-MAX_TIMEOUT = datetime.timedelta(days=28)  # Discord's hard limit for native timeouts
+MAX_TIMEOUT = dt.timedelta(days=28)  # Discord's hard limit for native timeouts
 CASES_PER_PAGE = 8
 MAX_CASES_SHOWN = 100
 
 WARN_VIOLATION = "warn"
-WARN_EXPIRY: datetime.timedelta | None = datetime.timedelta(days=60)
+WARN_EXPIRY: dt.timedelta | None = dt.timedelta(days=60)
 
 ModActionType = Literal[
     "kick",
@@ -116,9 +116,9 @@ class ModAction:
     moderator_id: int | None  # None = unknown / system
     target_ids: list[int]
     reason: str | None
-    created_at: datetime.datetime
+    created_at: dt.datetime
     case_id: int | None = None  # None if persisting the case failed
-    expires_at: datetime.datetime | None = None
+    expires_at: dt.datetime | None = None
     metadata: dict[str, str] = field(default_factory=dict)
 
     @classmethod
@@ -346,7 +346,7 @@ class Mod(commands.Cog, name="Moderation"):
         moderator: discord.abc.Snowflake | None,
         targets: list[discord.abc.Snowflake] | tuple[discord.abc.Snowflake, ...] = (),
         reason: str | None = None,
-        expires_at: datetime.datetime | None = None,
+        expires_at: dt.datetime | None = None,
         metadata: dict[str, str] | None = None,
     ) -> ModAction:
         """Record a moderation action and dispatch ``mod_action``.
@@ -1506,7 +1506,7 @@ class Mod(commands.Cog, name="Moderation"):
         *,
         moderator: discord.Member | discord.User | None,
         reason: str | None,
-        expires_in: datetime.timedelta | None = WARN_EXPIRY,
+        expires_in: dt.timedelta | None = WARN_EXPIRY,
     ) -> WarnResult:
         """Warn a member: store the strike, DM them and log it.
 
@@ -1890,11 +1890,11 @@ class Mod(commands.Cog, name="Moderation"):
 
         if not predicates:
             # If nothing is passed then default to `True` to emulate ?purge all behaviour
-            predicates.append(lambda m: True)
+            predicates.append(lambda _m: True)
 
         # Bulk delete only works on messages younger than 14 days. This is a hard requirement,
         # so it must not take part in the any/all combination of the user's flags.
-        threshold = discord.utils.utcnow() - datetime.timedelta(days=14)
+        threshold = discord.utils.utcnow() - dt.timedelta(days=14)
 
         op = all if flags.require == "all" else any
 

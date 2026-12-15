@@ -1,15 +1,3 @@
-"""Collection names, index definitions and UTC bucketing helpers.
-
-Schema conventions
-------------------
-* Discord IDs are stored as **strings**; the DM pseudo-guild is ``"dm"``.
-* All datetimes are timezone-aware UTC (BSON dates). Readers must pass values through
-  :func:`ensure_utc` because some drivers/mocks return naive datetimes.
-* ``bucket_start`` is the UTC midnight that starts the day bucket.
-* Aggregate documents carry ``applied_batches`` (bounded list of idempotency tags).
-* Durations are integer **milliseconds** (``duration_ms`` / ``voice_ms``).
-"""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta

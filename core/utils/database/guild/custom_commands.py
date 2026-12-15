@@ -459,10 +459,11 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         if command is None:
             return []
 
-        await self.redis_client.sadd(
-            RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES.format(guild_id=guild_id, command_name=name),
-            *command["ignored_roles"],
-        )
+        if command["ignored_roles"]:
+            await self.redis_client.sadd(
+                RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES.format(guild_id=guild_id, command_name=name),
+                *command["ignored_roles"],
+            )
         return command["ignored_roles"]
 
     async def get_custom_command_ignored_channels(self, *, guild_id: int, name: str) -> list[int]:
@@ -474,10 +475,11 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         if command is None:
             return []
 
-        await self.redis_client.sadd(
-            RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS.format(guild_id=guild_id, command_name=name),
-            *command["ignored_channels"],
-        )
+        if command["ignored_channels"]:
+            await self.redis_client.sadd(
+                RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS.format(guild_id=guild_id, command_name=name),
+                *command["ignored_channels"],
+            )
         return command["ignored_channels"]
 
     async def does_custom_command_require_prefix(self, *, guild_id: int, name: str) -> bool:

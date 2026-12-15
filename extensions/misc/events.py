@@ -24,7 +24,7 @@ class SnipeMessageListener(Cog):
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
     @Cog.listener()
-    async def on_message_delete(self, message: discord.Message):
+    async def on_message_delete(self, message: discord.Message) -> None:
         if message.author.bot:
             return
         if not message.guild:
@@ -40,7 +40,7 @@ class SnipeMessageListener(Cog):
         self.snipes[message.channel.id].appendleft(message)
 
     @Cog.listener()
-    async def on_bulk_message_delete(self, messages: list[discord.Message]):
+    async def on_bulk_message_delete(self, messages: list[discord.Message]) -> None:
         for msg in messages:
             await self.on_message_delete(msg)
 
@@ -62,7 +62,7 @@ class SnipeMessageListener(Cog):
             raise commands.MessageNotFound(err) from None
 
     @Cog.listener()
-    async def on_message_edit(self, before: discord.Message, after: discord.Message):
+    async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
         if before.author.bot:
             return
         if not before.guild:
@@ -112,7 +112,7 @@ class PingMessageListner(Cog):
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
     @Cog.listener()
-    async def on_message(self, message: discord.Message):
+    async def on_message(self, message: discord.Message) -> None:
         if message.author.bot or message.guild is None:
             return
 
@@ -130,7 +130,7 @@ class PingMessageListner(Cog):
             self.pings[message.author.id].append(message)
 
     @Cog.listener()
-    async def on_message_delete(self, message: discord.Message):
+    async def on_message_delete(self, message: discord.Message) -> None:
         if message.author.bot or message.guild is None:
             return
 
@@ -148,12 +148,12 @@ class PingMessageListner(Cog):
             self.ghost_pings[message.author.id].append(message)
 
     @Cog.listener()
-    async def on_bulk_message_delete(self, messages: list[discord.Message]):
+    async def on_bulk_message_delete(self, messages: list[discord.Message]) -> None:
         for msg in messages:
             await self.on_message_delete(msg)
 
     @Cog.listener()
-    async def on_message_edit(self, before: discord.Message, after: discord.Message):
+    async def on_message_edit(self, before: discord.Message, _after: discord.Message) -> None:
         if before.author.bot or before.guild is None:
             return
 

@@ -68,18 +68,24 @@ class ChessError(commands.CommandError):
     """A failure whose message is safe to show to the user."""
 
 
-class ChessNotFound(ChessError):
+class ChessNotFoundError(ChessError):
     pass
 
 
-class ChessUnavailable(ChessError):
+ChessNotFound = ChessNotFoundError
+
+
+class ChessUnavailableError(ChessError):
     pass
+
+
+ChessUnavailable = ChessUnavailableError
 
 
 class Username(commands.Converter[str]):
     """A chess.com username or profile URL. Raises ``BadArgument`` so optional parameters can fall through."""
 
-    async def convert(self, ctx: commands.Context[Bot], argument: str) -> str:
+    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> str:
         argument = argument.strip()
         if "://" in argument:
             parsed = urlparse(argument)
@@ -385,7 +391,7 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
     async def puzzle(
         self,
         ctx: commands.Context[Bot],
-        random: bool = commands.parameter(
+        random: bool = commands.parameter(  # noqa: FBT001
             description="Show a random puzzle instead of the daily one.",
             default=False,
         ),

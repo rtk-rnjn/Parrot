@@ -125,6 +125,7 @@ _BRAILLE_DOTS = (
 def braille_from_bytes(
     data: bytes,
     columns: int = 44,
+    *,
     invert_dots: bool = False,
     max_chars: int = 1900,
 ) -> str:

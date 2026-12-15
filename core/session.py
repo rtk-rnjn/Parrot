@@ -44,23 +44,23 @@ class HTTPStats:
         tc.on_connection_queued_end.append(self._conn_queued)
         return tc
 
-    async def _request_start(self, session, ctx, params) -> None:
+    async def _request_start(self, _session, _ctx, _params) -> None:
         self.requests += 1
 
-    async def _request_end(self, session, ctx, params: TraceRequestEndParams) -> None:
+    async def _request_end(self, _session, _ctx, params: TraceRequestEndParams) -> None:
         self.responses += 1
         self.status_classes[f"{params.response.status // 100}xx"] += 1
 
-    async def _request_exception(self, session, ctx, params) -> None:
+    async def _request_exception(self, _session, _ctx, _params) -> None:
         self.errors += 1
 
-    async def _conn_created(self, session, ctx, params) -> None:
+    async def _conn_created(self, _session, _ctx, _params) -> None:
         self.conns_created += 1
 
-    async def _conn_reused(self, session, ctx, params) -> None:
+    async def _conn_reused(self, _session, _ctx, _params) -> None:
         self.conns_reused += 1
 
-    async def _conn_queued(self, session, ctx, params) -> None:
+    async def _conn_queued(self, _session, _ctx, _params) -> None:
         self.conns_queued += 1
 
 

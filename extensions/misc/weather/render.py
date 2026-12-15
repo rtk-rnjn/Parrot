@@ -158,7 +158,7 @@ def _blend(base: RGB, tint: RGB, weight: float) -> RGBA:
 
 
 @cache
-def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+def font(size: int, *, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     names = ("Inter-Bold.ttf", "ggsans-Bold.ttf", "DejaVuSans-Bold.ttf") if bold else ("Inter-Regular.ttf", "ggsans-Regular.ttf", "DejaVuSans.ttf")
     for name in names:
         for source in (FONT_DIR / name, Path(name)):
@@ -169,7 +169,7 @@ def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.Im
     return ImageFont.load_default(size)
 
 
-def theme_for(code: int, night: bool) -> Theme:
+def theme_for(code: int, *, night: bool) -> Theme:
     """Return a Discord-dark surface pair and a vibrant weather-matched Discord accent colour."""
     group = code // 100
     if code == MAX_THEME_FOR_CODE_LIMIT:
@@ -265,8 +265,8 @@ class Layer:
 
     def polyline(self, points: Sequence[tuple[float, float]], colour: RGB, thickness: int) -> None:
         arr = self._fixed(points)
-        cv2.polylines(self.rgb, [arr], False, colour, thickness, cv2.LINE_AA, 4)
-        cv2.polylines(self.cov, [arr], False, 255, thickness, cv2.LINE_AA, 4)
+        cv2.polylines(self.rgb, [arr], isClosed=False, color=colour, thickness=thickness, lineType=cv2.LINE_AA, shift=4)
+        cv2.polylines(self.cov, [arr], isClosed=False, color=255, thickness=thickness, lineType=cv2.LINE_AA, shift=4)
 
     def circle(
         self,
@@ -394,7 +394,7 @@ def put(
     anchor: str = "la",
     shadow: bool = False,
 ) -> None:
-    face = font(size, bold)
+    face = font(size, bold=bold)
     if shadow:
         draw.text(
             (xy[0], xy[1] + 1),
@@ -420,10 +420,10 @@ def fit_put(
 ) -> None:
     """Render text that automatically scales down to fit ``max_width`` before ever truncating."""
     cur = size
-    while cur > min_size and draw.textlength(value, font=font(cur, bold)) > max_width:
+    while cur > min_size and draw.textlength(value, font=font(cur, bold=bold)) > max_width:
         cur -= 1
-    text = clip_text(draw, value, cur, max_width, bold)
-    draw.text(xy, text, font=font(cur, bold), fill=fill, anchor=anchor)
+    text = clip_text(draw, value, cur, max_width, bold=bold)
+    draw.text(xy, text, font=font(cur, bold=bold), fill=fill, anchor=anchor)
 
 
 def clip_text(
@@ -431,9 +431,10 @@ def clip_text(
     value: str,
     size: int,
     width: int,
+    *,
     bold: bool = False,
 ) -> str:
-    face = font(size, bold)
+    face = font(size, bold=bold)
     if draw.textlength(value, font=face) <= width:
         return value
     while value and draw.textlength(f"{value}\N{HORIZONTAL ELLIPSIS}", font=face) > width:
@@ -502,7 +503,7 @@ def compass(
                 centre[1] - (radius - 7) * math.cos(a),
             ),
             label,
-            font=font(8, True),
+            font=font(8, bold=True),
             fill=col,
             anchor="mm",
         )
@@ -660,7 +661,7 @@ def _base(
     *,
     badge: str | None = None,
 ) -> tuple[Image.Image, ImageDraw.ImageDraw, Theme]:
-    theme = theme_for(weather["id"], weather["icon"].endswith("n"))
+    theme = theme_for(weather["id"], night=weather["icon"].endswith("n"))
     img = background(size, theme, _seed(place))
     draw = ImageDraw.Draw(img, "RGBA")
 
@@ -689,7 +690,7 @@ def _base(
     )
 
     if badge:
-        bw = int(draw.textlength(badge, font=font(14, True))) + 28
+        bw = int(draw.textlength(badge, font=font(14, bold=True))) + 28
         bx1 = size[0] - 32
         bx0 = bx1 - bw
         draw.rounded_rectangle(
@@ -743,7 +744,7 @@ def current_card(  # noqa: PLR0915
 
     temp_num = f"{current['temp']:.0f}"
     num_size = 76 if len(temp_num) <= MIN_TEMP_NUM_COUNT else 64
-    num_face = font(num_size, True)
+    num_face = font(num_size, bold=True)
     tx, ty = 184, 144
     draw.text((tx, ty), temp_num, font=num_face, fill=WHITE, anchor="la")
     bbox = draw.textbbox((tx, ty), temp_num, font=num_face, anchor="la")
@@ -751,7 +752,7 @@ def current_card(  # noqa: PLR0915
     draw.text(
         (bbox[2] + 6, bbox[1] + 6),
         unit_label,
-        font=font(28, True),
+        font=font(28, bold=True),
         fill=(*theme.accent, 255),
         anchor="la",
     )
@@ -1150,7 +1151,7 @@ def hourly_card(  # noqa: PLR0915
     slot_point_indices = {p_idx for _, _, p_idx in slots}
     for sx, sy, p_idx in slots:
         lbl = units.deg(temps[p_idx])
-        lw = int(draw.textlength(lbl, font=font(15, True))) + 14
+        lw = int(draw.textlength(lbl, font=font(15, bold=True))) + 14
         ly = int(sy) - 22
         draw.rounded_rectangle(
             (sx - lw // 2, ly - 11, sx + lw // 2, ly + 11),
@@ -2009,8 +2010,8 @@ def map_card(
 def animate(
     card: bytes,
     weather_id: int,
-    night: bool,
     *,
+    night: bool,
     frames: int = 36,
     width: int = 760,
 ) -> bytes:

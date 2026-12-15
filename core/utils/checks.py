@@ -153,7 +153,7 @@ def in_month_command(*allowed_months: Month) -> Callable:
     Uses the current UTC month at the time of running the predicate.
     """
 
-    async def predicate(ctx: commands.Context[commands.Bot]) -> bool:
+    async def predicate(_ctx: commands.Context[commands.Bot]) -> bool:
         current_month = resolve_current_month()
         can_run = current_month in allowed_months
 
@@ -170,7 +170,7 @@ def in_day_command(*allowed_day: Day) -> Callable:
     Uses the current UTC day at the time of running the predicate.
     """
 
-    async def predicate(ctx: commands.Context[commands.Bot]) -> bool:
+    async def predicate(_ctx: commands.Context[commands.Bot]) -> bool:
         current_day = resolve_current_month()
         can_run = current_day in allowed_day
 
@@ -183,7 +183,7 @@ def in_day_command(*allowed_day: Day) -> Callable:
 
 
 def in_time_command(*, past: datetime, future: datetime) -> Callable:
-    async def predicate(ctx: commands.Context[commands.Bot]) -> bool:
+    async def predicate(_ctx: commands.Context[commands.Bot]) -> bool:
         current_time = resolve_current_time()
         can_run = past < current_time < future
 

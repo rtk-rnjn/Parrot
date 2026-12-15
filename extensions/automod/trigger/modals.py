@@ -325,7 +325,7 @@ def get_config_modal(trigger: TriggerType, callback: TriggerCallback) -> ConfigM
 
 
 def describe(config: TriggerConfig) -> str:  # noqa: PLR0911
-    REGEX_LIMIMT = 40
+    regex_limimt = 40
     match config:
         case AllCapsConfig(min_count=minimum, percentage=percentage):
             return f"{percentage}% caps, at least {minimum} letters"
@@ -337,7 +337,7 @@ def describe(config: TriggerConfig) -> str:  # noqa: PLR0911
             return f"list `{name}`" if name else "no list chosen yet"
         case RegexConfig(regex=regex):
             flat = regex.replace("`", "'")
-            return f"`{flat if len(flat) <= REGEX_LIMIMT else flat[:39] + '\N{HORIZONTAL ELLIPSIS}'}`"
+            return f"`{flat if len(flat) <= regex_limimt else flat[:39] + '\N{HORIZONTAL ELLIPSIS}'}`"
         case LengthConfig(length=length):
             return f"{length} characters"
         case ViolationConfig(

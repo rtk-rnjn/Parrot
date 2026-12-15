@@ -241,7 +241,7 @@ class Games(commands.Cog):
 
     @commands.command("uno", aliases=["unogame"])
     @commands.max_concurrency(1, commands.BucketType.channel)
-    async def play_uno(self, ctx: commands.Context):
+    async def play_uno(self, ctx: commands.Context) -> None:
         """Play multiplayer UNO by matching colour or value and using action and wild cards; empty your hand first."""
         if ctx.channel.id in self.uno_games:
             raise commands.MaxConcurrencyReached(1, commands.BucketType.channel)

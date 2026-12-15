@@ -145,7 +145,7 @@ def _pending_tags(forum: discord.ForumChannel) -> list[discord.ForumTag]:
 
 
 class SuggestionID(commands.Converter[int]):
-    async def convert(self, ctx: commands.Context, argument: str) -> int:
+    async def convert(self, _ctx: commands.Context, argument: str) -> int:
         if not (argument.isdecimal() and len(argument) in SNOWFLAKE_LENGTHS):
             msg = "Invalid suggestion ID."
             raise commands.BadArgument(msg)
@@ -153,7 +153,7 @@ class SuggestionID(commands.Converter[int]):
 
 
 class SuggestionFlag(commands.Converter[FlagSpec]):
-    async def convert(self, ctx: commands.Context, argument: str) -> FlagSpec:
+    async def convert(self, _ctx: commands.Context, argument: str) -> FlagSpec:
         try:
             return FLAG_LOOKUP[_normalize(argument)]
         except KeyError:

@@ -362,7 +362,7 @@ class Blackjack:
         if action != "insurance":
             self.insurance_available = False
 
-    def _settle_hand(self, hand: BlackjackHand, dealer_blackjack: bool, dealer_value: int) -> tuple[int, str]:  # noqa: PLR0911
+    def _settle_hand(self, hand: BlackjackHand, *, dealer_blackjack: bool, dealer_value: int) -> tuple[int, str]:  # noqa: PLR0911
         bet = hand.bet
 
         if hand.status is HandStatus.SURRENDERED:
@@ -407,7 +407,7 @@ class Blackjack:
                     insurance_delta -= hand.insurance
                     lines.append(f"\N{SHIELD}\N{VARIATION SELECTOR-16} {prefix}insurance lost `${hand.insurance}`.")
 
-            delta, text = self._settle_hand(hand, dealer_blackjack, dealer_value)
+            delta, text = self._settle_hand(hand, dealer_blackjack=dealer_blackjack, dealer_value=dealer_value)
             deltas.append(delta)
             icon = "\N{WHITE HEAVY CHECK MARK}" if delta > 0 else "\N{CROSS MARK}" if delta < 0 else "\N{HEAVY MINUS SIGN}"
             lines.append(f"{icon} {prefix}{text}")

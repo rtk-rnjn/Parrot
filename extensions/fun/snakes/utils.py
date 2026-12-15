@@ -121,7 +121,7 @@ ANGLE_RANGE = math.pi * 2
 
 def get_resource(file: str) -> list[dict]:
     """Load Snake resources JSON."""
-    return discord.utils._from_json((SNAKE_RESOURCES / f"{file}.json").read_text("utf-8"))
+    return discord.utils._from_json((SNAKE_RESOURCES / f"{file}.json").read_text("utf-8"))  # noqa: SLF001
 
 
 def smoothstep(t: float) -> float:
@@ -147,6 +147,7 @@ class PerlinNoiseFactory:
         dimension: int,
         octaves: int = 1,
         tile: tuple[int, ...] = (),
+        *,
         unbias: bool = False,
     ) -> None:
         """Create a new Perlin noise factory in the given number of dimensions.

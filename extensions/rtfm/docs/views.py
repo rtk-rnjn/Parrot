@@ -182,7 +182,7 @@ LOADERS: dict[str, Callable[[aiohttp.ClientSession, str], Awaitable[Entries | No
 DETAILS = {**REFERENCE_DETAILS, "javadoc": detail_javadoc}
 
 
-async def index_hoogle(session: aiohttp.ClientSession, base: str) -> Index:
+async def index_hoogle(session: aiohttp.ClientSession, _base: str) -> Index:
     return LiveIndex("hoogle", lambda query, limit: search_hoogle(session, query, limit))
 
 
@@ -260,7 +260,7 @@ ADMONITIONS = frozenset(
 CODE_DIRECTIVES = frozenset({"code-block", "code", "sourcecode"})
 
 
-def _role(match: re.Match[str], ticks: bool) -> str:
+def _role(match: re.Match[str], *, ticks: bool) -> str:
     role, text = match.groups()
     titled = re.match(r"^(.*?)\s*<([^<>]+)>$", text, re.S)
     if titled:
@@ -486,7 +486,7 @@ def render_sections(raw: str | None) -> dict[str, str]:
         return {"Overview": "*No docstring.*"}
     try:
         doc = parse_docstring(raw)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return {"Overview": clean_rst(raw)}
 
     sections: dict[str, str] = {}
@@ -555,7 +555,7 @@ def _attribute_fallback(site: str, parts: list[str], role: str | None, version: 
         return None
     try:
         doc = parse_docstring(raw)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
     for m in doc.meta:
         if isinstance(m, DocstringParam) and m.arg_name == parts[-1]:
@@ -579,7 +579,7 @@ def build_detail(site: str, qualname: str, role: str | None) -> DetailInfo | Non
     if not documentable:  # a plain value: its type's docstring would be misleading
         try:
             value = repr(obj)[:300].replace("`", "'")
-        except Exception:
+        except Exception:  # noqa: BLE001
             value = "<unrepresentable>"
         text = f"**Value** (`{type(obj).__name__}`): `{value}`"
         return DetailInfo(qualname, role, None, {"Overview": text}, version)

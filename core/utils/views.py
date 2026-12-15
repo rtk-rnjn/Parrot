@@ -300,7 +300,7 @@ class DisambiguatorView[T](BaseView):
         ctx: commands.Context[Bot],
         data: list[T],
         entry: Callable[[T], str | discord.SelectOption] = str,
-    ):
+    ) -> None:
         super().__init__(author=ctx.author)
         self.ctx = ctx
         self.data: list[T] = data
@@ -319,7 +319,7 @@ class DisambiguatorView[T](BaseView):
         self.select = select
         self.add_item(select)
 
-    async def on_select_submit(self, interaction: discord.Interaction):
+    async def on_select_submit(self, interaction: discord.Interaction) -> None:
         index = int(self.select.values[0])
         self.selected = self.data[index]
         await interaction.response.defer()
@@ -369,6 +369,7 @@ class ConfirmationLayout(BaseLayoutView):
     async def _settle(
         self,
         interaction: discord.Interaction[Bot],
+        *,
         value: bool,
         outcome: str,
         colour: discord.Colour,
@@ -381,10 +382,10 @@ class ConfirmationLayout(BaseLayoutView):
         await interaction.response.edit_message(view=self)
 
     async def confirm(self, interaction: discord.Interaction[Bot]) -> None:
-        await self._settle(interaction, True, "Confirmed.", discord.Colour.green())
+        await self._settle(interaction, value=True, outcome="Confirmed.", colour=discord.Colour.green())
 
     async def cancel(self, interaction: discord.Interaction[Bot]) -> None:
-        await self._settle(interaction, False, "Cancelled.", discord.Colour.dark_grey())
+        await self._settle(interaction, value=False, outcome="Cancelled.", colour=discord.Colour.dark_grey())
 
     async def on_timeout(self) -> None:
         self.render_outcome("Confirmation timed out.", colour=discord.Colour.dark_grey())

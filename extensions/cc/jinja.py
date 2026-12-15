@@ -37,34 +37,52 @@ class SandboxTemplateSyntaxError(SandboxRenderError):
     pass
 
 
-class SandboxSecurityViolation(SandboxRenderError):
+class SandboxSecurityViolationError(SandboxRenderError):
     pass
 
 
-class SandboxOutputLimitExceeded(SandboxRenderError):
+SandboxSecurityViolation = SandboxSecurityViolationError
+
+
+class SandboxOutputLimitExceededError(SandboxRenderError):
     pass
 
 
-class SandboxOperatorLimitExceeded(SandboxRenderError):
+SandboxOutputLimitExceeded = SandboxOutputLimitExceededError
+
+
+class SandboxOperatorLimitExceededError(SandboxRenderError):
     pass
 
 
-class SandboxTimeoutExceeded(SandboxRenderError):
+SandboxOperatorLimitExceeded = SandboxOperatorLimitExceededError
+
+
+class SandboxTimeoutExceededError(SandboxRenderError):
     pass
 
 
-class SandboxMemoryExceeded(SandboxRenderError):
+SandboxTimeoutExceeded = SandboxTimeoutExceededError
+
+
+class SandboxMemoryExceededError(SandboxRenderError):
     pass
+
+
+SandboxMemoryExceeded = SandboxMemoryExceededError
 
 
 class SandboxInternalError(SandboxRenderError):
     pass
 
 
-class SandboxForbiddenSyntax(SandboxRenderError):
-    def __init__(self, message: str, *, line: int | None = None):
+class SandboxForbiddenSyntaxError(SandboxRenderError):
+    def __init__(self, message: str, *, line: int | None = None) -> None:
         super().__init__(message)
         self.line = line
+
+
+SandboxForbiddenSyntax = SandboxForbiddenSyntaxError
 
 
 @dataclasses.dataclass(frozen=True)
@@ -127,7 +145,7 @@ _budget: contextvars.ContextVar[_Budget | None] = contextvars.ContextVar("sandbo
 class HardenedSandboxedEnvironment(ImmutableSandboxedEnvironment):
     intercepted_binops = frozenset({"*", "**", "+", "%"})
 
-    def __init__(self, config: SandboxConfig, **kwargs: Any):
+    def __init__(self, config: SandboxConfig, **kwargs: Any) -> None:
         super().__init__(undefined=StrictUndefined, **kwargs)
         self._cfg = config
         self.globals = {_TICK_NAME: self._tick}

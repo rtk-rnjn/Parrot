@@ -82,7 +82,7 @@ class TelephonePage(Page):
         return [int(server_id) for server_id in self.config["telephone_config"].get("blocked_servers") or []]
 
     def summary(self) -> str:
-        text = status_text(self.enabled)
+        text = status_text(enabled=self.enabled)
         if self.channel_id:
             text += f" \N{MIDDLE DOT} line in {channel_text(self.guild, self.channel_id)}"
         if self.blocked:
@@ -123,7 +123,7 @@ class TelephonePage(Page):
         return [
             self.status(
                 [
-                    ("Status", status_text(self.enabled)),
+                    ("Status", status_text(enabled=self.enabled)),
                     (
                         "Telephone channel",
                         channel_text(self.guild, self.channel_id),
@@ -132,7 +132,7 @@ class TelephonePage(Page):
             ),
             self.text(f"### Blocked servers\n{self._blocked_text()}"),
             self.row(
-                self.toggle(self.enabled, self.set_enabled),
+                self.toggle(enabled=self.enabled, handler=self.set_enabled),
                 self.button(
                     "Block a server\N{HORIZONTAL ELLIPSIS}",
                     self.open_block_modal,
@@ -158,7 +158,7 @@ class TelephonePage(Page):
             ),
         ]
 
-    async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
+    async def set_enabled(self, interaction: Interaction, *, enabled: bool) -> None:
         if enabled and self.channel_id is None:
             await self.commit(
                 interaction,

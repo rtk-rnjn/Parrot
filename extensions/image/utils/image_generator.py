@@ -333,6 +333,7 @@ def voronoi(
     height: int = 768,
     points: int = 40,
     colors: Sequence[Color] | None = None,
+    *,
     edges: bool = True,
     seed: int | None = None,
 ) -> Image.Image:
@@ -617,11 +618,11 @@ def spirograph(
             xs = cx + np.sin(fx * t / k_petals + phase) * radius * scale
             ys = cy + np.sin(fy * t / k_petals) * radius * scale
         else:
-            R = radius * scale
-            r = R / k_petals * (1.0 + 0.15 * layer_idx)
-            d = r * float(rng.uniform(0.6, 1.35))
-            xs = cx + (R - r) * np.cos(t) + d * np.cos((R - r) / max(r, 1e-4) * t)
-            ys = cy + (R - r) * np.sin(t) - d * np.sin((R - r) / max(r, 1e-4) * t)
+            outer_radius = radius * scale
+            inner_radius = outer_radius / k_petals * (1.0 + 0.15 * layer_idx)
+            d = inner_radius * float(rng.uniform(0.6, 1.35))
+            xs = cx + (outer_radius - inner_radius) * np.cos(t) + d * np.cos((outer_radius - inner_radius) / max(inner_radius, 1e-4) * t)
+            ys = cy + (outer_radius - inner_radius) * np.sin(t) - d * np.sin((outer_radius - inner_radius) / max(inner_radius, 1e-4) * t)
         pts = list(zip(xs.tolist(), ys.tolist(), strict=False))
         draw.line(pts, fill=col, width=2)
     return canvas.finish()
@@ -688,6 +689,7 @@ def maze(
     width: int = 768,
     height: int = 768,
     cell_size: int = 24,
+    *,
     solve: bool = True,
     colors: Sequence[Color] | None = None,
     seed: int | None = None,
@@ -996,20 +998,20 @@ def reaction(
     rng = make_rng(seed)
     palette = _resolve_palette(colors, rng, 3)
     sw, sh = max(64, w // 3), max(64, h // 3)
-    U = np.ones((sh, sw), dtype=np.float32)
-    V = np.zeros((sh, sw), dtype=np.float32)
+    u = np.ones((sh, sw), dtype=np.float32)
+    v = np.zeros((sh, sw), dtype=np.float32)
     for _ in range(12):
         rx, ry = int(rng.integers(4, sw - 12)), int(rng.integers(4, sh - 12))
-        U[ry : ry + 8, rx : rx + 8] = 0.5
-        V[ry : ry + 8, rx : rx + 8] = 0.25 + rng.uniform(-0.02, 0.02, (8, 8)).astype(np.float32)
-    Du, Dv, F, k = 0.16, 0.08, 0.055, 0.062
+        u[ry : ry + 8, rx : rx + 8] = 0.5
+        v[ry : ry + 8, rx : rx + 8] = 0.25 + rng.uniform(-0.02, 0.02, (8, 8)).astype(np.float32)
+    diffusion_u, diffusion_v, feed_rate, kill_rate = 0.16, 0.08, 0.055, 0.062
     for _ in range(n_steps):
-        lap_u = np.roll(U, 1, 0) + np.roll(U, -1, 0) + np.roll(U, 1, 1) + np.roll(U, -1, 1) - 4.0 * U
-        lap_v = np.roll(V, 1, 0) + np.roll(V, -1, 0) + np.roll(V, 1, 1) + np.roll(V, -1, 1) - 4.0 * V
-        uvv = U * V * V
-        U = np.clip(U + (Du * lap_u - uvv + F * (1.0 - U)), 0.0, 1.0)
-        V = np.clip(V + (Dv * lap_v + uvv - (F + k) * V), 0.0, 1.0)
-    norm = (V - float(V.min())) / max(float(np.ptp(V)), 1e-5)
+        lap_u = np.roll(u, 1, 0) + np.roll(u, -1, 0) + np.roll(u, 1, 1) + np.roll(u, -1, 1) - 4.0 * u
+        lap_v = np.roll(v, 1, 0) + np.roll(v, -1, 0) + np.roll(v, 1, 1) + np.roll(v, -1, 1) - 4.0 * v
+        uvv = u * v * v
+        u = np.clip(u + (diffusion_u * lap_u - uvv + feed_rate * (1.0 - u)), 0.0, 1.0)
+        v = np.clip(v + (diffusion_v * lap_v + uvv - (feed_rate + kill_rate) * v), 0.0, 1.0)
+    norm = (v - float(v.min())) / max(float(np.ptp(v)), 1e-5)
     small_img = _to_rgb_image(_lerp_palette(norm, palette))
     return small_img.resize((w, h), Image.Resampling.BICUBIC)
 
@@ -1210,6 +1212,7 @@ def pfp_collage(
     tile: int = 256,
     gap: int = 8,
     background: Color = (24, 24, 30),
+    *,
     shuffle: bool = False,
     seed: int | None = None,
 ) -> Image.Image:

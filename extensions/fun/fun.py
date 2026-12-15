@@ -24,7 +24,7 @@ from colorama import Fore
 from discord.ext import commands
 from discord.ext.commands import Context
 from rapidfuzz.distance import Indel
-from rapidfuzz.process import extractOne as rf_extract_one
+from rapidfuzz.process import extractOne
 
 __lazy_modules__ = {"PIL"}
 
@@ -76,7 +76,7 @@ CHARACTER_VALUES = {
 # fmt: on
 
 with (Path("assets") / "color_names.json").open(encoding="utf-8") as file:
-    color_names: dict[str, str] = discord.utils._from_json(file.read())
+    color_names: dict[str, str] = discord.utils._from_json(file.read())  # noqa: SLF001
 
 TRUTHS = (Path("assets") / "truth.txt").read_text(encoding="utf-8").splitlines()
 DARES = (Path("assets") / "dare.txt").read_text(encoding="utf-8").splitlines()
@@ -192,7 +192,7 @@ UWU_WORDS = {
 
 
 class QuizConfigLayout(BaseLayoutView):
-    def __init__(self, *, author: discord.User | discord.Member):
+    def __init__(self, *, author: discord.User | discord.Member) -> None:
         super().__init__(author=author)
         self.url: str | None = None
 
@@ -284,7 +284,7 @@ class QuizConfigLayout(BaseLayoutView):
 
         self.add_item(container)
 
-    async def start_quiz(self, interaction: discord.Interaction):
+    async def start_quiz(self, interaction: discord.Interaction) -> None:
         category = self.category_select.values[0] if self.category_select.values else ""
         difficulty = self.difficulty_select.values[0] if self.difficulty_select.values else ""
         q_type = self.type_select.values[0] if self.type_select.values else ""
@@ -294,16 +294,16 @@ class QuizConfigLayout(BaseLayoutView):
         await interaction.response.send_message(content, ephemeral=True)
         self.stop()
 
-    async def category_select_callback(self, interaction: discord.Interaction):
+    async def category_select_callback(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
 
-    async def difficulty_select_callback(self, interaction: discord.Interaction):
+    async def difficulty_select_callback(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
 
-    async def type_select_callback(self, interaction: discord.Interaction):
+    async def type_select_callback(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
 
-    async def cancel_quiz(self, interaction: discord.Interaction):
+    async def cancel_quiz(self, interaction: discord.Interaction) -> None:
         await interaction.response.send_message("Quiz cancelled.", ephemeral=True)
         self.stop()
 
@@ -419,7 +419,7 @@ class ColorHandler:
         """Convert RGB values to a fuzzy matched name."""
         input_hex_colour = self._rgb_to_hex(rgb)
         try:
-            maybe_none = rf_extract_one(
+            maybe_none = extractOne(
                 query=input_hex_colour,
                 choices=color_names.values(),
                 score_cutoff=80,
@@ -435,7 +435,7 @@ class ColorHandler:
     def match_colour_name(self, input_colour_name: str) -> str | None:
         """Convert a colour name to HEX code."""
         try:
-            maybe_none = rf_extract_one(
+            maybe_none = extractOne(
                 query=input_colour_name,
                 choices=color_names.keys(),
                 score_cutoff=80,
@@ -453,7 +453,7 @@ class Fun(commands.Cog, ColorHandler):
 
     help_emoji = "\N{GAME DIE}"
 
-    def __init__(self, bot: Bot):
+    def __init__(self, bot: Bot) -> None:
         self.bot = bot
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
@@ -467,7 +467,7 @@ class Fun(commands.Cog, ColorHandler):
         invoke_without_command=True,
         extras={"examples": ["random number 1 100", "random choice tea coffee"]},
     )
-    async def random_command(self, ctx: commands.Context[Bot]):
+    async def random_command(self, ctx: commands.Context[Bot]) -> None:
         """Some fun commands regarding RNG."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
@@ -482,7 +482,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: commands.Context[Bot],
         minimum: int = commands.parameter(description="The minimum value for the random number.", default=1),
         maximum: int = commands.parameter(description="The maximum value for the random number.", default=100),
-    ):
+    ) -> None:
         """Generate a random number between two values."""
         if minimum > maximum:
             minimum, maximum = maximum, minimum
@@ -490,7 +490,7 @@ class Fun(commands.Cog, ColorHandler):
         await ctx.reply(f"\N{GAME DIE} **{random.randint(minimum, maximum)}**")
 
     @random_command.command(name="coin", aliases=["flip"], extras={"examples": ["random coin"]})
-    async def random_coin(self, ctx: commands.Context[Bot]):
+    async def random_coin(self, ctx: commands.Context[Bot]) -> None:
         """Flip a coin."""
         await ctx.reply(random.choice(["\N{COIN} **Heads!**", "\N{COIN} **Tails!**"]))
 
@@ -504,7 +504,7 @@ class Fun(commands.Cog, ColorHandler):
             ]
         },
     )
-    async def random_choice(self, ctx: commands.Context[Bot], *options: str):
+    async def random_choice(self, ctx: commands.Context[Bot], *options: str) -> None:
         """Randomly choose between options."""
         if len(options) < MIN_RANDOM_CHOICES:
             msg = "Provide at least two choices"
@@ -524,8 +524,8 @@ class Fun(commands.Cog, ColorHandler):
         self,
         ctx: commands.Context[Bot],
         *,
-        question: str = commands.parameter(description="The yes-or-no question to ask"),
-    ):
+        _question: str = commands.parameter(description="The yes-or-no question to ask"),
+    ) -> None:
         """Ask the magic 8-ball a question."""
         responses = [
             "Yes.",
@@ -557,7 +557,7 @@ class Fun(commands.Cog, ColorHandler):
             description="The thing to calculate the chance of happening.",
             default="something",
         ),
-    ):
+    ) -> None:
         """Generate a random chance for something."""
         # need to make this deterministic based on the input, so that the same input always gives the same output
         hash_value = hash(thing)
@@ -574,7 +574,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: commands.Context[Bot],
         *,
         thing: str = commands.parameter(description="The thing to rate.", default="something"),
-    ):
+    ) -> None:
         """Give something a random rating out of 10."""
         rating = random.randint(0, 100) / 10
 
@@ -582,7 +582,7 @@ class Fun(commands.Cog, ColorHandler):
 
     @random_command.command(name="member", extras={"examples": ["random member"]})
     @commands.guild_only()
-    async def random_member(self, ctx: commands.Context[Bot]):
+    async def random_member(self, ctx: commands.Context[Bot]) -> None:
         """Pick a random member from the server."""
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -602,7 +602,7 @@ class Fun(commands.Cog, ColorHandler):
         self,
         ctx: commands.Context[Bot],
         length: commands.Range[int, 8, 128] = commands.parameter(description="The length of the password to generate.", default=8),  # noqa: B008
-    ):
+    ) -> None:
         """Generate a cryptographically secure random password."""
         alphabet = string.ascii_letters + string.digits + string.punctuation
         password = "".join(secrets.choice(alphabet) for _ in range(length))
@@ -610,7 +610,7 @@ class Fun(commands.Cog, ColorHandler):
         await ctx.reply(f"\N{CLOSED LOCK WITH KEY} `{password}`")
 
     @random_command.command(name="uuid", extras={"examples": ["random uuid"]})
-    async def random_uuid(self, ctx: commands.Context[Bot]):
+    async def random_uuid(self, ctx: commands.Context[Bot]) -> None:
         """Generate a random UUID.
 
         It sends a UUID v1, v4, v6, v7, and v8.
@@ -634,7 +634,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: commands.Context[Bot],
         number_of_dice: Annotated[int, commands.Range[int, 1, 100]] = commands.parameter(description="The number of dice to roll.", default=1),
         number_of_sides: Annotated[int, commands.Range[int, 2, 100]] = commands.parameter(description="The number of sides on the dice.", default=6),
-    ):
+    ) -> None:
         """Roll a specified number of dice with a specified number of sides."""
         results = [random.randint(1, number_of_sides) for _ in range(number_of_dice)]
         await ctx.reply(f"\N{GAME DIE} You rolled: {', '.join(map(str, results))}")
@@ -712,35 +712,35 @@ class Fun(commands.Cog, ColorHandler):
         self,
         ctx: Context[Bot],
         text: str = commands.parameter(description="The text for the cat to say.", default="Hi..."),
-    ):
+    ) -> None:
         """Make a cat say something."""
         # please dont DM to ask what is this, I forget
         m: discord.Message = await ctx.reply("starting")
 
-        FWLL = "\N{FULLWIDTH LOW LINE}"
-        LL = "_"
-        IGS = "\N{IDEOGRAPHIC SPACE}"
-        FWS = "\N{FULLWIDTH SOLIDUS}"
-        FWRS = "\N{FULLWIDTH REVERSE SOLIDUS}"
-        FM = "\N{FULLWIDTH MACRON}"
-        LA = "\N{LOGICAL AND}"
+        fwll = "\N{FULLWIDTH LOW LINE}"
+        ll = "_"
+        igs = "\N{IDEOGRAPHIC SPACE}"
+        fws = "\N{FULLWIDTH SOLIDUS}"
+        fwrs = "\N{FULLWIDTH REVERSE SOLIDUS}"
+        fm = "\N{FULLWIDTH MACRON}"
+        la = "\N{LOGICAL AND}"
 
-        FACE = "\N{ACUTE ACCENT}\N{HALFWIDTH KATAKANA MIDDLE DOT}\N{GREEK SMALL LETTER OMEGA}\N{HALFWIDTH KATAKANA MIDDLE DOT}`"
+        face = "\N{ACUTE ACCENT}\N{HALFWIDTH KATAKANA MIDDLE DOT}\N{GREEK SMALL LETTER OMEGA}\N{HALFWIDTH KATAKANA MIDDLE DOT}`"
         ls = [
             (
-                f". {IGS}{IGS}{IGS}{FWLL}{FWLL}{LL}{FWLL}{FWLL}\n"
-                f"{IGS}{IGS}{FWS}{IGS}{FWS}{IGS}  {FWS}|\n"
-                f"{IGS}{IGS}|{FM}{FM}{FM}{FM}|{IGS}|\n"
-                f"{IGS}{IGS}|{IGS}{IGS}{IGS}{IGS}|{FWS}\n"
-                f"{IGS}{IGS}{FM}{FM}{FM}{FM}"
+                f". {igs}{igs}{igs}{fwll}{fwll}{ll}{fwll}{fwll}\n"
+                f"{igs}{igs}{fws}{igs}{fws}{igs}  {fws}|\n"
+                f"{igs}{igs}|{fm}{fm}{fm}{fm}|{igs}|\n"
+                f"{igs}{igs}|{igs}{igs}{igs}{igs}|{fws}\n"
+                f"{igs}{igs}{fm}{fm}{fm}{fm}"
             ),
             (
-                f". {IGS}{IGS}{IGS}{text}\n"
-                f"{IGS}   {IGS} {LA}{FWLL}{LA}{FWLL}_\n"
-                f"{IGS}{IGS}{FWS}({FACE})  {FWS}{FWRS}\n"
-                f"{IGS}{FWS}|{FM}{FM}{FM}{FM}|{FWRS}{FWS}\n"
-                f"{IGS}{IGS}|{IGS}{IGS}{IGS}{IGS}|{FWS}\n"
-                f"{IGS}{IGS}{FM}{FM}{FM}{FM}"
+                f". {igs}{igs}{igs}{text}\n"
+                f"{igs}   {igs} {la}{fwll}{la}{fwll}_\n"
+                f"{igs}{igs}{fws}({face})  {fws}{fwrs}\n"
+                f"{igs}{fws}|{fm}{fm}{fm}{fm}|{fwrs}{fws}\n"
+                f"{igs}{igs}|{igs}{igs}{igs}{igs}|{fws}\n"
+                f"{igs}{igs}{fm}{fm}{fm}{fm}"
             ),
         ]
         for _, cat in itertools.product(range(3), ls):
@@ -749,21 +749,21 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(name="flop", hidden=True, extras={"examples": ["flop"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_flop(self, ctx: Context[Bot]):
+    async def fun_animation_flop(self, ctx: Context[Bot]) -> None:
         """Make a flop animation."""
         m = await ctx.reply("Starting...")
-        DEGREE_SIGN = "\N{DEGREE SIGN}"
-        WHITE_SQUARE = "\N{WHITE SQUARE}"
-        EM_DASH = "-"
-        HAND_UP = "\N{BOX DRAWINGS LIGHT ARC UP AND LEFT}"
-        CURVE_DOWN = "\N{PRESENTATION FORM FOR VERTICAL LEFT PARENTHESIS}"
+        degree_sign = "\N{DEGREE SIGN}"
+        white_square = "\N{WHITE SQUARE}"
+        em_dash = "-"
+        hand_up = "\N{BOX DRAWINGS LIGHT ARC UP AND LEFT}"
+        curve_down = "\N{PRESENTATION FORM FOR VERTICAL LEFT PARENTHESIS}"
 
         ls = (
-            rf"(   {DEGREE_SIGN} - {DEGREE_SIGN}) (' - '   )",
-            rf"(\{DEGREE_SIGN} - {DEGREE_SIGN})\ (' - '   )",
-            rf"({EM_DASH}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){EM_DASH} (' - '   )",
-            rf"({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}(' - '   )",
-            rf"({HAND_UP}{DEGREE_SIGN}{WHITE_SQUARE}{DEGREE_SIGN}){HAND_UP}{CURVE_DOWN}(\\ .o.)\\",
+            rf"(   {degree_sign} - {degree_sign}) (' - '   )",
+            rf"(\{degree_sign} - {degree_sign})\ (' - '   )",
+            rf"({em_dash}{degree_sign}{white_square}{degree_sign}){em_dash} (' - '   )",
+            rf"({hand_up}{degree_sign}{white_square}{degree_sign}){hand_up}(' - '   )",
+            rf"({hand_up}{degree_sign}{white_square}{degree_sign}){hand_up}{curve_down}(\\ .o.)\\",
         )
         for i in ls:
             await m.edit(content=i)
@@ -771,7 +771,7 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(name="poof", hidden=True, extras={"examples": ["poof"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_poof(self, ctx: Context[Bot]):
+    async def fun_animation_poof(self, ctx: Context[Bot]) -> None:
         """Make a poof animation."""
         m: discord.Message = await ctx.reply("...")
         ls = ("(   ' - ')", r"' \- ')", r"\- ')", "')", ")", "*poofness*")
@@ -789,26 +789,26 @@ class Fun(commands.Cog, ColorHandler):
             default=commands.parameters.Author,
         ),
         virus: str = commands.parameter(description="The name of the virus to insert.", default="trojan"),
-    ):
+    ) -> None:
         """Insert a virus to yourself or someone else."""
         m = await ctx.reply("...")
         user = user or ctx.author
-        DARK_SHADE = "\N{DARK SHADE}"
+        dark_shade = "\N{DARK SHADE}"
 
-        PREFIX = "```ansi\n"
-        SUFFIX = "\n```"
+        prefix = "```ansi\n"
+        suffix = "\n```"
 
-        SHIFTER = 24
+        shifter = 24
 
-        def D(n: int) -> str:
-            return DARK_SHADE * n + " " * (SHIFTER - n)
+        def make_progress_bar(n: int) -> str:
+            return dark_shade * n + " " * (shifter - n)
 
         rotator = itertools.cycle(["/", "-", "\\", "|"])
         dot_rotator = itertools.cycle([".", "..", "..."])
 
         ls = [
-            f"{Fore.WHITE}[{Fore.GREEN}{D(i)}{Fore.WHITE}] {Fore.YELLOW}{next(rotator)} {Fore.BLUE}{virus}-virus.exe Packing files{next(dot_rotator)}"
-            for i in range(3, SHIFTER, 3)
+            f"{Fore.WHITE}[{Fore.GREEN}{make_progress_bar(i)}{Fore.WHITE}] {Fore.YELLOW}{next(rotator)} {Fore.BLUE}{virus}-virus.exe Packing files{next(dot_rotator)}"
+            for i in range(3, shifter, 3)
         ]
         ls.append(f"{Fore.WHITE}[{Fore.GREEN}{'Successfully downloaded':<24}{Fore.WHITE}] {Fore.YELLOW}{next(rotator)} {Fore.BLUE}{virus}-virus.exe")
         ls.extend(
@@ -819,10 +819,10 @@ class Fun(commands.Cog, ColorHandler):
         )
         ls.append(f"{Fore.GREEN}Successfully {Fore.WHITE}Injected {Fore.RED}{virus}-virus.exe into {Fore.YELLOW}{user.name}")
         for i in ls:
-            await m.edit(content=f"{PREFIX}{i}{SUFFIX}")
+            await m.edit(content=f"{prefix}{i}{suffix}")
             await asyncio.sleep(1.5)
 
-    async def _play(self, ctx: Context[Bot], frames: Iterable[str], delay: float = 1.5):
+    async def _play(self, ctx: Context[Bot], frames: Iterable[str], delay: float = 1.5) -> None:
         """Reply with the first frame, then edit that message with every following frame."""
         first, *rest = frames
         message = await ctx.reply(first)
@@ -837,7 +837,7 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(name="funboom", hidden=True, extras={"examples": ["funboom"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_boom(self, ctx: Context[Bot]):
+    async def fun_animation_boom(self, ctx: Context[Bot]) -> None:
         """Booms a message!."""
         await self._play(
             ctx,
@@ -849,7 +849,7 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(name="funtable", hidden=True, extras={"examples": ["funtable"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_table(self, ctx: Context[Bot]):
+    async def fun_animation_table(self, ctx: Context[Bot]) -> None:
         """Animate a table-themed message.
 
         This command sends a short animated text sequence to the channel.
@@ -876,7 +876,7 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(name="funwarn", hidden=True, extras={"examples": ["funwarn"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_warning(self, ctx: Context[Bot]):
+    async def fun_animation_warning(self, ctx: Context[Bot]) -> None:
         """Display an animated system-overload warning.
 
         This command sends a short warning animation to the channel.
@@ -915,14 +915,14 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(name="funmoon", hidden=True, extras={"examples": ["funmoon"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_moon(self, ctx: Context[Bot]):
+    async def fun_animation_moon(self, ctx: Context[Bot]) -> None:
         """Spin the moon through its phases."""
         phases = "🌑🌒🌓🌔🌕🌖🌗🌘"
         await self._play(ctx, list(phases * 2), delay=1.0)
 
     @commands.command(name="funrocket", hidden=True, extras={"examples": ["funrocket"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_rocket(self, ctx: Context[Bot]):
+    async def fun_animation_rocket(self, ctx: Context[Bot]) -> None:
         """Count down and launch a rocket."""
         dot, rocket = "\N{MIDDLE DOT}", "\N{ROCKET}"
         await self._play(
@@ -937,7 +937,7 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(name="funloading", hidden=True, extras={"examples": ["funloading"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_loading(self, ctx: Context[Bot]):
+    async def fun_animation_loading(self, ctx: Context[Bot]) -> None:
         """Show a fake loading bar."""
         await self._play(
             ctx,
@@ -950,7 +950,7 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(name="funhack", hidden=True, extras={"examples": ["funhack"]})
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def fun_animation_hack(self, ctx: Context[Bot]):
+    async def fun_animation_hack(self, ctx: Context[Bot]) -> None:
         """Run a very convincing hacking sequence."""
         steps = (
             "Connecting to the mainframe...",
@@ -1110,7 +1110,7 @@ class Fun(commands.Cog, ColorHandler):
         if response.status != HTTP_OK:
             return await ctx.reply("Failed to fetch definition from Urban Dictionary.")
 
-        data = await response.json(loads=discord.utils._from_json)
+        data = await response.json(loads=discord.utils._from_json)  # noqa: SLF001
         if not data["list"]:
             return await ctx.reply(f"No definition found for: `{term}`")
 
@@ -1138,7 +1138,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: Context,
         *,
         text: Annotated[str, commands.clean_content] = commands.parameter(description="The text to turn into bottom"),
-    ):
+    ) -> None:
         """Bottomify your text."""
         text = to_bottom(text)
         if len(text) > DISCORD_MESSAGE_LIMIT:
@@ -1156,7 +1156,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: Context,
         *,
         text: Annotated[str, commands.clean_content] = commands.parameter(description="The bottom text to translate back"),
-    ):
+    ) -> None:
         """Debottomify your text."""
         text = from_bottom(text)
         if len(text) > DISCORD_MESSAGE_LIMIT:
@@ -1175,7 +1175,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: Context,
         *,
         level: commands.Range[int, 1, 50] = commands.parameter(description="The level of the pour puzzle (1-50).", default=1),  # noqa: B008
-    ):
+    ) -> None:
         """Pour puzzle."""
         view = PourView(ctx, level)
         img_buf = await asyncio.to_thread(view.draw_image)
@@ -1196,7 +1196,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: Context,
         *,
         text: Annotated[str, commands.clean_content] = commands.parameter(description="The text to uwuify."),
-    ):
+    ) -> None:
         """Converts a given `text` into it's uwu equivalent."""
         conversion_func = functools.partial(
             replace_many,
@@ -1214,7 +1214,7 @@ class Fun(commands.Cog, ColorHandler):
 
     @commands.command(extras={"examples": ["quiz"]})
     @commands.max_concurrency(1, per=commands.BucketType.channel)
-    async def quiz(self, ctx: commands.Context[Bot]):
+    async def quiz(self, ctx: commands.Context[Bot]) -> None:
         """Starts a quiz game.
 
         Powered by the Open Trivia Database API (<https://opentdb.com/>).
@@ -1233,7 +1233,7 @@ class Fun(commands.Cog, ColorHandler):
             await message.edit(content="Failed to fetch quiz questions.")
             return
 
-        data = await response.json(loads=discord.utils._from_json)
+        data = await response.json(loads=discord.utils._from_json)  # noqa: SLF001
         response_code = data.get("response_code")
         if response_code != 0:
             await message.edit(content="No questions found for the selected configuration.")
@@ -1247,7 +1247,7 @@ class Fun(commands.Cog, ColorHandler):
         await message.edit(content=f"Starting the quiz game... [Fetched {len(questions)} questions]")
         await self.start_quiz_game(ctx, questions)
 
-    async def start_quiz_game(self, ctx: commands.Context[Bot], questions: list[QuizData]):
+    async def start_quiz_game(self, ctx: commands.Context[Bot], questions: list[QuizData]) -> None:
         score_board: dict[discord.User | discord.Member, int] = defaultdict(int)
 
         for index, question in enumerate(questions, start=1):
@@ -1322,7 +1322,7 @@ class Fun(commands.Cog, ColorHandler):
     def _load_templates() -> list[MadlibsTemplate]:
         madlibs_stories = Path("assets") / "madlibs_templates.json"
 
-        return discord.utils._from_json(madlibs_stories.read_bytes()) if madlibs_stories.exists() else []
+        return discord.utils._from_json(madlibs_stories.read_bytes()) if madlibs_stories.exists() else []  # noqa: SLF001
 
     @staticmethod
     def madlibs_embed(part_of_speech: str, number_of_inputs: int) -> discord.Embed:
@@ -1599,7 +1599,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: Context[Bot],
         *,
         member: discord.Member | None = commands.parameter(description="The member to play with.", default=None),  # noqa: B008
-    ):
+    ) -> None:
         """Play a game of truth or dare."""
         _m = member or ctx.author
         seed = _m.id + int(arrow.utcnow().format("mm"))
@@ -1627,7 +1627,7 @@ class Fun(commands.Cog, ColorHandler):
         ctx: Context[Bot],
         *,
         member: discord.Member | None = commands.parameter(description="The member to play with.", default=None),  # noqa: B008
-    ):
+    ) -> None:
         """Play a game of Never Have I Ever."""
         _m = member or ctx.author
         seed = _m.id + int(arrow.utcnow().format("mm"))

@@ -114,7 +114,7 @@ def _make_background(accent: tuple[int, int, int], background: bytes | None) -> 
                 base = ImageOps.fit(raw.convert("RGB"), CARD_SIZE, Image.Resampling.LANCZOS)
             base = base.filter(ImageFilter.GaussianBlur(1.5)).convert("RGBA")
             return Image.alpha_composite(base, Image.new("RGBA", CARD_SIZE, (8, 8, 12, 120)))
-        except Exception:
+        except Exception:  # noqa: BLE001
             _log.warning(
                 "Could not decode custom welcome background; using gradient.",
                 exc_info=True,
@@ -399,7 +399,7 @@ class Welcomer(commands.Cog):
                 avatar=avatar,
                 background=background,
             )
-        except Exception:
+        except Exception:  # noqa: BLE001
             _log.warning(
                 "Failed to render welcome card in guild %s.",
                 guild.id,

@@ -43,7 +43,7 @@ class Hanukkah(commands.Cog, command_attrs={"hidden": True}):
         self.hanukkah_dates = []
 
         response = await self.bot.http_session.get(HEBCAL_URL)
-        json_data = await response.json(loads=discord.utils._from_json)
+        json_data = await response.json(loads=discord.utils._from_json)  # noqa: SLF001
 
         festivals = json_data["items"]
 

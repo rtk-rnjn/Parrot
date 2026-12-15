@@ -95,7 +95,7 @@ def parse_quick_args(raw: str) -> tuple[str | None, list[str]]:
     return raw.strip(), []
 
 
-def sep(visible: bool = True) -> discord.ui.Separator:
+def sep(*, visible: bool = True) -> discord.ui.Separator:
     return discord.ui.Separator(visible=visible, spacing=discord.SeparatorSpacing.small)
 
 
@@ -518,6 +518,7 @@ class MemeStudioView(BaseView):
         self,
         interaction: discord.Interaction,
         updated: list[str],
+        *,
         auto_gen: bool,
     ) -> None:
         self.boxes = updated
@@ -1044,7 +1045,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
             raise MemeError(msg)
         return MemeTemplate(id=tpl_id, name=name[:64], url=image_url, box_count=2)
 
-    async def template_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    async def template_ac(self, _interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         try:
             templates = await self.get_memes()
         except MemeError:
@@ -1053,7 +1054,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
         matches = [t for t in templates if not c or c in t.name.lower() or c in t.id][:25]
         return [app_commands.Choice(name=clip(f"{t.name} ({t.box_count} boxes)", 100), value=t.id) for t in matches]
 
-    async def font_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    async def font_ac(self, _interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         c = current.lower().strip()
         return [app_commands.Choice(name=lbl, value=val) for val, lbl, _ in FONTS if not c or c in val or c in lbl.lower()][:25]
 

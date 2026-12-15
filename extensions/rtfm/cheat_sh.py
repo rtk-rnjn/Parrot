@@ -555,7 +555,7 @@ class CheatSheet:
 
         await self._safe(ctx, build)
 
-    def _lang_page(self, page: str, label: str):
+    def lang_page(self, page: str, label: str):
         async def callback(ctx: commands.Context, language: str) -> None:
             def build() -> Request:
                 scope = resolve_language(language)

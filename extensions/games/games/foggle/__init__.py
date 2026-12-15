@@ -316,7 +316,7 @@ class Game(discord.ui.View):
             return False
         return True
 
-    async def send_initial_message(self, ctx: Context, channel: discord.abc.Messageable) -> discord.Message:
+    async def send_initial_message(self, _ctx: Context, channel: discord.abc.Messageable) -> discord.Message:
         return await channel.send(
             content="Foggle game started, you have 3 minutes!",
             embed=self.state,
@@ -338,7 +338,7 @@ class Game(discord.ui.View):
         if wait:
             await self.wait()
 
-    async def finalize(self, timed_out: bool) -> None:
+    async def finalize(self, *, timed_out: bool) -> None:  # noqa: ARG002 - Subclasses use the timeout state.
         if self.bot is not None and self.message is not None:
             self.bot.dispatch("foggle_game_complete", self.message.channel)
 
@@ -346,7 +346,7 @@ class Game(discord.ui.View):
         for item in self.children:
             if isinstance(item, discord.ui.Button):
                 item.disabled = True
-        await self.finalize(True)
+        await self.finalize(timed_out=True)
 
     def get_points(self, equations: Iterable[str]) -> int:
         return self.board.total_points(equations)
@@ -368,7 +368,7 @@ class Game(discord.ui.View):
         self.stop()
         button.disabled = True
         await interaction.response.edit_message(content="Game Cancelled.", view=self)
-        await self.finalize(False)
+        await self.finalize(timed_out=False)
 
 
 class ShuffflingGame(Game):
@@ -482,8 +482,8 @@ class DiscordGame(Game):
             # Add to user equations
             self.equations[message.author].add(equation)
 
-    async def finalize(self, timed_out: bool) -> None:
-        await super().finalize(timed_out)
+    async def finalize(self, *, timed_out: bool) -> None:
+        await super().finalize(timed_out=timed_out)
         if timed_out and self.message is not None:
             await self.message.edit(content="Game Over!", view=self)
             await self.message.reply(embed=self.scores)
@@ -535,7 +535,7 @@ def check_size(ctx: Context) -> int:
 def foggle_game(game_type: type[Game]):
     def wrapper(signature):
         @wraps(signature)
-        async def command(self: Foggle, ctx: Context, base: Bases = 10):
+        async def command(self: Foggle, ctx: Context, base: Bases = 10) -> None:
             # Ignore if rules invoke
             if ctx.invoked_subcommand is self.foggle_rules:
                 return
@@ -574,7 +574,7 @@ class Foggle(Cog, command_attrs={"hidden": True}):
     @commands.group(invoke_without_command=True)
     @foggle_game(DiscordGame)
     # @commands.max_concurrency(1, per=commands.BucketType.channel)  # rip
-    async def foggle(self, ctx: Context, base: Bases = 10):
+    async def foggle(self, ctx: Context, base: Bases = 10) -> None:
         """Start's a game of Foggle.
         The board size can be set by command prefix.
         `base` can be used to a custom base, supported bases are 2, 10 and 16
@@ -584,7 +584,7 @@ class Foggle(Cog, command_attrs={"hidden": True}):
 
     @foggle.command(name="flip")
     @foggle_game(FlipGame)
-    async def foggle_flip(self, ctx: Context, base: Bases = 10):
+    async def foggle_flip(self, ctx: Context, base: Bases = 10) -> None:
         """Starts a flip game of foggle.
         Rows will randomly shuffle every 30s.
         The first person to find an equation gets the points.
@@ -592,7 +592,7 @@ class Foggle(Cog, command_attrs={"hidden": True}):
 
     @foggle.command(name="foggle")
     @foggle_game(FoggleGame)
-    async def foggle_foggle(self, ctx: Context, base: Bases = 10):
+    async def foggle_foggle(self, ctx: Context, base: Bases = 10) -> None:
         """Starts a boggling game of foggle.
         All letters will randomly shuffle flip every 30s.
         The first person to find an equation gets the points.
@@ -601,18 +601,18 @@ class Foggle(Cog, command_attrs={"hidden": True}):
     @foggle.error
     @foggle_flip.error
     @foggle_foggle.error
-    async def on_foggle_error(self, ctx: Context, error):
+    async def on_foggle_error(self, ctx: Context, error) -> None:
         if not isinstance(error, commands.CheckFailure) and ctx.channel in self.games:
             del self.games[ctx.channel]
 
     @foggle.command(name="rules", aliases=["help"])
-    async def foggle_rules(self, ctx: Context):
+    async def foggle_rules(self, ctx: Context) -> None:
         """Displays information about a given foggle game type."""
         embed = discord.Embed(title="About Foggle:", description=FOGGLE_RULES)
         await ctx.send(embed=embed)
 
     @commands.Cog.listener()
-    async def on_message(self, message: discord.Message):
+    async def on_message(self, message: discord.Message) -> None:
         if message.channel not in self.games:
             return
 

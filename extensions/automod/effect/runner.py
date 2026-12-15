@@ -71,8 +71,11 @@ class EffectOutcome:
     detail: str = ""
 
 
-class Skip(Exception):
+class SkipError(Exception):
     pass
+
+
+Skip = SkipError
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,7 +237,7 @@ def resolve_role(ctx: EffectContext, role_id: int | None) -> discord.Role:
 
 
 @handles(E.DELETE_MESSAGE)
-async def delete_message(config: object, ctx: EffectContext) -> str | None:
+async def delete_message(_config: object, ctx: EffectContext) -> str | None:
     message = require_message(ctx)
     require_permissions(permissions_in(ctx, message.channel), "manage_messages")
     await message.delete(delay=0)

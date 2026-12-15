@@ -118,6 +118,7 @@ class Akinator:
         ctx: commands.Context[Bot],
         reaction: discord.Reaction,
         user: discord.User,
+        *,
         remove_reaction_after: bool,
     ) -> bool:
         if remove_reaction_after and self.message is not None:
@@ -188,7 +189,7 @@ class Akinator:
                 return None
             reaction, user = reaction_result
 
-            if await self._process_reaction(ctx, reaction, user, remove_reaction_after):
+            if await self._process_reaction(ctx, reaction, user, remove_reaction_after=remove_reaction_after):
                 return None
 
             embed = self.build_embed()

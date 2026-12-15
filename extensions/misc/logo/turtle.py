@@ -280,6 +280,10 @@ class Turtle:
     def _primary(self) -> TurtleState:
         return self._turtles[self._active_ids[0]]
 
+    @property
+    def primary_turtle_id(self) -> int:
+        return self._active_ids[0]
+
     def _iter_active(self) -> list[TurtleState]:
         return [self._turtles[tid] for tid in self._active_ids]
 

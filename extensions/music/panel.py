@@ -177,7 +177,7 @@ class MusicPanel(discord.ui.LayoutView):
 
     async def on_error(
         self,
-        interaction: discord.Interaction,
+        _interaction: discord.Interaction,
         error: Exception,
         item: discord.ui.Item[Any],
     ) -> None:
@@ -204,7 +204,7 @@ class MusicPanel(discord.ui.LayoutView):
             await interaction.response.defer()
             try:
                 notice = await handler(interaction.user)  # type: ignore[arg-type]
-            except Exception:  # pylint: disable=broad-exception-caught
+            except Exception:  # noqa: BLE001
                 _log.exception("Music panel action failed.")
                 notice = Notice.error("Something went wrong with that action.")
         finally:
@@ -620,7 +620,7 @@ class MusicPanel(discord.ui.LayoutView):
             return notice
         try:
             await self.player.set_preset(None if value == "off" else value)
-        except Exception as exc:  # pylint: disable=broad-exception-caught
+        except Exception as exc:  # noqa: BLE001
             _log.warning("Could not apply filter %r: %s", value, exc)
             await self.player.set_preset(None) if self.player.preset_key else None
             return Notice.error("That filter could not be applied.", footer=str(exc)[:200])

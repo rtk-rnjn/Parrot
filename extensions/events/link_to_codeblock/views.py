@@ -5,7 +5,7 @@ import contextlib
 import discord
 
 from .models import CodeSnippet, CVERecord, IssueOrCommitData, SecurityNewsItem
-from .utils import BLUE, DARK_RED, DISCORD_MESSAGE_LIMIT, ISSUE_PAGE_CHAR_LIMIT, MAX_EMBEDS, VIEW_TIMEOUT, _cvss_Appearance, _paginate_markdown, _trim
+from .utils import BLUE, DARK_RED, DISCORD_MESSAGE_LIMIT, ISSUE_PAGE_CHAR_LIMIT, MAX_EMBEDS, VIEW_TIMEOUT, _cvss_appearance, _paginate_markdown, _trim
 
 
 class EphemeralCodePaginator(discord.ui.View):
@@ -500,7 +500,7 @@ def _build_cve_container(
     page_label: str | None = None,
 ) -> discord.ui.Container:
     """Build a styled Components V2 Container for a CVERecord."""
-    sev_label, sev_tag, colour = _cvss_Appearance(record.cvss, is_kev=record.is_kev)
+    sev_label, sev_tag, colour = _cvss_appearance(record.cvss, is_kev=record.is_kev)
     container = discord.ui.Container(accent_colour=discord.Colour(colour))
 
     pub_str = f" | Published <t:{int(record.published.timestamp())}:R>" if record.published else ""
@@ -640,7 +640,7 @@ class EphemeralCVEPaginator(discord.ui.LayoutView):
             select_row = discord.ui.ActionRow()
             options: list[discord.SelectOption] = []
             for idx, r in enumerate(self.records[:25]):
-                sev_label, _, _ = _cvss_Appearance(r.cvss, is_kev=r.is_kev)
+                sev_label, _, _ = _cvss_appearance(r.cvss, is_kev=r.is_kev)
                 score_txt = f"CVSS {r.cvss:.1f}" if r.cvss is not None else sev_label
                 epss_txt = f" | EPSS {r.epss * 100:.1f}%" if r.epss is not None else ""
                 options.append(

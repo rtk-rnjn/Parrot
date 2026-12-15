@@ -226,7 +226,7 @@ class Love(commands.Cog, command_attrs={"hidden": True}):
             embed = self.generate_invalidname_embed(zodiac)
         return embed
 
-    def _build_zodiac_embed(self, zodiac: str, embed: discord.Embed):
+    def _build_zodiac_embed(self, zodiac: str, embed: discord.Embed) -> None:
         embed.title = f"__{zodiac}__"
         embed.description = self.zodiac_fact[zodiac]["About"]
         embed.add_field(
@@ -259,7 +259,7 @@ class Love(commands.Cog, command_attrs={"hidden": True}):
         return ""
 
     @commands.command(aliases=["saintvalentine"], extras={"examples": ["whoisvalentine"]})
-    async def whoisvalentine(self, ctx: commands.Context[Bot]):
+    async def whoisvalentine(self, ctx: commands.Context[Bot]) -> None:
         """Displays info about Saint Valentine."""
         embed = discord.Embed(
             title="Who is Saint Valentine?",

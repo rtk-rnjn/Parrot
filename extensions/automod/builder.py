@@ -78,11 +78,11 @@ def pretty(item: StrEnum) -> str:
 
 
 def short_doc(item: StrEnum) -> str | None:
-    LIMIT = 100
+    limit = 100
     doc = (item.__doc__ or "").strip()
     if not doc:
         return None
-    return doc if len(doc) <= LIMIT else doc[:99] + "\N{HORIZONTAL ELLIPSIS}"
+    return doc if len(doc) <= limit else doc[:99] + "\N{HORIZONTAL ELLIPSIS}"
 
 
 def merge[Item: Condition | Effect, ItemType: ConditionType | EffectType](

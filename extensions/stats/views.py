@@ -167,9 +167,9 @@ class StatsView(discord.ui.LayoutView):
 
     async def on_error(
         self,
-        interaction: discord.Interaction,
+        _interaction: discord.Interaction,
         error: Exception,
-        item: discord.ui.Item,
+        _item: discord.ui.Item,
     ) -> None:
         log.error("stats view callback failed", exc_info=error)
 

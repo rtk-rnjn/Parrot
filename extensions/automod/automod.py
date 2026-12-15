@@ -131,7 +131,7 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
 
         guild_id = ctx.guild.id
 
-        rule = await self._get_rule(guild_id, name)
+        rule = await self.get_rule(guild_id, name)
         if rule is None:
             msg = f"No rule named {discord.utils.escape_markdown(name)!r} exists."
             raise commands.BadArgument(msg)
@@ -161,7 +161,7 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
 
         guild_id = ctx.guild.id
 
-        rule = await self._get_rule(guild_id, name)
+        rule = await self.get_rule(guild_id, name)
         if rule is None:
             msg = f"No rule named {discord.utils.escape_markdown(name)!r} exists."
             raise commands.BadArgument(msg)
@@ -202,7 +202,7 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
         interaction: discord.Interaction[discord.Client],
         rule: Rule,
     ) -> None:
-        await self._edit_rule(guild_id, original, rule)
+        await self.edit_rule(guild_id, original, rule)
         await interaction.response.edit_message(view=notice(f"## Updated Rule: {rule.name}", discord.Colour.green()))
 
     async def finish_delete(
@@ -211,7 +211,7 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
         name: str,
         interaction: discord.Interaction[discord.Client],
     ) -> None:
-        await self._delete_rule(guild_id, name)
+        await self.delete_rule(guild_id, name)
         await interaction.response.edit_message(view=notice(f"## Deleted Rule: {name}", discord.Colour.green()))
 
     async def cancel_flow(self, interaction: discord.Interaction[discord.Client]) -> None:
@@ -219,7 +219,7 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
 
     # Rule
 
-    async def _get_rule(self, guild_id: int, name: str) -> Rule | None:
+    async def get_rule(self, guild_id: int, name: str) -> Rule | None:
         rule = await self.bot.database.get_automod_rule(guild_id=guild_id, name=name)
         if rule is None:
             return None
@@ -236,20 +236,20 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
             self.rules[guild_id] = []
         self.rules[guild_id].append(rule)
 
-    async def _edit_rule(self, guild_id: int, original: str, rule: Rule) -> None:
+    async def edit_rule(self, guild_id: int, original: str, rule: Rule) -> None:
         await self.bot.database.edit_automod_rule(guild_id=guild_id, name=original, **asdict(rule))
 
         if guild_id in self.rules:
             self.rules[guild_id] = [r for r in self.rules[guild_id] if r.name != original]
         self.rules[guild_id].append(rule)
 
-    async def _delete_rule(self, guild_id: int, name: str) -> None:
+    async def delete_rule(self, guild_id: int, name: str) -> None:
         await self.bot.database.delete_automod_rule(guild_id=guild_id, name=name)
 
         if guild_id in self.rules:
             self.rules[guild_id] = [r for r in self.rules[guild_id] if r.name != name]
 
-    async def _list_rules(self, guild_id: int) -> list[Rule]:
+    async def list_rules(self, guild_id: int) -> list[Rule]:
         data = await self.bot.database.get_automod_rules(guild_id)
         rules = [Rule.parse(rule) for rule in data]
         self.rules[guild_id] = rules
@@ -262,7 +262,7 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
 
         guild_id = message.guild.id
         if guild_id not in self.rules:
-            await self._list_rules(guild_id)
+            await self.list_rules(guild_id)
 
         await self.process_automod(guild=message.guild, message=message)
 
@@ -349,7 +349,7 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
         return _ViolationManager(self.bot)
 
     @commands.Cog.listener()
-    async def on_automod_violation(self, member: discord.Member, name: str) -> None:
+    async def on_automod_violation(self, member: discord.Member, _name: str) -> None:
         for rule in await self.rules_for(member.guild.id, TriggerEvent.VIOLATION):
             if (
                 await rule.trigger.check(member=member, env=self.__trigger_environment, key=rule.name)
@@ -367,6 +367,6 @@ class Automod(commands.Cog, name="Auto Moderation", command_attrs={"hidden": Tru
 
     async def rules_for(self, guild_id: int, event: TriggerEvent) -> list[Rule]:
         if guild_id not in self.rules:
-            await self._list_rules(guild_id)
+            await self.list_rules(guild_id)
 
         return [rule for rule in self.rules[guild_id] if rule.trigger.event == event]

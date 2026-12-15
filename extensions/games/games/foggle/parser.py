@@ -27,10 +27,10 @@ class View:
         except IndexError:
             return ""
 
-    def strip_base_identifier(self):
+    def strip_base_identifier(self) -> None:
         self.string = re.sub(r"0[BXbx]", "", self.string)
 
-    def strip_ws(self):
+    def strip_ws(self) -> None:
         while self.peek().isspace():
             self.idx += 1
 

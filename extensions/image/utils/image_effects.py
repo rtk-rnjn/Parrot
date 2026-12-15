@@ -783,6 +783,7 @@ def sticker(
     img: Image.Image,
     outline: int = 8,
     color: Color | str = (255, 255, 255),
+    *,
     shadow: bool = True,
 ) -> Image.Image:
     """Create a die-cut sticker with a thick outline and optional drop shadow."""

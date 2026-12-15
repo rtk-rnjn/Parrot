@@ -65,7 +65,7 @@ class StatsRepository:
         self.database, self.collection = db, cols
 
     @staticmethod
-    async def _rows(
+    async def rows(
         result: AsyncCommandCursor | Awaitable[AsyncCommandCursor] | AsyncCursor | Awaitable[AsyncCursor],
         length: int | None = None,
     ) -> list[dict]:

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import quote_plus
 
 import discord
-from aiohttp import ClientResponseError
+from aiohttp import ClientError, ClientResponseError
 from discord.ext import commands
 
 from .models import CodeSnippet, CVERecord, IssueOrCommitData, SecurityNewsItem
@@ -91,7 +91,7 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
         if response_format == "text":
             return await response.text()
         if response_format == "json":
-            return await response.json(loads=discord.utils._from_json)
+            return await response.json(loads=discord.utils._from_json)  # noqa: SLF001
         return None
 
     def _find_ref(self, path: str, refs: tuple[dict[str, Any], ...] | list[dict[str, Any]]) -> tuple[str, str]:
@@ -308,7 +308,7 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
             headers=self.api_request_headers,
             raise_for_status=True,
         )
-        return await resp.json(loads=discord.utils._from_json)
+        return await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
 
     async def _fetch_issue_data(self, repo: str, kind: str, number: int) -> IssueOrCommitData:
         if kind == "pull":
@@ -766,7 +766,7 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
             if not xml_text:
                 return []
             root = ET.fromstring(xml_text)  # noqa: S314
-        except Exception as exc:
+        except (ClientError, TimeoutError, ValueError, ET.ParseError) as exc:
             _log.debug("Failed to fetch RSS feed %s: %s", source_key, exc)
             return []
 
@@ -801,7 +801,7 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
         """Fetch the most recently added actively exploited vulnerabilities from CISA's KEV catalog."""
         try:
             data = await self._fetch_response(CISA_KEV_URL, "json")
-        except Exception as exc:
+        except (ClientError, TimeoutError, ValueError) as exc:
             _log.debug("Failed to fetch CISA KEV catalog: %s", exc)
             return []
 
@@ -878,11 +878,11 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
             description=("Vulnerability database API to query (default: Shodan CVEDB)"),
             default="shodan",
         ),
-        only_kev: bool = commands.parameter(
+        only_kev: bool = commands.parameter(  # noqa: FBT001
             description=("Filter to CISA Known Exploited Vulnerabilities (KEV) only"),
             default=False,
         ),
-        sort_by_epss: bool = commands.parameter(
+        sort_by_epss: bool = commands.parameter(  # noqa: FBT001
             description=("Sort results by highest EPSS exploitation probability (Shodan CVEDB only)"),
             default=False,
         ),

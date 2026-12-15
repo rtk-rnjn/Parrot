@@ -89,8 +89,11 @@ CF_BANDS = [
 ]
 
 
-class LookupFailed(Exception):
+class LookupFailedError(Exception):
     """A user-facing failure (bad name, upstream down, not configured...)."""
+
+
+LookupFailed = LookupFailedError
 
 
 @contextlib.asynccontextmanager
@@ -362,7 +365,7 @@ class CodingStats(commands.Cog):
             if resp.status != HTTP_OK_STATUS:
                 msg = f"LeetCode returned HTTP {resp.status}."
                 raise LookupFailed(msg)
-            payload = await resp.json(content_type=None, loads=discord.utils._from_json)
+            payload = await resp.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
             msg = "I couldn't reach LeetCode right now."
             raise LookupFailed(msg) from exc
@@ -451,7 +454,7 @@ class CodingStats(commands.Cog):
                     headers={"User-Agent": USER_AGENT},
                     timeout=HTTP_TIMEOUT,
                 )
-                payload = await resp.json(content_type=None, loads=discord.utils._from_json)
+                payload = await resp.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
             except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
                 msg = "I couldn't reach Codeforces right now."
                 raise LookupFailed(msg) from exc
@@ -544,7 +547,7 @@ class CodingStats(commands.Cog):
             embed = cf_rating_embed(history)
             try:
                 png = await asyncio.to_thread(render_rating_graph, history)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 _log.exception("Rating graph failed for %s", handle)
                 await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
                 return

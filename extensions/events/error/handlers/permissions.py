@@ -49,7 +49,7 @@ def missing_any_role(_: Context, error: commands.MissingAnyRole) -> ErrorRespons
     )
 
 
-def nsfw_channel_required(_: Context, error: commands.NSFWChannelRequired) -> ErrorResponse:
+def nsfw_channel_required(_: Context, _error: commands.NSFWChannelRequired) -> ErrorResponse:
     return ErrorResponse(
         title="NSFW Channel Required",
         description="This command will only run in an NSFW-marked channel.",

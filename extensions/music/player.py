@@ -115,7 +115,7 @@ class SessionMixin:
     async def _halt(self) -> None:
         raise NotImplementedError
 
-    async def _set_paused(self, paused: bool) -> None:
+    async def _set_paused(self, *, paused: bool) -> None:
         raise NotImplementedError
 
     async def _apply_volume(self, level: int) -> None:
@@ -202,10 +202,10 @@ class SessionMixin:
         return await self._vote(member, "stop", lambda: self.teardown("Playback stopped."))
 
     async def vote_pause(self, member: discord.Member) -> VoteResult:
-        return await self._vote(member, "pause", lambda: self.set_paused(True))
+        return await self._vote(member, "pause", lambda: self.set_paused(paused=True))
 
     async def vote_resume(self, member: discord.Member) -> VoteResult:
-        return await self._vote(member, "resume", lambda: self.set_paused(False))
+        return await self._vote(member, "resume", lambda: self.set_paused(paused=False))
 
     async def vote_shuffle(self, member: discord.Member) -> VoteResult:
         async def shuffle() -> None:
@@ -255,7 +255,7 @@ class SessionMixin:
         self.song = song
         try:
             await self._start(song, start_ms)
-        except Exception as exc:  # pylint: disable=broad-exception-caught
+        except Exception as exc:  # noqa: BLE001
             _log.warning(
                 "Could not start %r on %s: %s",
                 song.title,
@@ -264,7 +264,7 @@ class SessionMixin:
             )
             self.song = None
             self.note_failure(str(exc))
-            await self._notify(
+            await self.notify(
                 Notice.warning(
                     f"Could not play **{discord.utils.escape_markdown(song.title)}**, skipping it.",
                     footer=str(exc)[:200],
@@ -285,9 +285,9 @@ class SessionMixin:
         self.sync_idle()
         await self.refresh_panel()
 
-    async def set_paused(self, paused: bool) -> None:
+    async def set_paused(self, *, paused: bool) -> None:
         if self.song is not None:
-            await self._set_paused(paused)
+            await self._set_paused(paused=paused)
 
     async def set_volume_level(self, level: int) -> None:
         self.volume_level = max(0, min(150, level))
@@ -313,7 +313,7 @@ class SessionMixin:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    async def _notify(self, notice: Notice) -> None:
+    async def notify(self, notice: Notice) -> None:
         if self.text_channel is not None:
             with contextlib.suppress(discord.HTTPException):
                 await self.text_channel.send(view=notice)
@@ -324,7 +324,7 @@ class SessionMixin:
             return
         try:
             await (panel.present() if new_track else panel.refresh())
-        except Exception:  # pylint: disable=broad-exception-caught
+        except discord.HTTPException:
             _log.exception("Could not refresh the music panel.")
 
     def sync_idle(self) -> None:
@@ -406,7 +406,7 @@ class SessionMixin:
 
         try:
             await self._disconnect()
-        except Exception:  # pylint: disable=broad-exception-caught
+        except Exception:  # noqa: BLE001
             _log.exception("Could not disconnect the player cleanly.")
 
 
@@ -448,7 +448,7 @@ class LavalinkPlayer(SessionMixin, pomice.Player):
     async def _halt(self) -> None:
         await self.stop()
 
-    async def _set_paused(self, paused: bool) -> None:
+    async def _set_paused(self, *, paused: bool) -> None:
         await self.set_pause(paused)
 
     async def _apply_volume(self, level: int) -> None:
@@ -470,7 +470,7 @@ class LavalinkPlayer(SessionMixin, pomice.Player):
     async def _disconnect(self) -> None:
         try:
             await self.destroy()
-        except Exception:  # pylint: disable=broad-exception-caught
+        except Exception:  # noqa: BLE001
             _log.warning("Lavalink could not destroy the player; forcing the voice disconnect.")
             with contextlib.suppress(Exception):
                 await self.disconnect(force=True)
@@ -561,7 +561,7 @@ class LocalPlayer(SessionMixin, discord.VoiceClient):
         self._generation += 1
         self.stop()
 
-    async def _set_paused(self, paused: bool) -> None:
+    async def _set_paused(self, *, paused: bool) -> None:
         if paused:
             self.pause()
             self._paused_at = time.monotonic()
@@ -579,7 +579,7 @@ class LocalPlayer(SessionMixin, discord.VoiceClient):
     async def _seek(self, ms: int) -> None:
         await self._restart_at(ms)
 
-    async def _apply_preset(self, preset: Preset | None) -> None:
+    async def _apply_preset(self, _preset: Preset | None) -> None:
         await self._restart_at(int(self.position_ms))
 
     async def _disconnect(self) -> None:

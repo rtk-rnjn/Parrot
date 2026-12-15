@@ -42,7 +42,7 @@ class _GuildTagsMixin(DatabaseMixin):
         }
 
     @staticmethod
-    def _owned(guild_id: int, name: str, creator_id: int, is_admin: bool) -> dict[str, Any]:
+    def _owned(guild_id: int, name: str, creator_id: int, *, is_admin: bool) -> dict[str, Any]:
         """Filter for a tag the caller may modify (owner, or anyone if admin)."""
         flt: dict[str, Any] = {"guild_id": guild_id, "name": name}
         if not is_admin:
@@ -134,7 +134,7 @@ class _GuildTagsMixin(DatabaseMixin):
         """Delete a tag the caller owns (or any tag, if admin)."""
         # find_one_and_delete returns the document, so we know which aliases to evict.
         deleted = await self.tags_collection.find_one_and_delete(
-            self._owned(guild_id, name, creator_id, is_admin),
+            self._owned(guild_id, name, creator_id, is_admin=is_admin),
             projection=_NO_USAGE,
         )
         if deleted is None:
@@ -225,7 +225,7 @@ class _GuildTagsMixin(DatabaseMixin):
         is_admin: bool = False,
     ) -> bool:
         result = await self.tags_collection.update_one(
-            self._owned(guild_id, name, creator_id, is_admin),
+            self._owned(guild_id, name, creator_id, is_admin=is_admin),
             {"$set": {"content": content}},
         )
         if result.matched_count == 0:
@@ -244,7 +244,7 @@ class _GuildTagsMixin(DatabaseMixin):
         nsfw: bool = True,
     ) -> bool:
         result = await self.tags_collection.update_one(
-            self._owned(guild_id, name, creator_id, is_admin),
+            self._owned(guild_id, name, creator_id, is_admin=is_admin),
             {"$set": {"nsfw": nsfw}},
         )
         if result.matched_count == 0:
@@ -290,7 +290,7 @@ class _GuildTagsMixin(DatabaseMixin):
         is_admin: bool = False,
     ) -> bool:
         result = await self.tags_collection.update_one(
-            self._owned(guild_id, name, creator_id, is_admin),
+            self._owned(guild_id, name, creator_id, is_admin=is_admin),
             {"$pull": {"aliases": alias}},
         )
         if result.modified_count == 0:

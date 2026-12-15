@@ -166,7 +166,7 @@ class Tictactoe:
 
 
 class TTTButton(discord.ui.Button["TTTView"]):
-    def __init__(self, label: str, style: discord.ButtonStyle, *, row: int, col: int):
+    def __init__(self, label: str, style: discord.ButtonStyle, *, row: int, col: int) -> None:
         super().__init__(label=label, style=style, row=row)
 
         self.col = col

@@ -59,7 +59,7 @@ class PeriodConverter(commands.Converter):
         "lifetime": "all",
     }
 
-    async def convert(self, ctx: commands.Context, argument: str) -> Period:
+    async def convert(self, _ctx: commands.Context, argument: str) -> Period:
         key = self.ALIASES.get(argument.lower())
         if key is None:
             msg = "Unknown period. Use `7d`, `30d` or `all`."
@@ -209,7 +209,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
             await self.bot.wait_until_ready()
             ids = [str(g.id) for g in self.bot.guilds]
             for i in range(0, len(ids), 500):
-                rows = await StatsRepository._rows(
+                rows = await StatsRepository.rows(
                     self.db[self.cols.voice_sessions].find(
                         {
                             "state": "active",
@@ -293,7 +293,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
 
     @commands.Cog.listener()
     async def on_command(self, ctx: commands.Context[Bot]) -> None:
-        ctx._stats_started = time.perf_counter()  # pyright: ignore[reportAttributeAccessIssue] # fires before checks: duration includes check/parse time
+        ctx.stats_started = time.perf_counter()  # pyright: ignore[reportAttributeAccessIssue] # fires before checks: duration includes check/parse time
 
     @commands.Cog.listener()
     async def on_command_completion(self, ctx: commands.Context) -> None:
@@ -312,7 +312,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
         """
         if not self.cfg.track_commands or ctx.interaction is not None or ctx.command is None:
             return
-        started = getattr(ctx, "_stats_started", None)
+        started = getattr(ctx, "stats_started", None)
         duration = int((time.perf_counter() - started) * 1000) if started is not None else 0
         msg = ctx.message
         self._enqueue(

@@ -226,7 +226,7 @@ def render_ranking(
     try:
         ax = fig.add_axes((0.34, 0.05, 0.57, 1 - head - 0.05))
         _style_axes(ax, theme)
-        ax.grid(False)
+        ax.grid(visible=False)
         ypos = list(range(n))
         ax.barh(ypos, list(values), color=theme.accent, height=0.62)
         ax.set_yticks(ypos)

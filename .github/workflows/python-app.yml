@@ -30,4 +30,4 @@ jobs:
           pip install -r requirements.txt
 
       - name: Check with Ruff
-        run: ruff check .
+        run: ruff check --output-format=github .

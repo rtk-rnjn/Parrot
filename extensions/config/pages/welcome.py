@@ -234,7 +234,7 @@ class WelcomePage(Page):
 
     def summary(self) -> str:
         welcome = self.config["welcome_config"]
-        text = status_text(self.enabled)
+        text = status_text(enabled=self.enabled)
         if welcome.get("on_member_join_channel_id"):
             text += f" \N{MIDDLE DOT} greets in {channel_text(self.guild, welcome['on_member_join_channel_id'])}"
         return text
@@ -249,7 +249,7 @@ class WelcomePage(Page):
         return [
             self.status(
                 [
-                    ("Status", status_text(self.enabled)),
+                    ("Status", status_text(enabled=self.enabled)),
                     (
                         "Join channel",
                         channel_text(self.guild, welcome.get("on_member_join_channel_id")),
@@ -287,7 +287,7 @@ class WelcomePage(Page):
             ),
             self.text(f"-# Message placeholders: {PLACEHOLDERS}"),
             self.row(
-                self.toggle(self.enabled, self.set_enabled),
+                self.toggle(enabled=self.enabled, handler=self.set_enabled),
                 self.button(
                     "Edit messages\N{HORIZONTAL ELLIPSIS}",
                     self.open_messages_modal,
@@ -331,7 +331,7 @@ class WelcomePage(Page):
     async def open_appearance_modal(self, interaction: Interaction) -> None:
         await interaction.response.send_modal(WelcomeAppearanceModal(self))
 
-    async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
+    async def set_enabled(self, interaction: Interaction, *, enabled: bool) -> None:
         await self.db.edit_welcome_config(guild_id=self.guild.id, enabled=enabled)
         if not enabled:
             await self.commit(interaction, "Welcome and leave messages disabled.")

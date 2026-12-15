@@ -153,7 +153,7 @@ class EventPipeline:
                 except asyncio.CancelledError:
                     self._stalled = chunk  # nothing is lost; tags make the re-run safe
                     raise
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     self.metrics.flush_failures += 1
                     chunk.attempts += 1
                     if is_transient(exc) and chunk.attempts < self._cfg.max_chunk_attempts:

@@ -344,7 +344,7 @@ class PokemonDataService:
             if response.status == POKEMON_NOT_FOUND_STATUS:
                 return None
             response.raise_for_status()
-            return await response.json(loads=discord.utils._from_json)
+            return await response.json(loads=discord.utils._from_json)  # noqa: SLF001
         except (aiohttp.ClientError, TimeoutError) as exc:
             _log.warning(
                 "Pok\N{LATIN SMALL LETTER E WITH ACUTE}API request failed for %s: %s",

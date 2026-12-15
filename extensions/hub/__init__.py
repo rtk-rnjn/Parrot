@@ -160,7 +160,7 @@ class HubPanel(discord.ui.LayoutView):
 
     async def on_error(
         self,
-        interaction: discord.Interaction,
+        _interaction: discord.Interaction,
         error: Exception,
         item: discord.ui.Item,
     ) -> None:
@@ -563,11 +563,11 @@ class HubPanel(discord.ui.LayoutView):
         self.channel = await self.channel.edit(bitrate=int(value) * 1000, reason=f"Bitrate changed by {member}") or self.channel
         return None
 
-    async def ask_delete(self, member: discord.Member) -> NoticeLayout | None:
+    async def ask_delete(self, _member: discord.Member) -> NoticeLayout | None:
         self.confirm_delete = True
         return NoticeLayout.info("Are you sure you want to delete this channel?")
 
-    async def cancel_delete(self, member: discord.Member) -> NoticeLayout | None:
+    async def cancel_delete(self, _member: discord.Member) -> NoticeLayout | None:
         self.confirm_delete = False
         return NoticeLayout.info("Deletion cancelled.")
 

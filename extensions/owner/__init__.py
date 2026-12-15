@@ -22,6 +22,7 @@ from jishaku.cog import OPTIONAL_FEATURES, STANDARD_FEATURES
 from jishaku.exception_handling import ReplResponseReactor
 from jishaku.features.baseclass import Feature
 from rapidfuzz import fuzz, process
+from redis.exceptions import RedisError
 
 __lazy_modules__ = {
     "aiohttp",
@@ -86,8 +87,8 @@ def pool_snapshot(
     connector = session.connector
     if connector is None:
         return 0, 0, session.closed
-    in_use = len(connector._acquired)
-    idle = sum(len(v) for v in connector._conns.values())
+    in_use = len(connector._acquired)  # noqa: SLF001
+    idle = sum(len(v) for v in connector._conns.values())  # noqa: SLF001
     return in_use, idle, session.closed
 
 
@@ -123,7 +124,7 @@ def _style(ax: Axes, title: str, ylabel: str | None = None) -> None:
     ax.tick_params(colors=FG, labelsize=8)
     for spine in ax.spines.values():
         spine.set_color(GRID)
-    ax.grid(True, color=GRID, linewidth=0.5, alpha=0.6)
+    ax.grid(visible=True, color=GRID, linewidth=0.5, alpha=0.6)
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M", tz=UTC))
     if ylabel:
         ax.set_ylabel(ylabel, color=FG, fontsize=8)
@@ -387,7 +388,7 @@ class OwnerFeature(Feature):
     async def sample_loop(self) -> None:
         try:
             self.samples.append(self._collect())
-        except Exception:
+        except Exception:  # noqa: BLE001
             _log.exception("Metrics sampling failed")
 
     @sample_loop.before_loop
@@ -660,7 +661,7 @@ class OwnerFeature(Feature):
                     await msg.reply("\N{WARNING SIGN} Result is too long to display.")
                 else:
                     await msg.reply(f"```py\n{result}```")
-            except Exception as e:
+            except RedisError as e:
                 tb_fmt = self._format_traceback(e)
                 await msg.reply(tb_fmt)
 

@@ -86,7 +86,7 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
         site: str | None = commands.parameter(description="Which documentation to search", default=None),
         *,
         query: str | None = commands.parameter(description="What to look for", default=None),
-    ):
+    ) -> None:
         """Search documentation and open details in chat."""
         if site is None:
             await ctx.send("Available docs: " + ", ".join(f"`{n}`" for n in SITES))

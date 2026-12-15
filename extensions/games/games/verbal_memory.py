@@ -32,7 +32,7 @@ class VerbalButton(discord.ui.Button["VerbalView"]):
         else:
             game.lives -= 1
             lives_decr = True
-            game.update_description(score_incr, lives_decr)
+            game.update_description(score_incr=score_incr, lives_decr=lives_decr)
 
             if game.lives == 0:
                 game.embed.title = "You Lost!"
@@ -46,7 +46,7 @@ class VerbalButton(discord.ui.Button["VerbalView"]):
 
         game.word = game.choose_word()
         game.embed.title = game.word
-        game.update_description(score_incr, lives_decr)
+        game.update_description(score_incr=score_incr, lives_decr=lives_decr)
         await interaction.response.edit_message(embed=game.embed, view=self.view)
 
 
@@ -103,7 +103,7 @@ class VerbalMemory:
             self.word_set.remove(word)
         return word
 
-    def update_description(self, score_incr: bool = False, lives_decr: bool = False) -> None:
+    def update_description(self, *, score_incr: bool = False, lives_decr: bool = False) -> None:
         assert self.embed
         s = "+" if score_incr else "\N{BULLET}"
         label = "-" if lives_decr else "\N{BULLET}"

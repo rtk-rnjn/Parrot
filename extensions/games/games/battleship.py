@@ -39,6 +39,7 @@ class Ship:
         size: int,
         start: Coords,
         color: tuple[int, int, int],
+        *,
         vertical: bool = False,
     ) -> None:
         self.name: str = name
@@ -60,7 +61,7 @@ class Ship:
 
 
 class Board:
-    def __init__(self, player: Player, random: bool = True) -> None:
+    def __init__(self, player: Player, *, random: bool = True) -> None:
         self.player: Player = player
         self.ships: list[Ship] = []
 
@@ -77,7 +78,7 @@ class Board:
     def moves(self) -> list[Coords]:
         return self.my_hits + self.my_misses
 
-    def _is_valid(self, ship: Ship) -> bool:
+    def is_valid(self, ship: Ship) -> bool:
         if ship.end[0] > BOARD_SIZE or ship.end[1] > BOARD_SIZE:
             return False
 
@@ -156,9 +157,9 @@ class Board:
         return None
 
     @executor
-    def to_image(self, hide: bool = False) -> BytesIO:
-        RED = (255, 0, 0)
-        GRAY = (128, 128, 128)
+    def to_image(self, *, hide: bool = False) -> BytesIO:
+        red = (255, 0, 0)
+        gray = (128, 128, 128)
 
         with Image.open("assets/battleship.png") as img:
             cur = ImageDraw.Draw(img)
@@ -167,16 +168,16 @@ class Board:
                 for j, x in zip(range(1, 11), range(75, 530, 50), strict=True):
                     coord = (i, j)
                     if coord in self.op_misses:
-                        self.draw_dot(cur, x, y, fill=GRAY)
+                        self.draw_dot(cur, x, y, fill=gray)
 
                     elif coord in self.op_hits:
                         if hide:
-                            self.draw_dot(cur, x, y, fill=RED)
+                            self.draw_dot(cur, x, y, fill=red)
                         else:
                             hit_ship = self.get_ship(coord)
                             if hit_ship is not None:
                                 self.draw_sq(cur, x, y, coord=coord, ship=hit_ship)
-                            self.draw_dot(cur, x, y, fill=RED)
+                            self.draw_dot(cur, x, y, fill=red)
 
                     else:
                         ship = self.get_ship(coord)
@@ -216,7 +217,7 @@ class BattleShip:
         self.message1: discord.Message | None = None
         self.message2: discord.Message | None = None
 
-    def get_board(self, player: Player, other: bool = False) -> Board:
+    def get_board(self, player: Player, *, other: bool = False) -> Board:
         if other:
             return self.player2_board if player == self.player1 else self.player1_board
         return self.player1_board if player == self.player1 else self.player2_board
@@ -321,7 +322,7 @@ class BattleShip:
                 color=color,
             )
 
-            if board._is_valid(new_ship):
+            if board.is_valid(new_ship):
                 board.ships.append(new_ship)
                 return True
             await user.send("That is a not a valid location, please try again")
@@ -656,7 +657,7 @@ class SetupInput(discord.ui.Modal):
             color=self.button.ship_color,
         )
 
-        if board._is_valid(new_ship):
+        if board.is_valid(new_ship):
             self.button.disabled = True
             board.ships.append(new_ship)
 
@@ -713,7 +714,7 @@ class BetaBattleShip(BattleShip):
 
         self.turn: Player = self.player1
 
-    def get_board(self, player: discord.User, other: bool = False) -> Board:
+    def get_board(self, player: discord.User, *, other: bool = False) -> Board:
         player = getattr(player, "player", player)
         if other:
             return self.player2_board if player == self.player1.player else self.player1_board
@@ -732,7 +733,7 @@ class BetaBattleShip(BattleShip):
 
         return view.wait()
 
-    async def process_move(self, raw: str, coords: tuple[int, int]):
+    async def process_move(self, raw: str, coords: tuple[int, int]) -> None:
         sunk, hit = self.place_move(self.turn, coords)
         next_turn = self.player2 if self.turn == self.player1 else self.player1
 

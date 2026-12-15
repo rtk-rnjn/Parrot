@@ -520,7 +520,7 @@ def _render(value: Integer) -> tuple[str | None, str | None]:
     if not value.free_symbols and not value.is_Integer and value.is_real:
         try:
             approximation = _number(value)
-        except Exception:
+        except ArithmeticError, TypeError, ValueError:
             approximation = None
 
     return exact, approximation
@@ -632,7 +632,7 @@ class Math(commands.Cog):
         self._busy: set[int] = set()
 
     @staticmethod
-    def _scope(guild_id: int | None, channel_id: int, user_id: int) -> Hashable:
+    def _scope(_guild_id: int | None, _channel_id: int, user_id: int) -> Hashable:
         """Who owns a set of variables. This is the *only* place that decides it.
 
         Alternatives: ``("guild", guild_id)``, ``("channel", channel_id)`` or

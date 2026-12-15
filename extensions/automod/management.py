@@ -57,7 +57,7 @@ async def replace_message(interaction: discord.Interaction[discord.Client], view
 async def name_error(instance: Automod, guild_id: int, original: str | None, name: str) -> str | None:
     if original is not None and name.casefold() == original.casefold():
         return None
-    if await instance._get_rule(guild_id, name) is not None:
+    if await instance.get_rule(guild_id, name) is not None:
         return f"A rule named {escape(name)!r} already exists."
     return None
 
@@ -148,7 +148,7 @@ class RuleListView(BaseLayoutView):
         page: int = 0,
     ) -> RuleListView:
         rules = sorted(
-            await instance._list_rules(guild_id),
+            await instance.list_rules(guild_id),
             key=lambda rule: (-rule.priority, rule.name.casefold()),
         )
         view = cls(author, instance, guild_id, rules, page=page)
@@ -251,7 +251,7 @@ class RuleListView(BaseLayoutView):
         await interaction.followup.send(f"**{escape(name)}** no longer exists.", ephemeral=True)
 
     async def open_rule(self, name: str, interaction: discord.Interaction[discord.Client]) -> None:
-        rule = await self.automod_controller._get_rule(self.guild_id, name)
+        rule = await self.automod_controller.get_rule(self.guild_id, name)
         if rule is None:
             await self.vanished(name, interaction)
             return
@@ -295,7 +295,7 @@ class RuleListView(BaseLayoutView):
         interaction: discord.Interaction[discord.Client],
         rule: Rule,
     ) -> None:
-        await self.automod_controller._edit_rule(self.guild_id, original, rule)
+        await self.automod_controller.edit_rule(self.guild_id, original, rule)
         await self.return_to_list(rule.name, interaction)
 
     async def delete_selected(self, interaction: discord.Interaction[discord.Client]) -> None:
@@ -312,6 +312,6 @@ class RuleListView(BaseLayoutView):
         await replace_message(interaction, confirm)
 
     async def finish_delete(self, name: str, interaction: discord.Interaction[discord.Client]) -> None:
-        await self.automod_controller._delete_rule(self.guild_id, name)
+        await self.automod_controller.delete_rule(self.guild_id, name)
         await self.return_to_list(None, interaction)
         await interaction.followup.send(f"Deleted **{escape(name)}**.", ephemeral=True)

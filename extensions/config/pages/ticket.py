@@ -31,7 +31,7 @@ class TicketPage(Page):
         return f"[Jump to panel](https://discord.com/channels/{self.guild.id}/{channel_id}/{message_id}) in {channel_text(self.guild, channel_id)}"
 
     def summary(self) -> str:
-        text = status_text(self.enabled)
+        text = status_text(enabled=self.enabled)
         if self.channel_id:
             text += f" \N{MIDDLE DOT} threads in {channel_text(self.guild, self.channel_id)}"
         return text
@@ -46,7 +46,7 @@ class TicketPage(Page):
         return [
             self.status(
                 [
-                    ("Status", status_text(self.enabled)),
+                    ("Status", status_text(enabled=self.enabled)),
                     (
                         "Ticket channel",
                         channel_text(self.guild, self.channel_id),
@@ -55,7 +55,7 @@ class TicketPage(Page):
                 ]
             ),
             self.text("-# New tickets are created as private threads under the ticket channel."),
-            self.row(self.toggle(self.enabled, self.set_enabled), self.reset_button()),
+            self.row(self.toggle(enabled=self.enabled, handler=self.set_enabled), self.reset_button()),
             self.row(
                 self.channel_select(
                     "Ticket channel\N{HORIZONTAL ELLIPSIS}",
@@ -65,7 +65,7 @@ class TicketPage(Page):
             ),
         ]
 
-    async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
+    async def set_enabled(self, interaction: Interaction, *, enabled: bool) -> None:
         if enabled and self.channel_id is None:
             await self.commit(
                 interaction,

@@ -375,7 +375,7 @@ _ORIENTATION_OPS = {
 def _read_orientation(img: Image.Image) -> int:
     try:
         return int(img.getexif().get(_EXIF_ORIENTATION, 1))
-    except Exception:
+    except OSError, TypeError, ValueError:
         return 1
 
 

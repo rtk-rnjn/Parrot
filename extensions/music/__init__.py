@@ -216,7 +216,7 @@ class Music(commands.Cog):
 
             self.players[channel.guild.id] = local
             await local.restore(state)
-            await local._notify(  # pylint: disable=protected-access
+            await local.notify(
                 Notice.warning(
                     "Lavalink is having trouble, so playback moved to the local fallback.",
                     footer="Filters and the queue were kept.",
@@ -604,7 +604,7 @@ class Music(commands.Cog):
         try:
             async with player.lock:
                 await player.set_preset(None if key == "off" else key)
-        except Exception as exc:  # pylint: disable=broad-exception-caught
+        except Exception as exc:  # noqa: BLE001
             _log.warning("Could not apply filter %r: %s", key, exc)
             await ctx.reply(view=Notice.error("That filter could not be applied.", footer=str(exc)[:200]))
             return
@@ -652,7 +652,7 @@ class Music(commands.Cog):
         await player.refresh_panel()
 
     @commands.Cog.listener()
-    async def on_pomice_track_start(self, player: pomice.Player, track: pomice.Track | None) -> None:
+    async def on_pomice_track_start(self, player: pomice.Player, _track: pomice.Track | None) -> None:
         if isinstance(player, LavalinkPlayer):
             player.failures = 0
 

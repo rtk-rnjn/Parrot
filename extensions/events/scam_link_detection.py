@@ -34,7 +34,7 @@ GITHUB_HEADERS = {
 
 
 class ScamLinkManager:
-    def __init__(self, bot: Bot):
+    def __init__(self, bot: Bot) -> None:
         self.bot = bot
 
         self.scam_links_cache_key = "scam_links_cache"
@@ -53,16 +53,16 @@ class ScamLinkManager:
         # Commit message starting with `+ <link>` means they added a link
         # Other commit messages are ignored. Also to avoid duplicate links getting added or removed, we will be using `last_updated` attribute.
 
-    async def add(self, link: str):
+    async def add(self, link: str) -> None:
         await self.bot.database.add_scam_link(link)
 
-    async def remove(self, link: str):
+    async def remove(self, link: str) -> None:
         await self.bot.database.remove_scam_link(link)
 
     async def is_scam_link(self, link: str) -> bool:
         return await self.bot.database.is_scam_link(link)
 
-    async def update_cache(self):
+    async def update_cache(self) -> None:
         if self.already_fetched:
             await self.process_latest_commit()
             return
@@ -99,7 +99,7 @@ class ScamLinkManager:
             return None
         return data
 
-    async def process_latest_commit(self):
+    async def process_latest_commit(self) -> None:
         commit_data = await self.fetch_latest_commit()
         if commit_data is None:
             return
@@ -148,7 +148,7 @@ class ScamLinkDetection(commands.Cog, command_attrs={"hidden": True}):
         self.update_scam_links_cache.cancel()
 
     @commands.Cog.listener()
-    async def on_message(self, message: discord.Message):
+    async def on_message(self, message: discord.Message) -> None:
         if message.guild is None or message.author.bot or self.global_stop:
             return
 
@@ -180,7 +180,7 @@ class ScamLinkDetection(commands.Cog, command_attrs={"hidden": True}):
             self.warned_count += 1
 
     @tasks.loop(seconds=60 * 60)
-    async def update_scam_links_cache(self):
+    async def update_scam_links_cache(self) -> None:
         await self.scam_links_manager.update_cache()
 
     async def warned_already(self, *, channel: discord.abc.MessageableChannel, link: str) -> bool:
@@ -196,40 +196,40 @@ class ScamLinkDetection(commands.Cog, command_attrs={"hidden": True}):
         aliases=["scamlink", "scamlinks", "scam_link", "scam_links"],
     )
     @commands.is_owner()
-    async def scam_links_command(self, ctx: commands.Context):
+    async def scam_links_command(self, ctx: commands.Context) -> None:
         """Scam links management."""
 
     @scam_links_command.command(name="update", hidden=True)
     @commands.is_owner()
-    async def update_scam_links_command(self, ctx: commands.Context):
+    async def update_scam_links_command(self, ctx: commands.Context) -> None:
         """Update scam links cache."""
         await self.scam_links_manager.update_cache()
         await ctx.message.add_reaction("\N{WHITE HEAVY CHECK MARK}")
 
     @scam_links_command.command(name="stop", hidden=True)
     @commands.is_owner()
-    async def stop_scam_links_command(self, ctx: commands.Context):
+    async def stop_scam_links_command(self, ctx: commands.Context) -> None:
         """Stop scam links detection."""
         self.global_stop = True
         await ctx.message.add_reaction("\N{WHITE HEAVY CHECK MARK}")
 
     @scam_links_command.command(name="start", hidden=True)
     @commands.is_owner()
-    async def start_scam_links_command(self, ctx: commands.Context):
+    async def start_scam_links_command(self, ctx: commands.Context) -> None:
         """Start scam links detection."""
         self.global_stop = False
         await ctx.message.add_reaction("\N{WHITE HEAVY CHECK MARK}")
 
     @scam_links_command.command(name="status", hidden=True)
     @commands.is_owner()
-    async def status_scam_links_command(self, ctx: commands.Context):
+    async def status_scam_links_command(self, ctx: commands.Context) -> None:
         """Check scam links detection status."""
         status = "stopped" if self.global_stop else "running"
         await ctx.reply(f"Scam links detection is currently **{status}**. Warned count: {self.warned_count}")
 
     @scam_links_command.command(name="check", hidden=True, aliases=["is_scam", "is_scam_link", "chk"])
     @commands.is_owner()
-    async def check_scam_link_command(self, ctx: commands.Context[Bot], *, link: str):
+    async def check_scam_link_command(self, ctx: commands.Context[Bot], *, link: str) -> None:
         """Check if a link is a scam link."""
         is_scam = await self.scam_links_manager.is_scam_link(link=link)
         await ctx.message.add_reaction("\N{WHITE HEAVY CHECK MARK}")

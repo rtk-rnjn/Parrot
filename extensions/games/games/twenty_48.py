@@ -51,9 +51,9 @@ class Twenty48:
             "\N{DOWNWARDS BLACK ARROW}",
         ]
         self._conversion = number_to_display_mapping or {}
-        self._render_image = render_image
+        self.render_image = render_image
 
-        if self._render_image:
+        if self.render_image:
             self._color_mapping: dict[str, tuple[tuple[int, int, int], int]] = {
                 "0": ((204, 192, 179), 50),
                 "2": ((237, 227, 217), 50),
@@ -177,7 +177,7 @@ class Twenty48:
 
     @executor
     def render_image(self) -> discord.File:
-        SQ = self.SQ_S
+        sq = self.SQ_S
         with Image.new("RGB", (self.IMG_LENGTH, self.IMG_LENGTH), self.BG_CLR) as img:
             cursor = ImageDraw.Draw(img)
 
@@ -187,21 +187,21 @@ class Twenty48:
                     t = str(tile)
                     color, fsize = self._color_mapping.get(t, (self.BG_CLR, 50))
                     font = self._font.font_variant(size=fsize)
-                    cursor.rounded_rectangle((x, y, x + SQ, y + SQ), radius=5, width=0, fill=color)
+                    cursor.rounded_rectangle((x, y, x + sq, y + sq), radius=5, width=0, fill=color)
 
                     if t != "0":
                         text_fill = self.DARK_CLR if t in ("2", "4") else self.LIGHT_CLR
                         cursor.text(
-                            (x + SQ / 2, y + SQ / 2),
+                            (x + sq / 2, y + sq / 2),
                             t,
                             font=font,
                             anchor="mm",
                             fill=text_fill,
                         )
 
-                    x += SQ + self.SPACE_W
+                    x += sq + self.SPACE_W
                 x = self.BORDER_W
-                y += SQ + self.SPACE_W
+                y += sq + self.SPACE_W
 
             buf = BytesIO()
             img.save(buf, "PNG")
@@ -227,6 +227,7 @@ class Twenty48:
         self,
         emoji: str,
         user: discord.User,
+        *,
         delete_button: bool,
         remove_reaction_after: bool,
     ) -> bool:
@@ -254,7 +255,7 @@ class Twenty48:
     async def _update_message(self) -> None:
         if self.message is None:
             return
-        if self._render_image:
+        if self.render_image:
             image = await self.render_image()
             await self.message.edit(attachments=[image], embed=self.embed)
         else:
@@ -278,7 +279,7 @@ class Twenty48:
         self.board[random.randrange(4)][random.randrange(4)] = 2
         self.board[random.randrange(4)][random.randrange(4)] = 2
 
-        if self._render_image:
+        if self.render_image:
             image = await self.render_image()
             self.message = await ctx.reply(file=image, **kwargs)
         else:
@@ -298,7 +299,12 @@ class Twenty48:
             reaction, user = reaction_result
 
             emoji = str(reaction.emoji)
-            if await self._process_reaction(emoji, user, delete_button, remove_reaction_after):
+            if await self._process_reaction(
+                emoji,
+                user,
+                delete_button=delete_button,
+                remove_reaction_after=remove_reaction_after,
+            ):
                 break
 
             lost = self.spawn_new()
@@ -315,7 +321,7 @@ class Twenty48:
         return self.message
 
 
-class Twenty48_Button(discord.ui.Button["BaseView"]):
+class Twenty48Button(discord.ui.Button["BaseView"]):
     def __init__(self, game: BetaTwenty48, emoji: str, row: int | None = None) -> None:
         self.game = game
 
@@ -359,7 +365,7 @@ class Twenty48_Button(discord.ui.Button["BaseView"]):
         if lost:
             self.game.embed = discord.Embed(description="Game Over! You lost.", color=self.game.embed_color)
 
-        if self.game._render_image:
+        if self.game.render_image:
             image = await self.game.render_image()
             await interaction.response.edit_message(attachments=[image], embed=self.game.embed)
         else:
@@ -398,7 +404,7 @@ class BetaTwenty48(Twenty48):
 
         self._add_buttons()
 
-        if self._render_image:
+        if self.render_image:
             image = await self.render_image()
             self.message = await ctx.reply(file=image, view=self.view, **kwargs)
         else:
@@ -418,12 +424,12 @@ class BetaTwenty48(Twenty48):
             label="\N{ZERO WIDTH SPACE}",
             disabled=True,
         )
-        up_button = Twenty48_Button(self, "\N{UPWARDS BLACK ARROW}")
-        quit_button = Twenty48_Button(self, "\N{BLACK SQUARE FOR STOP}")
+        up_button = Twenty48Button(self, "\N{UPWARDS BLACK ARROW}")
+        quit_button = Twenty48Button(self, "\N{BLACK SQUARE FOR STOP}")
 
-        down_button = Twenty48_Button(self, "\N{DOWNWARDS BLACK ARROW}", row=1)
-        left_button = Twenty48_Button(self, "\N{LEFTWARDS BLACK ARROW}", row=1)
-        right_button = Twenty48_Button(self, "\N{BLACK RIGHTWARDS ARROW}", row=1)
+        down_button = Twenty48Button(self, "\N{DOWNWARDS BLACK ARROW}", row=1)
+        left_button = Twenty48Button(self, "\N{LEFTWARDS BLACK ARROW}", row=1)
+        right_button = Twenty48Button(self, "\N{BLACK RIGHTWARDS ARROW}", row=1)
 
         self.view.add_item(blank_button)
         self.view.add_item(up_button)

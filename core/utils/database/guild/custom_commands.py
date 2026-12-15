@@ -263,7 +263,7 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         return command.get("require_prefix", True)
 
     class CustomCommandInternalDatabase:
-        def __init__(self, parent: _GuildCustomCommandsMixin):
+        def __init__(self, parent: _GuildCustomCommandsMixin) -> None:
             self.parent = parent
             self.redis_client = parent.redis_client
             self.collection = parent.guilds_collection

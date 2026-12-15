@@ -450,8 +450,8 @@ class TimeZone(NamedTuple):
     async def convert(cls, ctx: commands.Context[Bot], argument: str) -> TimeZone:
         assert isinstance(ctx.cog, Reminder)
 
-        if argument in ctx.cog._timezone_aliases:
-            return cls(key=ctx.cog._timezone_aliases[argument], label=argument)
+        if argument in ctx.cog.timezone_aliases:
+            return cls(key=ctx.cog.timezone_aliases[argument], label=argument)
 
         if argument in ctx.cog.valid_timezones:
             return cls(key=argument, label=argument)
@@ -505,7 +505,7 @@ class Reminder(commands.Cog):
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
-        self._timezone_aliases: dict[str, str] = {
+        self.timezone_aliases: dict[str, str] = {
             "Eastern Time": "America/New_York",
             "Central Time": "America/Chicago",
             "Mountain Time": "America/Denver",
@@ -539,12 +539,12 @@ class Reminder(commands.Cog):
 
         matches = process.extract(
             query,
-            self._timezone_aliases.keys(),
+            self.timezone_aliases.keys(),
             scorer=fuzz.WRatio,
             score_cutoff=50,
             limit=10,
         )
-        return [TimeZone(label=match[0], key=self._timezone_aliases[match[0]]) for match in matches]
+        return [TimeZone(label=match[0], key=self.timezone_aliases[match[0]]) for match in matches]
 
     async def get_timezone(self, user_id: int, /) -> str | None:
         return await self.bot.database.get_user_timezone(user_id)
@@ -582,9 +582,9 @@ class Reminder(commands.Cog):
             if entry.preferred is not None:
                 preferred = entries.get(entry.preferred)
                 if preferred is not None:
-                    self._timezone_aliases[entry.description] = preferred.aliases[0]
+                    self.timezone_aliases[entry.description] = preferred.aliases[0]
             else:
-                self._timezone_aliases[entry.description] = entry.aliases[0]
+                self.timezone_aliases[entry.description] = entry.aliases[0]
 
     async def schedule(self, metadata: ReminderMetadata, when: dt.datetime) -> ScheduledReminder:
         """Persist a reminder timer, recording its intended time in the metadata."""

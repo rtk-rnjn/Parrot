@@ -145,7 +145,7 @@ class StarboardPage(Page):
 
     def summary(self) -> str:
         starboard = self.config["starboard_config"]
-        text = status_text(self.enabled)
+        text = status_text(enabled=self.enabled)
         if self.channel_id:
             text += (
                 f" \N{MIDDLE DOT} {starboard.get('threshold') or '?'} {starboard.get('emoji') or ''} in {channel_text(self.guild, self.channel_id)}"
@@ -164,7 +164,7 @@ class StarboardPage(Page):
         return [
             self.status(
                 [
-                    ("Status", status_text(self.enabled)),
+                    ("Status", status_text(enabled=self.enabled)),
                     (
                         "Starboard channel",
                         channel_text(self.guild, self.channel_id),
@@ -189,7 +189,7 @@ class StarboardPage(Page):
                 ]
             ),
             self.row(
-                self.toggle(self.enabled, self.set_enabled),
+                self.toggle(enabled=self.enabled, handler=self.set_enabled),
                 self.button(
                     "Edit threshold & emoji\N{HORIZONTAL ELLIPSIS}",
                     self.open_rules_modal,
@@ -228,7 +228,7 @@ class StarboardPage(Page):
             ),
         ]
 
-    async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
+    async def set_enabled(self, interaction: Interaction, *, enabled: bool) -> None:
         if enabled and self.channel_id is None:
             await self.commit(
                 interaction,

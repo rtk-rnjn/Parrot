@@ -105,7 +105,7 @@ def plotfn(equation: str, *, xrange: tuple[int, int] = (-20, 20)) -> discord.Fil
     plt.xlabel("X - Axis")
     plt.ylabel("Y - Axis")
     plt.title(f"Graph of {equation}")
-    plt.grid(True)
+    plt.grid(visible=True)
     plt.axhline(0, color="black", linewidth=0.5)
     plt.axvline(0, color="black", linewidth=0.5)
 

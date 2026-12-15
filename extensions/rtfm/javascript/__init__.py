@@ -947,7 +947,7 @@ def whatsnew_highlight_items(wn: WhatsNew, url: str) -> list[discord.ui.Item]:
     )
 
 
-def whatsnew_detail_items(wn: WhatsNew, url: str) -> list[discord.ui.Item]:
+def whatsnew_detail_items(wn: WhatsNew, _url: str) -> list[discord.ui.Item]:
     lines = [
         f"\N{BULLET} [{safe(name, 75)}]({prop_url})" + (f" \N{EM DASH} *{safe(authors, 45)}*" if authors else "")
         for name, prop_url, authors in wn.proposals[:14]
@@ -977,7 +977,7 @@ def since_items(title: str, subtitle: str, url: str, notes: list[tuple[str, str]
     )
 
 
-def npm_Author(data: dict[str, Any], ver_data: dict[str, Any]) -> str | None:
+def npm_author(data: dict[str, Any], ver_data: dict[str, Any]) -> str | None:
     author = ver_data.get("author") or data.get("author")
     if isinstance(author, dict) and author.get("name"):
         return safe(str(author["name"]), 80)
@@ -1074,7 +1074,7 @@ def npm_items(data: dict[str, Any], version: str) -> list[discord.ui.Item]:
             ("Module Format", f"`{module_kind}`"),
             ("TypeScript", "`Bundled (.d.ts)`" if has_types else None),
             ("License", license_str),
-            ("Maintainer", npm_Author(data, ver_data)),
+            ("Maintainer", npm_author(data, ver_data)),
             ("Unpacked Size", size_str),
             (
                 "Dependencies",
@@ -1359,7 +1359,7 @@ class JavaScript(commands.Cog):
             if response.status >= HTTP_BAD_REQUEST_STATUS:
                 msg = f"Upstream server returned HTTP {response.status}."
                 raise JavaScriptError(msg)
-            return await response.json(content_type=None, loads=discord.utils._from_json)
+            return await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not fetch data from JavaScript servers right now. Try again in a moment."
             raise JavaScriptError(msg) from error
@@ -1439,7 +1439,7 @@ class JavaScript(commands.Cog):
     async def javascript(
         self,
         ctx: commands.Context[Bot],
-    ):
+    ) -> None:
         """Search for a JavaScript tutorial or invoke a JavaScript / ECMAScript / Node.js reference subcommand."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
@@ -2156,7 +2156,7 @@ class JavaScript(commands.Cog):
             if response.status >= HTTP_BAD_REQUEST_STATUS:
                 msg = f"NVD returned HTTP {response.status}."
                 raise JavaScriptError(msg)
-            data = await response.json(content_type=None, loads=discord.utils._from_json)
+            data = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not reach the National Vulnerability Database right now. Try again in a moment."
             raise JavaScriptError(msg) from error

@@ -18,7 +18,7 @@ class Version(typing.TypedDict):
 class VersionManager:
     VALID_STAGES: typing.ClassVar[set] = {"alpha", "beta", "rc", None}
 
-    def __init__(self, file_path: str | Path | None = None):
+    def __init__(self, file_path: str | Path | None = None) -> None:
         self.file_path = Path(file_path) if file_path is not None else Path(__file__).with_name("version.json")
         self.data = self.read()
 
@@ -33,7 +33,7 @@ class VersionManager:
         self._validate(data)
         return data
 
-    def write(self):
+    def write(self) -> None:
         self._validate(self.data)
 
         temp_file = self.file_path.with_suffix(self.file_path.suffix + ".tmp")
@@ -44,7 +44,7 @@ class VersionManager:
 
         temp_file.replace(self.file_path)
 
-    def _validate(self, data: typing.Any):
+    def _validate(self, data: typing.Any) -> None:
         required = {
             "version_name",
             "major",
@@ -121,10 +121,10 @@ class VersionManager:
 
         return version
 
-    def get_full_version(self):
+    def get_full_version(self) -> str:
         return f"{self.data['version_name']} v{self.get_version()} (Build {self.build})"
 
-    def set_stage(self, stage: typing.Literal["alpha", "beta", "rc"] | None):
+    def set_stage(self, stage: typing.Literal["alpha", "beta", "rc"] | None) -> None:
         if stage not in self.VALID_STAGES:
             msg = "Invalid release stage"
             raise ValueError(msg)
@@ -135,7 +135,7 @@ class VersionManager:
 
         self.write()
 
-    def next_prerelease(self):
+    def next_prerelease(self) -> None:
         if self.stage is None:
             msg = "Stable versions cannot have prereleases"
             raise ValueError(msg)
@@ -146,38 +146,38 @@ class VersionManager:
             self.data["stage_number"] += 1
         self.write()
 
-    def release(self):
+    def release(self) -> None:
         self.data["stage"] = None
         self.data["stage_number"] = None
         self.write()
 
-    def increment_major(self):
+    def increment_major(self) -> None:
         self.data["major"] += 1
         self.data["minor"] = 0
         self.data["patch"] = 0
         self._reset_stage()
         self.write()
 
-    def increment_minor(self):
+    def increment_minor(self) -> None:
         self.data["minor"] += 1
         self.data["patch"] = 0
         self._reset_stage()
         self.write()
 
-    def increment_patch(self):
+    def increment_patch(self) -> None:
         self.data["patch"] += 1
         self._reset_stage()
         self.write()
 
-    def _reset_stage(self):
+    def _reset_stage(self) -> None:
         self.data["stage"] = None
         self.data["stage_number"] = None
 
-    def increment_build(self):
+    def increment_build(self) -> None:
         self.data["build"] += 1
         self.write()
 
-    def increment(self, stage: typing.Literal["major", "minor", "patch", "build"]):
+    def increment(self, stage: typing.Literal["major", "minor", "patch", "build"]) -> None:
         match stage:
             case "major":
                 self.increment_major()
@@ -191,7 +191,7 @@ class VersionManager:
                 msg = f"Invalid stage: {stage}"
                 raise ValueError(msg)
 
-    def set_version_name(self, version_name: str):
+    def set_version_name(self, version_name: str) -> None:
         if not isinstance(version_name, str):
             msg = "version_name must be a string"
             raise ValueError(msg)

@@ -124,7 +124,7 @@ E = TriggerEvent
 
 
 @handles(T.NEW_MEMBER, event=E.MEMBER_JOIN)
-async def new_member(config: object, subject: Subject) -> bool:
+async def new_member(_config: object, _subject: Subject) -> bool:
     return True
 
 
@@ -150,23 +150,23 @@ async def length_lt(config: LengthConfig, subject: Subject) -> bool:
 
 
 @handles(T.MESSAGE_WITH_ATTACHMENTS, event=E.MESSAGE)
-async def with_attachments(config: object, subject: Subject) -> bool:
+async def with_attachments(_config: object, subject: Subject) -> bool:
     return bool(subject.msg.attachments)
 
 
 @handles(T.MESSAGE_WITHOUT_ATTACHMENTS, event=E.MESSAGE)
-async def without_attachments(config: object, subject: Subject) -> bool:
+async def without_attachments(_config: object, subject: Subject) -> bool:
     return not subject.msg.attachments
 
 
 @handles(T.ANY_LINK, event=E.MESSAGE)
-async def any_link(config: object, subject: Subject) -> bool:
+async def any_link(_config: object, subject: Subject) -> bool:
     return bool(link_hosts(subject.msg.content))
 
 
 @handles(T.SERVER_INVITES, event=E.MESSAGE)
 @handles(T.JOIN_USERNAME_INVITE, event=E.MEMBER_JOIN)
-async def invite(config: object, subject: Subject) -> bool:
+async def invite(_config: object, subject: Subject) -> bool:
     return INVITE_RE.search(subject.text or "") is not None
 
 
@@ -219,7 +219,7 @@ async def website_list(config: ListConfig, subject: Subject) -> bool:
 
 
 @handles(T.FLAGGED_SCAM_LINKS, event=E.MESSAGE)
-async def scam_links(config: object, subject: Subject) -> bool:
+async def scam_links(_config: object, subject: Subject) -> bool:
     hosts = dict.fromkeys(link_hosts(subject.msg.content))
     if not hosts:
         return False
@@ -232,7 +232,7 @@ async def scam_links(config: object, subject: Subject) -> bool:
 
 
 @handles(T.DISCORD_AUTOMOD, event=E.DISCORD_AUTOMOD)
-async def discord_automod(config: object, subject: Subject) -> bool:
+async def discord_automod(_config: object, subject: Subject) -> bool:
     if subject.audit_log_entry is None:
         return False
     return await subject.require_env().discord_automod_flagged(subject.audit_log_entry)

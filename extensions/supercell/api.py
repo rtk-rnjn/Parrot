@@ -48,20 +48,32 @@ class SupercellError(commands.CommandError):
     """A failure whose message is safe to show to the user."""
 
 
-class InvalidTag(SupercellError):
+class InvalidTagError(SupercellError):
     pass
 
 
-class NotFound(SupercellError):
+InvalidTag = InvalidTagError
+
+
+class NotFoundError(SupercellError):
     pass
 
 
-class Forbidden(SupercellError):
+NotFound = NotFoundError
+
+
+class ForbiddenError(SupercellError):
     pass
 
 
-class Unavailable(SupercellError):
+Forbidden = ForbiddenError
+
+
+class UnavailableError(SupercellError):
     pass
+
+
+Unavailable = UnavailableError
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,7 +139,7 @@ def parse_time(value: str | None) -> datetime | None:
 class Tag(commands.Converter[str]):
     """Converts a player or clan tag. Raises ``BadArgument`` so optional parameters can fall through."""
 
-    async def convert(self, ctx: commands.Context[Bot], argument: str) -> str:
+    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> str:
         try:
             return normalize_tag(argument)
         except InvalidTag as error:
@@ -204,7 +216,7 @@ class SupercellClient:
                 ) as response,
             ):
                 status = response.status
-                payload = await response.json(content_type=None, loads=discord.utils._from_json)
+                payload = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             message = f"{self.game.name} API did not respond. Try again shortly."
             raise Unavailable(message) from error

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import binascii
 import contextlib
 import hashlib
 import html
@@ -129,8 +130,8 @@ class Developer(*DEPENDENCIES, commands.Cog):
     help_emoji = "\N{PERSONAL COMPUTER}"
 
     def __init__(self, bot: Bot) -> None:
-        for Cog in DEPENDENCIES:
-            Cog.__init__(self, bot)
+        for cog in DEPENDENCIES:
+            cog.__init__(self, bot)
 
         self.bot = bot
         self.algos = sorted([h for h in hashlib.algorithms_available if h.islower()])
@@ -377,7 +378,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         Only up to 25 characters at a time.
         """
 
-        def to_string(c):
+        def to_string(c) -> str:
             digit = f"{ord(c):x}"
             name = unicodedata.name(c, "Name not found.")
             return f"`\\U{digit:>08}`: {name} - {c} - <http://www.fileformat.info/info/unicode/char/{digit}>"
@@ -404,7 +405,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         query: str = commands.parameter(description="The search terms to look for."),
     ) -> discord.Message:
         """Send some articles from RealPython that match the search terms."""
-        MAX_DESCRIPTION_LENGTH = 150
+        max_description_length = 150
 
         if not query.strip():
             return await ctx.reply(
@@ -425,7 +426,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
                 timeout=aiohttp.ClientTimeout(total=10),
             )
             response.raise_for_status()
-            data = await response.json(loads=discord.utils._from_json)
+            data = await response.json(loads=discord.utils._from_json)  # noqa: SLF001
         except aiohttp.ClientError, TimeoutError:
             return await ctx.reply(
                 embed=discord.Embed(
@@ -456,7 +457,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
 
         for article in articles:
             link = urljoin(REAL_PYTHON_BASE_URL, article["url"])
-            description = truncate(article.get("description") or "", MAX_DESCRIPTION_LENGTH)
+            description = truncate(article.get("description") or "", max_description_length)
             embed.add_field(
                 name=truncate(article["title"], 256),
                 value=f"{description}\n{link}" if description else link,
@@ -486,7 +487,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         params = {**STACKOVERFLOW_PARAMS, "q": query}
         response = await self.bot.http_session.get(url=STACKOVERFLOW_BASE_API, params=params)
         if response.status == HTTP_OK:
-            data = await response.json(loads=discord.utils._from_json)
+            data = await response.json(loads=discord.utils._from_json)  # noqa: SLF001
         else:
             return await ctx.reply(
                 embed=discord.Embed(
@@ -585,7 +586,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         language: str = commands.parameter(description="The language to learn"),
     ) -> None:
         """Learn X in Y minutes for a language: `cheat learn rust`."""
-        await self.cheat_repository._lang_page(":learn", "learn")(ctx, language)
+        await self.cheat_repository.lang_page(":learn", "learn")(ctx, language)
 
     @cheat_sh.command(name="hello", extras={"examples": ["cheat hello kotlin"]})
     async def cheat_hello(
@@ -594,7 +595,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         language: str = commands.parameter(description="The language to get started with"),
     ) -> None:
         """How to get started + Hello World: `cheat hello kotlin`."""
-        await self.cheat_repository._lang_page("hello", "hello world")(ctx, language)
+        await self.cheat_repository.lang_page("hello", "hello world")(ctx, language)
 
     @cheat_sh.command(
         name="oneliners",
@@ -607,7 +608,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         language: str = commands.parameter(description="The language whose one-liners to show"),
     ) -> None:
         """One-liners (perl, python, js): `cheat oneliners perl`."""
-        await self.cheat_repository._lang_page("1line", "one-liners")(ctx, language)
+        await self.cheat_repository.lang_page("1line", "one-liners")(ctx, language)
 
     @cheat_sh.command(
         name="random",
@@ -710,15 +711,15 @@ class Developer(*DEPENDENCIES, commands.Cog):
         if self.fetch_readme.is_running():
             self.fetch_readme.cancel()
 
-        for Cog in DEPENDENCIES:
-            await Cog.cog_unload(self)
+        for cog in DEPENDENCIES:
+            await cog.cog_unload(self)
 
     @commands.group(
         name="base64",
         invoke_without_command=True,
         extras={"examples": ["base64 encode hello world", "base64 decode aGVsbG8="]},
     )
-    async def base64_group(self, ctx: commands.Context[Bot]):
+    async def base64_group(self, ctx: commands.Context[Bot]) -> None:
         """Encode or decode Base64 strings."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
@@ -729,7 +730,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         ctx: commands.Context[Bot],
         *,
         text: str = commands.parameter(description="The text to encode into Base64"),
-    ):
+    ) -> None:
         """Encode plain text into Base64."""
         encoded = base64.b64encode(text.encode("utf-8")).decode("utf-8")
         await ctx.send(self._format_codeblock(encoded))
@@ -740,14 +741,14 @@ class Developer(*DEPENDENCIES, commands.Cog):
         ctx: commands.Context[Bot],
         *,
         text: str = commands.parameter(description="The Base64 string to decode"),
-    ):
+    ) -> None:
         """Decode a Base64 string into plain text."""
         try:
             # Handle missing padding automatically
             padded = text.strip() + "=" * (-len(text.strip()) % 4)
             decoded = base64.b64decode(padded).decode("utf-8")
             await ctx.send(self._format_codeblock(decoded))
-        except Exception as e:
+        except (binascii.Error, UnicodeDecodeError) as e:
             await ctx.send(f"Failed to decode Base64: `{e}`", ephemeral=True)
 
     @commands.group(
@@ -755,7 +756,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         invoke_without_command=True,
         extras={"examples": ["url encode hello world", "url decode hello%20world"]},
     )
-    async def url_group(self, ctx: commands.Context[Bot]):
+    async def url_group(self, ctx: commands.Context[Bot]) -> None:
         """Encode or decode URL components."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
@@ -766,7 +767,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         ctx: commands.Context[Bot],
         *,
         text: str = commands.parameter(description="The string to URL-encode"),
-    ):
+    ) -> None:
         """Percent-encode a string for safe inclusion in URLs."""
         encoded = urllib.parse.quote(text, safe="")
         await ctx.send(self._format_codeblock(encoded))
@@ -777,7 +778,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         ctx: commands.Context[Bot],
         *,
         text: str = commands.parameter(description="The URL-encoded string to decode"),
-    ):
+    ) -> None:
         """Decode a percent-encoded URL component."""
         decoded = urllib.parse.unquote(text)
         await ctx.send(self._format_codeblock(decoded))
@@ -791,7 +792,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         ctx: commands.Context[Bot],
         *,
         text: str = commands.parameter(description="The JSON string to validate and format"),
-    ):
+    ) -> None:
         """Validate and pretty-print JSON."""
         cleaned = self._clean_json_input(text)
         try:
@@ -820,7 +821,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         pattern: str = commands.parameter(description="The regular expression pattern to test."),
         *,
         text: str = commands.parameter(description="The text to test the regex against."),
-    ):
+    ) -> None:
         """Test a regular expression against a text block.
 
         This is not a full regex debugger, it uses google's re2 engine which is safe against catastrophic backtracking.
@@ -869,7 +870,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         number: str,
         from_base: Annotated[int, commands.Range[int, 2, 36]] = commands.parameter(description="Source base (2-36)", displayed_name="from"),
         to_base: Annotated[int, commands.Range[int, 2, 36]] = commands.parameter(description="Target base (2-36)", displayed_name="to"),
-    ):
+    ) -> None:
         """Convert a number between bases (supports bases 2 through 36)."""
         try:
             clean_num = number.strip().replace("_", "")
@@ -892,7 +893,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         fmt: Literal["all", "python", "json", "html"] = commands.parameter(description="The format to escape for (default: all)", default="all"),
         *,
         text: str = commands.parameter(description="The text to escape"),
-    ):
+    ) -> None:
         """Escape strings for Python, JSON, or HTML."""
         py_escaped = repr(text)
         json_escaped = json.dumps(text)
@@ -914,7 +915,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         ctx: commands.Context[Bot],
         *,
         text: str = commands.parameter(description="The escaped string (HTML, JSON, or Python style)"),
-    ):
+    ) -> None:
         """Reverse HTML, JSON, or Python string escaping."""
         raw = text.strip()
 
@@ -953,8 +954,8 @@ class Developer(*DEPENDENCIES, commands.Cog):
         else:
             self.fetch_readme.start()
 
-        for Cog in DEPENDENCIES:
-            await Cog.cog_load(self)
+        for cog in DEPENDENCIES:
+            await cog.cog_load(self)
 
 
 async def setup(bot: Bot) -> None:

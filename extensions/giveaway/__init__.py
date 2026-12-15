@@ -47,7 +47,7 @@ BUILDER_TIMEOUT = 600.0
 GiveawayStatus = Literal["running", "ended", "cancelled"]
 
 
-async def guild_has_premium(bot: Bot, guild_id: int) -> bool:
+async def guild_has_premium(_bot: Bot, _guild_id: int) -> bool:
     # TODO
     return True
 
@@ -228,7 +228,7 @@ class OwnedView(discord.ui.View):
         self,
         interaction: discord.Interaction,
         error: Exception,
-        item: discord.ui.Item[Any],
+        _item: discord.ui.Item[Any],
     ) -> None:
         _log.error("Giveaway UI error in %s", type(self).__name__, exc_info=error)
         with contextlib.suppress(discord.HTTPException):
@@ -246,13 +246,13 @@ class ConfirmView(OwnedView):
         self.confirm.label = confirm_label
 
     @discord.ui.button(label="Confirm", style=discord.ButtonStyle.danger)
-    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def confirm(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         self.value = True
         await interaction.response.edit_message(content="Working on it\N{HORIZONTAL ELLIPSIS}", view=None)
         self.stop()
 
     @discord.ui.button(label="Never mind", style=discord.ButtonStyle.secondary)
-    async def decline(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def decline(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         self.value = False
         await interaction.response.edit_message(content="Okay, nothing was changed.", view=None)
         self.stop()
@@ -292,8 +292,8 @@ class JoinButton(
     @classmethod
     async def from_custom_id(
         cls,
-        interaction: discord.Interaction,
-        item: discord.ui.Button,
+        _interaction: discord.Interaction,
+        _item: discord.ui.Button,
         match: re.Match[str],
         /,
     ) -> JoinButton:
@@ -328,8 +328,8 @@ class ParticipantsButton(
     @classmethod
     async def from_custom_id(
         cls,
-        interaction: discord.Interaction,
-        item: discord.ui.Button,
+        _interaction: discord.Interaction,
+        _item: discord.ui.Button,
         match: re.Match[str],
         /,
     ) -> ParticipantsButton:
@@ -370,7 +370,7 @@ class LeaveView(OwnedView):
         emoji="\N{DOOR}",
         style=discord.ButtonStyle.danger,
     )
-    async def leave(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def leave(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         removed = await self.cog.bot.database.remove_giveaway_entrant(giveaway_id=self.giveaway_id, user_id=interaction.user.id)
         if removed:
             self.cog.request_refresh(self.giveaway_id)
@@ -424,14 +424,14 @@ class ParticipantsView(OwnedView):
         emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}",
         style=discord.ButtonStyle.secondary,
     )
-    async def first(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def first(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self._go(interaction, 0)
 
     @discord.ui.button(
         emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
         style=discord.ButtonStyle.primary,
     )
-    async def previous(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def previous(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self._go(interaction, self.page - 1)
 
     @discord.ui.button(label="1/1", style=discord.ButtonStyle.secondary, disabled=True)
@@ -442,14 +442,14 @@ class ParticipantsView(OwnedView):
         emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
         style=discord.ButtonStyle.primary,
     )
-    async def next(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def next(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self._go(interaction, self.page + 1)
 
     @discord.ui.button(
         emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}",
         style=discord.ButtonStyle.secondary,
     )
-    async def last(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def last(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self._go(interaction, self.pages - 1)
 
 
@@ -496,7 +496,7 @@ class GiveawayPanel(OwnedView):
         emoji=PARTICIPANTS_EMOJI,
         style=discord.ButtonStyle.secondary,
     )
-    async def participants(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def participants(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self.cog.show_participants(interaction, self.giveaway["_id"])
 
     @discord.ui.button(
@@ -504,7 +504,7 @@ class GiveawayPanel(OwnedView):
         emoji="\N{CHEQUERED FLAG}",
         style=discord.ButtonStyle.success,
     )
-    async def end_now(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def end_now(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         if not await ask_confirmation(
             interaction,
             "End this giveaway now and draw the winners?",
@@ -521,7 +521,7 @@ class GiveawayPanel(OwnedView):
         emoji="\N{OCTAGONAL SIGN}",
         style=discord.ButtonStyle.danger,
     )
-    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def cancel(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         if not await ask_confirmation(
             interaction,
             "Cancel this giveaway? **No winners will be drawn.**",
@@ -538,7 +538,7 @@ class GiveawayPanel(OwnedView):
         emoji="\N{TWISTED RIGHTWARDS ARROWS}",
         style=discord.ButtonStyle.primary,
     )
-    async def reroll(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def reroll(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         if not await ask_confirmation(
             interaction,
             "Draw **1 new winner** and announce it publicly?",
@@ -742,7 +742,7 @@ class GiveawayBuilder(OwnedView):
         style=discord.ButtonStyle.primary,
         row=1,
     )
-    async def edit_details(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def edit_details(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await interaction.response.send_modal(DetailsModal(self))
 
     @discord.ui.button(
@@ -752,7 +752,7 @@ class GiveawayBuilder(OwnedView):
         row=1,
         disabled=True,
     )
-    async def launch(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def launch(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         if not self.ready:  # defensive: the button is disabled until ready
             await interaction.response.send_message("Set the prize and duration first.", ephemeral=True)
             return
@@ -785,7 +785,7 @@ class GiveawayBuilder(OwnedView):
         await interaction.edit_original_response(embed=done, view=link)
 
     @discord.ui.button(label="Close", style=discord.ButtonStyle.secondary, row=1)
-    async def close(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def close(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         self.stop()
         await interaction.response.edit_message(
             embed=discord.Embed(
@@ -964,7 +964,7 @@ class Giveaway(commands.Cog):
                 await self._update_message(giveaway)
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception:  # noqa: BLE001
             self._refreshes.pop(giveaway_id, None)
             _log.exception("Could not refresh giveaway %s", giveaway_id)
 
@@ -1140,7 +1140,7 @@ class Giveaway(commands.Cog):
         if giveaway is not None:
             await self._finish_giveaway(giveaway)
 
-    async def end_now(self, guild: discord.Guild, giveaway: GiveawayModel) -> str:
+    async def end_now(self, _guild: discord.Guild, giveaway: GiveawayModel) -> str:
         ended = await self.bot.database.end_giveaway(giveaway["_id"])
         if ended is None:
             return "That giveaway has already ended."
@@ -1153,7 +1153,7 @@ class Giveaway(commands.Cog):
 
         return "Giveaway ended. The winners have been drawn."
 
-    async def cancel_now(self, guild: discord.Guild, giveaway: GiveawayModel) -> str:
+    async def cancel_now(self, _guild: discord.Guild, giveaway: GiveawayModel) -> str:
         cancelled = await self.bot.database.end_giveaway(giveaway["_id"], cancelled=True)
         if cancelled is None:
             return "That giveaway has already ended."

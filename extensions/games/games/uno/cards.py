@@ -6,7 +6,7 @@ from .enums import CardType, Color
 
 
 class Emojis:
-    class red:
+    class red:  # noqa: N801 - Color enum names select these classes dynamically.
         numbers: ClassVar[list[str]] = [
             "<:red_0:1004449477068869713>",
             "<:red_1:1004449477999992915>",
@@ -24,7 +24,7 @@ class Emojis:
         reverse = "<:red_reverse:1004449491434344528>"
         skip = "<:red_skip:1004449492243853443>"
 
-    class yellow:
+    class yellow:  # noqa: N801 - Color enum names select these classes dynamically.
         numbers: ClassVar[list[str]] = [
             "<:yellow_0:1004449493170786384>",
             "<:yellow_1:1004449494206779483>",
@@ -42,7 +42,7 @@ class Emojis:
         reverse = "<:yellow_reverse:1004449506122793000>"
         skip = "<:yellow_skip:1004449507523690587>"
 
-    class blue:
+    class blue:  # noqa: N801 - Color enum names select these classes dynamically.
         numbers: ClassVar[list[str]] = [
             "<:blue_0:1004449508698116157>",
             "<:blue_1:1004449510031892631>",
@@ -60,7 +60,7 @@ class Emojis:
         reverse = "<:blue_reverse:1004449520291160135>"
         skip = "<:blue_skip:1004449521234890795>"
 
-    class green:
+    class green:  # noqa: N801 - Color enum names select these classes dynamically.
         numbers: ClassVar[list[str]] = [
             "<:green_0:1004449522136653844>",
             "<:green_1:1004449523046821889>",

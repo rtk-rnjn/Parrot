@@ -68,8 +68,11 @@ class UpstreamError(ArchScraperError):
     """The remote service failed, timed out, or returned garbage."""
 
 
-class _Transient(Exception):
+class _TransientError(Exception):
     """Internal marker for responses worth retrying (HTTP 429 and 5xx)."""
+
+
+_Transient = _TransientError
 
 
 _RETRYABLE: tuple[type[BaseException], ...] = (

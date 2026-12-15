@@ -126,7 +126,7 @@ def group_operations(phrase: list):
 class Truths:
     """Class Truhts with modules for table formatting, valuation and CLI."""
 
-    def __init__(self, bases=None, phrases=None, ints=True, ascending=False) -> None:
+    def __init__(self, bases=None, phrases=None, *, ints=True, ascending=False) -> None:
         if not bases:
             msg = "Base items are required"
             raise Exception(msg)
@@ -178,7 +178,7 @@ class Truths:
         df.index = np.arange(1, len(df) + 1)
         return df
 
-    def as_tabulate(self, index=True, table_format="psql", align="center"):
+    def as_tabulate(self, *, index=True, table_format="psql", align="center"):
         """Returns table using tabulate package."""
         return tabulate(
             self.as_pandas(),
@@ -188,7 +188,7 @@ class Truths:
             colalign=[align] * (len(Truths.as_pandas(self).columns) + index),
         )
 
-    def valuation(self, col_number=-1):
+    def valuation(self, col_number=-1) -> str:
         """Evaluates an expression in a table column as a tautology, a
         contradiction or a contingency.
         """

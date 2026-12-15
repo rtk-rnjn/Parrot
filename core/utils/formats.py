@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 from collections.abc import Sequence
 from typing import Any, Literal
 from urllib.parse import urlparse
@@ -38,10 +38,10 @@ __all__ = (
     "when",
 )
 
-_UTC = datetime.UTC
+_UTC = dt.UTC
 
 
-class plural:
+class plural:  # noqa: N801 - Public formatting helper used in format strings.
     """Format a number together with its singular or plural noun.
 
     Intended for use in format strings::
@@ -52,7 +52,7 @@ class plural:
         f"{plural(2):apple!}"  # "apples" (number omitted)
     """
 
-    def __init__(self, value: int):
+    def __init__(self, value: int) -> None:
         self.value = value
 
     def __format__(self, format_spec: str) -> str:
@@ -112,9 +112,9 @@ def format_compact_duration(seconds: float) -> str:
     Note: this is computed from a fixed reference date, so spans over a month
     use calendar months and weeks. A zero duration returns ``"now"``.
     """
-    epoch = datetime.datetime(2000, 1, 1, tzinfo=_UTC)
+    epoch = dt.datetime(2000, 1, 1, tzinfo=_UTC)
     return human_timedelta(
-        epoch + datetime.timedelta(seconds=max(0, seconds)),
+        epoch + dt.timedelta(seconds=max(0, seconds)),
         source=epoch,
         brief=True,
         suffix=False,
@@ -127,12 +127,12 @@ def format_friendly_duration(seconds: float) -> str:
     return humanfriendly.format_timespan(seconds)
 
 
-def natural_time(value: datetime.datetime, *, when: datetime.datetime | None = None) -> str:
+def natural_time(value: dt.datetime, *, when: dt.datetime | None = None) -> str:
     """Format a datetime relative to ``when`` (default: now) using humanize."""
     return humanize.naturaltime(value, when=when)
 
 
-def parse_time(iso: str | None) -> datetime.datetime | None:
+def parse_time(iso: str | None) -> dt.datetime | None:
     if not iso or not isinstance(iso, str):
         return None
     try:
@@ -222,15 +222,15 @@ def message_url(guild_id: int, channel_id: int, message_id: int) -> str:
     return f"https://discord.com/channels/{guild_id}/{channel_id}/{message_id}"
 
 
-def _as_utc(dt: datetime.datetime) -> datetime.datetime:
+def _as_utc(value: dt.datetime) -> dt.datetime:
     """Treat naive datetimes as UTC."""
-    return dt if dt.tzinfo else dt.replace(tzinfo=_UTC)
+    return value if value.tzinfo else value.replace(tzinfo=_UTC)
 
 
 def human_timedelta(
-    dt: datetime.datetime,
+    dt: dt.datetime,
     *,
-    source: datetime.datetime | None = None,
+    source: dt.datetime | None = None,
     accuracy: int | None = 3,
     brief: bool = False,
     suffix: bool = True,
@@ -257,7 +257,7 @@ def human_timedelta(
         The description, or ``"now"`` if there is no difference.
 
     """
-    now = _as_utc(source or datetime.datetime.now(_UTC))
+    now = _as_utc(source or dt.datetime.now(_UTC))
     target = _as_utc(dt)
     rel = relativedelta(target, now) if target >= now else relativedelta(now, target)
 

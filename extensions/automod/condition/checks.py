@@ -132,42 +132,42 @@ def member_duration_below(config: DurationConfig, subject: Subject) -> bool:
 
 
 @handles(C.IGNORE_BOTS)
-def ignore_bots(config: object, subject: Subject) -> bool:
+def ignore_bots(_config: object, subject: Subject) -> bool:
     return not subject.user.bot
 
 
 @handles(C.ONLY_BOTS)
-def only_bots(config: object, subject: Subject) -> bool:
+def only_bots(_config: object, subject: Subject) -> bool:
     return subject.user.bot
 
 
 @handles(C.NEW_MESSAGE)
-def new_message(config: object, subject: Subject) -> bool:
+def new_message(_config: object, subject: Subject) -> bool:
     return subject.edited is False
 
 
 @handles(C.EDITED_MESSAGE)
-def edited_message(config: object, subject: Subject) -> bool:
+def edited_message(_config: object, subject: Subject) -> bool:
     return subject.edited is True
 
 
 @handles(C.ACTIVE_IN_THREADS)
-def active_in_threads(config: object, subject: Subject) -> bool:
+def active_in_threads(_config: object, subject: Subject) -> bool:
     return subject.in_thread
 
 
 @handles(C.IGNORE_THREADS)
-def ignore_threads(config: object, subject: Subject) -> bool:
+def ignore_threads(_config: object, subject: Subject) -> bool:
     return not subject.in_thread
 
 
 @handles(C.IGNORE_FORWARDS)
-def ignore_forwards(config: object, subject: Subject) -> bool:
+def ignore_forwards(_config: object, subject: Subject) -> bool:
     return not subject.is_forward
 
 
 @handles(C.ONLY_FORWARDS)
-def only_forwards(config: object, subject: Subject) -> bool:
+def only_forwards(_config: object, subject: Subject) -> bool:
     return subject.is_forward
 
 

@@ -453,10 +453,10 @@ class Meta(commands.Cog):
 
         started = discord.utils.format_dt(started_at, style="F")
 
-        UPTIME_EMOJI = "\N{ALARM CLOCK}"
-        STARTED_EMOJI = "\N{ROCKET}"
+        uptime_emoji = "\N{ALARM CLOCK}"
+        started_emoji = "\N{ROCKET}"
 
-        return await ctx.reply(f"{UPTIME_EMOJI} **Uptime:** {uptime}\n{STARTED_EMOJI} **Started:** {started}")
+        return await ctx.reply(f"{uptime_emoji} **Uptime:** {uptime}\n{started_emoji} **Started:** {started}")
 
     @commands.command(name="member_count", aliases=["member-count"])
     @commands.cooldown(rate=1, per=5.0, type=commands.BucketType.user)
@@ -472,12 +472,12 @@ class Meta(commands.Cog):
         humans = sum(not member.bot for member in ctx.guild.members)
         bots = sum(member.bot for member in ctx.guild.members)
 
-        MEMBER_EMOJI = "\N{BUSTS IN SILHOUETTE}"
-        HUMAN_EMOJI = "\N{BUST IN SILHOUETTE}"
-        BOT_EMOJI = "\N{ROBOT FACE}"
+        member_emoji = "\N{BUSTS IN SILHOUETTE}"
+        human_emoji = "\N{BUST IN SILHOUETTE}"
+        bot_emoji = "\N{ROBOT FACE}"
 
         return await ctx.reply(
-            f"{MEMBER_EMOJI} **Members:** `{ctx.guild.member_count:,}`\n{HUMAN_EMOJI} **Humans:** `{humans:,}`\n{BOT_EMOJI} **Bots:** `{bots:,}`"
+            f"{member_emoji} **Members:** `{ctx.guild.member_count:,}`\n{human_emoji} **Humans:** `{humans:,}`\n{bot_emoji} **Bots:** `{bots:,}`"
         )
 
     @commands.command(name="userinfo", aliases=["memberinfo", "ui", "mi"])

@@ -112,7 +112,7 @@ def clean_address(raw: str) -> str:
     return a
 
 
-def sep(visible: bool = True) -> discord.ui.Separator:
+def sep(*, visible: bool = True) -> discord.ui.Separator:
     return discord.ui.Separator(visible=visible, spacing=discord.SeparatorSpacing.small)
 
 
@@ -360,7 +360,7 @@ class ServerView(BaseView):
     def _tech(self) -> str:
         server_data, debug_info = self.data, self.data.get("debug") or {}
 
-        def yn(v):
+        def yn(v) -> str:
             return "\N{WHITE HEAVY CHECK MARK}" if v else "\N{CROSS MARK}"
 
         rows = [
@@ -1214,7 +1214,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             r = await self.session.request(method, url, params=params)
             status, data = r.status, None
             if status in ok and kind == "json":
-                data = await r.json(content_type=None, loads=discord.utils._from_json)
+                data = await r.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
             elif status in ok and kind == "text":
                 data = await r.text()
         except TimeoutError:
@@ -1247,7 +1247,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         """Everything Minecraft: servers, players, wiki, items, and versions."""
         await ctx.send_help(ctx.command)
 
-    async def fetch_server(self, address: str, edition: str, fresh: bool = False) -> tuple[str, dict]:
+    async def fetch_server(self, address: str, edition: str, *, fresh: bool = False) -> tuple[str, dict]:
         addr = clean_address(address)
         last: tuple[str, dict] | None = None
         for ed in ["java", "bedrock"] if edition == "auto" else [edition]:
@@ -1458,7 +1458,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             detail, proto = await self.version_detail(entry)
         await self.send(ctx, VersionView(self, ctx.author.id, m, entry, detail, proto))
 
-    async def version_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    async def version_ac(self, _interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         try:
             m = await self.manifest()
         except MCError:
@@ -1514,7 +1514,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         except MCError:
             return {}
 
-    async def texture_url(self, ver: str, name: str, block_first: bool) -> str | None:
+    async def texture_url(self, ver: str, name: str, *, block_first: bool) -> str | None:
         folders = ["blocks", "items"] if block_first else ["items", "blocks"]
         cands = [f"{f}/{n}" for f in folders for n in (name, f"{name}_top", f"{name}_front")]
         versions = [ver]
@@ -1638,7 +1638,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         entity_data = (await self.mc_index(ver, "entities")).get(name)
         if not entity_data:
             return None
-        L = [
+        details = [
             f"**ID** `minecraft:{name}`",
             f"**Registry ID** `{entity_data['id']}`",
             f"**Type** {entity_data.get('type', '?')} \N{MIDDLE DOT} **Category** {entity_data.get('category', '?')}",
@@ -1648,7 +1648,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         return Described(
             entity_data["displayName"],
             "Entity",
-            L,
+            details,
             entity_data["displayName"],
             await self.wiki_thumb(entity_data["displayName"]),
         )
@@ -1662,7 +1662,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             enchantment_data.get("maxCost", {}),
         )
         excl = ", ".join(f"`{x}`" for x in enchantment_data.get("exclude", [])) or "none"
-        L = [
+        details = [
             f"**ID** `minecraft:{name}`",
             f"**Max level** {enchantment_data['maxLevel']} \N{MIDDLE DOT} **Category** `{enchantment_data.get('category')}`",
             f"**Weight** {enchantment_data.get('weight')} (higher = more common)",
@@ -1675,7 +1675,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         return Described(
             enchantment_data["displayName"],
             "Enchantment",
-            L,
+            details,
             enchantment_data["displayName"],
             await self.wiki_thumb(enchantment_data["displayName"]),
         )
@@ -1685,7 +1685,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         if not effect_data:
             return None
         rid = snake(effect_data["name"])
-        L = [
+        details = [
             f"**ID** `minecraft:{rid}`",
             f"**Registry ID** `{effect_data['id']}`",
             f"**Kind** {effect_data.get('type', '?')}",
@@ -1694,7 +1694,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         return Described(
             effect_data["displayName"],
             "Status effect",
-            L,
+            details,
             effect_data["displayName"],
             await self.wiki_thumb(effect_data["displayName"]),
         )
@@ -1703,19 +1703,19 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
         biome_data = (await self.mc_index(ver, "biomes")).get(name)
         if not biome_data:
             return None
-        L = [
+        details = [
             f"**ID** `minecraft:{name}`",
             f"**Registry ID** `{biome_data['id']}`",
             f"**Category** {biome_data.get('category')} \N{MIDDLE DOT} **Dimension** {biome_data.get('dimension')}",
             f"**Temperature** {biome_data.get('temperature')} \N{MIDDLE DOT} **Precipitation** {'yes' if biome_data.get('has_precipitation') else 'no'}",
         ]
         if isinstance(biome_data.get("color"), int):
-            L.append(f"**Map colour** `#{biome_data['color']:06X}`")
-        L.append(f"**Locate** `/locate biome minecraft:{name}`")
+            details.append(f"**Map colour** `#{biome_data['color']:06X}`")
+        details.append(f"**Locate** `/locate biome minecraft:{name}`")
         return Described(
             biome_data["displayName"],
             "Biome",
-            L,
+            details,
             biome_data["displayName"],
             await self.wiki_thumb(biome_data["displayName"]),
         )
@@ -1802,7 +1802,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def item_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["items", "blocks"])
 
-    async def item_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    async def item_vac(self, _interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
     @mc.command(name="mob", extras={"examples": ["minecraft mob creeper"]})
@@ -1827,7 +1827,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def mob_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["entities"])
 
-    async def mob_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    async def mob_vac(self, _interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
     @mc.command(name="enchant", extras={"examples": ["minecraft enchant sharpness"]})
@@ -1852,7 +1852,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def enchant_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["enchantments"])
 
-    async def enchant_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    async def enchant_vac(self, _interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
     @mc.command(name="effect", extras={"examples": ["minecraft effect speed"]})
@@ -1872,7 +1872,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def effect_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["effects"])
 
-    async def effect_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    async def effect_vac(self, _interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
     @mc.command(name="biome", extras={"examples": ["minecraft biome cherry_grove"]})
@@ -1897,7 +1897,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
     async def biome_ac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._data_choices(interaction, current, ["biomes"])
 
-    async def biome_vac(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+    async def biome_vac(self, _interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return await self._version_choices(current)
 
     @mc.command(name="about", extras={"examples": ["minecraft about"]})

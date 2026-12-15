@@ -71,13 +71,13 @@ class Collections:
 
 def build_indexes(collection: Collections, cfg: StatsConfig) -> dict[str, list[IndexModel]]:
     """Index definitions, chosen from the query patterns in ``repository.py``."""
-    A = ASCENDING
+    ascending = ASCENDING
     day = 86_400
     return {
-        collection.guild_stats: [IndexModel([("guild_id", A)], unique=True, name="uniq_guild")],
+        collection.guild_stats: [IndexModel([("guild_id", ascending)], unique=True, name="uniq_guild")],
         collection.guild_daily: [
             IndexModel(
-                [("guild_id", A), ("bucket_start", A)],
+                [("guild_id", ascending), ("bucket_start", ascending)],
                 unique=True,
                 name="uniq_guild_day",
             )
@@ -87,61 +87,61 @@ def build_indexes(collection: Collections, cfg: StatsConfig) -> dict[str, list[I
         collection.messages_daily: [
             IndexModel(
                 [
-                    ("guild_id", A),
-                    ("user_id", A),
-                    ("channel_id", A),
-                    ("bucket_start", A),
+                    ("guild_id", ascending),
+                    ("user_id", ascending),
+                    ("channel_id", ascending),
+                    ("bucket_start", ascending),
                 ],
                 unique=True,
                 name="uniq_msg_key",
             ),
-            IndexModel([("guild_id", A), ("bucket_start", A)], name="guild_day"),
+            IndexModel([("guild_id", ascending), ("bucket_start", ascending)], name="guild_day"),
             IndexModel(
-                [("guild_id", A), ("channel_id", A), ("bucket_start", A)],
+                [("guild_id", ascending), ("channel_id", ascending), ("bucket_start", ascending)],
                 name="guild_channel_day",
             ),
         ],
         collection.voice_daily: [
             IndexModel(
                 [
-                    ("guild_id", A),
-                    ("user_id", A),
-                    ("channel_id", A),
-                    ("bucket_start", A),
+                    ("guild_id", ascending),
+                    ("user_id", ascending),
+                    ("channel_id", ascending),
+                    ("bucket_start", ascending),
                 ],
                 unique=True,
                 name="uniq_voice_key",
             ),
-            IndexModel([("guild_id", A), ("bucket_start", A)], name="guild_day"),
+            IndexModel([("guild_id", ascending), ("bucket_start", ascending)], name="guild_day"),
             IndexModel(
-                [("guild_id", A), ("channel_id", A), ("bucket_start", A)],
+                [("guild_id", ascending), ("channel_id", ascending), ("bucket_start", ascending)],
                 name="guild_channel_day",
             ),
         ],
         collection.commands_daily: [
             IndexModel(
                 [
-                    ("guild_id", A),
-                    ("user_id", A),
-                    ("command_name", A),
-                    ("bucket_start", A),
+                    ("guild_id", ascending),
+                    ("user_id", ascending),
+                    ("command_name", ascending),
+                    ("bucket_start", ascending),
                 ],
                 unique=True,
                 name="uniq_cmd_key",
             ),
-            IndexModel([("guild_id", A), ("bucket_start", A)], name="guild_day"),
+            IndexModel([("guild_id", ascending), ("bucket_start", ascending)], name="guild_day"),
         ],
         collection.voice_sessions: [
             # at most one *active* session per (guild, user); closed rows are unconstrained
             IndexModel(
-                [("guild_id", A), ("user_id", A)],
+                [("guild_id", ascending), ("user_id", ascending)],
                 unique=True,
                 name="uniq_active_session",
                 partialFilterExpression={"state": "active"},
             ),
-            IndexModel([("session_id", A)], unique=True, name="uniq_session_id"),
+            IndexModel([("session_id", ascending)], unique=True, name="uniq_session_id"),
             IndexModel(
-                [("ended_at", A)],
+                [("ended_at", ascending)],
                 name="ttl_closed_sessions",
                 expireAfterSeconds=cfg.closed_session_retention_days * day,
             ),
@@ -149,14 +149,14 @@ def build_indexes(collection: Collections, cfg: StatsConfig) -> dict[str, list[I
         # _id is the event key, so uniqueness is implicit; the TTL bounds the dedupe window.
         collection.ledger: [
             IndexModel(
-                [("created_at", A)],
+                [("created_at", ascending)],
                 name="ttl_ledger",
                 expireAfterSeconds=cfg.ledger_retention_days * day,
             )
         ],
         collection.dead_letter: [
             IndexModel(
-                [("created_at", A)],
+                [("created_at", ascending)],
                 name="ttl_dead_letter",
                 expireAfterSeconds=cfg.dead_letter_retention_days * day,
             )

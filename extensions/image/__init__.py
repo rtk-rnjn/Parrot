@@ -90,7 +90,7 @@ def _num(name: str, value: object):
     return clamp_float(value, lo, hi, name.split("_", maxsplit=1)[0])
 
 
-def _dims(width: object, height: object, heavy: bool = False) -> tuple[int, int]:
+def _dims(width: object, height: object, *, heavy: bool = False) -> tuple[int, int]:
     top = 1024 if heavy else 2048
     return clamp_int(width, 16, top, "width"), clamp_int(height, 16, top, "height")
 
@@ -446,7 +446,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             description="Width in characters (8-120)",
             default=60,
         ),
-        invert: bool = commands.parameter(
+        invert: bool = commands.parameter(  # noqa: FBT001
             description="Swap light and dark characters",
             default=False,
         ),
@@ -710,7 +710,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             description="Optional cell colour palette",
             default=None,
         ),
-        edges: bool = commands.parameter(
+        edges: bool = commands.parameter(  # noqa: FBT001
             description="Draw cell borders",
             default=True,
         ),
@@ -1724,14 +1724,20 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         columns: commands.Range[int, 8, 80] = commands.parameter(description="Width in characters (8-80)", default=44),  # noqa: B008
-        invert: bool = commands.parameter(description="Invert dot threshold", default=False),
+        invert: bool = commands.parameter(description="Invert dot threshold", default=False),  # noqa: FBT001
         *,
         member: discord.Member | None = commands.parameter(description="Whose avatar to use", default=None),  # noqa: B008
     ) -> None:
         """Render high-resolution Unicode Braille dot art."""
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
-        text = await asyncio.to_thread(braille_from_bytes, data, columns, invert, ASCII_MAX_CHARS)
+        text = await asyncio.to_thread(
+            braille_from_bytes,
+            data,
+            columns,
+            invert_dots=invert,
+            max_chars=ASCII_MAX_CHARS,
+        )
         await ctx.send(f"```\n{text}\n```", allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="emojimosaic")
@@ -1984,7 +1990,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         self,
         ctx: commands.Context[Bot],
         cell_size: commands.Range[int, 12, 64] = commands.parameter(description="Corridor width (12-64)", default=24),  # noqa: B008
-        solve: bool = commands.parameter(description="Highlight solution path", default=True),
+        solve: bool = commands.parameter(description="Highlight solution path", default=True),  # noqa: FBT001
         colors: str | None = commands.parameter(description="Optional hex palette", default=None),
         seed: int | None = commands.parameter(description="Optional seed", default=None),
     ) -> None:

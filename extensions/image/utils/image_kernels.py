@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 try:
     from numba import njit
-except Exception as exc:
+except Exception as exc:  # noqa: BLE001
     # Numba is an accelerator; a missing or broken install must not disable images.
     logger.warning("Could not import Numba; using the NumPy bilinear sampler: %s", exc)
     njit = None

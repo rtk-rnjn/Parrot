@@ -19,6 +19,7 @@ from discord.ext import commands
 __lazy_modules__ = {"pomice"}
 
 import pomice
+from pomice.exceptions import NodeConnectionFailure
 
 from core.bot import LOADABLE_COGS
 from core.utils import BaseLayoutView, CallbackButton, CallbackStringSelect, format_friendly_duration, plural, truncate
@@ -112,7 +113,7 @@ class Tab(abc.ABC):
         """Await ``operation`` with a timeout, recording a readable error on failure."""
         try:
             return await asyncio.wait_for(operation, OPERATION_TIMEOUT)
-        except Exception as exc:  # pylint: disable=broad-exception-caught
+        except Exception as exc:  # noqa: BLE001
             self.error = f"{label}: {type(exc).__name__}: {truncate(str(exc), 200)}"
             return None
 
@@ -768,7 +769,7 @@ class LavalinkTab(Tab):
             status = ONLINE if node.is_connected else OFFLINE
             latency = getattr(node, "latency", None)
             extra = f" \N{MIDDLE DOT} `{latency:.0f} ms`" if isinstance(latency, int | float) else ""
-            lines.append(f"{status} **{identifier}** `{node._host}:{node._port}` \N{MIDDLE DOT} {plural(node.player_count):player}{extra}")
+            lines.append(f"{status} **{identifier}** `{node._host}:{node._port}` \N{MIDDLE DOT} {plural(node.player_count):player}{extra}")  # noqa: SLF001
         return ["\n".join(lines)]
 
     def controls(self) -> list[discord.ui.ActionRow]:
@@ -818,7 +819,7 @@ class LavalinkTab(Tab):
                     password=provider.password,
                     identifier=provider.identifier,
                 )
-        except Exception as exc:  # pylint: disable=broad-exception-caught
+        except NodeConnectionFailure as exc:
             _log.warning(
                 "Could not connect to Lavalink node %s: %s",
                 provider.identifier,
@@ -847,7 +848,7 @@ class LavalinkTab(Tab):
     async def fetch_providers(self) -> list[LavalinkProvider]:
         response = await self.bot.http_session.get(LAVALINK_LIST_URL)
         response.raise_for_status()
-        data: list[dict[str, object]] = await response.json(loads=discord.utils._from_json)
+        data: list[dict[str, object]] = await response.json(loads=discord.utils._from_json)  # noqa: SLF001
 
         providers: list[LavalinkProvider] = []
         for entry in data:
@@ -899,7 +900,7 @@ class LavalinkTab(Tab):
                     password=provider.password,
                     identifier=provider.identifier,
                 )
-            except Exception as exc:  # pylint: disable=broad-exception-caught
+            except NodeConnectionFailure as exc:
                 _log.warning(
                     "Could not connect to Lavalink node %s: %s",
                     provider.identifier,
@@ -1101,7 +1102,7 @@ class BotTab(Tab):
                         ),
                         (
                             "Autoreload",
-                            code(bot._cog_autoreload_task is not None and not bot._cog_autoreload_task.done()),
+                            code(bot._cog_autoreload_task is not None and not bot._cog_autoreload_task.done()),  # noqa: SLF001
                         ),
                     ]
                 ),

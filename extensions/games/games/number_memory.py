@@ -123,17 +123,17 @@ class NumberMemory:
 
     @executor
     def generate_image(self) -> BytesIO:
-        MARGIN = 3
+        margin = 3
 
         try:
             w, h = self._font.getsize(self.number)  # type: ignore[attr-defined]
         except AttributeError:
             _, _, w, h = self._font.getbbox(self.number)
 
-        with Image.new("RGBA", (int(w) + MARGIN * 2, int(h) + MARGIN * 2), 0) as img:
+        with Image.new("RGBA", (int(w) + margin * 2, int(h) + margin * 2), 0) as img:
             draw = ImageDraw.Draw(img)
             draw.text(
-                (MARGIN, MARGIN),
+                (margin, margin),
                 self.number,
                 font=self._font,
                 color=(255, 255, 255),
@@ -143,7 +143,7 @@ class NumberMemory:
         buf.seek(0)
         return buf
 
-    async def update_embed(self, hide: bool = False) -> None:
+    async def update_embed(self, *, hide: bool = False) -> None:
         assert self.embed
         self.embed.title = f"Level: `{self.level}`"
 

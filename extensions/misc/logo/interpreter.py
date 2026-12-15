@@ -38,11 +38,11 @@ class Procedure:
     body: tuple[Token, ...]
 
 
-class _StopSignal(Exception):
+class _StopSignalError(Exception):
     """Internal control-flow signal raised by STOP."""
 
 
-class _OutputSignal(Exception):
+class _OutputSignalError(Exception):
     """Internal control-flow signal raised by OUTPUT."""
 
     def __init__(self, value: Any) -> None:
@@ -50,7 +50,7 @@ class _OutputSignal(Exception):
         self.value = value
 
 
-class _TailCallSignal(Exception):
+class _TailCallSignalError(Exception):
     """Internal control-flow signal used for tail-call optimization (TCO)."""
 
     def __init__(self, procedure: Procedure, arguments: list[Any]) -> None:
@@ -285,7 +285,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return s
 
-    def _format_value(self, value: Any, show_brackets: bool = False) -> str:
+    def _format_value(self, value: Any, *, show_brackets: bool = False) -> str:
         if isinstance(value, LogoList):
             inner = value.to_logo_string()
             return f"[{inner}]" if show_brackets else inner
@@ -338,9 +338,9 @@ class LogoInterpreter:
         stream = _TokenStream(remaining_tokens)
         try:
             self._execute_stream(stream, self.global_env, in_tail_pos=False)
-        except _StopSignal:
+        except _StopSignalError:
             return
-        except _OutputSignal as exc:
+        except _OutputSignalError as exc:
             msg = "OUTPUT can only be used inside a procedure."
             raise LogoRuntimeError(msg) from exc
 
@@ -865,7 +865,7 @@ class LogoInterpreter:
     def _invoke_named(
         self,
         name: str,
-        call_tok: SymbolToken,
+        _call_tok: SymbolToken,
         stream: _TokenStream,
         env: Environment,
         *,
@@ -898,7 +898,7 @@ class LogoInterpreter:
             caller_stop_on_minus=caller_stop_on_minus,
         )
         if in_tail_pos and stream.at_end():
-            raise _TailCallSignal(proc, args)
+            raise _TailCallSignalError(proc, args)
 
         return self._call_user_procedure(proc, args, env)
 
@@ -934,13 +934,13 @@ class LogoInterpreter:
                 try:
                     self._execute_stream(body_stream, local_env, in_tail_pos=True)
                     return None
-                except _TailCallSignal as tail:
+                except _TailCallSignalError as tail:
                     curr_proc = tail.procedure
                     curr_args = tail.arguments
                     continue
-                except _StopSignal:
+                except _StopSignalError:
                     return None
-                except _OutputSignal as out:
+                except _OutputSignalError as out:
                     return out.value
         finally:
             self.call_depth -= 1
@@ -1175,7 +1175,7 @@ class LogoInterpreter:
             1,
             lambda a, _e, _t: self.turtle.set_turtle(self._require_int(a[0], "SETTURTLE")),
         )
-        self._reg("TURTLE", 0, lambda _a, _e, _t: float(self.turtle._active_ids[0]))
+        self._reg("TURTLE", 0, lambda _a, _e, _t: float(self.turtle.primary_turtle_id))
         self._reg("TURTLES", 0, lambda _a, _e, _t: float(self.turtle.max_turtle_id()))
         self._reg("WHO", 0, self._prim_who)
         self._reg("TELL", 1, self._prim_tell)
@@ -1356,7 +1356,7 @@ class LogoInterpreter:
         self._reg("TYPE", 1, self._prim_type, min_arity=0, max_arity=-1)
         self._reg("SHOW", 1, self._prim_show, min_arity=0, max_arity=-1)
 
-    def _prim_setpos(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_setpos(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         lst = self._require_list(args[0], "SETPOS")
         vals = lst.values
         if len(vals) != MAX_VALS_COUNT:
@@ -1367,7 +1367,7 @@ class LogoInterpreter:
             self._to_number(vals[1], "SETPOS"),
         )
 
-    def _prim_towards(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_towards(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         lst = self._require_list(args[0], "TOWARDS")
         vals = lst.values
         if len(vals) != MAX_VALS_COUNT:
@@ -1378,7 +1378,7 @@ class LogoInterpreter:
             self._to_number(vals[1], "TOWARDS"),
         )
 
-    def _prim_distance(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_distance(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         lst = self._require_list(args[0], "DISTANCE")
         vals = lst.values
         if len(vals) != MAX_VALS_COUNT:
@@ -1388,7 +1388,7 @@ class LogoInterpreter:
         ty = self._to_number(vals[1], "DISTANCE")
         return self._check_finite(math.hypot(tx - self.turtle.get_xcor(), ty - self.turtle.get_ycor()))
 
-    def _prim_dot(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_dot(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         if not args:
             self.turtle.dot()
             return
@@ -1399,7 +1399,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         self.turtle.dot((self._to_number(vals[0], "DOT"), self._to_number(vals[1], "DOT")))
 
-    def _prim_filled(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_filled(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         fill_color = parse_color(args[0])
         body = self._require_list(args[1], "FILLED")
         op_index_before = len(self.turtle.ops)
@@ -1413,7 +1413,7 @@ class LogoInterpreter:
                 poly_op = self.turtle.ops.pop()
                 self.turtle.ops.insert(op_index_before, poly_op)
 
-    def _prim_setpensize(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_setpensize(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         val = args[0]
         if isinstance(val, LogoList):
             if not val.values:
@@ -1424,13 +1424,13 @@ class LogoInterpreter:
             width = self._require_int(val, "SETPENSIZE")
         self.turtle.set_width(width)
 
-    def _prim_who(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_who(self, _args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         w = self.turtle.who()
         if isinstance(w, int):
             return float(w)
         return LogoList.from_values([float(tid) for tid in w])
 
-    def _prim_tell(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_tell(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         target = args[0]
         if isinstance(target, LogoList):
             tids = [self._require_int(v, "TELL") for v in target.values]
@@ -1438,10 +1438,10 @@ class LogoInterpreter:
         else:
             self.turtle.set_turtle(self._require_int(target, "TELL"))
 
-    def _prim_ask(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_ask(self, args: list[Any], env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         target = args[0]
         body = self._require_list(args[1], "ASK")
-        prev_active = self.turtle._active_ids
+        prev_active = self.turtle.who()
         try:
             if isinstance(target, LogoList):
                 tids = [self._require_int(v, "ASK") for v in target.values]
@@ -1450,9 +1450,12 @@ class LogoInterpreter:
                 self.turtle.set_turtle(self._require_int(target, "ASK"))
             return self._execute_list(body, env, in_tail_pos=False, allow_value=True)
         finally:
-            self.turtle._active_ids = prev_active
+            if isinstance(prev_active, int):
+                self.turtle.set_turtle(prev_active)
+            else:
+                self.turtle.tell(prev_active)
 
-    def _prim_repeat(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_repeat(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         count = self._require_int(args[0], "REPEAT")
         if count < 0 or count > self._max_repeat:
             msg = f"REPEAT must be between 0 and {self._max_repeat}."
@@ -1464,7 +1467,7 @@ class LogoInterpreter:
             loop_env.repcount = i
             self._execute_list(body, loop_env, in_tail_pos=False)
 
-    def _prim_if(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_if(self, args: list[Any], env: Environment, is_tail: bool) -> Any:  # noqa: FBT001
         cond = self._to_bool(args[0])
         then_list = self._require_list(args[1], "IF")
         if cond:
@@ -1474,31 +1477,31 @@ class LogoInterpreter:
             return self._execute_list(else_list, env, in_tail_pos=is_tail, allow_value=True)
         return None
 
-    def _prim_ifelse(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_ifelse(self, args: list[Any], env: Environment, is_tail: bool) -> Any:  # noqa: FBT001
         cond = self._to_bool(args[0])
         then_list = self._require_list(args[1], "IFELSE")
         else_list = self._require_list(args[2], "IFELSE")
         chosen = then_list if cond else else_list
         return self._execute_list(chosen, env, in_tail_pos=is_tail, allow_value=True)
 
-    def _prim_test(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_test(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         env.test_state = self._to_bool(args[0])
 
-    def _prim_iftrue(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_iftrue(self, args: list[Any], env: Environment, is_tail: bool) -> Any:  # noqa: FBT001
         state = env.get_test_state()
         body = self._require_list(args[0], "IFTRUE")
         if state:
             return self._execute_list(body, env, in_tail_pos=is_tail, allow_value=True)
         return None
 
-    def _prim_iffalse(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_iffalse(self, args: list[Any], env: Environment, is_tail: bool) -> Any:  # noqa: FBT001
         state = env.get_test_state()
         body = self._require_list(args[0], "IFFALSE")
         if not state:
             return self._execute_list(body, env, in_tail_pos=is_tail, allow_value=True)
         return None
 
-    def _prim_for(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_for(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         ctrl = self._require_list(args[0], "FOR control")
         body = self._require_list(args[1], "FOR body")
         ctrl_stream = _TokenStream(ctrl.tokens)
@@ -1554,7 +1557,7 @@ class LogoInterpreter:
             self._execute_list(body, loop_env, in_tail_pos=False)
             curr = self._check_finite(curr + step_val)
 
-    def _prim_while(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_while(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         cond_list = self._require_list(args[0], "WHILE condition")
         body_list = self._require_list(args[1], "WHILE body")
         loop_env = Environment(parent=env)
@@ -1571,7 +1574,7 @@ class LogoInterpreter:
             loop_env.repcount = iterations
             self._execute_list(body_list, loop_env, in_tail_pos=False)
 
-    def _prim_until(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_until(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         cond_list = self._require_list(args[0], "UNTIL condition")
         body_list = self._require_list(args[1], "UNTIL body")
         loop_env = Environment(parent=env)
@@ -1588,7 +1591,7 @@ class LogoInterpreter:
             loop_env.repcount = iterations
             self._execute_list(body_list, loop_env, in_tail_pos=False)
 
-    def _prim_foreach(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_foreach(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         data = args[0]
         body = self._require_list(args[1], "FOREACH")
         items = list(data.values) if isinstance(data, LogoList) else list(self._to_word_str(data))
@@ -1603,7 +1606,7 @@ class LogoInterpreter:
             loop_env.foreach_item = item
             self._execute_list(body, loop_env, in_tail_pos=False)
 
-    def _prim_run(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_run(self, args: list[Any], env: Environment, is_tail: bool) -> Any:  # noqa: FBT001
         target = args[0]
         if isinstance(target, LogoList):
             return self._execute_list(target, env, in_tail_pos=is_tail, allow_value=True)
@@ -1614,11 +1617,11 @@ class LogoInterpreter:
         msg = f"RUN expects a list or word, got {self._format_value(target)}."
         raise LogoRuntimeError(msg)
 
-    def _prim_stop(self, args: list[Any], env: Environment, is_tail: bool) -> None:
-        raise _StopSignal()
+    def _prim_stop(self, _args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
+        raise _StopSignalError()
 
-    def _prim_output(self, args: list[Any], env: Environment, is_tail: bool) -> None:
-        raise _OutputSignal(args[0])
+    def _prim_output(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
+        raise _OutputSignalError(args[0])
 
     def _extract_var_name(self, raw: Any, context: str) -> str:
         name = self._to_word_str(raw).strip().lstrip(":").lstrip('"').upper()
@@ -1627,11 +1630,11 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return name
 
-    def _prim_make(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_make(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         name = self._extract_var_name(args[0], "MAKE")
         env.set(name, args[1], self._max_variables)
 
-    def _prim_local(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_local(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         for arg in args:
             if isinstance(arg, LogoList):
                 for item in arg.values:
@@ -1639,34 +1642,34 @@ class LogoInterpreter:
             else:
                 env.declare_local(self._extract_var_name(arg, "LOCAL"))
 
-    def _prim_localmake(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_localmake(self, args: list[Any], env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         name = self._extract_var_name(args[0], "LOCALMAKE")
         env.declare_local(name)
         env.set(name, args[1], self._max_variables)
 
-    def _prim_thing(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_thing(self, args: list[Any], env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         name = self._extract_var_name(args[0], "THING")
         return env.get(name)
 
-    def _prim_namep(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_namep(self, args: list[Any], env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         name = self._extract_var_name(args[0], "NAMEP")
         return 1.0 if env.has(name) else 0.0
 
-    def _prim_sum(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_sum(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         total = 0.0
         for a in args:
             self._tick()
             total = self._check_finite(total + self._to_number(a, "SUM"))
         return total
 
-    def _prim_product(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_product(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         prod = 1.0
         for a in args:
             self._tick()
             prod = self._check_finite(prod * self._to_number(a, "PRODUCT"))
         return prod
 
-    def _prim_quotient(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_quotient(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         if len(args) == 1:
             denom = self._to_number(args[0], "QUOTIENT")
             if denom == 0.0:
@@ -1675,7 +1678,7 @@ class LogoInterpreter:
             return self._check_finite(1.0 / denom)
         return self._apply_binary_op("/", args[0], args[1])
 
-    def _prim_remainder(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_remainder(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         a = self._to_number(args[0], "REMAINDER")
         b = self._to_number(args[1], "REMAINDER")
         if b == 0.0:
@@ -1683,7 +1686,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return self._check_finite(math.fmod(a, b))
 
-    def _prim_modulo(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_modulo(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         a = self._to_number(args[0], "MODULO")
         b = self._to_number(args[1], "MODULO")
         if b == 0.0:
@@ -1691,35 +1694,35 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return self._check_finite(a % b)
 
-    def _prim_sqrt(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_sqrt(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         x = self._to_number(args[0], "SQRT")
         if x < 0.0:
             msg = "SQRT requires a non-negative number."
             raise LogoRuntimeError(msg)
         return self._check_finite(math.sqrt(x))
 
-    def _prim_exp(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_exp(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         x = self._to_number(args[0], "EXP")
         if x > MIN_LOGOINTERPRETER_PRIM_EXP_X_THRESHOLD:
             msg = "Numeric overflow in EXP."
             raise LogoRuntimeError(msg)
         return self._check_finite(math.exp(x))
 
-    def _prim_ln(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_ln(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         x = self._to_number(args[0], "LN")
         if x <= 0.0:
             msg = "LN requires a positive number."
             raise LogoRuntimeError(msg)
         return self._check_finite(math.log(x))
 
-    def _prim_log10(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_log10(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         x = self._to_number(args[0], "LOG10")
         if x <= 0.0:
             msg = "LOG10 requires a positive number."
             raise LogoRuntimeError(msg)
         return self._check_finite(math.log10(x))
 
-    def _prim_arctan(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_arctan(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         if len(args) == 1:
             x = self._to_number(args[0], "ARCTAN")
             return self._check_finite(math.degrees(math.atan(x)))
@@ -1727,7 +1730,7 @@ class LogoInterpreter:
         dy = self._to_number(args[1], "ARCTAN")
         return self._check_finite(math.degrees(math.atan2(dy, dx)))
 
-    def _prim_radarctan(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_radarctan(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         if len(args) == 1:
             x = self._to_number(args[0], "RADARCTAN")
             return self._check_finite(math.atan(x))
@@ -1735,7 +1738,7 @@ class LogoInterpreter:
         dy = self._to_number(args[1], "RADARCTAN")
         return self._check_finite(math.atan2(dy, dx))
 
-    def _prim_random(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_random(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         if len(args) == 1:
             n = self._require_int(args[0], "RANDOM")
             if n <= 0:
@@ -1749,17 +1752,17 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return float(self._rng.randint(lo, hi))
 
-    def _prim_rerandom(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_rerandom(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         seed = self._require_int(args[0], "RERANDOM") if args else 0
         self._rng.seed(seed)
 
-    def _prim_round(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_round(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         x = self._to_number(args[0], "ROUND")
         if x >= 0.0:
             return float(math.floor(x + 0.5))
         return float(math.ceil(x - 0.5))
 
-    def _prim_sign(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_sign(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         x = self._to_number(args[0], "SIGN")
         if x > 0.0:
             return 1.0
@@ -1773,21 +1776,21 @@ class LogoInterpreter:
             return self._to_bool(val)
         return self._to_bool(arg)
 
-    def _prim_and(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_and(self, args: list[Any], env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         for arg in args:
             self._tick()
             if not self._eval_bool_arg(arg, env):
                 return 0.0
         return 1.0
 
-    def _prim_or(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_or(self, args: list[Any], env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         for arg in args:
             self._tick()
             if self._eval_bool_arg(arg, env):
                 return 1.0
         return 0.0
 
-    def _prim_sentence(self, args: list[Any], env: Environment, is_tail: bool) -> LogoList:
+    def _prim_sentence(self, args: list[Any], _env: Environment, _is_tail: bool) -> LogoList:  # noqa: FBT001
         flat: list[Any] = []
         for arg in args:
             self._tick()
@@ -1800,7 +1803,7 @@ class LogoInterpreter:
                 raise LogoRuntimeError(msg)
         return LogoList.from_values(flat)
 
-    def _prim_word(self, args: list[Any], env: Environment, is_tail: bool) -> str:
+    def _prim_word(self, args: list[Any], _env: Environment, _is_tail: bool) -> str:  # noqa: FBT001
         parts: list[str] = []
         total_len = 0
         for arg in args:
@@ -1813,7 +1816,7 @@ class LogoInterpreter:
             parts.append(s)
         return "".join(parts)
 
-    def _prim_first(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_first(self, args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         val = args[0]
         if isinstance(val, LogoList):
             if not val.values:
@@ -1826,7 +1829,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return s[0]
 
-    def _prim_last(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_last(self, args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         val = args[0]
         if isinstance(val, LogoList):
             if not val.values:
@@ -1839,7 +1842,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return s[-1]
 
-    def _prim_butfirst(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_butfirst(self, args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         val = args[0]
         if isinstance(val, LogoList):
             if not val.values:
@@ -1852,7 +1855,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return s[1:]
 
-    def _prim_butlast(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_butlast(self, args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         val = args[0]
         if isinstance(val, LogoList):
             if not val.values:
@@ -1865,7 +1868,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return s[:-1]
 
-    def _prim_item(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_item(self, args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         idx = self._require_int(args[0], "ITEM")
         val = args[1]
         seq = val.values if isinstance(val, LogoList) else tuple(self._to_word_str(val))
@@ -1874,7 +1877,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return seq[idx - 1]
 
-    def _prim_pick(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_pick(self, args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         val = args[0]
         seq = val.values if isinstance(val, LogoList) else tuple(self._to_word_str(val))
         if not seq:
@@ -1882,13 +1885,13 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return seq[self._rng.randrange(len(seq))]
 
-    def _prim_count(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_count(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         val = args[0]
         if isinstance(val, LogoList):
             return float(len(val.values))
         return float(len(self._to_word_str(val)))
 
-    def _prim_fput(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_fput(self, args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         item, target = args[0], args[1]
         if isinstance(target, LogoList):
             if len(target.values) + 1 > self._max_list_length:
@@ -1905,7 +1908,7 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return prefix + base
 
-    def _prim_lput(self, args: list[Any], env: Environment, is_tail: bool) -> Any:
+    def _prim_lput(self, args: list[Any], _env: Environment, _is_tail: bool) -> Any:  # noqa: FBT001
         item, target = args[0], args[1]
         if isinstance(target, LogoList):
             if len(target.values) + 1 > self._max_list_length:
@@ -1922,13 +1925,13 @@ class LogoInterpreter:
             raise LogoRuntimeError(msg)
         return base + suffix
 
-    def _prim_emptyp(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_emptyp(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         val = args[0]
         if isinstance(val, LogoList):
             return 1.0 if len(val.values) == 0 else 0.0
         return 1.0 if len(self._to_word_str(val)) == 0 else 0.0
 
-    def _prim_numberp(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_numberp(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         val = args[0]
         if isinstance(val, LogoList):
             return 0.0
@@ -1938,7 +1941,7 @@ class LogoInterpreter:
         except LogoRuntimeError:
             return 0.0
 
-    def _prim_memberp(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_memberp(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         needle, haystack = args[0], args[1]
         if isinstance(haystack, LogoList):
             for elem in haystack.values:
@@ -1949,14 +1952,14 @@ class LogoInterpreter:
         s_haystack = self._to_word_str(haystack).upper()
         return 1.0 if s_needle in s_haystack else 0.0
 
-    def _prim_ascii(self, args: list[Any], env: Environment, is_tail: bool) -> float:
+    def _prim_ascii(self, args: list[Any], _env: Environment, _is_tail: bool) -> float:  # noqa: FBT001
         s = self._to_word_str(args[0])
         if not s:
             msg = "ASCII requires a non-empty word."
             raise LogoRuntimeError(msg)
         return float(ord(s[0]))
 
-    def _prim_char(self, args: list[Any], env: Environment, is_tail: bool) -> str:
+    def _prim_char(self, args: list[Any], _env: Environment, _is_tail: bool) -> str:  # noqa: FBT001
         code = self._require_int(args[0], "CHAR")
         if code < MAX_LOGOINTERPRETER_PRIM_CHAR_CODE_LIMIT or code > MIN_LOGOINTERPRETER_PRIM_CHAR_CODE_LIMIT:
             msg = f"CHAR code must be printable ASCII (32..126), got {code}."
@@ -1971,11 +1974,11 @@ class LogoInterpreter:
             line = line[: self._max_word_length]
         self.output.append(line)
 
-    def _prim_print(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_print(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         text = " ".join(self._format_value(a, show_brackets=False) for a in args)
         self._append_output(text)
 
-    def _prim_type(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_type(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         text = "".join(self._format_value(a, show_brackets=False) for a in args)
         if self.output:
             combined = self.output[-1] + text
@@ -1986,6 +1989,6 @@ class LogoInterpreter:
         else:
             self._append_output(text)
 
-    def _prim_show(self, args: list[Any], env: Environment, is_tail: bool) -> None:
+    def _prim_show(self, args: list[Any], _env: Environment, _is_tail: bool) -> None:  # noqa: FBT001
         text = " ".join(self._format_value(a, show_brackets=True) for a in args)
         self._append_output(text)

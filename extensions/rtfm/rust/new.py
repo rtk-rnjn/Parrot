@@ -1252,7 +1252,7 @@ def doc_items(source: DocSource, lookup: DocLookup, info: RustdocInfo | None, ur
     )
 
 
-def since_items(source: DocSource, lookup: DocLookup, info: RustdocInfo | None, url: str) -> list[discord.ui.Item]:
+def since_items(_source: DocSource, lookup: DocLookup, info: RustdocInfo | None, url: str) -> list[discord.ui.Item]:
     item = lookup.item
     found_member = lookup.member if info is not None and info.anchor else None
     title = f"{item.path}::{found_member}" if found_member else item.path
@@ -1700,7 +1700,7 @@ class Rust(commands.Cog):
                 if response.status >= HTTP_BAD_REQUEST_STATUS:
                     msg = f"Upstream server returned HTTP {response.status}."
                     raise RustError(msg)
-                return await response.json(content_type=None, loads=discord.utils._from_json)
+                return await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not fetch data from Rust servers right now. Try again in a moment."
             raise RustError(msg) from error

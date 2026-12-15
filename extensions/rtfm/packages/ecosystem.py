@@ -215,7 +215,7 @@ ECOSYSTEM_NAMES = ", ".join(f"`{eco.key}`" for eco in ECOSYSTEMS)
 
 
 class EcosystemConverter(commands.Converter[Ecosystem]):
-    async def convert(self, ctx: commands.Context[Bot], argument: str) -> Ecosystem:
+    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> Ecosystem:
         wanted = argument.strip().casefold()
         for ecosystem in ECOSYSTEMS:
             if wanted == ecosystem.label.casefold() or wanted in ecosystem.aliases:

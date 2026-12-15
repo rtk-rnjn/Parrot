@@ -65,7 +65,7 @@ async def get_json(
 ) -> object:
     async with session.get(url, headers={**HEADERS, **(headers or {})}, timeout=REQUEST_TIMEOUT) as resp:
         resp.raise_for_status()
-        return await resp.json(content_type=None, loads=discord.utils._from_json)
+        return await resp.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
 
 
 async def get_text(session: aiohttp.ClientSession, url: str) -> str:

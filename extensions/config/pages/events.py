@@ -221,10 +221,10 @@ class EventsPage(Page):
                 [
                     self.text(
                         f"### {event_label(name)}\n-# {EVENT_INFO[name][2] if name in EVENT_INFO else ''}\n"
-                        f"**Status**: {status_text(enabled)}\n**Logged in**: {self.destination_text(name)}"
+                        f"**Status**: {status_text(enabled=enabled)}\n**Logged in**: {self.destination_text(name)}"
                     ),
                     self.row(
-                        self.toggle(enabled, self.set_selected_enabled),
+                        self.toggle(enabled=enabled, handler=self.set_selected_enabled),
                         self.button(
                             "Stop logging",
                             self.clear_selected,
@@ -268,7 +268,7 @@ class EventsPage(Page):
         self.selected = values[0] if values and values[0] in EVENT_NAMES else None
         await self.commit(interaction)
 
-    async def set_selected_enabled(self, interaction: Interaction, enabled: bool) -> None:
+    async def set_selected_enabled(self, interaction: Interaction, *, enabled: bool) -> None:
         name = self.selected
         if name is None:
             await self.commit(interaction, "Pick an event first.", level=NoticeLevel.ERROR)

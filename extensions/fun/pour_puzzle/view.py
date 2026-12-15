@@ -28,7 +28,7 @@ class Bottle:
         self.num = num
         self.liquids = liquids
 
-    async def pour(self, onto: Bottle):
+    async def pour(self, onto: Bottle) -> None:
         top = self.liquids[-1]
         for liquid in reversed(self.liquids):
             if liquid.color == top.color and not onto.is_full():
@@ -40,7 +40,7 @@ class Bottle:
     def is_full(self):
         return len(self.liquids) == MAX_BOTTLE_LIQUIDS
 
-    def is_empty(self):
+    def is_empty(self) -> bool:
         return not self.liquids
 
     def is_completed(self):
@@ -55,7 +55,7 @@ class BottleButton(discord.ui.Button["PourView"]):
         super().__init__(**kwargs)
         self.bottle = bottle
 
-    async def callback(self, interaction: discord.Interaction):
+    async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view
 
         if self.view.state == 0:
@@ -200,7 +200,7 @@ class PourView(BaseView):
         custom_id="exit_btn",
         row=0,
     )
-    async def exit_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def exit_button(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         for btn in self.children:
             if isinstance(btn, discord.ui.Button):
                 btn.disabled = True
@@ -216,7 +216,7 @@ class PourView(BaseView):
         custom_id="reset_btn",
         row=0,
     )
-    async def reset_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def reset_button(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         self.state = 0
         self.selected = None
 
@@ -260,7 +260,7 @@ class PourView(BaseView):
         disabled=True,
         row=0,
     )
-    async def cancel_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def cancel_button(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         if self.state != 1:
             return
         for btn in self.children:
@@ -276,7 +276,7 @@ class PourView(BaseView):
         self.state = 0
         await interaction.response.edit_message(view=self)
 
-    async def next_button_callback(self, interaction: discord.Interaction):
+    async def next_button_callback(self, interaction: discord.Interaction) -> None:
         self.state = 0
         self.selected = None
 

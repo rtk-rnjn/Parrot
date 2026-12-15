@@ -106,7 +106,7 @@ def parse_repo(raw: str) -> RepoRef | None:
 
 
 class RepoConverter(commands.Converter[RepoRef]):
-    async def convert(self, ctx: commands.Context[Bot], argument: str) -> RepoRef:
+    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> RepoRef:
         ref = parse_repo(argument)
         if ref is None:
             msg = "The repository should look like `owner/name` or be a link to one."
@@ -115,7 +115,7 @@ class RepoConverter(commands.Converter[RepoRef]):
 
 
 class NumberConverter(commands.Converter[int]):
-    async def convert(self, ctx: commands.Context[Bot], argument: str) -> int:
+    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> int:
         cleaned = argument.strip().lstrip("#")
         if not cleaned.isdecimal() or not 0 < int(cleaned) < 10**9:
             msg = "Give a positive number, like `1234` or `#1234`."
@@ -124,7 +124,7 @@ class NumberConverter(commands.Converter[int]):
 
 
 class GistConverter(commands.Converter[str]):
-    async def convert(self, ctx: commands.Context[Bot], argument: str) -> str:
+    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> str:
         candidate = argument.strip().strip("<>").split("#", 1)[0].split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1]
         if not GIST_PATTERN.fullmatch(candidate):
             msg = "That does not look like a gist ID or a gist link."
@@ -824,13 +824,13 @@ class GitHub(commands.Cog):
                 timeout=REQUEST_TIMEOUT,
             )
             if response.status < HTTP_BAD_REQUEST_STATUS:
-                return await response.json(loads=discord.utils._from_json)
+                return await response.json(loads=discord.utils._from_json)  # noqa: SLF001
 
             status = response.status
             remaining = response.headers.get("X-RateLimit-Remaining")
             reset = response.headers.get("X-RateLimit-Reset")
             try:
-                body = await response.json(content_type=None, loads=discord.utils._from_json)
+                body = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
             except aiohttp.ContentTypeError, ValueError:
                 body = None
         except (TimeoutError, aiohttp.ClientError) as error:

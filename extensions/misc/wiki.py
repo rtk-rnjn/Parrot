@@ -49,7 +49,7 @@ class PageData:
 class WikiClient:
     """Wraps wikipedia-api (sync, run in threads) and the MediaWiki HTTP API."""
 
-    def __init__(self, session: aiohttp.ClientSession):
+    def __init__(self, session: aiohttp.ClientSession) -> None:
         self._wikis: dict[str, wikipediaapi.Wikipedia] = {}
         self.session = session
 
@@ -64,7 +64,7 @@ class WikiClient:
         params["format"] = "json"
         r = await self.session.get(f"https://{lang}.wikipedia.org/w/api.php", params=params)
         r.raise_for_status()
-        return await r.json(loads=discord.utils._from_json)
+        return await r.json(loads=discord.utils._from_json)  # noqa: SLF001
 
     def _fetch_page_sync(self, lang: str, title: str) -> PageData | None:
         page = self._wiki(lang).page(title)
@@ -87,7 +87,7 @@ class WikiClient:
             url = f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote(data.title, safe='')}"
             response = await self.session.get(url)
             if response.status == HTTP_OK:
-                summary_response = await response.json(loads=discord.utils._from_json)
+                summary_response = await response.json(loads=discord.utils._from_json)  # noqa: SLF001
                 data.description = summary_response.get("description")
                 data.thumbnail = (summary_response.get("thumbnail") or {}).get("source")
         except NETWORK_ERRORS:
@@ -118,7 +118,7 @@ class WikiClient:
 class OwnedView(BaseLayoutView):
     """Base view: only the invoker can interact; disables itself on timeout."""
 
-    def __init__(self, author_id: int, *, timeout: float = 180):
+    def __init__(self, author_id: int, *, timeout: float = 180) -> None:
         super().__init__(author=discord.Object(author_id), timeout=timeout)  # pyright: ignore[reportArgumentType]
         self.author_id = author_id
         self.message: discord.Message | None = None
@@ -146,7 +146,7 @@ class PageView(OwnedView):
         page: PageData,
         lang: str,
         parent: OwnedView | None = None,
-    ):
+    ) -> None:
         super().__init__(author_id)
         self.client = client
         self.page = page
@@ -246,7 +246,7 @@ class SearchView(OwnedView):
         query: str,
         lang: str,
         results: list[tuple[str, str]],
-    ):
+    ) -> None:
         super().__init__(author_id)
         self.client = client
         self.lang = lang
@@ -298,7 +298,7 @@ def message_view(text: str) -> discord.ui.LayoutView:
 class Wikipedia(commands.Cog, command_attrs={"hidden": True}):
     """Search and read Wikipedia articles."""
 
-    def __init__(self, bot: Bot):
+    def __init__(self, bot: Bot) -> None:
         self.bot = bot
         self.client = WikiClient(bot.http_session)
 

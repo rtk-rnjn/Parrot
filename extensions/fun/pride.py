@@ -17,7 +17,7 @@ from core.constants import Month
 if TYPE_CHECKING:
     from core import Bot
 
-loads = discord.utils._from_json
+loads = discord.utils._from_json  # noqa: SLF001
 
 NAMES: dict = loads((Path("assets") / "pride" / "drag_queen_names.json").read_text("utf8"))
 VIDEOS: dict = loads((Path("assets") / "pride" / "anthems.json").read_text("utf8"))

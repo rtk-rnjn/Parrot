@@ -76,10 +76,10 @@ class NSFW(commands.Cog, command_attrs={"hidden": True}):
         age = today.year - birthday_date.year - ((today.month, today.day) < (birthday_date.month, birthday_date.day))
         return age >= LEGAL_AGE
 
-    async def cog_load(self):
+    async def cog_load(self) -> None:
         self.command_loader()
 
-    async def cog_unload(self):
+    async def cog_unload(self) -> None:
 
         for end_point in ENDPOINTS:
             self.bot.remove_command(end_point)
@@ -96,7 +96,7 @@ class NSFW(commands.Cog, command_attrs={"hidden": True}):
         if response.status != HTTP_OK:
             msg = "Something went wrong with the API"
             raise commands.CommandError(msg)
-        url = (await response.json(loads=discord.utils._from_json))["message"]
+        url = (await response.json(loads=discord.utils._from_json))["message"]  # noqa: SLF001
 
         return discord.Embed().set_image(url=url)
 
@@ -130,7 +130,7 @@ class NSFW(commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         r = await self.bot.http_session.get(f"https://scathach.redsplit.org/v3/nsfw/{endpoint}/")
         if r.status == HTTP_OK:
-            res = await r.json(loads=discord.utils._from_json)
+            res = await r.json(loads=discord.utils._from_json)  # noqa: SLF001
             await ctx.reply(embed=discord.Embed().set_image(url=res["url"]))
         else:
             await ctx.reply(f"{ctx.author.mention} something not right? This is not us but the API")

@@ -105,7 +105,7 @@ class Bot(commands.Bot):
             help_command=Help(),
             **kwargs,
         )
-        self._BotBase__cogs = commands.core._CaseInsensitiveDict()
+        self._BotBase__cogs = commands.core._CaseInsensitiveDict()  # noqa: SLF001
 
         self.database = DatabaseManager(self)
         self.event_scheduler = AsyncTimerDispatcher(self)
@@ -236,7 +236,7 @@ class Bot(commands.Bot):
             for extension in extensions:
                 try:
                     await self.reload_extension(extension)
-                except Exception:  # pylint: disable=broad-exception-caught
+                except commands.ExtensionError:
                     _log.exception("Could not autoreload cog extension: %s", extension)
                 else:
                     _log.info("Autoreloaded cog extension: %s", extension)
@@ -262,7 +262,7 @@ class Bot(commands.Bot):
         )
 
         self.default_lavalink_node = node
-        _log.info("Connected to Lavalink node with identifier %s", node._identifier)
+        _log.info("Connected to Lavalink node with identifier %s", node._identifier)  # noqa: SLF001
 
     @override
     async def get_prefix(self, message: discord.Message, /) -> list[str]:
@@ -518,7 +518,7 @@ class Bot(commands.Bot):
                 SHUTDOWN_STEP_TIMEOUT,
                 name,
             )
-        except Exception:  # pylint: disable=broad-exception-caught
+        except Exception:  # noqa: BLE001
             _log.warning("Error while shutting down %s", name, exc_info=True)
 
     async def __check_once(self, ctx: commands.Context[Bot]) -> bool:
@@ -560,7 +560,7 @@ class Bot(commands.Bot):
 
         try:
             return await async_function(*args, **kwargs)
-        except Exception as e:  # pylint: disable=broad-exception-caught
+        except Exception as e:  # noqa: BLE001
             _log.exception("Error fetching data: %s", e)
             return None
 

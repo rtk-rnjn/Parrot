@@ -3,7 +3,7 @@ from __future__ import annotations
 import abc
 from collections.abc import Awaitable, Callable, Sequence
 from enum import Enum
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Protocol
 
 import discord
 
@@ -38,7 +38,12 @@ __all__ = (
 
 type Interaction = discord.Interaction[Bot]
 type ButtonHandler = Callable[[Interaction], Awaitable[None]]
-type ToggleHandler = Callable[[Interaction, bool], Awaitable[None]]
+
+
+class ToggleHandler(Protocol):
+    def __call__(self, interaction: Interaction, *, enabled: bool) -> Awaitable[None]: ...
+
+
 type ChannelHandler = Callable[[Interaction, list[int]], Awaitable[None]]
 type MentionableHandler = Callable[[Interaction, list[discord.abc.Snowflake]], Awaitable[None]]
 type RoleHandler = Callable[[Interaction, list[discord.Role]], Awaitable[None]]
@@ -65,7 +70,7 @@ class NoticeLevel(Enum):
     ERROR = "\N{CROSS MARK}"
 
 
-def status_text(enabled: bool) -> str:
+def status_text(*, enabled: bool) -> str:
     return ENABLED_TEXT if enabled else DISABLED_TEXT
 
 
@@ -241,11 +246,11 @@ class Page(abc.ABC):
     ) -> Button:
         return Button(handler, label=label, style=style, emoji=emoji, disabled=disabled)
 
-    def toggle(self, enabled: bool, handler: ToggleHandler) -> Button:
+    def toggle(self, *, enabled: bool, handler: ToggleHandler) -> Button:
         """An Enable/Disable button that reports the *new* state to ``handler``."""
 
         async def flip(interaction: Interaction) -> None:
-            await handler(interaction, not enabled)
+            await handler(interaction, enabled=not enabled)
 
         if enabled:
             return Button(

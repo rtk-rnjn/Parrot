@@ -69,7 +69,7 @@ class ParserSupport[ErrorT: Exception]:
             raise self.error(repr(key) + " must be >= " + str(minimum))
         return value
 
-    def optional_bool(self, data: Mapping[str, object], key: str, default: bool = False) -> bool:
+    def optional_bool(self, data: Mapping[str, object], key: str, *, default: bool = False) -> bool:
         value = data.get(key, default)
         if not isinstance(value, bool):
             raise self.error(repr(key) + " must be a boolean")

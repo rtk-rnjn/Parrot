@@ -55,7 +55,7 @@ class Wordle:
         self.embed_color: DiscordColor | None = None
 
         with (pathlib.Path("assets") / "words.txt").open(encoding="utf-8") as f:
-            self._valid_words = tuple(f.read().splitlines())
+            self.valid_words = tuple(f.read().splitlines())
         self._text_size = text_size
         self._font = ImageFont.truetype("assets/HelveticaNeuBold.ttf", self._text_size)
 
@@ -72,7 +72,7 @@ class Wordle:
 
             self.word = word
         else:
-            self.word = random.choice(self._valid_words)
+            self.word = random.choice(self.valid_words)
 
     def parse_guess(self, guess: str) -> bool:
         guess_len = len(guess)
@@ -158,7 +158,7 @@ class Wordle:
                 await ctx.reply(f"Game Over! cancelled, the word was: **{self.word}**")
                 break
 
-            if content != self.word and content not in self._valid_words:
+            if content != self.word and content not in self.valid_words:
                 await ctx.reply("That is not a valid word!")
             else:
                 won = self.parse_guess(content)
@@ -198,7 +198,7 @@ class WordInput(discord.ui.Modal, title="Word Input"):
         content = self.word.value.lower()
         game = self.wordle_view.game
 
-        if content not in game._valid_words:
+        if content not in game.valid_words:
             await interaction.response.send_message("That is not a valid word!", ephemeral=True)
             return
         won = game.parse_guess(content)
@@ -229,7 +229,7 @@ class WordInput(discord.ui.Modal, title="Word Input"):
 
 
 class WordInputButton(discord.ui.Button["WordleView"]):
-    def __init__(self, *, cancel_button: bool = False):
+    def __init__(self, *, cancel_button: bool = False) -> None:
         super().__init__(
             label="Cancel" if cancel_button else "Make a guess!",
             style=(discord.ButtonStyle.red if cancel_button else discord.ButtonStyle.blurple),
@@ -255,7 +255,7 @@ class WordInputButton(discord.ui.Button["WordleView"]):
 
 
 class WordleView(BaseView):
-    def __init__(self, game: BetaWordle, *, timeout: float | None):
+    def __init__(self, game: BetaWordle, *, timeout: float | None) -> None:
         super().__init__(timeout=timeout)
 
         self.game = game

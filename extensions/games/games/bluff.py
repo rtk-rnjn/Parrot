@@ -354,6 +354,6 @@ class Bluff(CardGame):
     def hand_of(self, seat: Seat) -> list[str]:
         return self.hands.get(seat, [])
 
-    def idle_caption(self, seat: Seat) -> str:
+    def idle_caption(self, _seat: Seat) -> str:
         claim = f"Claim: **{plural(self.claim)}**" if self.claim else "A new round is about to start"
         return f"{claim} \N{MIDDLE DOT} pile **{len(self.pile)}** cards. Waiting for your turn."

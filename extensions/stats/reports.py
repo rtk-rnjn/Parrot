@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import io
+import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -19,6 +20,7 @@ from .repository import DAY, Period, StatsRepository
 from .schema import utcnow
 
 ACCENT = 0x5865F2
+_log = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -109,7 +111,8 @@ class _Base:
                 *args,
                 **kwargs,
             )
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            _log.warning("Could not render stats report chart: %s", exc, exc_info=True)
             return None
 
     @staticmethod
@@ -190,8 +193,8 @@ class ActivityProvider(_Base):
         raw: Sequence[tuple[datetime, int]],
         kind: str,
         title: str,
-        now: datetime,
-        footer: str,
+        _now: datetime,
+        _footer: str,
     ):
         series = fill_days(raw, start, end)
         data = [(d, v / 3_600_000 if kind == "hours" else v) for d, v in series]
@@ -361,9 +364,9 @@ class ActivityProvider(_Base):
         period: Period,
         start: datetime | None,
         end: datetime,
-        kw,
+        _kw,
         footer: str,
-        now: datetime,
+        _now: datetime,
     ) -> Report:
         if self.cid:  # commands are not channel-scoped
             return self._report(

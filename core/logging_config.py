@@ -60,7 +60,7 @@ class PerModuleFileHandler(logging.Handler):
             module_name = self._resolve_module_name(record.name)
             handler = self._get_handler(module_name)
             handler.emit(record)
-        except Exception:
+        except Exception:  # noqa: BLE001
             self.handleError(record)
 
     def close(self) -> None:
@@ -96,7 +96,7 @@ def setup_logging(
     console_handler = logging.StreamHandler()
     console_handler.setLevel(console_level)
     if discord.utils.stream_supports_colour(console_handler.stream):
-        console_formatter: logging.Formatter = discord.utils._ColourFormatter()
+        console_formatter: logging.Formatter = discord.utils._ColourFormatter()  # noqa: SLF001
     else:
         console_formatter = file_formatter
     console_handler.setFormatter(console_formatter)
@@ -135,7 +135,7 @@ def setup_logging(
     mod_logger.handlers.clear()
     mod_logger.propagate = True
 
-    logging.captureWarnings(True)
+    logging.captureWarnings(capture=True)
     listener.start()
     try:
         yield

@@ -115,11 +115,11 @@ def pretty(effect: EffectType) -> str:
 
 
 def short_doc(effect: EffectType) -> str | None:
-    LIMIT = 100
+    limit = 100
     doc = (effect.__doc__ or "").strip()
     if not doc:
         return None
-    return doc if len(doc) <= LIMIT else doc[: LIMIT - 1] + "\N{HORIZONTAL ELLIPSIS}"
+    return doc if len(doc) <= limit else doc[: limit - 1] + "\N{HORIZONTAL ELLIPSIS}"
 
 
 def labeled(text: str, component: discord.ui.Item, *, description: str | None = None) -> discord.ui.Label:

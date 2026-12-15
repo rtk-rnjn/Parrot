@@ -156,16 +156,25 @@ class WeatherError(commands.CommandError):
     """A failure whose message is safe to show to the user."""
 
 
-class LocationNotFound(WeatherError):
+class LocationNotFoundError(WeatherError):
     pass
 
 
-class PlanRequired(WeatherError):
+LocationNotFound = LocationNotFoundError
+
+
+class PlanRequiredError(WeatherError):
     pass
 
 
-class Unavailable(WeatherError):
+PlanRequired = PlanRequiredError
+
+
+class UnavailableError(WeatherError):
     pass
+
+
+Unavailable = UnavailableError
 
 
 def icon_url(code: str) -> str:
@@ -688,8 +697,8 @@ class WeatherClient:
         path: str,
         params: dict[str, Any],
         *,
-        ttl: int = 600,
-        fresh: bool = False,
+        _ttl: int = 600,
+        _fresh: bool = False,
     ) -> Any:
         return await self._send(path, params)
 
@@ -709,7 +718,7 @@ class WeatherClient:
                 ) as response,
             ):
                 status = response.status
-                payload = await response.json(content_type=None, loads=discord.utils._from_json)
+                payload = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             message = "OpenWeather did not respond. Try again shortly."
             raise Unavailable(message) from error
@@ -752,7 +761,7 @@ class WeatherClient:
         url: str,
         *,
         params: dict[str, Any] | None = None,
-        ttl: int = 86_400,
+        _ttl: int = 86_400,
     ) -> bytes | None:
         try:
             async with (

@@ -247,12 +247,18 @@ class PubChemError(Exception):
     """Anything that went wrong talking to PubChem."""
 
 
-class PubChemNotFound(PubChemError):
+class PubChemNotFoundError(PubChemError):
     """No such compound (or the input could not be parsed)."""
 
 
-class PubChemBusy(PubChemError):
+PubChemNotFound = PubChemNotFoundError
+
+
+class PubChemBusyError(PubChemError):
     """PubChem is throttling us or overloaded (HTTP 429/503)."""
+
+
+PubChemBusy = PubChemBusyError
 
 
 @dataclass(slots=True)

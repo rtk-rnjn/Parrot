@@ -351,7 +351,7 @@ def extract_pep_abstract(html: str) -> str | None:
     return truncate(discord.utils.escape_mentions(joined), 900)
 
 
-def extract_sphinx_doc_section(html: str, page_url: str, anchor: str | None) -> tuple[str | None, str, list[str]]:  # noqa: PLR0912
+def extract_sphinx_doc_section(html: str, _page_url: str, anchor: str | None) -> tuple[str | None, str, list[str]]:  # noqa: PLR0912
     """Extract signature, description, and sub-items from a Python documentation HTML page."""
     soup = BeautifulSoup(html, "html.parser")
     root = soup.select_one("div.body, [role=main]") or soup
@@ -494,6 +494,7 @@ def stdlib_items(
     synopsis: str,
     exports: list[str],
     source_url: str | None,
+    *,
     is_builtin_c: bool,
 ) -> list[discord.ui.Item]:
     category = curated.category if curated else ("Built-in C Module" if is_builtin_c else "Standard Library Module")
@@ -911,7 +912,7 @@ def inspect_source(target: str) -> SourceInfo:  # noqa: PLR0912, PLR0915
     while depth > 0 and module is None:
         try:
             module = importlib.import_module(".".join(parts[:depth]))
-        except Exception:
+        except ImportError:
             depth -= 1
     if module is None:
         msg = f"Could not import {code(parts[0], 40)}."
@@ -1435,7 +1436,7 @@ class Python(commands.Cog):
             if response.status >= HTTP_BAD_REQUEST_STATUS:
                 msg = f"Upstream server returned HTTP {response.status}."
                 raise PythonError(msg)
-            return await response.json(content_type=None, loads=discord.utils._from_json)
+            return await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not fetch data from Python servers right now. Try again in a moment."
             raise PythonError(msg) from error
@@ -1863,7 +1864,7 @@ class Python(commands.Cog):
                     synopsis,
                     exports,
                     source_url,
-                    is_builtin_c,
+                    is_builtin_c=is_builtin_c,
                 ),
                 url=doc_url,
                 label=f"Open {cleaned} Docs",
@@ -2369,7 +2370,7 @@ class Python(commands.Cog):
             if response.status >= HTTP_BAD_REQUEST_STATUS:
                 msg = f"NVD returned HTTP {response.status}."
                 raise PythonError(msg)
-            data = await response.json(content_type=None, loads=discord.utils._from_json)
+            data = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except (TimeoutError, aiohttp.ClientError, ValueError) as error:
             msg = "Could not reach the National Vulnerability Database right now. Try again in a moment."
             raise PythonError(msg) from error

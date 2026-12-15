@@ -110,8 +110,8 @@ class Hangman:
     """
 
     def __init__(self, word: str | None = None) -> None:
-        self._alpha: list[str] = list(string.ascii_lowercase)
-        self._all_words = tuple(get_english_words_set(["web2"], alpha=True, lower=True))
+        self.alpha: list[str] = list(string.ascii_lowercase)
+        self.all_words = tuple(get_english_words_set(["web2"], alpha=True, lower=True))
 
         if word:
             if not word.isalpha():
@@ -134,7 +134,7 @@ class Hangman:
         self.game_over: bool = False
 
     def get_word(self) -> str:
-        word = random.choice(self._all_words).lower()
+        word = random.choice(self.all_words).lower()
         if len(word) == 1:
             word = self.get_word()
         return word
@@ -150,7 +150,7 @@ class Hangman:
             await self.message.edit(content="**YOU WON**", embed=self.embed)
 
         elif guess in self.letters:
-            self._alpha.remove(guess)
+            self.alpha.remove(guess)
             matches = [a for a, b in enumerate(self.letters) if b == guess]
 
             for match in matches:
@@ -160,7 +160,7 @@ class Hangman:
             await self.message.edit(embed=self.embed)
         else:
             if len(guess) == 1:
-                self._alpha.remove(guess)
+                self.alpha.remove(guess)
                 self.wrong_letters.append(guess)
 
             self._counter -= 1
@@ -217,7 +217,7 @@ class Hangman:
 
             def check(m: discord.Message) -> bool:
                 if m.channel == ctx.channel and m.author == self.player:
-                    return (len(m.content) == 1 and m.content.lower() in self._alpha) or (m.content.lower() == self.word)
+                    return (len(m.content) == 1 and m.content.lower() in self.alpha) or (m.content.lower() == self.word)
                 return False
 
             try:
@@ -257,14 +257,14 @@ class HangmanInput(discord.ui.Modal, title="Make a guess!"):
         content = self.word.value.lower()
         game = self.view.game
 
-        if len(content) == 1 and content not in game._alpha:
+        if len(content) == 1 and content not in game.alpha:
             await interaction.response.send_message(
                 "This is not a valid letter to guess (or you've guessed it before)",
                 ephemeral=True,
             )
             return
 
-        if len(content) > 1 and content not in game._all_words:
+        if len(content) > 1 and content not in game.all_words:
             await interaction.response.send_message("This is not a valid word!", ephemeral=True)
             return
 

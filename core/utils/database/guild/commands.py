@@ -120,7 +120,7 @@ class _GuildCommandConfigMixin(DatabaseMixin):
         allowed_roles: list[int] | None = MISSING,
         ignored_channels: list[int] | None = MISSING,
         allowed_channels: list[int] | None = MISSING,
-    ):
+    ) -> None:
         """Edit a command config for a guild."""
         update_fields = {}
         if enabled is not MISSING:

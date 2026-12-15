@@ -81,7 +81,7 @@ class RPSButton(discord.ui.Button["RPSView"]):
     def __init__(self, emoji: str, *, style: discord.ButtonStyle) -> None:
         super().__init__(emoji=emoji, style=style)
 
-    def get_choice(self, user: Player, other: bool = False) -> str | None:
+    def get_choice(self, user: Player, *, other: bool = False) -> str | None:
         assert self.view is not None
         game = self.view.game
         if other:

@@ -30,7 +30,7 @@ class GlobalChatPage(Page):
         return self.config["global_chat_config"].get("webhook_uri")
 
     def summary(self) -> str:
-        text = status_text(self.enabled)
+        text = status_text(enabled=self.enabled)
         if self.channel_id:
             text += f" \N{MIDDLE DOT} relayed from {channel_text(self.guild, self.channel_id)}"
         return text
@@ -46,7 +46,7 @@ class GlobalChatPage(Page):
         return [
             self.status(
                 [
-                    ("Status", status_text(self.enabled)),
+                    ("Status", status_text(enabled=self.enabled)),
                     (
                         "Global chat channel",
                         channel_text(self.guild, self.channel_id),
@@ -55,7 +55,7 @@ class GlobalChatPage(Page):
                 ]
             ),
             self.text("-# Bot needs the **Manage Webhooks** permission in the channel you pick."),
-            self.row(self.toggle(self.enabled, self.set_enabled), self.reset_button()),
+            self.row(self.toggle(enabled=self.enabled, handler=self.set_enabled), self.reset_button()),
             self.row(
                 self.channel_select(
                     "Global chat channel\N{HORIZONTAL ELLIPSIS}",
@@ -65,7 +65,7 @@ class GlobalChatPage(Page):
             ),
         ]
 
-    async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
+    async def set_enabled(self, interaction: Interaction, *, enabled: bool) -> None:
         if enabled and (self.channel_id is None or self.webhook_uri is None):
             await self.commit(
                 interaction,

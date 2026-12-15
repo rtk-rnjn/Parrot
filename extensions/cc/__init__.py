@@ -476,6 +476,7 @@ class CommandEditorModal(discord.ui.Modal):
         interaction: discord.Interaction[Bot],
         name: str,
         response: str,
+        *,
         require_prefix: bool,
     ) -> str | None:
         if not VALID_COMMAND_NAME.match(name):
@@ -510,7 +511,7 @@ class CommandEditorModal(discord.ui.Modal):
         response = self.response_input.value.strip()
         require_prefix = self.prefix_checkbox.value
 
-        error = self.validate(interaction, name, response, require_prefix)
+        error = self.validate(interaction, name, response, require_prefix=require_prefix)
         if error is not None:
             await interaction.response.send_message(error, ephemeral=True)
             return
@@ -891,7 +892,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
 
         try:
             return await render_sandboxed(response, **self.prepare_context(ctx))
-        except Exception as error:
+        except SandboxRenderError as error:
             _log.warning(
                 "Custom command %r failed in guild %s",
                 name,

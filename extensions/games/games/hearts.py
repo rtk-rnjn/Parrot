@@ -247,18 +247,18 @@ class Hearts(CardGame):
         )
         return hand[action[1][0]]
 
-    def bot_card(self, seat: Seat, legal: list[str]) -> str:
+    def bot_card(self, _seat: Seat, legal: list[str]) -> str:
         queen_out = any(QUEEN in self.hands[s] for s in self.seats)
         if not self.trick:
-            return self._bot_lead(legal, queen_out)
+            return self._bot_lead(legal, queen_out=queen_out)
         led = suit_of(self.trick[0][1])
         following = [c for c in legal if suit_of(c) == led]
         if following:
             return self._bot_follow(following, led)
-        return self._bot_dump(legal, queen_out)
+        return self._bot_dump(legal, queen_out=queen_out)
 
     @staticmethod
-    def _bot_lead(legal: list[str], queen_out: bool) -> str:
+    def _bot_lead(legal: list[str], *, queen_out: bool) -> str:
         safe = [c for c in legal if not (queen_out and suit_of(c) == "S" and rank_of(c) >= QUEEN_RANK)] or legal
         quiet = [c for c in safe if suit_of(c) != "H"] or safe
         return min(quiet, key=rank_of)
@@ -279,7 +279,7 @@ class Hearts(CardGame):
         return min((c for c in following if c != QUEEN), key=rank_of, default=QUEEN)
 
     @staticmethod
-    def _bot_dump(legal: list[str], queen_out: bool) -> str:
+    def _bot_dump(legal: list[str], *, queen_out: bool) -> str:
         if QUEEN in legal:
             return QUEEN
         hearts = [c for c in legal if suit_of(c) == "H"]

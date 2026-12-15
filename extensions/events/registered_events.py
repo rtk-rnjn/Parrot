@@ -181,7 +181,7 @@ def permission_delta(before: discord.Permissions, after: discord.Permissions) ->
     return granted, revoked
 
 
-def overwrite_state(value: bool | None) -> str:
+def overwrite_state(*, value: bool | None) -> str:
     return "\N{WHITE HEAVY CHECK MARK}" if value else "\N{CROSS MARK}" if value is False else "\N{HEAVY MINUS SIGN}"
 
 
@@ -210,7 +210,7 @@ def overwrite_changes(before: discord.abc.GuildChannel, after: discord.abc.Guild
     lines += [f"\N{HEAVY MINUS SIGN} {mention(t)} removed" for t in old.keys() - new.keys()]
     for target in old.keys() & new.keys():
         delta = [
-            f"{name.replace('_', ' ').title()}: {overwrite_state(o)} \N{RIGHTWARDS ARROW} {overwrite_state(n)}"
+            f"{name.replace('_', ' ').title()}: {overwrite_state(value=o)} \N{RIGHTWARDS ARROW} {overwrite_state(value=n)}"
             for (name, o), (_, n) in zip(old[target], new[target], strict=True)
             if o != n
         ]

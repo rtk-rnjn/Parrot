@@ -58,7 +58,7 @@ def main() -> int:
             bbox_inches="tight",
             pad_inches=0.1,
         )
-    except Exception:
+    except Exception:  # noqa: BLE001
         return 2
 
     sys.stdout.buffer.write(buf.getvalue())

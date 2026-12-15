@@ -22,7 +22,7 @@ class RuffConverter(commands.FlagConverter, case_insensitive=True, delimiter=" "
     max_complexity: int | None = commands.flag(description="Maximum allowed complexity.", default=None)
 
 
-def validate_Ruff_code(code: str) -> list[str]:
+def validate_ruff_code(code: str) -> list[str]:
     return POSSIBLE_RUFF_CODE.findall(code)
 
 
@@ -31,13 +31,13 @@ def validate_flag(flag: RuffConverter) -> str:
 
     if flag.ignore:
         _ig = flag.ignore.replace(",", " ")
-        codes = validate_Ruff_code(_ig)
+        codes = validate_ruff_code(_ig)
         if codes:
             cmd += f"--ignore {','.join(codes)} "
 
     if flag.select:
         _sl = flag.select.replace(",", " ")
-        codes = validate_Ruff_code(_sl)
+        codes = validate_ruff_code(_sl)
         if codes:
             cmd += f"--select {','.join(codes)} "
 

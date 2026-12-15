@@ -126,10 +126,10 @@ class PlayerQueueingView(discord.ui.View):
         game.players.add(self.game.host)  # Just in case
         super().__init__(timeout=180)
 
-    async def _update(self) -> None:
+    async def update(self) -> None:
         self.immediate_start.disabled = len(self.players) < MIN_PLAYERS
 
-        await self.game._send(
+        await self.game.send(
             self.OPENING_MESSAGE + "\n\n**Players:**\n" + "\n".join(str(player) for player in self.players),
             view=self,
         )
@@ -141,7 +141,7 @@ class PlayerQueueingView(discord.ui.View):
             return
 
         self.players.add(interaction.user)
-        await self._update()
+        await self.update()
         await interaction.response.send_message("You have joined this game.", ephemeral=True)
 
     @discord.ui.button(label="Leave", style=discord.ButtonStyle.red)
@@ -158,7 +158,7 @@ class PlayerQueueingView(discord.ui.View):
             return
 
         self.players.remove(interaction.user)
-        await self._update()
+        await self.update()
         await interaction.response.send_message("You have left this game.", ephemeral=True)
 
     @discord.ui.button(label="Start!", style=discord.ButtonStyle.primary, disabled=True)
@@ -184,8 +184,8 @@ class WildCardSubview(discord.ui.View):
         self.cards: list[Card] = cards
         super().__init__(timeout=360)
 
-    def _update(self, color: Color) -> None:
-        self.game._wild_card_color_store = color
+    def update(self, color: Color) -> None:
+        self.game.wild_card_color_store = color
         self.game.turn += self.game.direction
         self.game.current = self.cards[-1]
 
@@ -196,12 +196,12 @@ class WildCardSubview(discord.ui.View):
         interaction: discord.Interaction,
     ) -> None:
         await interaction.response.defer()
-        self._update(color)
+        self.update(color)
 
         for card in self.cards:
             self.hand.remove(card)
 
-        await self.game._update(f"{interaction.user.name} plays {' '.join(card.emoji for card in self.cards)}. Color is now {button.emoji}!")
+        await self.game.update(f"{interaction.user.name} plays {' '.join(card.emoji for card in self.cards)}. Color is now {button.emoji}!")
         self.stop()
 
     @discord.ui.button(emoji="\N{LARGE RED CIRCLE}")
@@ -228,13 +228,13 @@ class WildPlus4Subview(WildCardSubview):
         button: discord.ui.Button,
         interaction: discord.Interaction,
     ) -> None:
-        self._update(color)
+        self.update(color)
 
         for card in self.cards:
             self.hand.remove(card)
             self.game.draw_queue += 4
 
-        await self.game._update(
+        await self.game.update(
             f"{interaction.user.name} plays {' '.join(card.emoji for card in self.cards)}. Draw {self.game.draw_queue}! Color is now {button.emoji}."
         )
 
@@ -282,7 +282,7 @@ class StackCardButton(discord.ui.Button["StackView"]):
 
         self.view.cards.append(self.card)
 
-        total = sum(self.card.stackable_with(card) for card in self.view.hand._cards if all(inner is not card for inner in self.view.cards))
+        total = sum(self.card.stackable_with(card) for card in self.view.hand.cards if all(inner is not card for inner in self.view.cards))
         if total:
             term = "another card" if total == 1 else "more cards"
             view = StackView(self.view.game, self.view.hand, self.view.cards)
@@ -305,7 +305,7 @@ class StackDirectPlay(discord.ui.Button["StackView"]):
     def __init__(self) -> None:
         super().__init__(label="Play", style=discord.ButtonStyle.success)
 
-    async def callback(self, interaction: discord.Interaction, /) -> None:
+    async def callback(self, _interaction: discord.Interaction, /) -> None:
         assert self.view is not None
         self.view.stop()
 
@@ -323,7 +323,7 @@ class StackView(discord.ui.View):
     def _get_stackable_cards(self) -> Iterable[Card]:
         target = self.cards[-1]
 
-        yield from (card for card in self.hand._cards if all(inner is not card for inner in self.cards) and target.stackable_with(card))
+        yield from (card for card in self.hand.cards if all(inner is not card for inner in self.cards) and target.stackable_with(card))
 
     def _add_buttons(self) -> None:
         self.clear_items()
@@ -348,7 +348,7 @@ class ImmediatePlaySubview(discord.ui.View):
 
     @discord.ui.button(label="No", style=discord.ButtonStyle.danger)
     async def no(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
-        await self.game._update(f"{interaction.user.name} drew a card.")
+        await self.game.update(f"{interaction.user.name} drew a card.")
         self.stop()
 
 
@@ -361,11 +361,11 @@ class VoteKickConfirmationView(discord.ui.View):
 
     @discord.ui.button(label="Yes", style=discord.ButtonStyle.success)
     async def yes(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
-        self.game._vote_kicks[self.target].add(interaction.user)
+        self.game.vote_kicks[self.target].add(interaction.user)
 
         await interaction.response.send_message(
             f"{interaction.user.name} has voted to kick {self.target.name} out of this game. "
-            f"({len(self.game._vote_kicks[self.target])}/{self.game.vote_kick_threshold})"
+            f"({len(self.game.vote_kicks[self.target])}/{self.game.vote_kick_threshold})"
         )
         await self.game.handle_votekick(self.target)
         self.stop()
@@ -396,11 +396,11 @@ class VoteKickSelect(discord.ui.Select["VoteKickView"]):
             return
         target = target_hand.player
 
-        if target in self.game._always_skip:
+        if target in self.game.always_skip:
             await interaction.response.send_message("This person is not in the game.", ephemeral=True)
             return
 
-        if target in self.game._vote_kicks[target]:
+        if target in self.game.vote_kicks[target]:
             await interaction.response.send_message("You have already vote-kicked this person.", ephemeral=True)
             return
 
@@ -427,7 +427,7 @@ class GameView(discord.ui.View):
         self.game: UNO = game
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user not in self.game.players or interaction.user in self.game._always_skip:
+        if interaction.user not in self.game.players or interaction.user in self.game.always_skip:
             await interaction.response.send_message("You cannot interact with this view.", ephemeral=True)
             return False
         return True
@@ -453,7 +453,7 @@ class GameView(discord.ui.View):
         assert hand is not None
 
         # All unsafe players are now safe as they haven't been caught
-        self.game._uno_safe = {hand.player for hand in self.game.hands if len(hand) <= 1}
+        self.game.uno_safe = {hand.player for hand in self.game.hands if len(hand) <= 1}
 
         if self.game.draw_queue > 0:
             cards = hand.draw(self.game.draw_queue)
@@ -467,7 +467,7 @@ class GameView(discord.ui.View):
             )
 
             self.game.turn += self.game.direction
-            await self.game._update(f"{interaction.user.name} drew {len(cards)} cards.")
+            await self.game.update(f"{interaction.user.name} drew {len(cards)} cards.")
 
         else:
             card = hand.draw()
@@ -481,12 +481,12 @@ class GameView(discord.ui.View):
 
             self.game.turn += self.game.direction
             await interaction.response.send_message(f"You drew a {card.emoji}.", ephemeral=True)
-            await self.game._update(f"{interaction.user.name} drew a card.")
+            await self.game.update(f"{interaction.user.name} drew a card.")
 
     @discord.ui.button(label="UNO!", style=discord.ButtonStyle.primary)
     async def uno(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         async with self._uno_lock:
-            if interaction.user in self.game._uno_safe:
+            if interaction.user in self.game.uno_safe:
                 await interaction.response.send_message(
                     "You are already safe from being called out!",
                     ephemeral=True,
@@ -504,14 +504,14 @@ class GameView(discord.ui.View):
                 )
                 return
 
-            self.game._uno_safe.add(interaction.user)
+            self.game.uno_safe.add(interaction.user)
             await interaction.response.send_message(f"{interaction.user.name}: UNO!")
 
     @discord.ui.button(label="Call out", style=discord.ButtonStyle.primary)
     async def call_out(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
         async with self._uno_lock:
             found = discord.utils.find(
-                lambda hand: len(hand) == 1 and hand.player not in self.game._uno_safe and hand.player != interaction.user,
+                lambda hand: len(hand) == 1 and hand.player not in self.game.uno_safe and hand.player != interaction.user,
                 self.game.hands,
             )
 
@@ -534,7 +534,7 @@ class GameView(discord.ui.View):
 
 class Deck:
     def __init__(self, game: UNO) -> None:
-        self._internal_deck: list[Card] = []
+        self.internal_deck: list[Card] = []
         self.game: UNO = game
         self.reset()
 
@@ -542,26 +542,26 @@ class Deck:
         return f"<Deck cards={len(self)}>"
 
     def __len__(self) -> int:
-        return len(self._internal_deck)
+        return len(self.internal_deck)
 
     def __iter__(self) -> Iterable[Card]:
-        return iter(self._internal_deck)
+        return iter(self.internal_deck)
 
     def shuffle(self) -> None:
-        random.shuffle(self._internal_deck)
+        random.shuffle(self.internal_deck)
 
     def pop(self) -> Card:
-        return self._internal_deck.pop(0)
+        return self.internal_deck.pop(0)
 
     def reset(self) -> None:
-        self._internal_deck = create_deck()
+        self.internal_deck = create_deck()
 
 
 class Hand:
     def __init__(self, game: UNO, player: discord.Member | discord.User) -> None:
         self.game: UNO = game
         self.player = player
-        self._cards: list[Card] = []
+        self.cards: list[Card] = []
 
     def __hash__(self) -> int:
         return hash((self.player, self.game))
@@ -570,7 +570,7 @@ class Hand:
         return f"<Hand player={self.player!r} cards={len(self)}>"
 
     def __len__(self) -> int:
-        return len(self._cards)
+        return len(self.cards)
 
     def __eq__[E: Hand](self: E, other: E) -> bool:
         if isinstance(other, self.__class__):
@@ -579,7 +579,7 @@ class Hand:
 
     def _draw_one(self) -> Card:
         card = self.game.deck.pop()
-        self._cards.append(card)
+        self.cards.append(card)
         return card
 
     @overload
@@ -595,7 +595,7 @@ class Hand:
         return [self._draw_one() for _ in range(amount)]
 
     def remove(self, card: Card, /) -> None:
-        self._cards.remove(card)
+        self.cards.remove(card)
 
     @staticmethod
     def _card_sort_key(card: Card, /) -> tuple[int, int, int]:
@@ -603,7 +603,7 @@ class Hand:
 
     @property
     def cards(self) -> list[Card]:
-        return sorted(self._cards, key=self._card_sort_key)
+        return sorted(self.cards, key=self._card_sort_key)
 
 
 class UNO:
@@ -630,12 +630,12 @@ class UNO:
         self._previous_content: str | None = None
         self._internal_view: GameView | None = None
         self._message: discord.Message | None = None
-        self._wild_card_color_store: Color | None = None
+        self.wild_card_color_store: Color | None = None
 
         self._discard_pile: list[Card] = []
-        self._uno_safe: set[discord.Member | discord.User] = set()
-        self._always_skip: set[discord.Member | discord.User] = set()  # Will show as strikethrough
-        self._vote_kicks: dict[discord.Member | discord.User, set[discord.Member | discord.User]] = defaultdict(set)
+        self.uno_safe: set[discord.Member | discord.User] = set()
+        self.always_skip: set[discord.Member | discord.User] = set()  # Will show as strikethrough
+        self.vote_kicks: dict[discord.Member | discord.User, set[discord.Member | discord.User]] = defaultdict(set)
 
     def __repr__(self) -> str:
         return f"<UNO players={len(self.players)} turn={self.turn} rule_set={self.rule_set!r}>"
@@ -656,7 +656,7 @@ class UNO:
         for _ in range(abs(diff)):
             self._turn = method(self._turn, 1)
 
-            while self.current_player in self._always_skip:  # Imagine if Python had do-while loops
+            while self.current_player in self.always_skip:  # Imagine if Python had do-while loops
                 self._turn = method(self._turn, 1)
 
     @property
@@ -693,7 +693,7 @@ class UNO:
     def get_hand(self, user: discord.Member, /) -> Hand | None:
         return discord.utils.get(self.hands, player=user)
 
-    async def _send(self, content: str | None = None, **kwargs) -> discord.Message:
+    async def send(self, content: str | None = None, **kwargs) -> discord.Message:
         self._previous_content = content
 
         async def fallback() -> discord.Message:
@@ -713,20 +713,20 @@ class UNO:
     async def _resend(self, content: str | None = None, **kwargs) -> discord.Message:
         if self._message is not None:
             await self._message.delete(delay=0)
-        return await self._send(content, **kwargs)
+        return await self.send(content, **kwargs)
 
     async def choose_rule_set(self) -> None:
         self.rule_set = RuleSet()
         content = f"{self.host.mention}, choose the game rules you would like to use."
         view = RuleSetPromptingView(self)
 
-        await self._send(content=content, view=view)
+        await self.send(content=content, view=view)
         await view.wait()
 
     async def queue_players(self) -> None:
         view = PlayerQueueingView(self)
-        await self._send(content=PlayerQueueingView.OPENING_MESSAGE, view=view)
-        await view._update()
+        await self.send(content=PlayerQueueingView.OPENING_MESSAGE, view=view)
+        await view.update()
         await view.wait()
 
         self.players = view.players
@@ -749,16 +749,16 @@ class UNO:
     async def start(self) -> None:
         await self._run_initial_prompts()
         self._setup()
-        await self._send(embed=self.build_embed(), view=self._internal_view)
+        await self.send(embed=self.build_embed(), view=self._internal_view)
 
     def wait(self) -> Awaitable[bool]:
         assert self._internal_view is not None
 
         return self._internal_view.wait()
 
-    async def _update(self, content: str | None = None, **kwargs) -> None:
+    async def update(self, content: str | None = None, **kwargs) -> None:
         if len(self.deck) <= 1:
-            self.deck._internal_deck += self._discard_pile[:-1]
+            self.deck.internal_deck += self._discard_pile[:-1]
             self._discard_pile = [self._discard_pile[-1]]
 
         winner = self.winner
@@ -783,8 +783,8 @@ class UNO:
         if not self.current.match(card) and self.current.color is not Color.wild:
             return False
 
-        if self.current.color is Color.wild and self._wild_card_color_store is not None:
-            return card.color is self._wild_card_color_store or card.color is Color.wild
+        if self.current.color is Color.wild and self.wild_card_color_store is not None:
+            return card.color is self.wild_card_color_store or card.color is Color.wild
 
         return True
 
@@ -793,7 +793,7 @@ class UNO:
 
         if self.current_player == hand.player:
             fmt = "**{}**"
-        if hand.player in self._always_skip:
+        if hand.player in self.always_skip:
             fmt = "~~{}~~"
 
         base = fmt.format(discord.utils.escape_markdown(hand.player.name))
@@ -806,10 +806,10 @@ class UNO:
             msg = "Cannot check if a card can be played when there is no current card."
             raise RuntimeError(msg)
 
-        if self.current.color is not Color.wild or self._wild_card_color_store is None:
+        if self.current.color is not Color.wild or self.wild_card_color_store is None:
             color = COLORS[self.current.color]
         else:
-            color = COLORS[self._wild_card_color_store]
+            color = COLORS[self.wild_card_color_store]
 
         embed = discord.Embed(
             color=discord.Color.from_rgb(*color),
@@ -831,7 +831,7 @@ class UNO:
         return embed
 
     async def _handle_stacks(self, interaction: discord.Interaction, hand: Hand, originator: Card) -> list[Card]:
-        total = sum(originator.stackable_with(card) for card in hand._cards if card is not originator)
+        total = sum(originator.stackable_with(card) for card in hand.cards if card is not originator)
         if total:
             term = "a card" if total == 1 else "cards"
             view = StackView(self, hand, [originator])
@@ -847,12 +847,12 @@ class UNO:
 
         return [originator]
 
-    async def play(self, interaction: discord.Interaction, hand: Hand, card: Card):
+    async def play(self, interaction: discord.Interaction, hand: Hand, card: Card) -> None:
         if not await self._validate_play(interaction, hand, card):
             return
 
         # All unsafe players are now safe as they haven't been caught
-        self._uno_safe = {hand.player for hand in self.hands if len(hand) <= 1}
+        self.uno_safe = {hand.player for hand in self.hands if len(hand) <= 1}
 
         if self.rule_set.stacking:
             cards = await self._handle_stacks(interaction, hand, card)
@@ -876,7 +876,7 @@ class UNO:
         if valid and not self.can_play(card):
             await interaction.response.send_message("You cannot play this card.", ephemeral=True)
             valid = False
-        if valid and card not in hand._cards:
+        if valid and card not in hand.cards:
             await interaction.response.send_message("You have already discarded this card.", ephemeral=True)
             valid = False
         if valid and self.draw_queue > 0 and not self.rule_set.progressive:
@@ -941,7 +941,7 @@ class UNO:
 
         self.current = cards[-1]
         self.turn += self.direction
-        await self._update(content)
+        await self.update(content)
 
     async def handle_jump_in(self, hand: Hand, card: Card) -> None:
         hand.remove(card)
@@ -949,7 +949,7 @@ class UNO:
 
         self.current = card
         self.turn = self.hands.index(hand)
-        await self._update(content)
+        await self.update(content)
 
     async def handle_reverse_card(self, cards: list[Card]) -> None:
         for card in cards:
@@ -967,7 +967,7 @@ class UNO:
 
         self.current = cards[-1]
         self.turn += self.direction
-        await self._update(content + extra)
+        await self.update(content + extra)
 
     async def handle_skip_card(self, cards: list[Card]) -> None:
         extra = 0
@@ -983,7 +983,7 @@ class UNO:
 
         self.current = cards[-1]
         self.turn += self.direction + extra
-        await self._update(content)
+        await self.update(content)
 
     async def handle_draw_2(self, cards: list[Card]) -> None:
         for card in cards:
@@ -999,21 +999,21 @@ class UNO:
 
         self.current = cards[-1]
         self.turn += self.direction
-        await self._update(content + extra)
+        await self.update(content + extra)
 
     async def handle_leave(self, hand: Hand) -> None:
-        self._always_skip.add(hand.player)
+        self.always_skip.add(hand.player)
 
         if self.current_player == hand.player:
             self.turn += self.direction
 
         # Put this user's cards back in the deck,
         # but don't remove them (as they will win)
-        self.deck._internal_deck += hand._cards
-        await self._update(self._previous_content)
+        self.deck.internal_deck += hand.cards
+        await self.update(self._previous_content)
 
     async def handle_votekick(self, user: discord.Member | discord.User) -> None:
-        if len(self._vote_kicks[user]) >= self.vote_kick_threshold:
+        if len(self.vote_kicks[user]) >= self.vote_kick_threshold:
             hand = discord.utils.get(self.hands, player=user)
             assert hand is not None
 

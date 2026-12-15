@@ -215,7 +215,7 @@ class HackerNewsClient:
 
         async with self.session.get(url, params=params) as response:
             response.raise_for_status()
-            data = await response.json(content_type=None, loads=discord.utils._from_json)
+            data = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
 
         if len(self._cache) >= MAX_CACHE_ENTRIES:
             self._cache = {k: v for k, v in self._cache.items() if v[0] > now}

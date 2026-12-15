@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, TypedDict
 
 import discord
 from discord.ext import commands
+from pymongo.errors import PyMongoError
 
 from core.utils import FutureTime, PaginationView
 
@@ -380,7 +381,7 @@ class Mod(commands.Cog, name="Moderation"):
                 expires_at=entry.expires_at,
                 metadata=entry.metadata,
             )
-        except Exception:
+        except PyMongoError:
             _log.exception("Failed to persist mod action %s in guild %s", action, guild.id)
         else:
             entry.case_id = document["case_id"]
@@ -1776,7 +1777,7 @@ class Mod(commands.Cog, name="Moderation"):
         search: commands.Range[int, 2, 1000] | None = commands.parameter(  # noqa: B008
             description="The number of messages to search through.", default=25
         ),
-    ):
+    ) -> None:
         """Cleans up the bot's messages from the channel.
 
         If a search number is specified, it searches that many messages to delete.
@@ -1969,7 +1970,7 @@ class Mod(commands.Cog, name="Moderation"):
         self,
         ctx: commands.Context[Bot],
         search: commands.Range[int, 1, 2000] = commands.parameter(default=100, description="How many recent messages to scan (1-2000)"),  # noqa: B008
-    ):
+    ) -> None:
         """Removes all reactions from messages that have them.
 
         This command searches through the specified number of messages in the channel and removes all reactions from messages that have them.

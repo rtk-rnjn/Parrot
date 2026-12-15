@@ -283,15 +283,15 @@ def bucket_name(kind: object) -> str:
 
 
 def describe_cooldown(command: commands.Command) -> str | None:
-    cooldown = command._buckets._cooldown
+    cooldown = command._buckets._cooldown  # noqa: SLF001
     if cooldown is None:
         return None
     uses = "once" if cooldown.rate == 1 else f"{cooldown.rate} times"
-    return f"Usable {uses} every {cooldown.per:g} seconds {bucket_name(command._buckets.type)}".rstrip()
+    return f"Usable {uses} every {cooldown.per:g} seconds {bucket_name(command._buckets.type)}".rstrip()  # noqa: SLF001
 
 
 def describe_concurrency(command: commands.Command) -> str | None:
-    limit = command._max_concurrency
+    limit = command._max_concurrency  # noqa: SLF001
     if limit is None:
         return None
     return f"Only {limit.number} at a time {bucket_name(limit.per)}".rstrip()
@@ -830,7 +830,7 @@ class Help(commands.HelpCommand):
                 return
         await super().command_callback(ctx, command=command)
 
-    async def send_bot_help(self, mapping: dict[commands.Cog | None, list[commands.Command]]) -> None:
+    async def send_bot_help(self, _mapping: dict[commands.Cog | None, list[commands.Command]]) -> None:
         view = await self.view()
         await view.show_home()
         await self.reply(view)

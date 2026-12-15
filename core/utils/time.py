@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import re
 from typing import TYPE_CHECKING, Any, cast
 
@@ -45,11 +45,11 @@ SHORT_RE = re.compile(
 DISCORD_TS_RE = re.compile(r"<t:(?P<ts>\d+)(?:\:[RFfDdTt])?>")
 
 
-def _as_arrow_now(now: datetime.datetime | None, tzinfo: datetime.tzinfo) -> arrow.Arrow:
+def _as_arrow_now(now: dt.datetime | None, tzinfo: dt.tzinfo) -> arrow.Arrow:
     if now is None:
         return arrow.now(tzinfo)
     if now.tzinfo is None:
-        now = now.replace(tzinfo=datetime.UTC)
+        now = now.replace(tzinfo=dt.UTC)
     return arrow.get(now).to(tzinfo)
 
 
@@ -63,14 +63,14 @@ def _parse_short(argument: str, now: arrow.Arrow) -> arrow.Arrow | None:
     return now.shift(check_imaginary=True, **data)
 
 
-def _parse_discord_ts(argument: str, tzinfo: datetime.tzinfo) -> arrow.Arrow | None:
+def _parse_discord_ts(argument: str, tzinfo: dt.tzinfo) -> arrow.Arrow | None:
     m = DISCORD_TS_RE.fullmatch(argument.strip())
     if not m:
         return None
     return arrow.get(int(m.group("ts"))).to(tzinfo)
 
 
-def _parse_human(argument: str, now: arrow.Arrow, tzinfo: datetime.tzinfo) -> arrow.Arrow | None:
+def _parse_human(argument: str, now: arrow.Arrow, tzinfo: dt.tzinfo) -> arrow.Arrow | None:
     dt = dateparser.parse(
         argument,
         settings={
@@ -87,15 +87,15 @@ def _parse_human(argument: str, now: arrow.Arrow, tzinfo: datetime.tzinfo) -> ar
 class ShortTime:
     compiled = SHORT_RE
     discord_fmt = DISCORD_TS_RE
-    dt: datetime.datetime
+    dt: dt.datetime
 
     def __init__(
         self,
         argument: str,
         *,
-        now: datetime.datetime | None = None,
-        tzinfo: datetime.tzinfo = datetime.UTC,
-    ):
+        now: dt.datetime | None = None,
+        tzinfo: dt.tzinfo = dt.UTC,
+    ) -> None:
         base = _as_arrow_now(now, tzinfo)
         parsed = _parse_short(argument, base) or _parse_discord_ts(argument, tzinfo)
         if parsed is None:
@@ -105,7 +105,7 @@ class ShortTime:
 
     @classmethod
     async def convert(cls, ctx: commands.Context[Bot], argument: str) -> ShortTime:
-        tzinfo = datetime.UTC
+        tzinfo = dt.UTC
         reminder = ctx.bot.reminder
         if reminder is not None:
             tzinfo = await reminder.get_tzinfo(ctx.author.id)
@@ -122,13 +122,13 @@ class RelativeDelta(app_commands.Transformer, commands.Converter):
         data = {k: int(v or 0) for k, v in m.groupdict().items()}
         return relativedelta(**cast(dict[str, Any], data))
 
-    async def convert(self, ctx: commands.Context[Bot], argument: str) -> relativedelta:
+    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> relativedelta:
         try:
             return self.__do_conversion(argument)
         except ValueError as e:
             raise commands.BadArgument(str(e)) from None
 
-    async def transform(self, interaction, value: str) -> relativedelta:
+    async def transform(self, _interaction, value: str) -> relativedelta:
         try:
             return self.__do_conversion(value)
         except ValueError as e:
@@ -140,9 +140,9 @@ class HumanTime:
         self,
         argument: str,
         *,
-        now: datetime.datetime | None = None,
-        tzinfo: datetime.tzinfo = datetime.UTC,
-    ):
+        now: dt.datetime | None = None,
+        tzinfo: dt.tzinfo = dt.UTC,
+    ) -> None:
         base = _as_arrow_now(now, tzinfo)
         parsed = _parse_human(argument, base, tzinfo)
         if parsed is None:
@@ -153,7 +153,7 @@ class HumanTime:
 
     @classmethod
     async def convert(cls, ctx: commands.Context[Bot], argument: str) -> HumanTime:
-        tzinfo = datetime.UTC
+        tzinfo = dt.UTC
         reminder = ctx.bot.reminder
         if reminder is not None:
             tzinfo = await reminder.get_tzinfo(ctx.author.id)
@@ -165,9 +165,9 @@ class Time(HumanTime):
         self,
         argument: str,
         *,
-        now: datetime.datetime | None = None,
-        tzinfo: datetime.tzinfo = datetime.UTC,
-    ):
+        now: dt.datetime | None = None,
+        tzinfo: dt.tzinfo = dt.UTC,
+    ) -> None:
         try:
             s = ShortTime(argument, now=now, tzinfo=tzinfo)
         except commands.BadArgument:
@@ -182,9 +182,9 @@ class FutureTime(Time):
         self,
         argument: str,
         *,
-        now: datetime.datetime | None = None,
-        tzinfo: datetime.tzinfo = datetime.UTC,
-    ):
+        now: dt.datetime | None = None,
+        tzinfo: dt.tzinfo = dt.UTC,
+    ) -> None:
         super().__init__(argument, now=now, tzinfo=tzinfo)
         if self._past:
             msg = "this time is in the past"
@@ -196,8 +196,8 @@ class BadTimeTransform(app_commands.AppCommandError):
 
 
 class TimeTransformer(app_commands.Transformer):
-    async def transform(self, interaction: discord.Interaction[Bot], value: str) -> datetime.datetime:
-        tzinfo = datetime.UTC
+    async def transform(self, interaction: discord.Interaction[Bot], value: str) -> dt.datetime:
+        tzinfo = dt.UTC
         reminder = interaction.client.reminder
         if reminder is not None:
             tzinfo = await reminder.get_tzinfo(interaction.user.id)
@@ -215,11 +215,11 @@ class TimeTransformer(app_commands.Transformer):
 
 
 class FriendlyTimeResult:
-    dt: datetime.datetime
+    dt: dt.datetime
     arg: str
     __slots__ = ("arg", "dt")
 
-    def __init__(self, dt: datetime.datetime):
+    def __init__(self, dt: dt.datetime) -> None:
         self.dt = dt
         self.arg = ""
 
@@ -227,7 +227,7 @@ class FriendlyTimeResult:
         self,
         ctx: commands.Context[Bot],
         uft: UserFriendlyTime,
-        now: datetime.datetime,
+        now: dt.datetime,
         remaining: str,
     ) -> None:
         if self.dt < now:
@@ -250,7 +250,7 @@ class UserFriendlyTime(commands.Converter):
         converter: type[commands.Converter] | commands.Converter | None = None,
         *,
         default: Any = None,
-    ):
+    ) -> None:
         if isinstance(converter, type) and issubclass(converter, commands.Converter):
             converter = converter()
         if converter is not None and not isinstance(converter, commands.Converter):
@@ -261,7 +261,7 @@ class UserFriendlyTime(commands.Converter):
 
     async def convert(self, ctx: commands.Context[Bot], argument: str) -> FriendlyTimeResult:
         now = ctx.message.created_at
-        tzinfo = datetime.UTC
+        tzinfo = dt.UTC
         reminder = ctx.bot.reminder
         if reminder is not None:
             tzinfo = await reminder.get_tzinfo(ctx.author.id)

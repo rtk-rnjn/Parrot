@@ -43,7 +43,7 @@ def literal(_: Context, error: commands.BadLiteralArgument) -> ErrorResponse:
     )
 
 
-def concurrency(_: Context, error: commands.MaxConcurrencyReached) -> ErrorResponse:
+def concurrency(_: Context, _error: commands.MaxConcurrencyReached) -> ErrorResponse:
     return ErrorResponse(
         title="Max Concurrency Reached",
         description="This command is already running in this server/channel by you. You have to wait for it to finish",
@@ -55,7 +55,7 @@ def check_any(ctx: Context, error: commands.CheckAnyFailure) -> ErrorResponse:
     return ErrorResponse(title="Unexpected Error", description=description, reset_cooldown=True)
 
 
-def check(_: Context, error: commands.CheckFailure) -> ErrorResponse:
+def check(_: Context, _error: commands.CheckFailure) -> ErrorResponse:
     return ErrorResponse(
         title="Unexpected Error",
         description="You don't have the required permissions to use this command.",
@@ -63,7 +63,7 @@ def check(_: Context, error: commands.CheckFailure) -> ErrorResponse:
     )
 
 
-def timeout(_: Context, error: TimeoutError) -> ErrorResponse:
+def timeout(_: Context, _error: TimeoutError) -> ErrorResponse:
     return ErrorResponse(title="Timeout Error", description="Command took too long to respond")
 
 
@@ -79,7 +79,7 @@ def quote(_: Context, error: commands.CommandError) -> ErrorResponse:
     )
 
 
-def disabled(_: Context, error: commands.DisabledCommand) -> ErrorResponse:
+def disabled(_: Context, _error: commands.DisabledCommand) -> ErrorResponse:
     return ErrorResponse(
         title="Disabled Command",
         description="This command is disabled in this server, ask your server admin to enable it.",

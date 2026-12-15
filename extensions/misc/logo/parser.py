@@ -335,7 +335,7 @@ class _LogoTokenizer:
             raise LogoSyntaxError(msg)
         self._append(VarToken(name.upper(), line=self.line, column=column))
 
-    def _append_symbol(self, text: str, raw: str, column: int, space_before: bool) -> None:
+    def _append_symbol(self, text: str, raw: str, column: int, *, space_before: bool) -> None:
         space_after = self.index >= len(self.source) or self.source[self.index] in " \t\r\n])"
         self._append(
             SymbolToken(
@@ -348,16 +348,16 @@ class _LogoTokenizer:
             )
         )
 
-    def _read_operator(self, char: str, column: int, space_before: bool) -> bool:
+    def _read_operator(self, char: str, column: int, *, space_before: bool) -> bool:
         pair = self.source[self.index : self.index + 2]
         if self.index + 1 < len(self.source) and pair in _TWO_CHAR_OPS:
             self.index += 2
-            self._append_symbol(pair, pair, column, space_before)
+            self._append_symbol(pair, pair, column, space_before=space_before)
             return True
         if char not in _SINGLE_CHAR_OPS:
             return False
         self.index += 1
-        self._append_symbol(char, char, column, space_before)
+        self._append_symbol(char, char, column, space_before=space_before)
         return True
 
     def _read_number(self, char: str, column: int) -> bool:
@@ -380,7 +380,7 @@ class _LogoTokenizer:
         self._append(NumberToken(value, raw=raw, line=self.line, column=column))
         return True
 
-    def _read_symbol(self, char: str, column: int, space_before: bool) -> None:
+    def _read_symbol(self, char: str, column: int, *, space_before: bool) -> None:
         start = self.index
         while self.index < len(self.source) and self.source[self.index] not in _DELIMITERS and self.source[self.index] != "-":
             self.index += 1
@@ -391,7 +391,7 @@ class _LogoTokenizer:
         if len(raw) > self.max_word:
             msg = f"Identifier length ({len(raw)}) exceeds maximum of {self.max_word} at line {self.line}, column {column}."
             raise LogoSyntaxError(msg)
-        self._append_symbol(raw.upper(), raw, column, space_before)
+        self._append_symbol(raw.upper(), raw, column, space_before=space_before)
 
     def _read_token(self) -> None:
         if self._skip_ignored():
@@ -407,10 +407,10 @@ class _LogoTokenizer:
             self._read_quoted_word(column)
         elif char == ":":
             self._read_variable(column)
-        elif self._read_operator(char, column, space_before) or self._read_number(char, column):
+        elif self._read_operator(char, column, space_before=space_before) or self._read_number(char, column):
             return
         else:
-            self._read_symbol(char, column, space_before)
+            self._read_symbol(char, column, space_before=space_before)
 
     def read(self) -> tuple[Token, ...]:
         while self.index < len(self.source):

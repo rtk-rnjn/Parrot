@@ -419,10 +419,10 @@ class PastebinClient:
         ``api_errors=False`` skips the "errors-as-text" check (used for public raw
         pastes, whose content could legitimately start with any string).
         """
-        HTTP_TOO_MANY_REQUESTS = 429
-        HTTP_SERVER_ERROR = 500
-        HTTP_NOT_FOUND = 404
-        HTTP_BAD_REQUEST = 400
+        http_too_many_requests = 429
+        http_server_error = 500
+        http_not_found = 404
+        http_bad_request = 400
 
         last_retry_after = 0.0
         for attempt in range(self._max_retries + 1):
@@ -441,7 +441,7 @@ class PastebinClient:
                 await asyncio.sleep(delay)
                 continue
 
-            if status == HTTP_TOO_MANY_REQUESTS:
+            if status == http_too_many_requests:
                 try:
                     last_retry_after = float(retry_after_hdr) if retry_after_hdr else 60.0
                 except ValueError:
@@ -453,7 +453,7 @@ class PastebinClient:
                 log.warning("Pastebin 429; pausing %.0fs", last_retry_after)
                 continue  # acquire() will wait out the block
 
-            if status >= HTTP_SERVER_ERROR:
+            if status >= http_server_error:
                 if attempt >= self._max_retries:
                     raise PastebinHTTPError(status, text)
                 delay = self._backoff(attempt)
@@ -461,10 +461,10 @@ class PastebinClient:
                 await asyncio.sleep(delay)
                 continue
 
-            if status == HTTP_NOT_FOUND and not_found_on_404:
+            if status == http_not_found and not_found_on_404:
                 msg = "Paste not found"
                 raise PasteNotFoundError(msg)
-            if status >= HTTP_BAD_REQUEST:
+            if status >= http_bad_request:
                 raise PastebinHTTPError(status, text)
 
             if api_errors and _is_api_error(text):

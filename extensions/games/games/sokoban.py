@@ -351,7 +351,7 @@ class SokobanGameView(discord.ui.View):
         style=discord.ButtonStyle.secondary,
         row=0,
     )
-    async def undo_button(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def undo_button(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         self.game.undo()
         await interaction.response.edit_message(embed=self.make_embed(), view=self)
 
@@ -360,11 +360,11 @@ class SokobanGameView(discord.ui.View):
         style=discord.ButtonStyle.secondary,
         row=0,
     )
-    async def up(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def up(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self.perform_move(interaction, Direction.UP)
 
     @discord.ui.button(emoji="\N{CROSS MARK}", style=discord.ButtonStyle.secondary, row=0)
-    async def close_button(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def close_button(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         self.stop()
 
         await interaction.response.edit_message(content="Sokoban game closed.", embed=None, view=None)
@@ -374,7 +374,7 @@ class SokobanGameView(discord.ui.View):
         style=discord.ButtonStyle.secondary,
         row=1,
     )
-    async def left(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def left(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self.perform_move(interaction, Direction.LEFT)
 
     @discord.ui.button(
@@ -382,7 +382,7 @@ class SokobanGameView(discord.ui.View):
         style=discord.ButtonStyle.secondary,
         row=1,
     )
-    async def down(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def down(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self.perform_move(interaction, Direction.DOWN)
 
     @discord.ui.button(
@@ -390,7 +390,7 @@ class SokobanGameView(discord.ui.View):
         style=discord.ButtonStyle.secondary,
         row=1,
     )
-    async def right(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def right(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await self.perform_move(interaction, Direction.RIGHT)
 
     async def on_timeout(self) -> None:

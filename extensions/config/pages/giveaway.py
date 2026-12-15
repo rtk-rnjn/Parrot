@@ -27,7 +27,7 @@ class GiveawayPage(Page):
         return self.config["giveaway_config"].get("giveaway_role_id")
 
     def summary(self) -> str:
-        text = status_text(self.enabled)
+        text = status_text(enabled=self.enabled)
         if self.channel_id:
             text += f" \N{MIDDLE DOT} hosted in {channel_text(self.guild, self.channel_id)}"
         return text
@@ -39,7 +39,7 @@ class GiveawayPage(Page):
         return [
             self.status(
                 [
-                    ("Status", status_text(self.enabled)),
+                    ("Status", status_text(enabled=self.enabled)),
                     (
                         "Giveaway channel",
                         channel_text(self.guild, self.channel_id),
@@ -47,7 +47,7 @@ class GiveawayPage(Page):
                     ("Ping role", role_text(self.guild, self.role_id)),
                 ]
             ),
-            self.row(self.toggle(self.enabled, self.set_enabled), self.reset_button()),
+            self.row(self.toggle(enabled=self.enabled, handler=self.set_enabled), self.reset_button()),
             self.row(
                 self.channel_select(
                     "Giveaway channel\N{HORIZONTAL ELLIPSIS}",
@@ -64,7 +64,7 @@ class GiveawayPage(Page):
             ),
         ]
 
-    async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
+    async def set_enabled(self, interaction: Interaction, *, enabled: bool) -> None:
         await self.db.edit_giveaway_config(guild_id=self.guild.id, enabled=enabled)
         await self.commit(
             interaction,

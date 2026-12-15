@@ -96,7 +96,7 @@ async def resolve(bot: Bot, ctx: Context[Bot], query: str, *, limit: int = 1) ->
             resolved = await _resolve_local(query, ctx.author, limit)
             if resolved is not None:
                 return resolved
-        except Exception as exc:  # pylint: disable=broad-exception-caught
+        except Exception as exc:  # noqa: BLE001
             _log.debug("yt-dlp could not resolve %r: %s", query, exc)
             errors.append(f"yt-dlp: {exc}")
 
@@ -113,7 +113,7 @@ async def _resolve_lavalink(bot: Bot, ctx: Context[Bot], query: str, limit: int,
     for search_type in SEARCH_ORDER:
         try:
             result = await node.get_tracks(query, ctx=ctx, search_type=search_type)
-        except Exception as exc:  # pylint: disable=broad-exception-caught
+        except Exception as exc:  # noqa: BLE001
             # Lenient on purpose: any failure just moves on to the next search backend.
             _log.debug("Search for %r via %s failed: %s", query, search_type, exc)
             errors.append(str(exc))

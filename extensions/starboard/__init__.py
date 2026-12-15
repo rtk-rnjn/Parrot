@@ -58,7 +58,7 @@ def guild_of(ctx: commands.Context[Bot]) -> discord.Guild:
     return ctx.guild
 
 
-def yes_no(value: bool) -> str:
+def yes_no(*, value: bool) -> str:
     return "on" if value else "off"
 
 
@@ -229,7 +229,7 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
             job = self._pending.pop(key)  # popped *before* work, so a reaction arriving meanwhile re-queues it
             try:
                 await self._process(key[0], key[1], job)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 _log.exception("Starboard update failed for message %s", key[1])
 
     @commands.Cog.listener("on_raw_reaction_add")
@@ -543,29 +543,29 @@ class Starboard(commands.Cog, command_attrs={"hidden": True}):
         self._settings_cache.pop(guild_of(ctx).id, None)
         settings = await self.get_settings(guild_of(ctx).id)
         await self._edit(guild_of(ctx).id, enabled=not settings["enabled"])
-        await ctx.reply(f"Starboard is now **{yes_no(not settings['enabled'])}**.")
+        await ctx.reply(f"Starboard is now **{yes_no(value=not settings['enabled'])}**.")
 
     @starboard.command(name="self-star")
     @commands.has_guild_permissions(manage_guild=True)
     async def self_star(
         self,
         ctx: commands.Context[Bot],
-        enabled: bool = commands.parameter(description="Count stars from the author"),
+        enabled: bool = commands.parameter(description="Count stars from the author"),  # noqa: FBT001
     ) -> None:
         """Allow or disallow members from starring their own messages."""
         await self._edit(guild_of(ctx).id, self_star=enabled)
-        await ctx.reply(f"Self-starring is now **{yes_no(enabled)}**.")
+        await ctx.reply(f"Self-starring is now **{yes_no(value=enabled)}**.")
 
     @starboard.command(name="nsfw")
     @commands.has_guild_permissions(manage_guild=True)
     async def nsfw(
         self,
         ctx: commands.Context[Bot],
-        enabled: bool = commands.parameter(description="Let NSFW channels appear"),
+        enabled: bool = commands.parameter(description="Let NSFW channels appear"),  # noqa: FBT001
     ) -> None:
         """Allow or disallow messages from NSFW channels (their media is spoilered)."""
         await self._edit(guild_of(ctx).id, allow_nsfw=enabled)
-        await ctx.reply(f"NSFW messages are now **{yes_no(enabled)}**.")
+        await ctx.reply(f"NSFW messages are now **{yes_no(value=enabled)}**.")
 
     @starboard.command(name="max-age")
     @commands.has_guild_permissions(manage_guild=True)

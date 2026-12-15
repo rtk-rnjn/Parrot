@@ -41,7 +41,7 @@ def _rainbow(img: Image.Image, t: float, **_: object) -> Image.Image:
     return hue_shift(img, degrees=t * 360.0)
 
 
-def _shake(img: Image.Image, t: float, rng: np.random.Generator, **_: object) -> Image.Image:
+def _shake(img: Image.Image, _t: float, rng: np.random.Generator, **_: object) -> Image.Image:
     w, h = img.size
     dx = int(rng.integers(-max(2, w // 18), max(3, w // 18) + 1))
     dy = int(rng.integers(-max(2, h // 18), max(3, h // 18) + 1))

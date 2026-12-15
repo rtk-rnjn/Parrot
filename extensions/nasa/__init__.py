@@ -288,7 +288,7 @@ class NasaClient:
         if response.status in (401, 403):
             return "NASA rejected the API key."
         try:
-            data = await response.json(content_type=None, loads=discord.utils._from_json)
+            data = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
         except aiohttp.ClientError, ValueError:
             data = None
         if isinstance(data, dict):
@@ -304,7 +304,7 @@ class NasaClient:
             return "NASA couldn't find any data for that request (HTTP 404)."
         return f"NASA rejected the request (HTTP {response.status})."
 
-    async def read(self, response: aiohttp.ClientResponse, raw: bool) -> Any:
+    async def read(self, response: aiohttp.ClientResponse, *, raw: bool) -> Any:
         if raw:
             if response.content_length is not None and response.content_length > MAX_IMAGE_BYTES:
                 msg = "NASA sent a file that is too large."
@@ -323,7 +323,7 @@ class NasaClient:
             msg = "NASA sent an unreadable response."
             raise NasaError(msg, server_error=True) from None
 
-    async def fetch(self, url: str, params: dict[str, Any], auth: bool, raw: bool = False) -> Any:
+    async def fetch(self, url: str, params: dict[str, Any], *, auth: bool, raw: bool = False) -> Any:
         assert self.session is not None
         query = {key: str(value) for key, value in params.items() if value is not None}
         if auth:
@@ -341,7 +341,7 @@ class NasaClient:
                     status = response.status
                     last_status = status
                     if status == HTTP_OK_STATUS:
-                        return await self.read(response, raw)
+                        return await self.read(response, raw=raw)
                     if status == HTTP_TOO_MANY_REQUESTS_STATUS:
                         self.block(response)
                         msg = "NASA's rate limit was reached. Please try again in a while."
@@ -355,7 +355,7 @@ class NasaClient:
                 await asyncio.sleep(0.4 * (2**attempt))
         raise NasaError(failure, status=last_status, server_error=True)
 
-    def store(self, key: str, data: Any, ttl: float, auth: bool) -> None:
+    def store(self, key: str, data: Any, ttl: float, *, auth: bool) -> None:
         if auth and self.remaining is not None and self.remaining < MAX_NASACLIENT_STORE_SELF_REMAINING_LIMIT:
             ttl *= 4
         if len(self.cache) >= CACHE_MAX:
@@ -380,7 +380,7 @@ class NasaClient:
     ) -> Any:
         params = params or {}
         if raw:
-            return await self.fetch(url, params, auth, raw=True)
+            return await self.fetch(url, params, auth=auth, raw=True)
 
         key = f"{url}?{sorted(params.items())}"
         hit = self.cache.get(key)
@@ -389,7 +389,7 @@ class NasaClient:
 
         task = self.inflight.get(key)
         if task is None:
-            task = asyncio.create_task(self.fetch(url, params, auth))
+            task = asyncio.create_task(self.fetch(url, params, auth=auth))
             self.inflight[key] = task
             task.add_done_callback(lambda _task, name=key: self.inflight.pop(name, None))
 
@@ -402,7 +402,7 @@ class NasaClient:
             raise
 
         if ttl > 0:
-            self.store(key, data, ttl, auth)
+            self.store(key, data, ttl, auth=auth)
         return data
 
 
@@ -506,7 +506,7 @@ class NasaLayout(BaseLayoutView):
         except discord.HTTPException:
             return interaction.response.is_done()
 
-    async def _update_view(self, interaction: discord.Interaction, acked: bool) -> None:
+    async def _update_view(self, interaction: discord.Interaction, *, acked: bool) -> None:
         if self.message is None and interaction.message is not None:
             self.message = interaction.message
         if acked and interaction.type is discord.InteractionType.component:
@@ -551,11 +551,11 @@ class NasaLayout(BaseLayoutView):
                 await action()
             except NasaError as exc:
                 self.notice = str(exc)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 _log.exception("NASA view action failed")
                 self.notice = "Something went wrong while talking to NASA."
             self.render()
-            await self._update_view(interaction, acked)
+            await self._update_view(interaction, acked=acked)
 
     async def switch(self, key: str) -> None:
         await self.pages[key].load()

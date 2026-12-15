@@ -313,7 +313,7 @@ class WikiParser:
         )
         return f"{lead}{marker}{core}{marker}{trail}"
 
-    def inline_md(self, node: Tag, skip_lists: bool = True) -> str:
+    def inline_md(self, node: Tag, *, skip_lists: bool = True) -> str:
         out: list[str] = []
         for ch in node.children:
             if isinstance(ch, Comment):
@@ -335,7 +335,7 @@ class WikiParser:
             elif n in ("i", "em"):
                 out.append(self._wrap("*", self.inline_md(ch)))
             else:
-                out.append(self.inline_md(ch, skip_lists))
+                out.append(self.inline_md(ch, skip_lists=skip_lists))
         return "".join(out)
 
     def _list_md(self, tag: Tag, depth: int = 0) -> list[str]:
@@ -577,8 +577,11 @@ class WikiError(Exception):
     """Network / API failure."""
 
 
-class WikiNotFound(WikiError):
+class WikiNotFoundError(WikiError):
     """Page does not exist."""
+
+
+WikiNotFound = WikiNotFoundError
 
 
 class WikiClient:
@@ -644,7 +647,7 @@ class WikiClient:
                     continue
 
                 r.raise_for_status()
-                data = await r.json(content_type=None, loads=discord.utils._from_json)
+                data = await r.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
             except (TimeoutError, aiohttp.ClientError) as exc:
                 last_exc = exc
                 await asyncio.sleep(1.0 * (attempt + 1))

@@ -7,10 +7,13 @@ from .utils import RegistryError
 MAX_PACKAGE_NAME_LENGTH = 100
 
 
-class MutationAttempt(RegistryError):
+class MutationAttemptError(RegistryError):
     def __init__(self, operation: str) -> None:
         self.operation = operation
         super().__init__(operation)
+
+
+MutationAttempt = MutationAttemptError
 
 
 _PREFIXES: dict[str, frozenset[str]] = {

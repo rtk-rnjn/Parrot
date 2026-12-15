@@ -130,7 +130,7 @@ class LevelingPage(Page):
 
     def summary(self) -> str:
         count = len(self.level_roles)
-        return f"{status_text(self.enabled)} \N{MIDDLE DOT} {count} reward role{'' if count == 1 else 's'}"
+        return f"{status_text(enabled=self.enabled)} \N{MIDDLE DOT} {count} reward role{'' if count == 1 else 's'}"
 
     def accent(self) -> discord.Colour | None:
         return discord.Colour.green() if self.enabled else discord.Colour.dark_grey()
@@ -154,7 +154,7 @@ class LevelingPage(Page):
         return [
             self.status(
                 [
-                    ("Status", status_text(self.enabled)),
+                    ("Status", status_text(enabled=self.enabled)),
                     (
                         "Level-up announcements",
                         channel_text(self.guild, self.channel_id) if self.channel_id else "*Off (no channel set)*",
@@ -163,7 +163,7 @@ class LevelingPage(Page):
             ),
             self.text(f"### Reward roles\n{self._rewards_text()}"),
             self.row(
-                self.toggle(self.enabled, self.set_enabled),
+                self.toggle(enabled=self.enabled, handler=self.set_enabled),
                 self.button(
                     "Add reward\N{HORIZONTAL ELLIPSIS}",
                     self.open_add_modal,
@@ -187,7 +187,7 @@ class LevelingPage(Page):
             ),
         ]
 
-    async def set_enabled(self, interaction: Interaction, enabled: bool) -> None:
+    async def set_enabled(self, interaction: Interaction, *, enabled: bool) -> None:
         await self.db.edit_leveling_config(guild_id=self.guild.id, enabled=enabled)
         await self.commit(
             interaction,

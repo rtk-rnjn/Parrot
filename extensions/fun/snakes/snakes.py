@@ -271,7 +271,7 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
 
         async with asyncio.timeout(10):
             response = await self.bot.http_session.get(url, params=params)
-            return await response.json(loads=discord.utils._from_json)
+            return await response.json(loads=discord.utils._from_json)  # noqa: SLF001
 
     def _get_random_long_message(self, messages: list[str], retries: int = 10) -> str:
         """Fetch a message that's at least 3 words long, if possible to do so in retries attempts.

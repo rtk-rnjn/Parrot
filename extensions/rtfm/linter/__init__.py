@@ -31,7 +31,7 @@ class Linter(commands.Cog):
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     @commands.max_concurrency(1, commands.BucketType.user)
-    async def lintcode(self, ctx: commands.Context[Bot]):
+    async def lintcode(self, ctx: commands.Context[Bot]) -> None:
         """To lint your codes."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
@@ -47,7 +47,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         flag: Flake8Converter = commands.parameter(description="The code or flags to lint with flake8."),  # noqa: B008
-    ):
+    ) -> None:
         """Lint code with flake8."""
         linter = LintCode(flag).configure_lint_type("flake8")
         await linter.lint(ctx)
@@ -63,7 +63,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to lint with flake8."),
-    ):
+    ) -> None:
         """Shortcut for `lintcode flake8` with no flags, just the code."""
         linter = LintCode(code).configure_lint_type("flake8")
         await linter.lint_with_flake8(ctx)
@@ -79,7 +79,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         flag: PyLintConverter = commands.parameter(description="The code or flags to lint with pylint."),  # noqa: B008
-    ):
+    ) -> None:
         """Lint code with pylint."""
         linter = LintCode(flag).configure_lint_type("pylint")
         await linter.lint(ctx)
@@ -91,7 +91,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to lint with pylint."),
-    ):
+    ) -> None:
         """Shortcut for `lintcode pylint` with no flags, just the code."""
         linter = LintCode(code).configure_lint_type("pylint")
         await linter.lint_with_pylint(ctx)
@@ -107,7 +107,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         flag: MypyConverter = commands.parameter(description="The code or flags to lint with mypy."),  # noqa: B008
-    ):
+    ) -> None:
         """Lint code with mypy."""
         linter = LintCode(flag).configure_lint_type("mypy")
         await linter.lint(ctx)
@@ -123,7 +123,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         flag: BanditConverter = commands.parameter(description="The code or flags to lint with bandit."),  # noqa: B008
-    ):
+    ) -> None:
         """Lint code with bandit."""
         linter = LintCode(flag).configure_lint_type("bandit")
         await linter.lint(ctx)
@@ -135,7 +135,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to lint with bandit."),
-    ):
+    ) -> None:
         """Shortcut for `lintcode bandit` with no flags, just the code."""
         linter = LintCode(code).configure_lint_type("bandit")
         await linter.lint_with_bandit(ctx)
@@ -151,7 +151,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to format with black."),
-    ):
+    ) -> None:
         """Format code with black."""
         linter = LintCode(code)
         await linter.run_black(ctx)
@@ -167,7 +167,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to format with black and isort."),
-    ):
+    ) -> None:
         """Format code with black and isort."""
         linter = LintCode(code)
         await linter.run_isort_with_black(ctx)
@@ -183,7 +183,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to format with isort."),
-    ):
+    ) -> None:
         """Format code with isort."""
         linter = LintCode(code)
         await linter.run_isort(ctx)
@@ -195,7 +195,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to format with yapf."),
-    ):
+    ) -> None:
         """Format code with yapf."""
         linter = LintCode(code)
         await linter.run_yapf(ctx)
@@ -211,7 +211,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to format with autopep8."),
-    ):
+    ) -> None:
         """Format code with autopep8."""
         linter = LintCode(code)
         await linter.run_autopep8(ctx)
@@ -227,7 +227,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: PyrightConverter = commands.parameter(description="The code or flags to lint with pyright."),  # noqa: B008
-    ):
+    ) -> None:
         """Lint code with pyright."""
         linter = LintCode(code).configure_lint_type("pyright")
         await linter.lint(ctx)
@@ -239,7 +239,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to lint with pyright."),
-    ):
+    ) -> None:
         """Shortcut for `lintcode pyright` with no flags, just the code."""
         linter = LintCode(code).configure_lint_type("pyright")
         await linter.lint_with_pyright(ctx)
@@ -255,7 +255,7 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         flag: RuffConverter = commands.parameter(description="The code or flags to lint with ruff."),  # noqa: B008
-    ):
+    ) -> None:
         """Lint code with ruff."""
         linter = LintCode(flag).configure_lint_type("ruff")
         await linter.lint(ctx)
@@ -267,11 +267,11 @@ class Linter(commands.Cog):
         ctx: commands.Context[Bot],
         *,
         code: str = commands.parameter(description="The code to lint with ruff."),
-    ):
+    ) -> None:
         """Shortcut for `lintcode ruff` with no flags, just the code."""
         linter = LintCode(code).configure_lint_type("ruff")
         await linter.lint_with_ruff(ctx)
 
 
-async def setup(bot: Bot):
+async def setup(bot: Bot) -> None:
     await bot.add_cog(Linter(bot))

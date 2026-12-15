@@ -251,7 +251,7 @@ class Fetcher:
     async def json(self, url: str, *, source: str, missing: str, **kwargs: Any) -> Any:
         raw = await self.raw(url, source=source, missing=missing, **kwargs)
         try:
-            return await asyncio.to_thread(discord.utils._from_json, raw)
+            return await asyncio.to_thread(discord.utils._from_json, raw)  # noqa: SLF001
         except ValueError as error:
             msg = f"{source} sent a response that could not be read."
             raise RegistryError(msg) from error

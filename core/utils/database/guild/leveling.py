@@ -132,7 +132,7 @@ class _GuildLevelingMixin(DatabaseMixin):
             await self.redis_client.hset(roles_key, str(level), str(role_id))
         return role_id
 
-    async def increase_user_xp(self, *, guild_id: int, user_id: int, xp: int):
+    async def increase_user_xp(self, *, guild_id: int, user_id: int, xp: int) -> None:
         key = RedisKeys.GUILD_LEVELING_DATA.format(guild_id=guild_id)
         await self.redis_client.hincrby(key, str(user_id), xp)
 

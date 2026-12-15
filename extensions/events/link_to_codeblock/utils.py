@@ -166,7 +166,7 @@ def _ts(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _cvss_Appearance(score: float | None, *, is_kev: bool = False) -> tuple[str, str, int]:  # noqa: PLR0911
+def _cvss_appearance(score: float | None, *, is_kev: bool = False) -> tuple[str, str, int]:  # noqa: PLR0911
     """Return (severity_label, tag, hex_colour) for a CVSS score and KEV status."""
     if is_kev and (score is None or score >= 7.0):  # noqa: PLR2004
         return "CRITICAL (KEV)", "[KEV]", DARK_RED

@@ -69,8 +69,8 @@ class ConfigDashboard(BaseLayoutView):
         self.config = config
 
         self.pages: dict[str, Page] = {}
-        for PageClass in PAGES:
-            self.pages[PageClass.key] = PageClass(self)
+        for page_class in PAGES:
+            self.pages[page_class.key] = page_class(self)
 
         self.current_key = OverviewPage.key
         self.notice: str | None = None

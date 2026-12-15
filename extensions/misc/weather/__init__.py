@@ -107,8 +107,8 @@ def rain_outlook(minutely: list[dict[str, Any]], now: int, units: Units) -> str:
     return f"Precipitation starting in ~{start} min for ~{duration} min (peak {peak_str})."
 
 
-def _accent_colour(weather_id: int, night: bool) -> discord.Colour:
-    r, g, b = render.theme_for(weather_id, night).accent
+def _accent_colour(weather_id: int, *, night: bool) -> discord.Colour:
+    r, g, b = render.theme_for(weather_id, night=night).accent
     return discord.Colour.from_rgb(r, g, b)
 
 
@@ -700,7 +700,7 @@ class WeatherDashboard(ui.LayoutView):
             heading=f"### \N{MEMO} Weather Overview \N{EM DASH} {self.place.title}",
             body=payload.get("weather_overview") or "No overview text available.",
             footer=f"{src} \N{BULLET} {date_str} \N{BULLET} {self.units.label}",
-            colour=_accent_colour(weather["id"], weather["icon"].endswith("n")),
+            colour=_accent_colour(weather["id"], night=weather["icon"].endswith("n")),
             thumbnail_url=icon_url(weather["icon"]),
         )
         await interaction.followup.send(view=view, ephemeral=True)
@@ -786,6 +786,7 @@ class WeatherDashboard(ui.LayoutView):
         weather: dict[str, Any],
         alerts: list[dict[str, Any]],
         offset: int,
+        *,
         night: bool,
     ) -> tuple[bytes, str]:
         air = await self._ensure_air()
@@ -809,7 +810,7 @@ class WeatherDashboard(ui.LayoutView):
                 banner=f"\N{WARNING SIGN} {len(alerts)} Alert{'s' if len(alerts) > 1 else ''}" if alerts else None,
             )
             if self.animated:
-                raw = await asyncio.to_thread(render.animate, raw, weather["id"], night)
+                raw = await asyncio.to_thread(render.animate, raw, weather["id"], night=night)
             self._card_cache[cache_key] = raw
 
         summary_parts = [
@@ -828,6 +829,7 @@ class WeatherDashboard(ui.LayoutView):
         raw: bytes | None,
         weather: dict[str, Any],
         offset: int,
+        *,
         night: bool,
         colour: discord.Colour,
         thumb: str,
@@ -854,7 +856,7 @@ class WeatherDashboard(ui.LayoutView):
                 step=step,
             )
             if self.animated:
-                raw = await asyncio.to_thread(render.animate, raw, weather["id"], night)
+                raw = await asyncio.to_thread(render.animate, raw, weather["id"], night=night)
             self._card_cache[cache_key] = raw
         temps = [point["temp"] for point in points]
         max_pop = max((point.get("pop") or 0) for point in points)
@@ -935,7 +937,7 @@ class WeatherDashboard(ui.LayoutView):
                 offset=offset,
             )
             if self.animated:
-                raw = await asyncio.to_thread(render.animate, raw, weather["id"], False)
+                raw = await asyncio.to_thread(render.animate, raw, weather["id"], night=False)
             self._card_cache[cache_key] = raw
         date = render.local(day["dt"], offset)
         summary = (
@@ -1015,7 +1017,7 @@ class WeatherDashboard(ui.LayoutView):
         weather = current["weather"][0]
         offset = self.data.get("timezone_offset", 0)
         night = weather["icon"].endswith("n")
-        colour = _accent_colour(weather["id"], night)
+        colour = _accent_colour(weather["id"], night=night)
         thumb = icon_url(weather["icon"])
         alerts = self.data.get("alerts") or []
         if self.page == "alerts":
@@ -1345,7 +1347,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
                     f"**{units.temp(point['temp'])}** ({weather['description'].title()}, feels like {units.temp(point['feels_like'])})"
                 ),
                 footer=f"OpenWeather Time Machine \N{BULLET} {units.label}",
-                colour=_accent_colour(weather["id"], weather["icon"].endswith("n")),
+                colour=_accent_colour(weather["id"], night=weather["icon"].endswith("n")),
                 thumbnail_url=icon_url(weather["icon"]),
                 filename=filename,
             )
@@ -1372,7 +1374,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
                     f"Afternoon **{units.temp(day_dict['temp']['day'])}**"
                 ),
                 footer=f"OpenWeather Daily Aggregation \N{BULLET} {units.label}",
-                colour=_accent_colour(weather["id"], False),
+                colour=_accent_colour(weather["id"], night=False),
                 thumbnail_url=icon_url(weather["icon"]),
                 filename=filename,
             )
@@ -1544,7 +1546,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
             heading=f"### \N{MEMO} AI Weather Overview \N{EM DASH} {place.title}",
             body=overview_data.get("weather_overview") or "No overview available.",
             footer=f"OpenWeather One Call 3.0 Overview \N{BULLET} {units.label}",
-            colour=_accent_colour(weather["id"], weather["icon"].endswith("n")),
+            colour=_accent_colour(weather["id"], night=weather["icon"].endswith("n")),
             thumbnail_url=icon_url(weather["icon"]),
             filename=filename,
         )

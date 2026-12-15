@@ -270,7 +270,7 @@ def attr(tag: Tag, name: str) -> str:
 class DocConverter(MarkdownConverter):
     """markdownify tuned for reference pages: fenced code, no images."""
 
-    def convert_pre(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_pre(self, el: Tag, _text: str, *_args: Any, **_kwargs: Any) -> str:
         code = textwrap.dedent(el.get_text()).strip("\n").rstrip()
         if not code:
             return ""
@@ -286,7 +286,7 @@ class DocConverter(MarkdownConverter):
         lang = language_match[1] if language_match else ""
         return f"\n```{FENCE_LANGUAGES.get(lang, lang)}\n{code}\n```\n"
 
-    def convert_img(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_img(self, _el: Tag, _text: str, *_args: Any, **_kwargs: Any) -> str:
         return ""
 
     def convert_a(self, el: Tag, text: str, parent_tags: set[str]) -> str:
@@ -298,7 +298,7 @@ class DocConverter(MarkdownConverter):
             return f"\n{text.strip()}\n\n"
         return super().convert_blockquote(el, text, parent_tags)  # type: ignore[attr-defined]  # markdownify's stub omits it
 
-    def convert_hN(self, n: int, el: Tag, text: str, parent_tags: set[str]) -> str:
+    def convert_hN(self, n: int, _el: Tag, text: str, parent_tags: set[str]) -> str:  # noqa: N802 - markdownify dispatches this hook by name.
         """Discord stops at ###, and the page title already sits at ##, so deeper headings become bold lines."""
         if "_inline" in parent_tags:
             return text
@@ -309,26 +309,26 @@ class DocConverter(MarkdownConverter):
 
     # Discord renders neither definition lists nor tables, so flatten both into plain lines.
 
-    def convert_dt(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_dt(self, _el: Tag, text: str, *_args: Any, **_kwargs: Any) -> str:
         return f"\n**{text.strip()}**"
 
-    def convert_dd(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_dd(self, _el: Tag, text: str, *_args: Any, **_kwargs: Any) -> str:
         body = text.strip()
         if not body:
             return "\n"
         return f"\n{body}\n" if "\n" in body else f" - {body}\n"
 
-    def convert_dl(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_dl(self, _el: Tag, text: str, *_args: Any, **_kwargs: Any) -> str:
         return f"\n{text.strip()}\n\n"
 
-    def convert_td(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_td(self, _el: Tag, text: str, *_args: Any, **_kwargs: Any) -> str:
         body = text.strip() if "```" in text else " ".join(text.split())  # a fenced block keeps its lines
         return body + CELL
 
-    def convert_th(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_th(self, _el: Tag, text: str, *_args: Any, **_kwargs: Any) -> str:
         return f"**{' '.join(text.split())}**{CELL}"
 
-    def convert_tr(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_tr(self, el: Tag, text: str, *_args: Any, **_kwargs: Any) -> str:
         cells = [cell.strip() for cell in text.split(CELL) if cell.strip()]
         if not cells:
             return ""
@@ -340,7 +340,7 @@ class DocConverter(MarkdownConverter):
             return f"{cells[0]} - {DOT.join(cells[1:])}\n"
         return DOT.join(cells) + "\n"
 
-    def convert_table(self, el: Tag, text: str, *args: Any, **kwargs: Any) -> str:
+    def convert_table(self, _el: Tag, text: str, *_args: Any, **_kwargs: Any) -> str:
         return f"\n{text.strip()}\n\n"
 
 
@@ -983,7 +983,7 @@ async def search_hoogle(session: aiohttp.ClientSession, query: str, limit: int) 
     return matches
 
 
-async def detail_hoogle(session: aiohttp.ClientSession, entry: Entry) -> DetailInfo | None:
+async def detail_hoogle(_session: aiohttp.ClientSession, entry: Entry) -> DetailInfo | None:
     return detail(
         entry.signature or entry.url,
         role=entry.role,

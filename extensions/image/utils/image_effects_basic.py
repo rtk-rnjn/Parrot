@@ -114,7 +114,7 @@ def duotone(
     return join_rgb_alpha(np.clip(np.rint(rgb), 0, 255).astype(np.uint8), arr[..., 3])
 
 
-def _mirror_axis(arr: np.ndarray, axis: int, keep_first: bool) -> np.ndarray:
+def _mirror_axis(arr: np.ndarray, axis: int, *, keep_first: bool) -> np.ndarray:
     moved = np.moveaxis(arr, axis, 0)
     n = moved.shape[0]
     half = n // 2
@@ -127,15 +127,15 @@ def mirror(img: Image.Image, mode: str = "left") -> Image.Image:
     mode = validate_choice(mode, MIRROR_MODES, "mode")
     arr = to_array(img)
     if mode in ("left", "right"):
-        out = _mirror_axis(arr, 1, mode == "left")
+        out = _mirror_axis(arr, 1, keep_first=mode == "left")
     elif mode in ("top", "bottom"):
-        out = _mirror_axis(arr, 0, mode == "top")
+        out = _mirror_axis(arr, 0, keep_first=mode == "top")
     else:
-        out = _mirror_axis(_mirror_axis(arr, 1, True), 0, True)
+        out = _mirror_axis(_mirror_axis(arr, 1, keep_first=True), 0, keep_first=True)
     return from_array(out)
 
 
-def spin(img: Image.Image, angle: float = 90.0, expand: bool = True) -> Image.Image:
+def spin(img: Image.Image, angle: float = 90.0, *, expand: bool = True) -> Image.Image:
     a = clamp_float(angle, -360.0, 360.0, "angle")
     premultiplied = to_rgba(img).convert("RGBa")
     rotated = premultiplied.rotate(

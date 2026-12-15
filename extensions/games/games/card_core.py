@@ -99,8 +99,11 @@ def sort_hand(cards: list[str]) -> list[str]:
     return sorted(cards, key=lambda c: (SUIT_SORT.index(c[1]), rank_of(c)))
 
 
-class GameEnded(Exception):
+class GameEndedError(Exception):
     """Raised when the game message disappears."""
+
+
+GameEnded = GameEndedError
 
 
 @dataclass(eq=False, slots=True)
@@ -832,13 +835,13 @@ class CardGame:
     def table_view(self) -> TableView:
         raise NotImplementedError
 
-    def hand_of(self, seat: Seat) -> list[str]:
+    def hand_of(self, _seat: Seat) -> list[str]:
         return []
 
-    def hand_hidden(self, seat: Seat) -> bool:
+    def hand_hidden(self, _seat: Seat) -> bool:
         return False
 
-    def idle_caption(self, seat: Seat) -> str:
+    def idle_caption(self, _seat: Seat) -> str:
         return "Waiting for your turn\N{HORIZONTAL ELLIPSIS}"
 
     def seat_of(self, user: discord.abc.User) -> Seat | None:
@@ -954,7 +957,7 @@ class CardGame:
             self.caption_text = "Game ended by the host."
         except GameEnded:
             return
-        except Exception:
+        except Exception:  # noqa: BLE001
             _log.exception("%s crashed", self.title)
             self.caption_text = "Something went wrong, so the game was aborted."
         finally:

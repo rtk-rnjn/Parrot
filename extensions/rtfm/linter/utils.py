@@ -21,7 +21,7 @@ import pyright
 from black import FileMode, format_str
 from colorama import Fore
 from discord.ext import commands
-from yapf.yapflib.yapf_api import FormatCode as yapf_format
+from yapf.yapflib.yapf_api import FormatCode
 
 __lazy_modules__ = {"jishaku.paginators"}
 
@@ -180,7 +180,7 @@ class LintCode:
         await ctx.reply(f"```ansi\n{data['main']}```")
 
         if data.get("stdout"):
-            json_data = discord.utils._from_json(data["stdout"])
+            json_data = discord.utils._from_json(data["stdout"])  # noqa: SLF001
             pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
             pages.add_line(f"{Fore.WHITE}Pyright Version - {Fore.WHITE}{pyright.__version__}\n")
 
@@ -224,7 +224,7 @@ class LintCode:
         await ctx.reply(f"```ansi\n{data['main']}```")
 
         if data.get("stdout"):
-            json_data: dict = discord.utils._from_json(data["stdout"])
+            json_data: dict = discord.utils._from_json(data["stdout"])  # noqa: SLF001
             pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
             pages.add_line(f"{Fore.WHITE}Flake8 Version - {Fore.WHITE}{flake8.__version__}\n")
             interface = PaginatorInterface(ctx.bot, pages, owner=ctx.author)
@@ -254,7 +254,7 @@ class LintCode:
         await ctx.reply(f"```ansi\n{data['main']}```")
 
         if data.get("stdout"):
-            json_data = discord.utils._from_json(data["stdout"])
+            json_data = discord.utils._from_json(data["stdout"])  # noqa: SLF001
 
             pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
 
@@ -304,7 +304,7 @@ class LintCode:
         await ctx.reply(f"```ansi\n{data['main']}```")
 
         if data.get("stdout"):
-            json_data = discord.utils._from_json(data["stdout"])
+            json_data = discord.utils._from_json(data["stdout"])  # noqa: SLF001
 
             pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
 
@@ -328,7 +328,7 @@ class LintCode:
         await ctx.reply(f"```ansi\n{data['main']}```")
 
         if data.get("stdout"):
-            json_data = discord.utils._from_json(data["stdout"])
+            json_data = discord.utils._from_json(data["stdout"])  # noqa: SLF001
             pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
             pages.add_line(f"{Fore.MAGENTA}Bandit Version - {Fore.MAGENTA}{bandit.__version__}\n")
 
@@ -447,7 +447,7 @@ class LintCode:
 
     async def run_yapf(self, ctx: commands.Context) -> None:
         ini = time.perf_counter()
-        res = await asyncio.to_thread(yapf_format, self.source)
+        res = await asyncio.to_thread(FormatCode, self.source)
         if isinstance(res, tuple):
             res = res[0]
 

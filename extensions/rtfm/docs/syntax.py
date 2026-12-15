@@ -606,7 +606,7 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
                 log.info("%s syntax: %s", name, index.describe())
             return self.__site_index_map.get(name)
 
-    async def __fetch_entry_detail(self, site: str, entry: Entry) -> DetailInfo | None:
+    async def __fetch_entry_detail(self, _site: str, entry: Entry) -> DetailInfo | None:
         if entry.detail == "mdn":
             return await detail_mdn(self.bot.http_session, entry)
         extractor = EXTRACTORS.get(entry.detail or "")
@@ -646,7 +646,7 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
             description="The statement, construct or idea to look up",
             default=None,
         ),
-    ):
+    ) -> None:
         """Look up how something is written in a language: `syntax rust match`, `syntax python comprehension`.
 
         `python`, `java`, `c`, `cpp`, `rust`, `js` and `go` are answered from their references, tutorials and guides,

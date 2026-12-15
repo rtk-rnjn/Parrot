@@ -318,7 +318,7 @@ def parse_release_manifest(source: str) -> RustRelease:
     return RustRelease(version, released, tuple(host_links))
 
 
-async def release_notes_url(session: aiohttp.ClientSession, version: str) -> str | None:
+async def release_notes_url(_session: aiohttp.ClientSession, version: str) -> str | None:
     normalized = version.removeprefix("v")
     return f"https://blog.rust-lang.org/releases/{quote(normalized, safe='.')}/"
 

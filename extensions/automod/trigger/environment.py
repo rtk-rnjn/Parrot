@@ -110,7 +110,7 @@ class RateLimiter:
 
 
 class AutomodEnvironment:
-    def __init__(self, bot: Bot):
+    def __init__(self, bot: Bot) -> None:
         self.bot = bot
 
     async def get_list(self, guild_id: int, name: str) -> Sequence[str] | None:
@@ -149,5 +149,5 @@ class AutomodEnvironment:
 
 
 class Environment(AutomodEnvironment, RateLimiter):
-    def __init__(self, bot: Bot):
+    def __init__(self, bot: Bot) -> None:
         super().__init__(bot)

@@ -1741,7 +1741,7 @@ class Mod(commands.Cog, name="Moderation"):
         )
         return await ctx.reply(f"Cleared **{previous}** warning(s) from **{user}** (ID: {user.id}).{_case_note(entry)}")
 
-    async def _basic_cleanup_strategy(self, ctx: commands.Context[Bot], search: int):
+    async def _basic_cleanup_strategy(self, ctx: commands.Context[Bot], search: int) -> dict[str, int]:
         count = 0
         async for msg in ctx.history(limit=search, before=ctx.message):
             if msg.author == ctx.me and not (msg.mentions or msg.role_mentions):
@@ -1749,21 +1749,21 @@ class Mod(commands.Cog, name="Moderation"):
                 count += 1
         return {"Bot": count}
 
-    async def _complex_cleanup_strategy(self, ctx: commands.Context[Bot], search: int):
+    async def _complex_cleanup_strategy(self, ctx: commands.Context[Bot], search: int) -> Counter[str]:
         assert ctx.guild is not None
 
         prefixes = await self.bot.get_prefix(ctx.message)
 
-        def check(m: discord.Message):
+        def check(m: discord.Message) -> bool:
             return m.author == ctx.me or m.content.startswith(tuple(prefixes))
 
         deleted = await ctx.channel.purge(limit=search, check=check, before=ctx.message)  # pyright: ignore[reportAttributeAccessIssue]
         return Counter(m.author.display_name for m in deleted)
 
-    async def _regular_user_cleanup_strategy(self, ctx: commands.Context[Bot], search: int):
+    async def _regular_user_cleanup_strategy(self, ctx: commands.Context[Bot], search: int) -> Counter[str]:
         prefixes = await self.bot.get_prefix(ctx.message)
 
-        def check(m: discord.Message):
+        def check(m: discord.Message) -> bool:
             return (m.author == ctx.me or m.content.startswith(tuple(prefixes))) and not (m.mentions or m.role_mentions)
 
         deleted = await ctx.channel.purge(limit=search, check=check, before=ctx.message)  # pyright: ignore[reportAttributeAccessIssue]
@@ -1813,8 +1813,8 @@ class Mod(commands.Cog, name="Moderation"):
 
         await ctx.send("\n".join(messages), delete_after=10)
 
-    def _prepare_purge_predicates(self, flags: PurgeFlags) -> list[Callable[[discord.Message], Any]]:
-        predicates: list[Callable[[discord.Message], Any]] = []
+    def _prepare_purge_predicates(self, flags: PurgeFlags) -> list[Callable[[discord.Message], object]]:
+        predicates: list[Callable[[discord.Message], object]] = []
         if flags.bot:
             if flags.webhooks:
                 predicates.append(lambda m: m.author.bot)
@@ -1868,7 +1868,7 @@ class Mod(commands.Cog, name="Moderation"):
         ctx: commands.Context[Bot],
         *,
         flags: PurgeFlags = commands.parameter(description="Filters that pick which messages to remove"),  # noqa: B008
-    ):
+    ) -> discord.Message | None:
         """Removes messages that meet a criteria.
 
         This command uses a syntax similar to Discord's search bar.

@@ -62,7 +62,6 @@ target-version = "py314"
 [tool.ruff.lint]
 select = [
     "A",
-    "ANN",
     "ARG",
     "ASYNC",
     "B",

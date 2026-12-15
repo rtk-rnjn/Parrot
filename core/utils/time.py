@@ -45,6 +45,7 @@ SHORT_RE = re.compile(
 DISCORD_TS_RE = re.compile(r"<t:(?P<ts>\d+)(?:\:[RFfDdTt])?>")
 UTC = dt.UTC
 
+
 def _as_arrow_now(now: dt.datetime | None, tzinfo: dt.tzinfo) -> arrow.Arrow:
     if now is None:
         return arrow.now(tzinfo)

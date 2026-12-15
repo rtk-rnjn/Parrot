@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 
 import discord
 
+from ..jinja import TemplateActionError
+from .actions import Action, get_action_queue
 from .role import Role
 
 _DANGEROUS_ROLE_PERMS = (
@@ -18,7 +20,7 @@ _DANGEROUS_ROLE_PERMS = (
 )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class Member:
     _member: discord.Member = field(repr=False)
 
@@ -53,36 +55,131 @@ class Member:
     def roles(self) -> list[Role]:
         return [Role(_role=role) for role in self._member.roles if not role.is_default()]
 
+    def has_role(self, role: Role | discord.Object | int | str) -> bool:
+        try:
+            target = self._resolve_role(role)
+        except TemplateActionError:
+            return False
+        return target is not None and target in self._member.roles
+
+    @property
+    def joined_at(self) -> float | None:
+        return self._member.joined_at.timestamp() if self._member.joined_at is not None else None
+
+    @property
+    def created_at(self) -> float:
+        return self._member.created_at.timestamp()
+
+    @property
+    def top_role(self) -> Role:
+        return Role(_role=self._member.top_role)
+
+    def _resolve_role(self, role: Role | discord.Object | int | str) -> discord.Role | None:
+        if isinstance(role, (Role, discord.Object)):
+            role_id = role.id
+        elif isinstance(role, str):
+            stripped = role.strip()
+            if stripped.isdigit():
+                role_id = int(stripped)
+            else:
+                return discord.utils.get(self._member.guild.roles, name=stripped)
+        else:
+            try:
+                role_id = int(role)
+            except (TypeError, ValueError, OverflowError) as error:
+                msg = f"author role argument is not a valid role id or name: {role!s}"
+                raise TemplateActionError(msg) from error
+        target = self._member.guild.get_role(role_id)
+        if target is None:
+            msg = f"author.add_role/remove_role: role {role_id} not found"
+            raise TemplateActionError(msg)
+        return target
+
+    @staticmethod
+    def _bounded_reason(reason: str | None) -> str:
+        text = " ".join((reason or "").split())
+        return text[:512]
+
+    def _audit_reason(self, queue_name: str | None, reason: str | None) -> str:
+        custom_reason = self._bounded_reason(reason)
+        prefix = f'Custom command "{queue_name}"' if queue_name else "Custom command"
+        suffix = f": {custom_reason}" if custom_reason else ""
+        value = f"{prefix} triggered by {self.name} ({self.id}){suffix}"
+        return value[:512]
+
     def _can_moderate_member(self, **perms: bool) -> bool:
         me = self._member.guild.me
-        if me is None or self._member == self._member.guild.owner:
-            return False
+        if me is None:
+            msg = "author action: bot guild member is unavailable"
+            raise TemplateActionError(msg)
+        if self._member == self._member.guild.owner or self._member.id == me.id:
+            msg = "author action: the guild owner and bot cannot be targeted"
+            raise TemplateActionError(msg)
         required = discord.Permissions(**perms)
-        return me.guild_permissions >= required and me.top_role > self._member.top_role
+        if not me.guild_permissions >= required:
+            msg = f"author action: bot lacks required permission {', '.join(name for name, enabled in perms.items() if enabled)}"
+            raise TemplateActionError(msg)
+        if not me.top_role > self._member.top_role:
+            msg = "author action: bot role is not above the target member"
+            raise TemplateActionError(msg)
+        return True
 
-    def _resolve_assignable_role(self, role: Role | discord.Object | int | str) -> discord.Role | None:
+    def _resolve_assignable_role(self, role: Role | discord.Object | int | str) -> discord.Role:
         me = self._member.guild.me
-        if me is None or not me.guild_permissions.manage_roles:
-            return None
+        if me is None:
+            msg = "author role action: bot guild member is unavailable"
+            raise TemplateActionError(msg)
+        if not me.guild_permissions.manage_roles:
+            msg = "author role action: bot lacks Manage Roles"
+            raise TemplateActionError(msg)
 
-        role_id = role.id if isinstance(role, (Role, discord.Object)) else int(role)
-        target = self._member.guild.get_role(role_id)
-        if target is None or target.is_default() or target.managed or target >= me.top_role:
-            return None
+        target = self._resolve_role(role)
+        if target is None or target.is_default():
+            msg = f"author role action: role {role!s} is not assignable"
+            raise TemplateActionError(msg)
+        assert target is not None
+        if target.managed:
+            msg = f"author role action: role {target.id} is managed"
+            raise TemplateActionError(msg)
+        if target >= me.top_role:
+            msg = f"author role action: role {target.id} is not below the bot role"
+            raise TemplateActionError(msg)
         if any(getattr(target.permissions, perm, False) for perm in _DANGEROUS_ROLE_PERMS):
-            return None
+            msg = f"author role action: role {target.id} grants dangerous permissions"
+            raise TemplateActionError(msg)
         return target
 
     async def kick(self, *, reason: str | None = None) -> None:
-        if not self._can_moderate_member(kick_members=True):
+        self._can_moderate_member(kick_members=True)
+        queue = get_action_queue()
+        if queue is None:
+            await self._member.kick(reason=self._audit_reason(None, reason))
             return
-        await self._member.kick(reason=reason)
+
+        audit_reason = self._audit_reason(queue.command_name, reason)
+
+        async def execute() -> None:
+            await self._member.kick(reason=audit_reason)
+
+        queue.add(Action(kind="kick", execute=execute, dedupe_key=f"kick:{self.id}"))
 
     async def ban(self, *, reason: str | None = None, delete_message_days: int = 0) -> None:
-        if not self._can_moderate_member(ban_members=True):
+        self._can_moderate_member(ban_members=True)
+        try:
+            days = max(0, min(int(delete_message_days), 7))
+        except (TypeError, ValueError, OverflowError) as error:
+            msg = "author.ban: delete_message_days must be an integer from 0 to 7"
+            raise TemplateActionError(msg) from error
+        queue = get_action_queue()
+        if queue is None:
+            await self._member.ban(reason=self._audit_reason(None, reason), delete_message_seconds=days * 86400)
             return
-        seconds = max(0, min(int(delete_message_days), 7)) * 86400
-        await self._member.ban(reason=reason, delete_message_seconds=seconds)
+        audit_reason = self._audit_reason(queue.command_name, reason)
+
+        async def execute() -> None:
+            await self._member.ban(reason=audit_reason, delete_message_seconds=days * 86400)
+
+        queue.add(Action(kind="ban", execute=execute, dedupe_key=f"ban:{self.id}"))
 
     async def add_role(
         self,
@@ -91,8 +188,18 @@ class Member:
         reason: str | None = None,
     ) -> None:
         target = self._resolve_assignable_role(role)
-        if target is not None:
-            await self._member.add_roles(target, reason=reason)
+        if target in self._member.roles:
+            return
+        queue = get_action_queue()
+        if queue is None:
+            await self._member.add_roles(target, reason=self._audit_reason(None, reason))
+            return
+        audit_reason = self._audit_reason(queue.command_name, reason)
+
+        async def execute() -> None:
+            await self._member.add_roles(target, reason=audit_reason)
+
+        queue.add(Action(kind="role", execute=execute, dedupe_key=f"add_role:{self.id}:{target.id}"))
 
     async def remove_role(
         self,
@@ -101,5 +208,15 @@ class Member:
         reason: str | None = None,
     ) -> None:
         target = self._resolve_assignable_role(role)
-        if target is not None:
-            await self._member.remove_roles(target, reason=reason)
+        if target not in self._member.roles:
+            return
+        queue = get_action_queue()
+        if queue is None:
+            await self._member.remove_roles(target, reason=self._audit_reason(None, reason))
+            return
+        audit_reason = self._audit_reason(queue.command_name, reason)
+
+        async def execute() -> None:
+            await self._member.remove_roles(target, reason=audit_reason)
+
+        queue.add(Action(kind="role", execute=execute, dedupe_key=f"remove_role:{self.id}:{target.id}"))

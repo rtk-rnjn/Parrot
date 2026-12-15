@@ -1,10 +1,18 @@
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable
 from typing import Protocol
 
 import discord
+
+from ..jinja import TemplateActionError
+from .actions import MAX_DB_WRITES, Action, get_action_queue
+
+_DB_KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+MAX_DB_VALUE_LENGTH = 2000
+MAX_DB_READS = 20
 
 
 class GetFunc(Protocol):
@@ -21,6 +29,10 @@ class DeleteFunc(Protocol):
 
 class ExistsFunc(Protocol):
     def __call__(self, *, guild_id: int, key: str) -> Awaitable[bool]: ...
+
+
+class IncrFunc(Protocol):
+    def __call__(self, *, guild_id: int, key: str, delta: int = 1) -> Awaitable[str]: ...
 
 
 class Database(ABC):
@@ -54,21 +66,115 @@ class ServerDatabase(Database):
         set_func: SetFunc,
         delete_func: DeleteFunc,
         exists_func: ExistsFunc,
+        incr_func: IncrFunc | None = None,
     ) -> None:
         self.guild_id = guild.id
         self.get_func = get_func
         self.set_func = set_func
         self.delete_func = delete_func
         self.exists_func = exists_func
+        self.incr_func = incr_func
+        self._overlay: dict[str, str | None] = {}
+        self._read_count = 0
+        self._write_count = 0
+
+    def _track_read(self) -> None:
+        self._read_count += 1
+        if self._read_count > MAX_DB_READS:
+            msg = "database: per-render database read limit reached"
+            raise TemplateActionError(msg)
+
+    def _track_write(self) -> None:
+        self._write_count += 1
+        if self._write_count > MAX_DB_WRITES:
+            msg = "database: per-render database write limit reached"
+            raise TemplateActionError(msg)
+
+    def _validate_key(self, key: str) -> str:
+        if not isinstance(key, str) or not _DB_KEY.fullmatch(key):
+            msg = "database key must contain 1-64 letters, numbers, '_' or '-'"
+            raise TemplateActionError(msg)
+        return key
 
     async def get(self, key: str, default: str | None = None) -> str | None:
-        return await self.get_func(guild_id=self.guild_id, key=key, default=default)
+        self._track_read()
+        key = self._validate_key(key)
+        if key in self._overlay:
+            value = self._overlay[key]
+            return default if value is None else value
+        try:
+            return await self.get_func(guild_id=self.guild_id, key=key, default=default)
+        except ValueError as error:
+            msg = f"database.get: {error}"
+            raise TemplateActionError(msg) from error
 
-    async def set(self, key: str, value: str) -> None:
-        await self.set_func(guild_id=self.guild_id, key=key, value=value)
+    async def set(self, key: str, value: str | int | bool) -> None:  # noqa: FBT001
+        self._track_write()
+        key = self._validate_key(key)
+        if not isinstance(value, (str, int, bool)) or isinstance(value, float):
+            msg = "database.set: value must be a string, integer, or boolean"
+            raise TemplateActionError(msg)
+        stored = str(value)
+        if len(stored) > MAX_DB_VALUE_LENGTH:
+            msg = "database.set: value exceeds 2000 characters"
+            raise TemplateActionError(msg)
+        try:
+            self._overlay[key] = stored
+            queue = get_action_queue()
+            if queue is None:
+                await self.set_func(guild_id=self.guild_id, key=key, value=stored)
+                return
+
+            async def execute() -> None:
+                await self.set_func(guild_id=self.guild_id, key=key, value=stored)
+
+            queue.add(Action(kind="database_set", execute=execute, dedupe_key=f"database_set:{key}:{stored}"))
+        except ValueError as error:
+            msg = f"database.set: {error}"
+            raise TemplateActionError(msg) from error
 
     async def delete(self, key: str) -> None:
-        await self.delete_func(guild_id=self.guild_id, key=key)
+        self._track_write()
+        key = self._validate_key(key)
+        try:
+            self._overlay[key] = None
+            queue = get_action_queue()
+            if queue is None:
+                await self.delete_func(guild_id=self.guild_id, key=key)
+                return
+
+            async def execute() -> None:
+                await self.delete_func(guild_id=self.guild_id, key=key)
+
+            queue.add(Action(kind="database_delete", execute=execute, dedupe_key=f"database_delete:{key}"))
+        except ValueError as error:
+            msg = f"database.delete: {error}"
+            raise TemplateActionError(msg) from error
 
     async def exists(self, key: str) -> bool:
-        return await self.exists_func(guild_id=self.guild_id, key=key)
+        self._track_read()
+        key = self._validate_key(key)
+        if key in self._overlay:
+            return self._overlay[key] is not None
+        try:
+            return await self.exists_func(guild_id=self.guild_id, key=key)
+        except ValueError as error:
+            msg = f"database.exists: {error}"
+            raise TemplateActionError(msg) from error
+
+    async def incr(self, key: str, delta: int = 1) -> str:
+        self._track_write()
+        key = self._validate_key(key)
+        if not isinstance(delta, int) or isinstance(delta, bool):
+            msg = "database.incr: delta must be an integer"
+            raise TemplateActionError(msg)
+        if self.incr_func is None:
+            msg = "database.incr: atomic increment is unavailable"
+            raise TemplateActionError(msg)
+        try:
+            value = await self.incr_func(guild_id=self.guild_id, key=key, delta=delta)
+        except ValueError as error:
+            msg = f"database.incr: {error}"
+            raise TemplateActionError(msg) from error
+        self._overlay[key] = value
+        return value

@@ -5,9 +5,12 @@ from dataclasses import dataclass, field
 import discord
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class Role:
     _role: discord.Role = field(repr=False)
+
+    def __str__(self) -> str:
+        return self.name
 
     @property
     def id(self) -> int:
@@ -25,9 +28,9 @@ class Role:
         return self._role.mention
 
     @property
-    def color(self) -> discord.Colour:
+    def color(self) -> str:
         """Get role color."""
-        return self._role.color
+        return f"#{self._role.color.value:06x}"
 
     @property
     def position(self) -> int:
@@ -50,6 +53,22 @@ class Role:
         return self._role.mentionable
 
     @property
-    def permissions(self) -> discord.Permissions:
+    def permissions(self) -> dict[str, bool]:
         """Get role permissions."""
-        return self._role.permissions
+        permissions = self._role.permissions
+        return {
+            name: bool(getattr(permissions, name, False))
+            for name in (
+                "administrator",
+                "manage_guild",
+                "manage_roles",
+                "manage_channels",
+                "manage_webhooks",
+                "ban_members",
+                "kick_members",
+                "moderate_members",
+                "add_reactions",
+                "read_messages",
+                "read_message_history",
+            )
+        }

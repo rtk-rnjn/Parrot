@@ -568,6 +568,7 @@ GIVEAWAY = obj(
         "winner_ids": array_of(INT),
     },
     title="Giveaway",
+    description="A giveaway hosted in a guild channel, with its entrants and winners.",
 )
 
 STARBOARD_ENTRY = obj(
@@ -584,6 +585,7 @@ STARBOARD_ENTRY = obj(
         "users": array_of(INT),
     },
     title="Starboard entry",
+    description="A message that has been posted to the guild's starboard.",
 )
 
 COMMAND_CONFIG = obj(
@@ -614,6 +616,7 @@ TAG = obj(
         "used_count": dict_of(INT),
     },
     title="Tag",
+    description="A custom tag defined by a guild administrator.",
 )
 
 CUSTOM_COMMAND = obj(
@@ -626,9 +629,15 @@ CUSTOM_COMMAND = obj(
         "ignored_channels": array_of(INT),
         "enabled": BOOL,
         "require_prefix": BOOL,
+        "created_at": nullable(DATE),
+        "updated_at": nullable(DATE),
+        "forced_disabled": nullable(BOOL),
+        "successful_uses": nullable(INT),
+        "error_uses": nullable(INT),
     },
-    optional=["require_prefix"],
+    optional=["require_prefix", "created_at", "updated_at", "forced_disabled", "successful_uses", "error_uses"],
     title="Custom command",
+    description="A custom command defined by a guild administrator.",
 )
 
 GUILD = obj(

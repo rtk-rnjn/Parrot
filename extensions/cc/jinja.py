@@ -9,7 +9,8 @@ import secrets
 import time
 from typing import Any
 
-from jinja2 import StrictUndefined, TemplateSyntaxError, nodes, pass_eval_context
+from jinja2 import StrictUndefined, TemplateSyntaxError, UndefinedError, nodes, pass_eval_context
+from jinja2.exceptions import SecurityError
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 from jinja2.visitor import NodeVisitor
 
@@ -22,8 +23,10 @@ __all__ = [
     "SandboxOutputLimitExceeded",
     "SandboxRenderError",
     "SandboxSecurityViolation",
+    "SandboxTemplateRuntimeError",
     "SandboxTemplateSyntaxError",
     "SandboxTimeoutExceeded",
+    "TemplateActionError",
     "render_sandboxed",
     "validate_template",
 ]
@@ -73,6 +76,14 @@ SandboxMemoryExceeded = SandboxMemoryExceededError
 
 
 class SandboxInternalError(SandboxRenderError):
+    pass
+
+
+class SandboxTemplateRuntimeError(SandboxRenderError):
+    pass
+
+
+class TemplateActionError(SandboxRenderError):
     pass
 
 
@@ -131,6 +142,7 @@ _BAD_FORMAT = re.compile(r"\{[^{}]*:[^{}]*(?:\d{6,}|\{)")
 _PAD_METHODS = frozenset({"center", "ljust", "rjust", "zfill"})
 SEQUENCE_TYPES = (str, bytes, tuple, list)
 DISABLED_FILTERS = ("center", "indent", "format", "batch", "slice")
+DISABLED_GLOBALS = ("lipsum", "cycler", "joiner")
 
 
 @dataclasses.dataclass
@@ -148,11 +160,32 @@ class HardenedSandboxedEnvironment(ImmutableSandboxedEnvironment):
     def __init__(self, config: SandboxConfig, **kwargs: Any) -> None:
         super().__init__(undefined=StrictUndefined, **kwargs)
         self._cfg = config
-        self.globals = {_TICK_NAME: self._tick}
+        self.globals[_TICK_NAME] = self._tick
+        self.globals["range"] = self._guard_range
         for name in DISABLED_FILTERS:
             self.filters.pop(name, None)
+        for name in DISABLED_GLOBALS:
+            self.globals.pop(name, None)
         self.filters["replace"] = self._filter_replace
         self.filters["join"] = self._guard_join(self.filters["join"])
+
+    def _guard_range(self, *args: int) -> range:
+        if len(args) not in (1, 2, 3):
+            msg = "range expects one to three integer arguments"
+            raise SandboxOperatorLimitExceeded(msg)
+        if not all(isinstance(value, int) for value in args):
+            msg = "range arguments must be integers"
+            raise SandboxOperatorLimitExceeded(msg)
+        try:
+            value = range(*args)
+        except (TypeError, ValueError) as error:
+            msg = f"range arguments are invalid: {error}"
+            raise SandboxOperatorLimitExceeded(msg) from error
+        length = len(value)
+        if length > self._cfg.max_loop_steps or length > self._cfg.max_combined_sequence_length:
+            msg = "range result exceeds configured limit"
+            raise SandboxOperatorLimitExceeded(msg)
+        return value
 
     def _tick(self) -> None:
         budget = _budget.get()
@@ -220,6 +253,23 @@ class HardenedSandboxedEnvironment(ImmutableSandboxedEnvironment):
         owner = getattr(obj, "__self__", None)
         if isinstance(owner, (str, bytes)):
             self._guard_text_call(owner, getattr(obj, "__name__", ""), args)
+        if obj is range or getattr(obj, "__name__", "") == "range":
+            if len(args) == 1:
+                start, stop, step = 0, args[0], 1
+            elif len(args) == 2:  # noqa: PLR2004
+                start, stop, step = args[0], args[1], 1
+            elif len(args) == 3:  # noqa: PLR2004
+                start, stop, step = args[0], args[1], args[2]
+            else:
+                start = stop = 0
+                step = 1
+            if not all(isinstance(value, int) for value in (start, stop, step)):
+                msg = "range arguments must be integers"
+                raise SandboxOperatorLimitExceeded(msg)
+            length = len(range(start, stop, step))
+            if length > self._cfg.max_loop_steps or length > self._cfg.max_combined_sequence_length:
+                msg = "range result exceeds configured limit"
+                raise SandboxOperatorLimitExceeded(msg)
         result = super().call(context, obj, *args, **kwargs)
         if isinstance(result, SEQUENCE_TYPES) and len(result) > self._cfg.max_combined_sequence_length:
             msg = "result length exceeds configured limit"
@@ -346,15 +396,29 @@ async def _collect(template: Any, context: dict[str, Any]) -> str:
     return "".join(parts)
 
 
-async def render_sandboxed(code: str, **context: Any) -> str:
-    config.validate()
+async def render_sandboxed(code: str, *, action_queue: Any | None = None, **context: Any) -> str:
+    from .variables.actions import reset_action_queue, set_action_queue  # noqa: PLC0415
+
     template = _compile(code)
 
     token = _budget.set(_Budget(deadline=time.monotonic() + config.wall_timeout_seconds))
+    action_token = set_action_queue(action_queue)
     try:
         return await asyncio.wait_for(_collect(template, context), config.wall_timeout_seconds)
+    except SandboxRenderError:
+        raise
+    except SecurityError as error:
+        msg = f"sandbox security violation: {error}"
+        raise SandboxSecurityViolation(msg) from error
+    except UndefinedError as error:
+        msg = f"undefined template variable: {error}"
+        raise SandboxTemplateRuntimeError(msg) from error
+    except (AttributeError, TypeError, ZeroDivisionError, ArithmeticError, ValueError) as error:
+        msg = f"template runtime error: {error}"
+        raise SandboxTemplateRuntimeError(msg) from error
     except TimeoutError as error:
-        msg = "template took too long to render"
+        msg = "template render wait exceeded the 1.5s render budget"
         raise SandboxTimeoutExceeded(msg) from error
     finally:
         _budget.reset(token)
+        reset_action_queue(action_token)

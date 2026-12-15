@@ -38,6 +38,13 @@ class RedisKeys(StrEnum):
     GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS = "guild:{guild_id}:custom_command:{command_name}:ignored_channels"
     GUILD_CUSTOM_COMMAND_ENABLED = "guild:{guild_id}:custom_command:{command_name}:enabled"
     GUILD_CUSTOM_COMMAND_REQUIRE_PREFIX = "guild:{guild_id}:custom_command:{command_name}:require_prefix"
+    GUILD_CUSTOM_COMMAND_CREATED_AT = "guild:{guild_id}:custom_command:{command_name}:created_at"
+    GUILD_CUSTOM_COMMAND_UPDATED_AT = "guild:{guild_id}:custom_command:{command_name}:updated_at"
+    GUILD_CUSTOM_COMMAND_FORCED_DISABLED = "guild:{guild_id}:custom_command:{command_name}:forced_disabled"
+    GUILD_CUSTOM_COMMAND_SUCCESSFUL_USES = "guild:{guild_id}:custom_command:{command_name}:successful_uses"
+    GUILD_CUSTOM_COMMAND_ERROR_USES = "guild:{guild_id}:custom_command:{command_name}:error_uses"
+    GUILD_CUSTOM_COMMAND_ERROR_STREAK = "guild:{guild_id}:custom_command:{command_name}:error_streak"
+    GUILD_CUSTOM_COMMAND_ERROR_STREAK_USERS = "guild:{guild_id}:custom_command:{command_name}:error_streak_users"
     GUILD_CUSTOM_COMMAND_DB = "guild:{guild_id}:custom_command_db"
 
     GUILD_TAG_NAMES = "guild:{guild_id}:tag_names"

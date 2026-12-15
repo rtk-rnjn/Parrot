@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import datetime as dt
 import functools
 import inspect
 import logging
 import math
 import re
+import time
 from typing import TYPE_CHECKING, Annotated
 
 import discord
@@ -14,8 +16,9 @@ from discord.ext import commands
 from core import BaseLayoutView, PaginationView
 from core.utils.database.models import CustomCommand as CustomCommandModel
 
-from .jinja import SandboxRenderError, render_sandboxed, validate_template
+from .jinja import SandboxForbiddenSyntax, SandboxRenderError, SandboxTemplateSyntaxError, render_sandboxed, validate_template
 from .variables import Channel, Member, Message, Server, ServerDatabase
+from .variables.actions import ActionQueue
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -32,6 +35,7 @@ DETAIL_RESPONSE_LIMIT = 1500
 LOGS_SHOWN = 10
 LOG_ENTRY_LIMIT = 300
 SELECT_LIMIT = 25
+COMMAND_SNAPSHOT_TTL_SECONDS = 30
 
 CUSTOM_COMMAND_HELP = r"""
 # Custom Commands Overview
@@ -46,6 +50,12 @@ You can insert variables (like the user's name), create conditions (`if`/`else`)
 - `{% ... %}` : Executes logic like loops, conditions, or actions (`{% do message.add_reaction('👋') %}`).
 
 *Note: Templates are strictly sandboxed. Infinite loops, heavy math, and external imports are disabled to keep the bot safe and responsive.*
+Templates use Jinja globals `author`, `message`, `guild`, `channel`, and `database`.
+Limits include 20,000 loop steps, a 1.5-second render deadline, 256 KiB output, 20,000 combined sequence length,
+and a 20,000-element `range` cap. `center`, `indent`, `format`, `batch`, and `slice` filters are disabled.
+Template syntax errors disable a command immediately. Repeated template runtime failures may auto-disable it after
+five failures from at least three users or 25 failures from anyone. Discord/API and storage outages do not count.
+Actions run only after a successful template render.
 """
 
 
@@ -92,7 +102,7 @@ CUSTOM_COMMAND_VARIABLES_PAGES = [
         - `guild.name`: Server name (`str`)
         - `guild.description`: Server description (`None` if not set)
         - `guild.vanity_url`: Vanity invite code (`None` if not set)
-        - `guild.preferred_locale`: Server language code (e.g., `en_US`)
+        - `guild.preferred_locale`: Server language code (e.g., `en-US`)
 
         **Stats & Boosts**
         - `guild.member_count`: Total member count
@@ -213,7 +223,7 @@ CUSTOM_COMMAND_EXAMPLES_PAGES = [
         \N{BAR CHART} **{{ guild.name }}**
         \N{BULLET} Members: **{{ guild.member_count }}** ({{ 1000 - (guild.member_count or 0) }} until 1,000!)
         \N{BULLET} Boosts: **{{ guild.premium_subscription_count or 0 }}** (Tier {{ guild.premium_tier }})
-        {% if guild.vanity_url %}\N{BULLET} Invite: [https://discord.gg/](https://discord.gg/){{ guild.vanity_url }}{% endif %}
+        {% if guild.vanity_url %}\N{BULLET} Invite: https://discord.gg/{{ guild.vanity_url }}{% endif %}
         ```
         """),
     ),
@@ -586,6 +596,8 @@ class CustomCommandPanel(BaseLayoutView):
         badges = []
         if not command.get("enabled", True):
             badges.append("disabled")
+        if command.get("forced_disabled"):
+            badges.append("auto-disabled")
         if not command.get("require_prefix", True):
             badges.append("no prefix")
         suffix = f" \N{MIDDLE DOT} {' \N{MIDDLE DOT} '.join(badges)}" if badges else ""
@@ -650,17 +662,34 @@ class CustomCommandPanel(BaseLayoutView):
 
         enabled = command.get("enabled", True)
         require_prefix = command.get("require_prefix", True)
+        forced_disabled = bool(command.get("forced_disabled"))
         response = command["response"]
         shown = response if len(response) <= DETAIL_RESPONSE_LIMIT else f"{response[:DETAIL_RESPONSE_LIMIT]}\n\N{HORIZONTAL ELLIPSIS}"
 
         items: list[discord.ui.Item] = [
             discord.ui.TextDisplay(
                 f"## `{trigger_text(command, self.prefix)}`\n"
-                f"-# {'enabled' if enabled else 'disabled'} \N{MIDDLE DOT} "
+                f"-# {'auto-disabled' if forced_disabled else ('enabled' if enabled else 'disabled')} \N{MIDDLE DOT} "
                 f"{'requires the prefix' if require_prefix else 'triggers without a prefix'}"
             ),
             discord.ui.TextDisplay(f"```jinja\n{shown.replace('```', chr(39) * 3)}\n```"),
         ]
+        error_lines = []
+        last_error = command.get("last_error")
+        last_error_at = command.get("last_error_at")
+        forced_disabled_at = command.get("forced_disabled_at")
+        if isinstance(last_error, str) and last_error:
+            error_lines.append(f"**Last error:** {last_error[:300].replace('`', chr(39))}")
+        if isinstance(last_error_at, dt.datetime):
+            if last_error_at.tzinfo is None:
+                last_error_at = last_error_at.replace(tzinfo=dt.UTC)
+            error_lines.append(f"**Last error at:** {discord.utils.format_dt(last_error_at, 'F')}")
+        if forced_disabled and isinstance(forced_disabled_at, dt.datetime):
+            if forced_disabled_at.tzinfo is None:
+                forced_disabled_at = forced_disabled_at.replace(tzinfo=dt.UTC)
+            error_lines.append(f"**Auto-disabled at:** {discord.utils.format_dt(forced_disabled_at, 'F')}")
+        if error_lines:
+            items.append(discord.ui.TextDisplay("\n".join(error_lines)))
 
         roles = " ".join(f"<@&{role_id}>" for role_id in command["ignored_roles"])
         channels = " ".join(f"<#{channel_id}>" for channel_id in command["ignored_channels"])
@@ -689,6 +718,7 @@ class CustomCommandPanel(BaseLayoutView):
                 )
             )
         else:
+            toggle_label = "Re-enable" if forced_disabled else ("Disable" if enabled else "Enable")
             items.append(
                 discord.ui.ActionRow(
                     PanelButton(
@@ -696,7 +726,7 @@ class CustomCommandPanel(BaseLayoutView):
                         label="Edit",
                         style=discord.ButtonStyle.blurple,
                     ),
-                    PanelButton(self.toggle, label="Disable" if enabled else "Enable"),
+                    PanelButton(self.toggle, label=toggle_label),
                     PanelButton(
                         self.ask_delete,
                         label="Delete",
@@ -740,6 +770,9 @@ class CustomCommandPanel(BaseLayoutView):
 
     async def after_save(self, interaction: discord.Interaction[Bot], name: str, notice: str) -> None:
         self.mode, self.selected, self.confirm_delete = "detail", name, False
+        cog = interaction.client.get_cog("Custom Commands")
+        if isinstance(cog, CC):
+            cog._invalidate_command_snapshot(self.guild.id)  # noqa: SLF001
         await self.render(interaction, reload=True)
         await interaction.followup.send(notice, ephemeral=True)
 
@@ -780,11 +813,22 @@ class CustomCommandPanel(BaseLayoutView):
     async def toggle(self, interaction: discord.Interaction[Bot]) -> None:
         command = self.find(self.selected)
         if command is not None:
-            await interaction.client.database.edit_custom_command(
-                guild_id=self.guild.id,
-                name=command["name"],
-                enabled=not command.get("enabled", True),
-            )
+            if command.get("forced_disabled"):
+                await interaction.client.database.edit_custom_command(
+                    guild_id=self.guild.id,
+                    name=command["name"],
+                    enabled=True,
+                    forced_disabled=False,
+                )
+            else:
+                await interaction.client.database.edit_custom_command(
+                    guild_id=self.guild.id,
+                    name=command["name"],
+                    enabled=not command.get("enabled", True),
+                )
+            cog = interaction.client.get_cog("Custom Commands")
+            if isinstance(cog, CC):
+                cog._invalidate_command_snapshot(self.guild.id)  # noqa: SLF001
         await self.render(interaction, reload=True)
 
     async def ask_delete(self, interaction: discord.Interaction[Bot]) -> None:
@@ -798,6 +842,10 @@ class CustomCommandPanel(BaseLayoutView):
     async def delete_confirmed(self, interaction: discord.Interaction[Bot]) -> None:
         name = self.selected
         deleted = bool(name) and await interaction.client.database.delete_custom_command(guild_id=self.guild.id, name=name)
+        if deleted:
+            cog = interaction.client.get_cog("Custom Commands")
+            if isinstance(cog, CC):
+                cog._invalidate_command_snapshot(self.guild.id)  # noqa: SLF001
         self.mode, self.selected, self.confirm_delete = "list", None, False
         await self.render(interaction, reload=True)
         await interaction.followup.send(
@@ -814,7 +862,22 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
         self._cooldown_mapping = commands.CooldownMapping.from_cooldown(10, 10.0, commands.BucketType.guild)
+        self._user_cooldown_mapping = commands.CooldownMapping.from_cooldown(3, 10.0, commands.BucketType.member)
+        self._command_snapshot: dict[int, tuple[float, set[str]]] = {}
         _log.debug("Cog loaded: %s", self.__class__.__name__)
+
+    async def _known_custom_command_names(self, guild_id: int) -> set[str]:
+        cached = self._command_snapshot.get(guild_id)
+        now = time.monotonic()
+        if cached is not None and now - cached[0] < COMMAND_SNAPSHOT_TTL_SECONDS:
+            return cached[1]
+        commands = await self.bot.database.get_custom_commands(guild_id)
+        names = {command["name"] for command in commands if command.get("enabled", True) and not command.get("forced_disabled", False)}
+        self._command_snapshot[guild_id] = (now, names)
+        return names
+
+    def _invalidate_command_snapshot(self, guild_id: int) -> None:
+        self._command_snapshot.pop(guild_id, None)
 
     async def open_panel(self, ctx: commands.Context[Bot], *, selected: str | None = None) -> None:
         if TYPE_CHECKING:
@@ -861,7 +924,6 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
     def prepare_context(self, ctx: commands.Context[Bot]) -> dict[str, object]:
         if TYPE_CHECKING:
             assert ctx.guild is not None
-            assert isinstance(ctx.channel, discord.abc.GuildChannel)
             assert isinstance(ctx.author, discord.Member)
 
         internal_db = self.bot.database.cc_internal_database
@@ -876,22 +938,30 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
                 set_func=internal_db.set,
                 delete_func=internal_db.delete,
                 exists_func=internal_db.exists,
+                incr_func=internal_db.incr,
             ),
         }
 
     @staticmethod
     def _log_entry(message: discord.Message, name: str, *, error: str | None = None) -> str:
         author = discord.utils.escape_markdown(str(message.author))
-        entry = f"<t:{int(message.created_at.timestamp())}:R> {author} (`{message.author.id}`) ran `{name}` in <#{message.channel.id}>"
+        entry = f"{discord.utils.format_dt(message.created_at, 'R')} {author} (`{message.author.id}`) ran `{name}` in <#{message.channel.id}>"
         return f"{entry} - failed: {' '.join(error.split())[:200]}" if error else entry
 
-    async def _render_custom_command(self, ctx: commands.Context[Bot], response: str, name: str) -> str | None:
+    async def _render_custom_command(
+        self,
+        ctx: commands.Context[Bot],
+        response: str,
+        name: str,
+    ) -> tuple[str | None, ActionQueue | None]:
         if TYPE_CHECKING:
             assert ctx.guild is not None
             assert isinstance(ctx.author, discord.Member)
 
+        queue = ActionQueue(command_name=name, trigger_user_id=ctx.author.id)
         try:
-            return await render_sandboxed(response, **self.prepare_context(ctx))
+            rendered = await render_sandboxed(response, action_queue=queue, **self.prepare_context(ctx))
+            return rendered, queue
         except SandboxRenderError as error:
             _log.warning(
                 "Custom command %r failed in guild %s",
@@ -899,21 +969,43 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
                 ctx.guild.id,
                 exc_info=error,
             )
-            reason = str(error) if isinstance(error, SandboxRenderError) else f"{type(error).__name__}: {error}"
+            reason = str(error)
             await self.bot.database.push_custom_command_log(
                 guild_id=ctx.guild.id,
                 log_entry=self._log_entry(ctx.message, name, error=reason),
             )
+            static = isinstance(error, (SandboxTemplateSyntaxError, SandboxForbiddenSyntax))
+            tripped = await self.bot.database.record_custom_command_error(
+                guild_id=ctx.guild.id,
+                name=name,
+                response=response,
+                user_id=ctx.author.id,
+                reason=reason,
+                static=static,
+            )
+            if tripped:
+                _log.warning("Custom command %r was automatically disabled in guild %s", name, ctx.guild.id)
 
             if ctx.author.guild_permissions.administrator:
                 content = f"```ansi\n{Fore.BLUE}Error while rendering cc id: {name}\n{Fore.RED}{reason[:1200].replace('```', chr(39) * 3)}```"
             else:
                 content = "This custom command is currently broken. An admin can check `cc logs` for details."
-            await ctx.reply(content, allowed_mentions=discord.AllowedMentions.none())
-            return None
+            try:
+                await ctx.reply(content, allowed_mentions=discord.AllowedMentions.none())
+            except (discord.Forbidden, discord.HTTPException) as send_error:
+                _log.info("Could not send custom-command render error in guild %s: %s", ctx.guild.id, send_error)
+            return None, None
+        except (discord.HTTPException, OSError, RuntimeError) as error:
+            _log.warning("Environmental custom-command render failure in guild %s: %s", ctx.guild.id, error)
+            if ctx.author.guild_permissions.administrator:
+                await ctx.reply(
+                    "This custom command could not run because a service or Discord API is unavailable.",
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+            return None, None
 
     @commands.Cog.listener()
-    async def on_message(self, message: discord.Message) -> None:  # noqa: PLR0911
+    async def on_message(self, message: discord.Message) -> None:  # noqa: PLR0911, PLR0912
         if message.guild is None or message.author.bot or not message.content or not isinstance(message.author, discord.Member):
             return
 
@@ -926,9 +1018,11 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         name = (word or "").lower()
         if not VALID_COMMAND_NAME.match(name):
             return
+        known_names = await self._known_custom_command_names(message.guild.id)
+        if name not in known_names:
+            return
 
-        command_enabled = await self.bot.database.is_custom_command_enabled(guild_id=message.guild.id, name=name)
-        if not command_enabled:
+        if not await self.bot.database.is_custom_command_runnable(guild_id=message.guild.id, name=name):
             return
 
         require_prefix = await self.bot.database.does_custom_command_require_prefix(guild_id=message.guild.id, name=name)
@@ -949,6 +1043,16 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if any(role.id in ignored_roles for role in message.author.roles):
             return
 
+        user_bucket = self._user_cooldown_mapping.get_bucket(message)
+        retry_after = user_bucket.update_rate_limit() if user_bucket is not None else None
+        if retry_after:
+            _log.info(
+                "Custom command '%s' invoked too quickly by user %s in guild %s.",
+                name,
+                message.author.id,
+                message.guild.id,
+            )
+            return
         bucket = self._cooldown_mapping.get_bucket(message)
         retry_after = bucket.update_rate_limit() if bucket is not None else None
         if retry_after:
@@ -965,17 +1069,30 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if response is None:
             return
 
-        rendered = await self._render_custom_command(context, response, name)
+        rendered, queue = await self._render_custom_command(context, response, name)
         if rendered is None:
             return
 
-        await self.bot.database.push_custom_command_log(guild_id=message.guild.id, log_entry=self._log_entry(message, name))
         cleaned = rendered.strip()
         if not cleaned:
             return
         if len(cleaned) > DISCORD_MESSAGE_LIMIT:
             cleaned = f"{cleaned[:1999]}\N{HORIZONTAL ELLIPSIS}"
-        await message.channel.send(cleaned, allowed_mentions=discord.AllowedMentions.none())
+        if queue is not None:
+            try:
+                action_errors = await queue.execute()
+            except (discord.Forbidden, discord.HTTPException) as error:
+                _log.warning("Custom command action failed environmentally in guild %s: %s", message.guild.id, error)
+                action_errors = []
+            for error in action_errors:
+                _log.warning("Custom command action failed in guild %s: %s", message.guild.id, error)
+        try:
+            await message.channel.send(cleaned, allowed_mentions=discord.AllowedMentions.none())
+        except (discord.Forbidden, discord.HTTPException) as error:
+            _log.info("Could not send custom command %r in guild %s: %s", name, message.guild.id, error)
+            return
+
+        await self.bot.database.record_custom_command_success(guild_id=message.guild.id, name=name)
 
     @cc.command(name="edit")
     @commands.has_permissions(administrator=True)
@@ -1012,6 +1129,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if not result:
             await ctx.reply(f"No command with the name `{name}` exists.")
             return
+        self._invalidate_command_snapshot(ctx.guild.id)
 
         await ctx.reply(f"Command `{name}` deleted.")
 
@@ -1045,6 +1163,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if not result:
             await ctx.reply(f"Failed to rename `{old_name}` to `{new_name}`. The new name may already be taken.")
             return
+        self._invalidate_command_snapshot(ctx.guild.id)
 
         await ctx.reply(f"Command `{old_name}` has been renamed to `{new_name}`.")
 

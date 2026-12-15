@@ -503,7 +503,7 @@ def _build_cve_container(
     sev_label, sev_tag, colour = _cvss_appearance(record.cvss, is_kev=record.is_kev)
     container = discord.ui.Container(accent_colour=discord.Colour(colour))
 
-    pub_str = f" | Published <t:{int(record.published.timestamp())}:R>" if record.published else ""
+    pub_str = f" | Published {discord.utils.format_dt(record.published, 'R')}" if record.published else ""
     assigner_str = f" | CNA: `{record.assigner}`" if record.assigner else ""
     sources_str = f" | Sources: `{', '.join(record.sources_used)}`" if record.sources_used else ""
 
@@ -786,7 +786,7 @@ def _build_news_container(
     badge_tag = "[KEV]" if item.is_kev_alert else "[NEWS]"
     container = discord.ui.Container(accent_colour=discord.Colour(colour))
 
-    pub_str = f" | <t:{int(item.published.timestamp())}:R>" if item.published else ""
+    pub_str = f" | {discord.utils.format_dt(item.published, 'R')}" if item.published else ""
     header_md = f"### {badge_tag} [{item.title[:220]}]({item.url})\n-# **{item.source_name}**{pub_str}"
 
     section = discord.ui.Section(

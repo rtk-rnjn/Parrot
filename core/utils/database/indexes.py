@@ -22,6 +22,22 @@ class IndexesMixin(DatabaseMixin):
             task_group.create_task(self._ensure_mod_action_indexes())
             task_group.create_task(self._ensure_command_config_indexes())
             task_group.create_task(self._ensure_tag_indexes())
+            task_group.create_task(self._ensure_custom_command_indexes())
+
+    async def _ensure_custom_command_indexes(self) -> None:
+        await self.custom_commands_collection.update_many(
+            {"successful_uses": None},
+            {"$set": {"successful_uses": 0}},
+        )
+        await self.custom_commands_collection.update_many(
+            {"error_uses": None},
+            {"$set": {"error_uses": 0}},
+        )
+        await self.custom_commands_collection.create_index(
+            [("guild_id", ASCENDING), ("name", ASCENDING)],
+            name="custom_command_guild_name",
+            unique=True,
+        )
 
     async def _ensure_tag_indexes(self) -> None:
         await self.tags_collection.create_indexes(

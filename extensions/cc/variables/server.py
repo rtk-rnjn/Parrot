@@ -65,12 +65,20 @@ class Server:
     @property
     def preferred_locale(self) -> str:
         """Get server preferred locale."""
-        return self._guild.preferred_locale.name
+        return self._guild.preferred_locale.value
 
     @property
     def afk_timeout(self) -> int:
         """Get server AFK timeout."""
         return self._guild.afk_timeout
+
+    @property
+    def owner_id(self) -> int:
+        return self._guild.owner_id or 0
+
+    @property
+    def created_at(self) -> float:
+        return self._guild.created_at.timestamp()
 
     @property
     def icon(self) -> str | None:
@@ -86,8 +94,3 @@ class Server:
     def discovery_splash(self) -> str | None:
         """Get server discovery splash."""
         return getattr(self._guild.discovery_splash, "url", None)
-
-    async def _check_perms(self, **perms: bool) -> bool:
-        """Check if the bot has the required permissions in the server."""
-        permissions = discord.Permissions(**perms)
-        return self._guild.me.guild_permissions >= permissions

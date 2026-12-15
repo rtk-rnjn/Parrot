@@ -4,7 +4,7 @@ import re
 from typing import Any
 
 import discord
-from bson import ObjectId
+from pymongo import ReturnDocument
 
 from ..base import DatabaseMixin
 from ..cache_keys import RedisKeys
@@ -13,14 +13,31 @@ from ..models import CustomCommand
 _DB_KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _DB_MAX_VALUE_LENGTH = 2000
 
-try:
-    MISSING: Any = sentinel("MISSING")
-except NameError:
-    MISSING = discord.utils.MISSING
+# Error circuit breaker
+ERROR_STREAK_LIMIT = 5  # consecutive failures needed to trip...
+ERROR_STREAK_MIN_USERS = 3  # ...if they came from at least this many distinct users
+ERROR_STREAK_HARD_LIMIT = 25  # ...or this many from anyone (covers rarely-used commands)
+ERROR_STREAK_TTL = 24 * 60 * 60  # old errors stop counting after a day without activity
+
+_CLEARED_ERROR_STATE: dict[str, Any] = {
+    "forced_disabled": False,
+    "forced_disabled_at": None,
+    "last_error": None,
+    "last_error_at": None,
+}
+
+MISSING: Any = discord.utils.MISSING
 
 
 def _db_hash_key(guild_id: int) -> str:
     return RedisKeys.GUILD_CUSTOM_COMMAND_DB.format(guild_id=guild_id)
+
+
+def _streak_keys(guild_id: int, command_name: str) -> tuple[str, str]:
+    return (
+        RedisKeys.GUILD_CUSTOM_COMMAND_ERROR_STREAK.format(guild_id=guild_id, command_name=command_name),
+        RedisKeys.GUILD_CUSTOM_COMMAND_ERROR_STREAK_USERS.format(guild_id=guild_id, command_name=command_name),
+    )
 
 
 def _validate_db_key(key: str) -> str:
@@ -61,15 +78,57 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
             command["name"],
         )
 
-    async def __invalidate_custom_command_cache(self, guild_id: int, command_name: str) -> None:
-        await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_RESPONSE.format(guild_id=guild_id, command_name=command_name))
-        await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES.format(guild_id=guild_id, command_name=command_name))
-        await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS.format(guild_id=guild_id, command_name=command_name))
-        await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_ENABLED.format(guild_id=guild_id, command_name=command_name))
-        await self.redis_client.srem(
-            RedisKeys.GUILD_CUSTOM_COMMAND_NAMES.format(guild_id=guild_id),
-            command_name,
+        created_at = command.get("created_at")
+        if created_at:
+            await self.redis_client.set(
+                RedisKeys.GUILD_CUSTOM_COMMAND_CREATED_AT.format(guild_id=guild_id, command_name=command["name"]),
+                int(created_at.timestamp()),
+            )
+
+        updated_at = command.get("updated_at")
+        if updated_at:
+            await self.redis_client.set(
+                RedisKeys.GUILD_CUSTOM_COMMAND_UPDATED_AT.format(guild_id=guild_id, command_name=command["name"]),
+                int(updated_at.timestamp()),
+            )
+
+        await self.redis_client.set(
+            RedisKeys.GUILD_CUSTOM_COMMAND_FORCED_DISABLED.format(guild_id=guild_id, command_name=command["name"]),
+            int(bool(command.get("forced_disabled"))),
         )
+
+        successful_uses = command.get("successful_uses")
+        if successful_uses is not None:
+            await self.redis_client.set(
+                RedisKeys.GUILD_CUSTOM_COMMAND_SUCCESSFUL_USES.format(guild_id=guild_id, command_name=command["name"]),
+                successful_uses,
+            )
+
+        error_uses = command.get("error_uses")
+        if error_uses is not None:
+            await self.redis_client.set(
+                RedisKeys.GUILD_CUSTOM_COMMAND_ERROR_USES.format(guild_id=guild_id, command_name=command["name"]),
+                error_uses,
+            )
+
+    async def __invalidate_custom_command_cache(self, guild_id: int, command_name: str) -> None:
+        per_command_keys = (
+            RedisKeys.GUILD_CUSTOM_COMMAND_RESPONSE,
+            RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_ROLES,
+            RedisKeys.GUILD_CUSTOM_COMMAND_IGNORED_CHANNELS,
+            RedisKeys.GUILD_CUSTOM_COMMAND_ENABLED,
+            RedisKeys.GUILD_CUSTOM_COMMAND_REQUIRE_PREFIX,
+            RedisKeys.GUILD_CUSTOM_COMMAND_CREATED_AT,
+            RedisKeys.GUILD_CUSTOM_COMMAND_UPDATED_AT,
+            RedisKeys.GUILD_CUSTOM_COMMAND_FORCED_DISABLED,
+            RedisKeys.GUILD_CUSTOM_COMMAND_SUCCESSFUL_USES,
+            RedisKeys.GUILD_CUSTOM_COMMAND_ERROR_USES,
+        )
+        await self.redis_client.delete(
+            *(key.format(guild_id=guild_id, command_name=command_name) for key in per_command_keys),
+            *_streak_keys(guild_id, command_name),
+        )
+        await self.redis_client.srem(RedisKeys.GUILD_CUSTOM_COMMAND_NAMES.format(guild_id=guild_id), command_name)
 
     async def add_custom_command(
         self,
@@ -81,22 +140,31 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         ignored_channels: list[int] | None = None,
         require_prefix: bool = True,
     ) -> bool:
-        await self.custom_commands_collection.insert_one(
+        now = discord.utils.utcnow()
+        result = await self.custom_commands_collection.update_one(
+            {"guild_id": guild_id, "name": name},
             {
-                "_id": ObjectId(),
-                "guild_id": guild_id,
-                "name": name,
-                "response": response,
-                "ignored_roles": ignored_roles or [],
-                "ignored_channels": ignored_channels or [],
-                "enabled": True,
-                "require_prefix": require_prefix,
-            }
+                "$setOnInsert": {
+                    "response": response,
+                    "ignored_roles": ignored_roles or [],
+                    "ignored_channels": ignored_channels or [],
+                    "enabled": True,
+                    "require_prefix": require_prefix,
+                    "created_at": now,
+                    "updated_at": now,
+                    "forced_disabled": False,
+                    "forced_disabled_at": None,
+                    "last_error": None,
+                    "last_error_at": None,
+                    "successful_uses": 0,
+                    "error_uses": 0,
+                }
+            },
+            upsert=True,
         )
+        return result.upserted_id is not None
 
-        return True
-
-    async def edit_custom_command(
+    async def edit_custom_command(  # noqa: PLR0912
         self,
         *,
         guild_id: int,
@@ -106,8 +174,11 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         ignored_channels: list[int] = MISSING,
         enabled: bool = MISSING,
         require_prefix: bool = MISSING,
+        forced_disabled: bool = MISSING,
+        successful_uses: int = MISSING,
+        error_uses: int = MISSING,
     ) -> bool:
-        payload = {}
+        payload: dict[str, Any] = {}
         if response is not MISSING:
             payload["response"] = response
         if ignored_roles is not MISSING:
@@ -118,17 +189,161 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
             payload["enabled"] = enabled
         if require_prefix is not MISSING:
             payload["require_prefix"] = require_prefix
+        if forced_disabled is not MISSING:
+            if forced_disabled:
+                payload["forced_disabled"] = True
+                payload["forced_disabled_at"] = discord.utils.utcnow()
+            else:
+                payload |= _CLEARED_ERROR_STATE
+        if successful_uses is not MISSING:
+            payload["successful_uses"] = successful_uses
+        if error_uses is not MISSING:
+            payload["error_uses"] = error_uses
 
-        result = await self.custom_commands_collection.update_one({"guild_id": guild_id, "name": name}, {"$set": payload})
-        if result.matched_count == 0:
+        if payload:
+            payload["updated_at"] = discord.utils.utcnow()
+
+        before = await self.custom_commands_collection.find_one_and_update(
+            {"guild_id": guild_id, "name": name},
+            {"$set": payload},
+            projection={"response": 1},
+        )
+        if before is None:
             return False
+
+        # Only a *changed* template lifts an automatic disable. Re-saving the same text (for example when
+        # editing only the ignored channels) keeps it disabled. The filter on `response` makes sure a breaker
+        # trip that raced with this edit can't be wiped for a template that is still the new one.
+        if response is not MISSING and forced_disabled is MISSING and before["response"] != response:
+            await self.custom_commands_collection.update_one(
+                {"guild_id": guild_id, "name": name, "response": response},
+                {"$set": _CLEARED_ERROR_STATE},
+            )
 
         await self.__invalidate_custom_command_cache(guild_id, name)
         return True
 
+    async def get_custom_command_successful_uses(self, *, guild_id: int, name: str) -> int | None:
+        cached = await self.redis_client.get(RedisKeys.GUILD_CUSTOM_COMMAND_SUCCESSFUL_USES.format(guild_id=guild_id, command_name=name))
+        if cached is not None:
+            return int(cached)
+
+        command = await self.custom_commands_collection.find_one({"guild_id": guild_id, "name": name}, {"successful_uses": 1})
+        if command is None:
+            return None
+
+        successful_uses = command.get("successful_uses")
+        if successful_uses is not None:
+            await self.redis_client.set(
+                RedisKeys.GUILD_CUSTOM_COMMAND_SUCCESSFUL_USES.format(guild_id=guild_id, command_name=name),
+                successful_uses,
+            )
+        return successful_uses
+
+    async def get_custom_command_error_uses(self, *, guild_id: int, name: str) -> int | None:
+        cached = await self.redis_client.get(RedisKeys.GUILD_CUSTOM_COMMAND_ERROR_USES.format(guild_id=guild_id, command_name=name))
+        if cached is not None:
+            return int(cached)
+
+        command = await self.custom_commands_collection.find_one({"guild_id": guild_id, "name": name}, {"error_uses": 1})
+        if command is None:
+            return None
+
+        error_uses = command.get("error_uses")
+        if error_uses is not None:
+            await self.redis_client.set(
+                RedisKeys.GUILD_CUSTOM_COMMAND_ERROR_USES.format(guild_id=guild_id, command_name=name),
+                error_uses,
+            )
+        return error_uses
+
+    async def increment_custom_command_successful_uses(self, *, guild_id: int, name: str) -> None:
+        await self.custom_commands_collection.update_one(
+            {"guild_id": guild_id, "name": name, "successful_uses": None},
+            {"$set": {"successful_uses": 0}},
+        )
+        await self.custom_commands_collection.update_one({"guild_id": guild_id, "name": name}, {"$inc": {"successful_uses": 1}})
+        await self.redis_client.incr(RedisKeys.GUILD_CUSTOM_COMMAND_SUCCESSFUL_USES.format(guild_id=guild_id, command_name=name))
+
+    async def increment_custom_command_error_uses(self, *, guild_id: int, name: str) -> None:
+        await self.custom_commands_collection.update_one(
+            {"guild_id": guild_id, "name": name, "error_uses": None},
+            {"$set": {"error_uses": 0}},
+        )
+        await self.custom_commands_collection.update_one({"guild_id": guild_id, "name": name}, {"$inc": {"error_uses": 1}})
+        await self.redis_client.incr(RedisKeys.GUILD_CUSTOM_COMMAND_ERROR_USES.format(guild_id=guild_id, command_name=name))
+
+    async def is_custom_command_forced_disabled(self, *, guild_id: int, name: str) -> bool | None:
+        cached = await self.redis_client.get(RedisKeys.GUILD_CUSTOM_COMMAND_FORCED_DISABLED.format(guild_id=guild_id, command_name=name))
+        if cached is not None:
+            return bool(int(cached))
+
+        command = await self.custom_commands_collection.find_one({"guild_id": guild_id, "name": name}, {"forced_disabled": 1})
+        if command is None:
+            return None
+
+        forced_disabled = bool(command.get("forced_disabled"))
+        await self.redis_client.set(
+            RedisKeys.GUILD_CUSTOM_COMMAND_FORCED_DISABLED.format(guild_id=guild_id, command_name=name),
+            int(forced_disabled),
+        )
+        return forced_disabled
+
+    async def record_custom_command_success(self, *, guild_id: int, name: str) -> None:
+        """Reset the consecutive-error streak after a successful run (one Redis DEL, no Mongo write)."""
+        await self.redis_client.delete(*_streak_keys(guild_id, name))
+
+    async def record_custom_command_error(
+        self,
+        *,
+        guild_id: int,
+        name: str,
+        response: str,
+        user_id: int,
+        reason: str,
+        static: bool = False,
+    ) -> bool:
+        tripped = static
+        if not static:
+            streak_key, users_key = _streak_keys(guild_id, name)
+            streak = await self.redis_client.incr(streak_key)
+            await self.redis_client.sadd(users_key, user_id)
+            await self.redis_client.expire(streak_key, ERROR_STREAK_TTL)
+            await self.redis_client.expire(users_key, ERROR_STREAK_TTL)
+            users = await self.redis_client.scard(users_key)
+            tripped = streak >= ERROR_STREAK_HARD_LIMIT or (streak >= ERROR_STREAK_LIMIT and users >= ERROR_STREAK_MIN_USERS)
+
+        now = discord.utils.utcnow()
+        changes: dict[str, Any] = {"last_error": reason[:300], "last_error_at": now}
+        if tripped:
+            changes |= {"forced_disabled": True, "forced_disabled_at": now}
+
+        await self.custom_commands_collection.update_one(
+            {"guild_id": guild_id, "name": name, "error_uses": None},
+            {"$set": {"error_uses": 0}},
+        )
+        result = await self.custom_commands_collection.update_one(
+            {"guild_id": guild_id, "name": name, "response": response, "forced_disabled": {"$ne": True}},
+            {"$set": changes, "$inc": {"error_uses": 1}},
+        )
+        if result.matched_count == 0:
+            return False  # edited, deleted or already disabled in the meantime
+
+        await self.redis_client.delete(RedisKeys.GUILD_CUSTOM_COMMAND_ERROR_USES.format(guild_id=guild_id, command_name=name))
+        if tripped:
+            await self.redis_client.set(
+                RedisKeys.GUILD_CUSTOM_COMMAND_FORCED_DISABLED.format(guild_id=guild_id, command_name=name),
+                1,
+            )
+        return tripped
+
     async def delete_custom_command(self, *, guild_id: int, name: str) -> bool:
         result = await self.custom_commands_collection.delete_one({"guild_id": guild_id, "name": name})
-        return result.deleted_count > 0
+        if result.deleted_count == 0:
+            return False
+
+        await self.__invalidate_custom_command_cache(guild_id, name)
+        return True
 
     async def rename_custom_command(self, *, guild_id: int, old_name: str, new_name: str) -> bool:
         result = await self.custom_commands_collection.update_one(
@@ -189,6 +404,24 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
             int(command["enabled"]),
         )
         return command["enabled"]
+
+    async def is_custom_command_runnable(self, *, guild_id: int, name: str) -> bool:
+        """True if the command exists, is enabled and hasn't been force-disabled. One Redis round trip on a hit."""
+        enabled_key = RedisKeys.GUILD_CUSTOM_COMMAND_ENABLED.format(guild_id=guild_id, command_name=name)
+        forced_key = RedisKeys.GUILD_CUSTOM_COMMAND_FORCED_DISABLED.format(guild_id=guild_id, command_name=name)
+        enabled, forced = await self.redis_client.mget(enabled_key, forced_key)
+        if enabled is not None and forced is not None:
+            return bool(int(enabled)) and not bool(int(forced))
+
+        command = await self.custom_commands_collection.find_one({"guild_id": guild_id, "name": name}, {"enabled": 1, "forced_disabled": 1})
+        if command is None:
+            return False
+
+        is_enabled = bool(command.get("enabled", True))
+        is_forced = bool(command.get("forced_disabled"))
+        await self.redis_client.set(enabled_key, int(is_enabled))
+        await self.redis_client.set(forced_key, int(is_forced))
+        return is_enabled and not is_forced
 
     async def does_custom_command_exist(self, *, guild_id: int, name: str) -> bool:
         cached = await self.redis_client.sismember(RedisKeys.GUILD_CUSTOM_COMMAND_NAMES.format(guild_id=guild_id), name)
@@ -316,6 +549,43 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
 
             await self.redis_client.hset(_db_hash_key(guild_id), field, data)
             return True
+
+        async def incr(self, *, guild_id: int, key: str, delta: int = 1) -> str:
+            field = _validate_db_key(str(key))
+            if not isinstance(delta, int) or isinstance(delta, bool):
+                msg = "database increments must use an integer delta"
+                raise ValueError(msg)
+            full_field = f"custom_commands_db.{field}"
+            result = await self.collection.find_one_and_update(
+                {"_id": guild_id},
+                [
+                    {
+                        "$set": {
+                            full_field: {
+                                "$toString": {
+                                    "$add": [
+                                        {
+                                            "$convert": {
+                                                "input": f"${full_field}",
+                                                "to": "long",
+                                                "onError": 0,
+                                                "onNull": 0,
+                                            }
+                                        },
+                                        delta,
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                ],
+                upsert=True,
+                return_document=ReturnDocument.AFTER,
+            )
+            data = (result or {}).get("custom_commands_db", {}).get(field)
+            value = str(data)
+            await self.redis_client.hset(_db_hash_key(guild_id), field, value)
+            return value
 
     @property
     def cc_internal_database(self) -> CustomCommandInternalDatabase:

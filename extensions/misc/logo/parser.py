@@ -6,14 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from .utils import (
-    LogoRuntimeError,
-    LogoSyntaxError,
-    get_max_list_length,
-    get_max_nesting_depth,
-    get_max_source_length,
-    get_max_word_length,
-)
+from .utils import LogoRuntimeError, LogoSyntaxError, get_max_list_length, get_max_nesting_depth, get_max_source_length, get_max_word_length
 
 MAX_FORMAT_NUMBER_ABS_VALUE_THRESHOLD = 1000000000000000.0
 

@@ -12,17 +12,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from .engine import (
-    ROLE_DEFINITIONS,
-    Elimination,
-    GameConfig,
-    GameState,
-    MafiaEngine,
-    Phase,
-    PlayerState,
-    Role,
-    Team,
-)
+from .engine import ROLE_DEFINITIONS, Elimination, GameConfig, GameState, MafiaEngine, Phase, PlayerState, Role, Team
 
 if TYPE_CHECKING:
     from core import Bot

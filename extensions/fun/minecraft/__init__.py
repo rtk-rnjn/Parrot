@@ -24,15 +24,7 @@ from discord.ext import commands
 from core.utils import clip_text as clip
 from core.utils import esc
 
-from .wiki_scrapper import (
-    WIKI_LANGS,
-    SearchPage,
-    WikiArticle,
-    WikiClient,
-    WikiError,
-    WikiTable,
-    paginate,
-)
+from .wiki_scrapper import WIKI_LANGS, SearchPage, WikiArticle, WikiClient, WikiError, WikiTable, paginate
 
 if TYPE_CHECKING:
     from core import Bot

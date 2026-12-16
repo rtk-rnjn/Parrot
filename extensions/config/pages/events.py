@@ -7,12 +7,7 @@ import discord
 from core.utils.database import EVENT_NAMES
 
 from .base import NOT_SET, Interaction, NoticeLevel, Page, channel_text, status_text
-from .webhooks import (
-    can_manage_webhooks,
-    create_webhook,
-    delete_webhook,
-    resolve_webhook_channels,
-)
+from .webhooks import can_manage_webhooks, create_webhook, delete_webhook, resolve_webhook_channels
 
 if TYPE_CHECKING:
     from core.utils.database.guild.events import EVENT_NAME

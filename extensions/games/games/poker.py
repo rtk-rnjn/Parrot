@@ -10,18 +10,7 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from .card_core import (
-    RANK_ORDER,
-    ButtonSpec,
-    CardGame,
-    PromptSpec,
-    SeatView,
-    TableView,
-    label,
-    new_deck,
-    rank_of,
-    suit_of,
-)
+from .card_core import RANK_ORDER, ButtonSpec, CardGame, PromptSpec, SeatView, TableView, label, new_deck, rank_of, suit_of
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

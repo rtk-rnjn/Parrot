@@ -7,18 +7,7 @@ from core.utils import code, file_size
 
 from .constants import DOT, SEARCH_LIMIT
 from .ecosystem import DOCKER
-from .utils import (
-    DependencyList,
-    PackageInfo,
-    Registry,
-    RegistryError,
-    SearchHit,
-    SearchResult,
-    VersionEntry,
-    VersionList,
-    compact,
-    prerelease,
-)
+from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList, compact, prerelease
 
 
 class DockerHubRegistry(Registry):

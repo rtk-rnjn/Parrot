@@ -39,13 +39,7 @@ from core.utils import HumanDate, PaginationView
 
 from .birthday_card import birthday_card_file
 from .chemistry import Chemistry
-from .constants import (
-    HTTP_STATUS_CODES,
-    LANGUAGE_CODES,
-    TRANSLATE_API,
-    TRANSLATE_HEADERS,
-    TRANSLATION_FLAG_MAP,
-)
+from .constants import HTTP_STATUS_CODES, LANGUAGE_CODES, TRANSLATE_API, TRANSLATE_HEADERS, TRANSLATION_FLAG_MAP
 from .dictionary_parser import build_definition_embed
 from .events import PingMessageListner, SnipeMessageListener
 from .graphing import boxplot, plotfn

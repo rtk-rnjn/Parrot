@@ -16,13 +16,7 @@ from discord.ext import commands
 from core import BaseLayoutView, PaginationView
 from core.utils.database.models import CustomCommand as CustomCommandModel
 
-from .jinja import (
-    SandboxForbiddenSyntax,
-    SandboxRenderError,
-    SandboxTemplateSyntaxError,
-    render_sandboxed,
-    validate_template,
-)
+from .jinja import SandboxForbiddenSyntax, SandboxRenderError, SandboxTemplateSyntaxError, render_sandboxed, validate_template
 from .variables import Channel, Member, Message, Server, ServerDatabase
 from .variables.actions import ActionQueue
 

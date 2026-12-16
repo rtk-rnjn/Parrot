@@ -7,14 +7,7 @@ import discord
 from discord.ext import commands
 
 from .number_slider import SlideView
-from .utils import (
-    DEFAULT_COLOR,
-    DiscordColor,
-    Player,
-    chunk,
-    double_wait,
-    wait_for_delete,
-)
+from .utils import DEFAULT_COLOR, DiscordColor, Player, chunk, double_wait, wait_for_delete
 
 if TYPE_CHECKING:
     from core import Bot

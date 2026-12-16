@@ -15,17 +15,7 @@ from redis.asyncio.connection import BlockingConnectionPool
 from .cache_keys import RedisKeys
 from .guild import EVENT_NAMES, SETTING_SECTIONS, GuildSettingSection, _GuildMixin
 from .mixin import DatabaseMixin, IndexesMixin, SchemaMixin
-from .models import (
-    CommandConfig,
-    CustomCommand,
-    GiveawayEntry,
-    GuildConfiguration,
-    ModAction,
-    StarboardEntry,
-    Tag,
-    UserConfiguration,
-    UserViolation,
-)
+from .models import CommandConfig, CustomCommand, GiveawayEntry, GuildConfiguration, ModAction, StarboardEntry, Tag, UserConfiguration, UserViolation
 from .scam_links import _ScamLinksMixin
 from .user import _UserMixin
 

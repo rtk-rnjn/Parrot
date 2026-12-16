@@ -77,15 +77,7 @@ if TYPE_CHECKING:
 
     from core import Bot
 
-    from .knowledge import (
-        ComplexityInfo,
-        GotchaInfo,
-        IdiomInfo,
-        OperatorInfo,
-        StdlibMeta,
-        SymbolInfo,
-        TypingInfo,
-    )
+    from .knowledge import ComplexityInfo, GotchaInfo, IdiomInfo, OperatorInfo, StdlibMeta, SymbolInfo, TypingInfo
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
 

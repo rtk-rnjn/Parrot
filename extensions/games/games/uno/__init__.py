@@ -812,9 +812,7 @@ class UNO:
             color = COLORS[self.wild_card_color_store]
 
         embed = discord.Embed(
-            color=discord.Color.from_rgb(*color),
-            timestamp=discord.utils.utcnow(),
-            description="\n".join(map(self._embed_format, self.hands))
+            color=discord.Color.from_rgb(*color), timestamp=discord.utils.utcnow(), description="\n".join(map(self._embed_format, self.hands))
         )
         embed.set_thumbnail(url=self.current.image_url)
         embed.set_author(

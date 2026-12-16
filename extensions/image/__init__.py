@@ -11,26 +11,9 @@ import discord
 from discord.ext import commands
 
 from .utils.image_animation import render_animated_effect
-from .utils.image_ascii import (
-    ascii_from_bytes,
-    braille_from_bytes,
-    colored_ascii_from_bytes,
-    emoji_mosaic_from_bytes,
-)
-from .utils.image_cards import (
-    CARD_STYLES,
-    render_card_template,
-    render_compare,
-    render_profile_card,
-    render_ship,
-)
-from .utils.image_effects import (
-    EFFECT_REGISTRY,
-    process_effect_chain,
-    process_image_bytes,
-    render_before_after,
-    render_contact_sheet,
-)
+from .utils.image_ascii import ascii_from_bytes, braille_from_bytes, colored_ascii_from_bytes, emoji_mosaic_from_bytes
+from .utils.image_cards import CARD_STYLES, render_card_template, render_compare, render_profile_card, render_ship
+from .utils.image_effects import EFFECT_REGISTRY, process_effect_chain, process_image_bytes, render_before_after, render_contact_sheet
 from .utils.image_generator import (
     GENERATORS,
     palette_wallpaper_from_bytes,
@@ -61,15 +44,7 @@ from .utils.image_utils import (
     speed_gif_bytes,
     stack_images_bytes,
 )
-from .utils.image_validators import (
-    MAX_DOWNLOAD_BYTES,
-    ImageValidationError,
-    clamp_float,
-    clamp_int,
-    inspect_image,
-    parse_color_list,
-    parse_hex_color,
-)
+from .utils.image_validators import MAX_DOWNLOAD_BYTES, ImageValidationError, clamp_float, clamp_int, inspect_image, parse_color_list, parse_hex_color
 
 MAX_IMAGECOG_SURPRISE_CMD_RNG_RANDOM_THRESHOLD = 0.35
 

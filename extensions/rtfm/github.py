@@ -15,15 +15,7 @@ import arrow
 import discord
 from discord.ext import commands
 
-from core.utils import (
-    BaseLayoutView,
-    NoticeLayout,
-    code,
-    file_size,
-    safe,
-    truncate,
-    valid_url,
-)
+from core.utils import BaseLayoutView, NoticeLayout, code, file_size, safe, truncate, valid_url
 
 MIN_REPOSITORY_ITEMS_SIZE_TOTAL_THRESHOLD = 0.001
 MAX_TOPICS_COUNT = 10

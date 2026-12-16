@@ -11,29 +11,9 @@ import aiohttp
 import discord
 from packaging.version import InvalidVersion, Version
 
-from core.utils import (
-    BaseLayoutView,
-    code,
-    dated,
-    file_size,
-    parse_time,
-    safe,
-    truncate,
-    valid_url,
-    when,
-)
+from core.utils import BaseLayoutView, code, dated, file_size, parse_time, safe, truncate, valid_url, when
 
-from .constants import (
-    DEFAULT_HEADERS,
-    DEPENDENCY_BUDGET,
-    DOT,
-    GROUP_BUDGET,
-    MAX_GROUPS,
-    MAX_RESPONSE,
-    SEARCH_LIMIT,
-    TIMEOUT,
-    VERSION_PATTERN,
-)
+from .constants import DEFAULT_HEADERS, DEPENDENCY_BUDGET, DOT, GROUP_BUDGET, MAX_GROUPS, MAX_RESPONSE, SEARCH_LIMIT, TIMEOUT, VERSION_PATTERN
 from .ecosystem import COCOAPODS, HEX, MAVEN, PACKAGIST, PYPI, SWIFT
 
 if TYPE_CHECKING:

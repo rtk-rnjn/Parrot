@@ -8,13 +8,7 @@ from bson import ObjectId
 from ._common import DiscordId
 from .automod import AutomodConfig
 from .chat import GlobalChatConfig, TelephoneConfig, TicketConfig
-from .community import (
-    BirthdayConfig,
-    GiveawayConfig,
-    LevelingConfig,
-    StarboardConfig,
-    WelcomeConfig,
-)
+from .community import BirthdayConfig, GiveawayConfig, LevelingConfig, StarboardConfig, WelcomeConfig
 from .events import Events
 
 

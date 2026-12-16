@@ -11,25 +11,10 @@ import discord
 
 from core.constants import INVITE_RE
 
-from .configs import (
-    AllCapsConfig,
-    CountConfig,
-    LengthConfig,
-    ListConfig,
-    RegexConfig,
-    TimeWindowConfig,
-    ViolationConfig,
-)
+from .configs import AllCapsConfig, CountConfig, LengthConfig, ListConfig, RegexConfig, TimeWindowConfig, ViolationConfig
 from .enum import TriggerType as T
 from .environment import Environment as TriggerEnv
-from .utils import (
-    RATE_LIMITS,
-    count_letters,
-    covered,
-    link_hosts,
-    mentioned_ids,
-    words_of,
-)
+from .utils import RATE_LIMITS, count_letters, covered, link_hosts, mentioned_ids, words_of
 
 try:
     import re2

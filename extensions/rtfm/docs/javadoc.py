@@ -11,18 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 from urllib.parse import quote, unquote, urljoin
 
-from .references import (
-    DetailInfo,
-    Entries,
-    Entry,
-    attr,
-    detail,
-    fetch,
-    fetch_shared,
-    soup_of,
-    to_markdown,
-    unique_name,
-)
+from .references import DetailInfo, Entries, Entry, attr, detail, fetch, fetch_shared, soup_of, to_markdown, unique_name
 from .search import MAX_RESULTS, SiteIndex
 
 if TYPE_CHECKING:

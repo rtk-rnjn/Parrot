@@ -284,6 +284,8 @@ class BetaWordle(Wordle):
         buf = await self.render_image()
         embed = discord.Embed(title="Wordle!", color=self.embed_color)
         embed.set_image(url="attachment://wordle.png")
+        embed.set_footer(text='Click "Cancel" to cancel the game!')
+        embed.timestamp = discord.utils.utcnow()
 
         self.view = WordleView(self, timeout=timeout)
         self.message = await ctx.reply(embed=embed, file=discord.File(buf, "wordle.png"), view=self.view)

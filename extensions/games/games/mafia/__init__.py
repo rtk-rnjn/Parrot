@@ -6,8 +6,7 @@ import logging
 import time
 import uuid
 from collections import Counter
-from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING
 
 import discord
 from discord.ext import commands
@@ -15,7 +14,6 @@ from discord.ext import commands
 from core.utils.views import NoticeLayout
 
 from .constants import (
-    ABILITY_TEXT,
     BOT_DISCUSSION_FOCI,
     BOT_EMOJI,
     BOT_NAMES,
@@ -25,18 +23,17 @@ from .constants import (
     ROLE_EMOJI,
     TEAM_COLOURS,
     TEAM_EMOJI,
-    TUTORIAL_PAGES,
-    TUTORIAL_PALETTE,
     WINNER_STYLES,
     ModeratorStory,
 )
 from .engine import ROLE_DEFINITIONS, Elimination, GameConfig, GameState, MafiaEngine, Phase, PlayerState, Role, Team
+from .views import MafiaStatusView, NightActionView, TutorialView, VoteView, content_layout, make_button
 
 if TYPE_CHECKING:
     from core import Bot
 
 _log = logging.getLogger(__name__)
-# ruff: noqa: SLF001
+
 
 def duration_text(seconds: float) -> str:
     total = max(0, int(seconds))
@@ -57,45 +54,6 @@ def phase_context(phase: Phase) -> str:
         Phase.EXECUTION: "The vote is being resolved. Please wait for the bot to announce the outcome.",
         Phase.GAME_OVER: "The game has ended.",
     }[phase]
-
-
-def content_layout(
-    title: str,
-    body: str,
-    colour: int,
-    *,
-    footer: str | None = None,
-    thumbnail_url: str | None = None,
-    rows: tuple[discord.ui.ActionRow, ...] = (),
-    timeout: float | None = None,
-) -> discord.ui.LayoutView:
-    view = discord.ui.LayoutView(timeout=timeout)
-    container = discord.ui.Container(accent_colour=discord.Colour(colour))
-    text = discord.ui.TextDisplay(f"## {title}\n{body}")
-    if thumbnail_url:
-        container.add_item(discord.ui.Section(text, accessory=discord.ui.Thumbnail(thumbnail_url, description=title)))
-    else:
-        container.add_item(text)
-    for row in rows:
-        container.add_item(row)
-    if footer:
-        container.add_item(discord.ui.Separator())
-        container.add_item(discord.ui.TextDisplay(f"-# {footer}"))
-    view.add_item(container)
-    return view
-
-
-def make_button(
-    label: str,
-    emoji: str,
-    style: discord.ButtonStyle,
-    callback: Callable[..., Any],
-    *,
-    disabled: bool = False,
-) -> discord.ui.Button:
-    button = discord.ui.Button(label=label, emoji=emoji, style=style, disabled=disabled)
-    button.callback = callback
-    return button
 
 
 class Mafia(commands.Cog, command_attrs={"hidden": True}):
@@ -137,11 +95,11 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     async def create(self, ctx: commands.Context[Bot], max_players: commands.Range[int, 6, 15] = 12) -> None:
         """Create a Mafia lobby in this channel (host only)."""
         if ctx.guild is None:
-            await self._reply(ctx, "Mafia games can only be created in a server channel.")
+            await self.send_notice(ctx, "Mafia games can only be created in a server channel.")
             return
 
         if ctx.channel.id in self.games_by_channel:
-            await self._reply(ctx, "A Mafia game is already active in this channel.")
+            await self.send_notice(ctx, "A Mafia game is already active in this channel.")
             return
 
         config = GameConfig(maximum_players=max_players)
@@ -162,30 +120,30 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     async def solo(self, ctx: commands.Context[Bot], players: commands.Range[int, 6, 15] = 6) -> None:
         """Start a solo Mafia game with bots filling the remaining seats."""
         if ctx.guild is None:
-            await self._reply(ctx, "Solo Mafia can only be played in a server channel.")
+            await self.send_notice(ctx, "Solo Mafia can only be played in a server channel.")
             return
         if ctx.channel.id in self.games_by_channel:
-            await self._reply(ctx, "A Mafia game is already active in this channel.")
+            await self.send_notice(ctx, "A Mafia game is already active in this channel.")
             return
 
         config = GameConfig(maximum_players=players)
         game = GameState(uuid.uuid4().hex, ctx.guild.id, ctx.channel.id, ctx.author.id, config)
         game.players[ctx.author.id] = PlayerState(ctx.author.id, ctx.author.display_name)
-        self._fill_with_bots(game, players)
+        self.fill_with_bots(game, players)
         self.games[game.game_id] = game
         self.games_by_channel[game.channel_id] = game.game_id
         try:
-            await self._start_game(game, ctx.author.id)
+            await self.start_game(game, ctx.author.id)
             game.status_message = await ctx.reply(view=self.status_view(game))
         except discord.HTTPException:
             self._remove_game(game)
             raise
         game.status_task = asyncio.create_task(self._status_loop(game), name=f"mafia-status:{game.game_id}")
-        await self._announce(
+        await self.announce(
             game,
-            f"Role assignment has begun. Your role is private; use `mafia role` to reopen it.\n\n{self._opening_story(game)}",
+            f"Role assignment has begun. Your role is private; use `mafia role` to reopen it.\n\n{self.opening_story(game)}",
         )
-        await self._deliver_roles(game)
+        await self.deliver_roles(game)
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member) -> None:
@@ -196,24 +154,24 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 if game.phase == Phase.LOBBY:
                     game.players.pop(member.id, None)
                     if member.id == game.host_id:
-                        self._finish_locked(game, "Host left the server", set())
+                        self.finish_locked(game, "Host left the server", set())
                 elif game.phase != Phase.GAME_OVER:
                     MafiaEngine.remove_player(game, member.id)
                     winner, winner_ids = MafiaEngine.check_winner(game)
                     if winner:
-                        self._finish_locked(game, winner, winner_ids)
+                        self.finish_locked(game, winner, winner_ids)
             if game.phase == Phase.GAME_OVER:
-                await self._present_finished(game)
+                await self.present_finished(game)
             else:
-                await self._announce(game, f"{member.display_name} left the server and was removed from the game.")
-                await self._update_game_message(game)
+                await self.announce(game, f"{member.display_name} left the server and was removed from the game.")
+                await self.update_game_message(game)
 
     @mafia.command(name="status")
     async def status(self, ctx: commands.Context[Bot]) -> None:
         """View the current game phase and timer."""
         game = self._game_for_user(ctx) or self._game_in_channel(ctx)
         if game is None:
-            await self._reply(ctx, "There is no active Mafia game here.")
+            await self.send_notice(ctx, "There is no active Mafia game here.")
             return
         await ctx.reply(view=self.status_view(game), ephemeral=True)
 
@@ -223,10 +181,10 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         game = self._game_for_user(ctx)
         player = game.players.get(ctx.author.id) if game else None
         if game is None or player is None or player.role is None:
-            await self._reply(ctx, "You do not have an assigned role in an active Mafia game.")
+            await self.send_notice(ctx, "You do not have an assigned role in an active Mafia game.")
             return
         avatar_url = ctx.author.display_avatar.url
-        view = self._track_view(game.game_id, self.role_view(game, player, avatar_url=avatar_url))
+        view = self.track_view(game.game_id, self.role_view(game, player, avatar_url=avatar_url))
         if ctx.interaction is not None:
             await ctx.reply(view=view, ephemeral=True)
             return
@@ -267,7 +225,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         key = (game_key, ctx.author.id)
         view = TutorialView(self, key, ctx.author.id)
         if game is not None:
-            self._track_view(game.game_id, view)
+            self.track_view(game.game_id, view)
         await ctx.reply(view=view)
 
     @mafia.command(name="rules")
@@ -290,7 +248,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         """View the public role encyclopedia."""
         await ctx.reply(view=self.roles_view())
 
-    def _join(self, game: GameState, user: discord.User | discord.Member) -> None:
+    def join(self, game: GameState, user: discord.User | discord.Member) -> None:
         if game.phase != Phase.LOBBY:
             msg = "This game has already started."
             raise ValueError(msg)
@@ -303,7 +261,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         game.players[user.id] = PlayerState(user.id, user.display_name)
 
     @staticmethod
-    def _add_bot(game: GameState) -> PlayerState:
+    def add_bot(game: GameState) -> PlayerState:
         if len(game.players) >= game.config.maximum_players:
             msg = "This lobby is full."
             raise ValueError(msg)
@@ -315,12 +273,12 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         return player
 
     @classmethod
-    def _fill_with_bots(cls, game: GameState, target: int | None = None) -> None:
+    def fill_with_bots(cls, game: GameState, target: int | None = None) -> None:
         target = min(target or game.config.minimum_players, game.config.maximum_players)
         while len(game.players) < target:
-            cls._add_bot(game)
+            cls.add_bot(game)
 
-    async def _start_game(self, game: GameState, user_id: int) -> None:
+    async def start_game(self, game: GameState, user_id: int) -> None:
         async with game.lock:
             if user_id != game.host_id:
                 msg = "Only the host can start the game."
@@ -328,31 +286,31 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             if game.phase != Phase.LOBBY:
                 msg = "This game has already started."
                 raise ValueError(msg)
-            self._fill_with_bots(game)
-            self._select_story(game)
+            self.fill_with_bots(game)
+            self.select_story(game)
             MafiaEngine.assign_roles(game)
-            self._change_phase_locked(game, Phase.ROLE_ASSIGNMENT)
+            self.change_phase_locked(game, Phase.ROLE_ASSIGNMENT)
 
     def _schedule_phase(self, game: GameState) -> None:
         task = game.phase_task
         if task is not None and not task.done() and task is not asyncio.current_task():
             task.cancel()
         token = game.phase_token
-        game.phase_task = asyncio.create_task(self._phase_timer(game, token), name=f"mafia-phase:{game.game_id}:{token}")
+        game.phase_task = asyncio.create_task(self.phase_timer(game, token), name=f"mafia-phase:{game.game_id}:{token}")
 
     @staticmethod
-    def _select_story(game: GameState) -> None:
+    def select_story(game: GameState) -> None:
         game.story_index = (game.host_id + len(game.players)) % len(MODERATOR_STORIES)
 
     @staticmethod
-    def _story(game: GameState) -> ModeratorStory:
+    def story(game: GameState) -> ModeratorStory:
         return MODERATOR_STORIES[game.story_index]
 
-    def _opening_story(self, game: GameState) -> str:
-        story = self._story(game)
+    def opening_story(self, game: GameState) -> str:
+        story = self.story(game)
         return f"**{story.title}**\n{story.opening}"
 
-    def _change_phase_locked(self, game: GameState, phase: Phase) -> None:
+    def change_phase_locked(self, game: GameState, phase: Phase) -> None:
         now = time.monotonic()
         if game.phase != Phase.GAME_OVER:
             game.phase_durations[game.phase] += max(0, now - game.phase_started_at)
@@ -371,9 +329,9 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         game.phase_token += 1
         self._schedule_phase(game)
         if phase in {Phase.NIGHT, Phase.DAY, Phase.VOTING}:
-            self._schedule_bot_turn(game)
+            self.schedule_bot_turn(game)
 
-    async def _phase_timer(self, game: GameState, token: int) -> None:  # noqa: PLR0912, PLR0915
+    async def phase_timer(self, game: GameState, token: int) -> None:  # noqa: PLR0912, PLR0915
         try:
             phase = game.phase
             duration = game.config.duration_for(phase)
@@ -390,33 +348,33 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 if token != game.phase_token or game.phase == Phase.GAME_OVER:
                     return
                 if game.phase == Phase.LOBBY:
-                    self._fill_with_bots(game)
-                    self._select_story(game)
+                    self.fill_with_bots(game)
+                    self.select_story(game)
                     MafiaEngine.assign_roles(game)
-                    self._change_phase_locked(game, Phase.ROLE_ASSIGNMENT)
-                    announcement = "The lobby timer expired. Empty seats were filled with bots; role assignment has begun.\n" + self._opening_story(
+                    self.change_phase_locked(game, Phase.ROLE_ASSIGNMENT)
+                    announcement = "The lobby timer expired. Empty seats were filled with bots; role assignment has begun.\n" + self.opening_story(
                         game
                     )
                 elif game.phase == Phase.ROLE_ASSIGNMENT:
-                    self._change_phase_locked(game, Phase.NIGHT)
+                    self.change_phase_locked(game, Phase.NIGHT)
                     announcement = phase_context(Phase.NIGHT)
                 elif game.phase == Phase.NIGHT:
                     eliminations, _ = MafiaEngine.resolve_night(game)
                     eliminated_players = eliminations
-                    story = self._story(game)
+                    story = self.story(game)
                     announcement = f"**{story.dawn}**\n" + self._elimination_text(eliminations, "Night", reveal_roles=game.config.reveal_roles)
                     winner, winner_ids = MafiaEngine.check_winner(game)
                     if winner:
-                        self._finish_locked(game, winner, winner_ids)
+                        self.finish_locked(game, winner, winner_ids)
                     else:
-                        self._change_phase_locked(game, Phase.DAY)
+                        self.change_phase_locked(game, Phase.DAY)
                         announcement += f"\n\n{story.discussion}\n{phase_context(Phase.DAY)}"
                 elif game.phase == Phase.DAY:
-                    self._change_phase_locked(game, Phase.VOTING)
-                    announcement = f"{self._story(game).voting}\n{phase_context(Phase.VOTING)}"
+                    self.change_phase_locked(game, Phase.VOTING)
+                    announcement = f"{self.story(game).voting}\n{phase_context(Phase.VOTING)}"
                 elif game.phase == Phase.VOTING:
                     game.pending_execution, announcement = MafiaEngine.resolve_vote(game)
-                    self._change_phase_locked(game, Phase.EXECUTION)
+                    self.change_phase_locked(game, Phase.EXECUTION)
                     announcement += "\n" + phase_context(Phase.EXECUTION)
                 elif game.phase == Phase.EXECUTION:
                     elimination, result = MafiaEngine.execute_pending(game)
@@ -426,32 +384,32 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                         announcement = "No one was executed."
                     winner, winner_ids = MafiaEngine.check_winner(game)
                     if winner:
-                        self._finish_locked(game, winner, winner_ids)
+                        self.finish_locked(game, winner, winner_ids)
                     else:
-                        self._change_phase_locked(game, Phase.NIGHT)
-                        announcement += f"\n\n{self._story(game).nightfall}\n{phase_context(Phase.NIGHT)}"
+                        self.change_phase_locked(game, Phase.NIGHT)
+                        announcement += f"\n\n{self.story(game).nightfall}\n{phase_context(Phase.NIGHT)}"
             for elimination in eliminated_players:
                 await self._send_contextual_dm(
                     elimination.user_id,
                     "You have been eliminated. You can no longer vote or perform abilities; you may watch the remaining game.",
                 )
             if game.phase == Phase.GAME_OVER:
-                await self._present_finished(game)
+                await self.present_finished(game)
             elif announcement:
                 if game.phase == Phase.ROLE_ASSIGNMENT:
-                    await self._deliver_roles(game)
-                await self._announce(game, announcement)
-                await self._update_game_message(game)
+                    await self.deliver_roles(game)
+                await self.announce(game, announcement)
+                await self.update_game_message(game)
         except asyncio.CancelledError:
             raise
         except Exception:  # noqa: BLE001
             _log.exception("Mafia phase task failed for game %s", game.game_id)
             async with game.lock:
                 if game.phase != Phase.GAME_OVER:
-                    self._finish_locked(game, "Ended due to an internal error", set())
-            await self._present_finished(game)
+                    self.finish_locked(game, "Ended due to an internal error", set())
+            await self.present_finished(game)
 
-    def _finish_locked(self, game: GameState, winner: str, winner_ids: set[int]) -> None:
+    def finish_locked(self, game: GameState, winner: str, winner_ids: set[int]) -> None:
         if game.phase == Phase.GAME_OVER:
             return
         now = time.monotonic()
@@ -472,28 +430,28 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             while game.phase != Phase.GAME_OVER:
                 await asyncio.sleep(game.config.status_update_seconds)
                 if game.phase != Phase.GAME_OVER:
-                    await self._update_game_message(game)
+                    await self.update_game_message(game)
         except asyncio.CancelledError:
             raise
         except discord.HTTPException:
             _log.debug("Mafia status message is no longer editable for game %s", game.game_id)
 
-    async def _update_game_message(self, game: GameState) -> None:
+    async def update_game_message(self, game: GameState) -> None:
         message = game.status_message
         if isinstance(message, discord.Message):
             with contextlib.suppress(discord.NotFound, discord.Forbidden):
                 await message.edit(view=self.status_view(game))
 
-    async def _cycle_log(self, interaction: discord.Interaction, game_id: str, offset: int) -> None:
+    async def cycle_log(self, interaction: discord.Interaction, game_id: str, offset: int) -> None:
         game = self.games.get(game_id)
         if game is None or not game.public_history:
-            await self._reply(interaction, "There are no game logs to browse.")
+            await self.send_notice(interaction, "There are no game logs to browse.")
             return
         game.log_offset = min(max(0, game.log_offset + offset), len(game.public_history) - 1)
         await interaction.response.defer()
-        await self._update_game_message(game)
+        await self.update_game_message(game)
 
-    async def _present_finished(self, game: GameState) -> None:
+    async def present_finished(self, game: GameState) -> None:
         channel = self.bot.get_channel(game.channel_id)
         if channel is None:
             with contextlib.suppress(discord.HTTPException):
@@ -515,13 +473,13 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             self.tutorial_progress.pop(key, None)
             self.completed_tutorials.discard(key)
 
-    async def _deliver_roles(self, game: GameState) -> None:
+    async def deliver_roles(self, game: GameState) -> None:
         for player in game.players.values():
             if player.role is None or player.is_bot:
                 continue
             try:
                 user = self.bot.get_user(player.user_id) or await self.bot.fetch_user(player.user_id)
-                view = self._track_view(game.game_id, self.role_view(game, player, avatar_url=user.display_avatar.url))
+                view = self.track_view(game.game_id, self.role_view(game, player, avatar_url=user.display_avatar.url))
                 await user.send(view=view)
             except discord.Forbidden, discord.HTTPException:
                 _log.info("Could not DM Mafia role to player %s", player.user_id)
@@ -531,7 +489,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             user = self.bot.get_user(user_id) or await self.bot.fetch_user(user_id)
             await user.send(view=NoticeLayout.warning(text, title="\N{SKULL AND CROSSBONES} Mafia Update"))
 
-    async def _announce(self, game: GameState, text: str) -> None:
+    async def announce(self, game: GameState, text: str) -> None:
         game.public_history.append(text)
         game.log_offset = 0
         channel = self.bot.get_channel(game.channel_id)
@@ -546,7 +504,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                     allowed_mentions=discord.AllowedMentions.none(),
                 )
 
-    async def _reply(self, ctx: commands.Context[Bot] | discord.Interaction, /, text: str) -> None:
+    async def send_notice(self, ctx: commands.Context[Bot] | discord.Interaction, /, text: str) -> None:
         view = NoticeLayout.info(text)
         if isinstance(ctx, discord.Interaction):
             if ctx.response.is_done():
@@ -556,7 +514,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         else:
             await ctx.reply(view=view, ephemeral=True)
 
-    def _track_view[ViewT: discord.ui.View | discord.ui.LayoutView](self, game_id: str, view: ViewT) -> ViewT:
+    def track_view[ViewT: discord.ui.View | discord.ui.LayoutView](self, game_id: str, view: ViewT) -> ViewT:
         if game_id in self.games:
             self.views_by_game.setdefault(game_id, set()).add(view)
         return view
@@ -619,7 +577,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             f"\n**Alive:** {alive_count}/{len(game.players)}",
             f"**Phase timer:** {duration_text(game.phase_remaining)}",
             f"**Game time:** {duration_text(game.active_duration)}",
-            f"**Story:** {self._story(game).title}",
+            f"**Story:** {self.story(game).title}",
         ]
         if game.phase == Phase.NIGHT:
             eligible = set(MafiaEngine.eligible_night_actions(game)) | set(game.night_actions)
@@ -668,7 +626,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 "Night Action",
                 "\N{CRESCENT MOON}",
                 discord.ButtonStyle.primary,
-                lambda interaction: self._open_night_action(interaction, game.game_id, player.user_id),
+                lambda interaction: self.open_night_action(interaction, game.game_id, player.user_id),
             )
             buttons = (discord.ui.ActionRow(action_button),)
         return content_layout(
@@ -735,48 +693,48 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             lines.append(line)
         return "\n".join(lines)
 
-    async def _open_night_action(self, interaction: discord.Interaction, game_id: str, user_id: int) -> None:
+    async def open_night_action(self, interaction: discord.Interaction, game_id: str, user_id: int) -> None:
         if interaction.user.id != user_id:
-            await self._reply(interaction, "This private role panel belongs to another player.")
+            await self.send_notice(interaction, "This private role panel belongs to another player.")
             return
         game = self.games.get(game_id)
         player = game.players.get(user_id) if game else None
         if game is None or game.phase != Phase.NIGHT or player is None or not player.alive:
-            await self._reply(interaction, "Night actions are not currently available to you.")
+            await self.send_notice(interaction, "Night actions are not currently available to you.")
             return
         if user_id in game.night_actions:
-            await self._reply(interaction, "Your night action has already been submitted.")
+            await self.send_notice(interaction, "Your night action has already been submitted.")
             return
         ability = MafiaEngine.eligible_night_actions(game).get(user_id)
         targets = MafiaEngine.valid_targets(game, user_id)
         if ability is None or not targets:
-            await self._reply(interaction, "You have no available night action.")
+            await self.send_notice(interaction, "You have no available night action.")
             return
-        view = self._track_view(game_id, NightActionView(self, game_id, user_id, ability, targets))
+        view = self.track_view(game_id, NightActionView(self, game_id, user_id, ability, targets))
         await interaction.response.send_message(view=view, ephemeral=True)
 
-    async def _open_vote_panel(self, interaction: discord.Interaction, game_id: str) -> None:
+    async def open_vote_panel(self, interaction: discord.Interaction, game_id: str) -> None:
         game = self.games.get(game_id)
         voter = game.players.get(interaction.user.id) if game else None
         if game is None or game.phase != Phase.VOTING or voter is None or not voter.alive or voter.is_bot:
-            await self._reply(interaction, "Only living human players can vote during the voting phase.")
+            await self.send_notice(interaction, "Only living human players can vote during the voting phase.")
             return
-        view = self._track_view(game_id, VoteView(self, game_id, voter.user_id, game.alive_players))
+        view = self.track_view(game_id, VoteView(self, game_id, voter.user_id, game.alive_players))
         await interaction.response.send_message(view=view, ephemeral=True)
 
-    async def _send_role_panel(self, interaction: discord.Interaction, game_id: str) -> None:
+    async def send_role_panel(self, interaction: discord.Interaction, game_id: str) -> None:
         game = self.games.get(game_id)
         player = game.players.get(interaction.user.id) if game else None
         if game is None or player is None or player.role is None:
-            await self._reply(interaction, "You do not have a role in this game.")
+            await self.send_notice(interaction, "You do not have a role in this game.")
             return
-        view = self._track_view(game_id, self.role_view(game, player, avatar_url=interaction.user.display_avatar.url))
+        view = self.track_view(game_id, self.role_view(game, player, avatar_url=interaction.user.display_avatar.url))
         await interaction.response.send_message(view=view, ephemeral=True)
 
-    async def _submit_action(self, interaction: discord.Interaction, game_id: str, target_id: int) -> None:
+    async def process_night_action(self, interaction: discord.Interaction, game_id: str, target_id: int) -> None:
         game = self.games.get(game_id)
         if game is None:
-            await self._reply(interaction, "This game has ended.")
+            await self.send_notice(interaction, "This game has ended.")
             return
         try:
             async with game.lock:
@@ -784,50 +742,50 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                     msg = "You have already submitted your night action."
                     raise ValueError(msg)
                 MafiaEngine.submit_night_action(game, interaction.user.id, target_id)
-                self._signal_phase_if_ready(game)
+                self.signal_phase_if_ready(game)
         except ValueError as error:
-            await self._reply(interaction, str(error))
+            await self.send_notice(interaction, str(error))
             return
-        await self._reply(interaction, "Your action was submitted privately.")
-        await self._update_game_message(game)
+        await self.send_notice(interaction, "Your action was submitted privately.")
+        await self.update_game_message(game)
 
-    async def _submit_vote(self, interaction: discord.Interaction, game_id: str, target_id: int | None) -> None:
+    async def record_player_vote(self, interaction: discord.Interaction, game_id: str, target_id: int | None) -> None:
         game = self.games.get(game_id)
         if game is None:
-            await self._reply(interaction, "This game has ended.")
+            await self.send_notice(interaction, "This game has ended.")
             return
         try:
             async with game.lock:
                 MafiaEngine.cast_vote(game, interaction.user.id, target_id)
-                self._signal_phase_if_ready(game)
+                self.signal_phase_if_ready(game)
         except ValueError as error:
-            await self._reply(interaction, str(error))
+            await self.send_notice(interaction, str(error))
             return
-        await self._reply(interaction, "Your vote was recorded. You can change it until voting closes.")
+        await self.send_notice(interaction, "Your vote was recorded. You can change it until voting closes.")
         if game.config.public_voting:
             target = "Abstain" if target_id is None else f"<@{target_id}>"
-            await self._announce(game, f"{interaction.user.display_name} voted for {target}.")
-        await self._update_game_message(game)
+            await self.announce(game, f"{interaction.user.display_name} voted for {target}.")
+        await self.update_game_message(game)
 
-    async def _submit_skip_discussion(self, interaction: discord.Interaction, game_id: str) -> None:
+    async def submit_skip_discussion(self, interaction: discord.Interaction, game_id: str) -> None:
         game = self.games.get(game_id)
         if game is None or game.phase != Phase.DAY:
-            await self._reply(interaction, "Discussion is not currently open.")
+            await self.send_notice(interaction, "Discussion is not currently open.")
             return
         player = game.players.get(interaction.user.id)
         if player is None or not player.alive or player.is_bot:
-            await self._reply(interaction, "Only living human players can vote to skip discussion.")
+            await self.send_notice(interaction, "Only living human players can vote to skip discussion.")
             return
         async with game.lock:
             game.skip_discussion_votes.add(player.user_id)
             required = sum(candidate.alive and not candidate.is_bot for candidate in game.players.values()) // 2 + 1
             if len(game.skip_discussion_votes) >= required:
                 game.phase_event.set()
-        await self._reply(interaction, "Your skip vote was recorded.")
-        await self._update_game_message(game)
+        await self.send_notice(interaction, "Your skip vote was recorded.")
+        await self.update_game_message(game)
 
     @staticmethod
-    def _signal_phase_if_ready(game: GameState) -> None:
+    def signal_phase_if_ready(game: GameState) -> None:
         if game.phase == Phase.NIGHT:
             eligible = MafiaEngine.eligible_night_actions(game)
             if all(user_id in game.night_actions for user_id in eligible):
@@ -835,30 +793,30 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         elif game.phase == Phase.VOTING and all(player.user_id in game.votes for player in game.alive_players):
             game.phase_event.set()
 
-    def _schedule_bot_turn(self, game: GameState) -> None:
+    def schedule_bot_turn(self, game: GameState) -> None:
         task = game.bot_task
         if task is not None and not task.done() and task is not asyncio.current_task():
             task.cancel()
         token = game.phase_token
-        game.bot_task = asyncio.create_task(self._bot_turn(game, token), name=f"mafia-bots:{game.game_id}:{token}")
+        game.bot_task = asyncio.create_task(self.bot_turn(game, token), name=f"mafia-bots:{game.game_id}:{token}")
 
-    async def _bot_turn(self, game: GameState, token: int) -> None:
+    async def bot_turn(self, game: GameState, token: int) -> None:
         try:
             await asyncio.sleep(game.config.bot_action_delay_seconds)
             if token != game.phase_token:
                 return
             if game.phase == Phase.NIGHT:
-                await self._bot_night_actions(game, token)
+                await self.bot_night_actions(game, token)
             elif game.phase == Phase.DAY:
                 await self._bot_day_chatter(game, token)
             elif game.phase == Phase.VOTING:
-                await self._bot_votes(game, token)
+                await self.bot_votes(game, token)
         except asyncio.CancelledError:
             raise
         except Exception:  # noqa: BLE001
             _log.exception("Mafia bot turn failed for game %s", game.game_id)
 
-    async def _bot_night_actions(self, game: GameState, token: int) -> None:
+    async def bot_night_actions(self, game: GameState, token: int) -> None:
         mafia_roles = {Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE}
         human_mafia = [player for player in game.alive_players if not player.is_bot and player.role in mafia_roles]
         bot_mafia = [player for player in game.alive_players if player.is_bot and player.role in mafia_roles]
@@ -890,16 +848,16 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 if ability == "mafia_attack" and chosen_mafia_target is not None:
                     target_id = chosen_mafia_target
                     if all(target.user_id != target_id for target in targets):
-                        target_id = self._bot_target(game, player, targets, ability).user_id
+                        target_id = self.bot_target(game, player, targets, ability).user_id
                 else:
-                    target_id = self._bot_target(game, player, targets, ability).user_id
+                    target_id = self.bot_target(game, player, targets, ability).user_id
                 if ability == "mafia_attack":
                     chosen_mafia_target = target_id
                 MafiaEngine.submit_night_action(game, user_id, target_id)
-            self._signal_phase_if_ready(game)
+            self.signal_phase_if_ready(game)
 
     @staticmethod
-    def _bot_target(
+    def bot_target(
         game: GameState,
         player: PlayerState,
         targets: list[PlayerState],
@@ -953,7 +911,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             ),
         )
 
-    def _bot_discussion_target(
+    def bot_discussion_target(
         self,
         game: GameState,
         speaker: PlayerState,
@@ -1012,7 +970,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         for speaker in speakers[:3]:
             if token != game.phase_token or game.phase != Phase.DAY:
                 return
-            target = self._bot_discussion_target(game, speaker, focus)
+            target = self.bot_discussion_target(game, speaker, focus)
             target_name = target.name if target else "anyone"
             if previous_speaker is None:
                 message = f"{speaker.name}: Looking at {focus_text}, I think we should ask **{target_name}** to explain."
@@ -1020,13 +978,13 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 message = f"{speaker.name}: I hear {previous_speaker}, but **{target_name}** still needs to answer about {focus_text}."
                 if previous_target and previous_target != target_name:
                     message += f" I don't think {previous_target} is our only lead."
-            await self._announce(game, f"{BOT_EMOJI} **{message}**")
+            await self.announce(game, f"{BOT_EMOJI} **{message}**")
             previous_speaker = speaker.name
             previous_target = target_name
             await asyncio.sleep(game.config.bot_action_delay_seconds)
-        await self._update_game_message(game)
+        await self.update_game_message(game)
 
-    async def _bot_votes(self, game: GameState, token: int) -> None:
+    async def bot_votes(self, game: GameState, token: int) -> None:
         async with game.lock:
             if token != game.phase_token or game.phase != Phase.VOTING:
                 return
@@ -1040,373 +998,11 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 if not targets:
                     MafiaEngine.cast_vote(game, player.user_id, None)
                     continue
-                target = self._bot_discussion_target(game, player, game.discussion_focus or "evidence")
+                target = self.bot_discussion_target(game, player, game.discussion_focus or "evidence")
                 if target not in targets:
-                    target = self._bot_target(game, player, targets)
+                    target = self.bot_target(game, player, targets)
                 MafiaEngine.cast_vote(game, player.user_id, target.user_id)
-            self._signal_phase_if_ready(game)
-
-
-class MafiaStatusView(discord.ui.LayoutView):
-    def __init__(self, cog: Mafia, game: GameState) -> None:
-        super().__init__(timeout=None)
-        self.cog = cog
-        self.game_id = game.game_id
-        title, body, colour = cog.status_content(game)
-        self.container = discord.ui.Container(accent_colour=discord.Colour(colour))
-        self.container.add_item(discord.ui.TextDisplay(f"## {title}\n{body}"))
-        if game.phase == Phase.LOBBY:
-            self.container.add_item(
-                discord.ui.ActionRow(
-                    make_button("Join", "\N{HEAVY PLUS SIGN}", discord.ButtonStyle.success, self.join),
-                    make_button("Leave", "\N{CROSS MARK}", discord.ButtonStyle.secondary, self.leave),
-                    make_button("Add Bot", "\N{ROBOT FACE}", discord.ButtonStyle.secondary, self.add_bot),
-                    make_button("Remove Bot", "\N{MINUS SIGN}", discord.ButtonStyle.secondary, self.remove_bot),
-                )
-            )
-            self.container.add_item(
-                discord.ui.ActionRow(
-                    make_button("Start", "\N{BLACK RIGHT-POINTING TRIANGLE}", discord.ButtonStyle.primary, self.start),
-                    make_button("Cancel", "\N{WASTEBASKET}", discord.ButtonStyle.danger, self.cancel),
-                    make_button("Tutorial", "\N{BOOKS}", discord.ButtonStyle.secondary, self.tutorial),
-                )
-            )
-        elif game.phase == Phase.NIGHT:
-            self.container.add_item(
-                discord.ui.ActionRow(
-                    make_button("Night Action", "\N{CRESCENT MOON}", discord.ButtonStyle.primary, self.night_action),
-                    make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role),
-                )
-            )
-        elif game.phase == Phase.DAY:
-            self.container.add_item(
-                discord.ui.ActionRow(
-                    make_button("Skip Discussion", "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", discord.ButtonStyle.primary, self.skip_discussion),
-                    make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role),
-                )
-            )
-            if sum(not player.is_bot for player in game.alive_players) == 1:
-                self.container.add_item(discord.ui.ActionRow(DiscussionFocusSelect(self.cog, game)))
-        elif game.phase == Phase.VOTING:
-            self.container.add_item(
-                discord.ui.ActionRow(
-                    make_button("Cast Vote", "\N{BALLOT BOX WITH BALLOT}\N{VARIATION SELECTOR-16}", discord.ButtonStyle.primary, self.vote),
-                    make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role),
-                )
-            )
-        else:
-            self.container.add_item(
-                discord.ui.ActionRow(make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role))
-            )
-        if game.phase != Phase.LOBBY and game.public_history:
-            self.container.add_item(
-                discord.ui.ActionRow(
-                    make_button(
-                        "Older Log",
-                        "\N{LEFTWARDS BLACK ARROW}",
-                        discord.ButtonStyle.secondary,
-                        self.older_log,
-                        disabled=game.log_offset >= len(game.public_history) - 1,
-                    ),
-                    make_button(
-                        "Newer Log",
-                        "\N{BLACK RIGHTWARDS ARROW}",
-                        discord.ButtonStyle.secondary,
-                        self.newer_log,
-                        disabled=game.log_offset == 0,
-                    ),
-                )
-            )
-        self.container.add_item(discord.ui.Separator())
-        self.container.add_item(discord.ui.TextDisplay("-# `mafia guide` · `mafia tutorial` · `mafia roles`"))
-        self.add_item(self.container)
-
-    async def _game(self, interaction: discord.Interaction) -> GameState | None:
-        game = self.cog.games.get(self.game_id)
-        if game is None:
-            await self.cog._reply(interaction, "This game has ended.")
-        return game
-
-    async def join(self, interaction: discord.Interaction) -> None:
-        game = await self._game(interaction)
-        if game is None:
-            return
-        try:
-            async with game.lock:
-                self.cog._join(game, interaction.user)
-        except ValueError as error:
-            await self.cog._reply(interaction, str(error))
-            return
-        await self.cog._reply(interaction, "You joined the Mafia lobby.")
-        await self.cog._update_game_message(game)
-
-    async def leave(self, interaction: discord.Interaction) -> None:
-        game = await self._game(interaction)
-        if game is None:
-            await self.cog._reply(interaction, "You can only leave before the game starts.")
-            return
-        async with game.lock:
-            if game.phase != Phase.LOBBY:
-                await self.cog._reply(interaction, "You can only leave before the game starts.")
-                return
-            if interaction.user.id == game.host_id:
-                await self.cog._reply(interaction, "The host cannot leave; use Cancel instead.")
-                return
-            game.players.pop(interaction.user.id, None)
-        await self.cog._reply(interaction, "You left the Mafia lobby.")
-        await self.cog._update_game_message(game)
-
-    async def add_bot(self, interaction: discord.Interaction) -> None:
-        game = await self._game(interaction)
-        if game is None:
-            return
-        if interaction.user.id != game.host_id:
-            await self.cog._reply(interaction, "Only the host can add bots.")
-            return
-        try:
-            async with game.lock:
-                if game.phase != Phase.LOBBY:
-                    msg = "Bots can only be added before the game starts."
-                    raise ValueError(msg)
-                self.cog._add_bot(game)
-        except ValueError as error:
-            await self.cog._reply(interaction, str(error))
-            return
-        await self.cog._reply(interaction, "A bot joined the lobby.")
-        await self.cog._update_game_message(game)
-
-    async def remove_bot(self, interaction: discord.Interaction) -> None:
-        game = await self._game(interaction)
-        if game is None:
-            return
-        if interaction.user.id != game.host_id:
-            await self.cog._reply(interaction, "Only the host can remove bots.")
-            return
-        async with game.lock:
-            if game.phase != Phase.LOBBY:
-                await self.cog._reply(interaction, "Bots can only be removed before the game starts.")
-                return
-            bot_player = next((player for player in reversed(tuple(game.players.values())) if player.is_bot), None)
-            if bot_player is None:
-                await self.cog._reply(interaction, "There are no bot players to remove.")
-                return
-            game.players.pop(bot_player.user_id)
-        await self.cog._reply(interaction, f"\N{ROBOT FACE} {bot_player.name} left the lobby.")
-        await self.cog._update_game_message(game)
-
-    async def start(self, interaction: discord.Interaction) -> None:
-        game = await self._game(interaction)
-        if game is None:
-            return
-        try:
-            await self.cog._start_game(game, interaction.user.id)
-        except ValueError as error:
-            await self.cog._reply(interaction, str(error))
-            return
-        await self.cog._reply(interaction, "The game is starting; your role will be sent privately.")
-        await self.cog._announce(game, self.cog._opening_story(game))
-        await self.cog._deliver_roles(game)
-        await self.cog._update_game_message(game)
-
-    async def cancel(self, interaction: discord.Interaction) -> None:
-        game = await self._game(interaction)
-        if game is None:
-            return
-        if interaction.user.id != game.host_id:
-            await self.cog._reply(interaction, "Only the host can cancel this game.")
-            return
-        async with game.lock:
-            self.cog._finish_locked(game, "Cancelled", set())
-        await self.cog._reply(interaction, "The game was cancelled.")
-        await self.cog._present_finished(game)
-
-    async def night_action(self, interaction: discord.Interaction) -> None:
-        await self.cog._open_night_action(interaction, self.game_id, interaction.user.id)
-
-    async def skip_discussion(self, interaction: discord.Interaction) -> None:
-        await self.cog._submit_skip_discussion(interaction, self.game_id)
-
-    async def vote(self, interaction: discord.Interaction) -> None:
-        await self.cog._open_vote_panel(interaction, self.game_id)
-
-    async def role(self, interaction: discord.Interaction) -> None:
-        await self.cog._send_role_panel(interaction, self.game_id)
-
-    async def tutorial(self, interaction: discord.Interaction) -> None:
-        view = TutorialView(self.cog, (self.game_id, interaction.user.id), interaction.user.id)
-        self.cog._track_view(self.game_id, view)
-        await interaction.response.send_message(view=view, ephemeral=True)
-
-    async def older_log(self, interaction: discord.Interaction) -> None:
-        await self.cog._cycle_log(interaction, self.game_id, 1)
-
-    async def newer_log(self, interaction: discord.Interaction) -> None:
-        await self.cog._cycle_log(interaction, self.game_id, -1)
-
-
-class DiscussionFocusSelect(discord.ui.Select):
-    def __init__(self, cog: Mafia, game: GameState) -> None:
-        options = [
-            discord.SelectOption(label=label, value=value, description=f"Ask the bots to discuss {description}.")
-            for value, label, description in BOT_DISCUSSION_FOCI
-        ]
-        super().__init__(placeholder="Choose what the bots should discuss", min_values=1, max_values=1, options=options)
-        self.cog = cog
-        self.game_id = game.game_id
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        game = self.cog.games.get(self.game_id)
-        if game is None or game.phase != Phase.DAY:
-            await self.cog._reply(interaction, "The discussion has ended.")
-            return
-        humans = [player for player in game.alive_players if not player.is_bot]
-        if len(humans) != 1 or humans[0].user_id != interaction.user.id:
-            await self.cog._reply(interaction, "Only the solo human player can choose the discussion focus.")
-            return
-        focus = self.values[0]
-        async with game.lock:
-            if game.phase != Phase.DAY:
-                await self.cog._reply(interaction, "The discussion has ended.")
-                return
-            game.discussion_focus = focus
-            game.discussion_event.set()
-        label = next(label for value, label, _ in BOT_DISCUSSION_FOCI if value == focus)
-        await interaction.response.defer()
-        await self.cog._announce(game, f"The moderator asks the town to **{label.lower()}**.")
-        await self.cog._update_game_message(game)
-
-
-class NightActionView(discord.ui.LayoutView):
-    def __init__(self, cog: Mafia, game_id: str, user_id: int, ability: str, targets: list[PlayerState]) -> None:
-        super().__init__(timeout=120)
-        self.cog = cog
-        self.game_id = game_id
-        self.user_id = user_id
-        container = discord.ui.Container(accent_colour=discord.Colour(PHASE_COLOURS[Phase.NIGHT.value]))
-        container.add_item(discord.ui.TextDisplay(f"## {PHASE_EMOJI[Phase.NIGHT.value]} Night Action\n{ABILITY_TEXT[ability][1]}"))
-        container.add_item(discord.ui.ActionRow(NightTargetSelect(cog, game_id, user_id, targets)))
-        container.add_item(discord.ui.TextDisplay("-# Your choice is private and can only be submitted once."))
-        self.add_item(container)
-
-
-class NightTargetSelect(discord.ui.Select):
-    def __init__(self, cog: Mafia, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
-        options = [discord.SelectOption(label=player.name[:100], value=str(player.user_id)) for player in targets]
-        super().__init__(placeholder="Choose a living player", min_values=1, max_values=1, options=options)
-        self.cog = cog
-        self.game_id = game_id
-        self.user_id = user_id
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        if interaction.user.id != self.user_id:
-            await self.cog._reply(interaction, "This private action panel belongs to another player.")
-            return
-        await self.cog._submit_action(interaction, self.game_id, int(self.values[0]))
-
-
-class VoteView(discord.ui.LayoutView):
-    def __init__(self, cog: Mafia, game_id: str, user_id: int, living: list[PlayerState]) -> None:
-        super().__init__(timeout=120)
-        self.cog = cog
-        container = discord.ui.Container(accent_colour=discord.Colour(PHASE_COLOURS[Phase.VOTING.value]))
-        container.add_item(
-            discord.ui.TextDisplay(
-                "## \N{BALLOT BOX WITH BALLOT}\N{VARIATION SELECTOR-16} Cast Your Vote\nYour choice is anonymous; you can change it before voting closes."
-            )
-        )
-        container.add_item(discord.ui.ActionRow(VoteSelect(cog, game_id, user_id, living)))
-        container.add_item(discord.ui.TextDisplay("-# Choose one player or abstain."))
-        self.add_item(container)
-
-
-class VoteSelect(discord.ui.Select):
-    def __init__(self, cog: Mafia, game_id: str, user_id: int, living: list[PlayerState]) -> None:
-        options = [discord.SelectOption(label="Abstain", value="abstain")]
-        options.extend(discord.SelectOption(label=player.name[:100], value=str(player.user_id)) for player in living if player.user_id != user_id)
-        super().__init__(placeholder="Select a player or abstain", min_values=1, max_values=1, options=options)
-        self.cog = cog
-        self.game_id = game_id
-        self.user_id = user_id
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        if interaction.user.id != self.user_id:
-            await self.cog._reply(interaction, "This private vote panel belongs to another player.")
-            return
-        target_id = None if self.values[0] == "abstain" else int(self.values[0])
-        await self.cog._submit_vote(interaction, self.game_id, target_id)
-
-
-class TutorialView(discord.ui.LayoutView):
-    def __init__(self, cog: Mafia, key: tuple[str, int], user_id: int) -> None:
-        super().__init__(timeout=600)
-        self.cog = cog
-        self.key = key
-        self.user_id = user_id
-        progress = cog.tutorial_progress.get(key, {0})
-        self.index = min(max(progress, default=0), len(TUTORIAL_PAGES) - 1)
-        self._record_page()
-        self._render()
-
-    def _record_page(self) -> None:
-        self.cog.tutorial_progress.setdefault(self.key, set()).add(self.index)
-
-    def _render(self) -> None:
-        title, text = TUTORIAL_PAGES[self.index]
-        self.clear_items()
-        container = discord.ui.Container(accent_colour=discord.Colour(TUTORIAL_PALETTE[self.index]))
-        container.add_item(discord.ui.TextDisplay(f"## {title}\n{text}"))
-        container.add_item(discord.ui.TextDisplay(f"-# Chapter {self.index + 1}/{len(TUTORIAL_PAGES)}"))
-        container.add_item(
-            discord.ui.ActionRow(
-                make_button("Previous", "\N{LEFTWARDS BLACK ARROW}", discord.ButtonStyle.secondary, self.previous, disabled=self.index == 0),
-                make_button("Next", "\N{BLACK RIGHTWARDS ARROW}", discord.ButtonStyle.primary, self.next, disabled=self.index == len(TUTORIAL_PAGES) - 1),
-                make_button("Skip", "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", discord.ButtonStyle.secondary, self.skip),
-                make_button("Finish", "\N{WHITE HEAVY CHECK MARK}", discord.ButtonStyle.success, self.finish),
-            )
-        )
-        container.add_item(
-            discord.ui.ActionRow(
-                make_button("View Roles", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.roles),
-                make_button("View Commands", "\N{INFORMATION SOURCE}\N{VARIATION SELECTOR-16}", discord.ButtonStyle.secondary, self.commands),
-            )
-        )
-        self.add_item(container)
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id == self.user_id:
-            return True
-        await self.cog._reply(interaction, "This tutorial panel belongs to another player.")
-        return False
-
-    async def _show(self, interaction: discord.Interaction) -> None:
-        self._record_page()
-        self._render()
-        await interaction.response.edit_message(view=self)
-
-    async def previous(self, interaction: discord.Interaction) -> None:
-        self.index = max(0, self.index - 1)
-        await self._show(interaction)
-
-    async def next(self, interaction: discord.Interaction) -> None:
-        self.index = min(len(TUTORIAL_PAGES) - 1, self.index + 1)
-        await self._show(interaction)
-
-    async def skip(self, interaction: discord.Interaction) -> None:
-        self.cog.completed_tutorials.add(self.key)
-        await interaction.response.edit_message(view=NoticeLayout.warning("Tutorial skipped.", title="Mafia Tutorial"))
-        self.stop()
-
-    async def finish(self, interaction: discord.Interaction) -> None:
-        self.cog.completed_tutorials.add(self.key)
-        await interaction.response.edit_message(view=NoticeLayout.success("Tutorial complete.", title="Mafia Tutorial"))
-        self.stop()
-
-    async def roles(self, interaction: discord.Interaction) -> None:
-        await interaction.response.send_message(view=self.cog.roles_view(), ephemeral=True)
-
-    async def commands(self, interaction: discord.Interaction) -> None:
-        command_list = "`mafia create`, `solo`, `join`, `leave`, `start`, `cancel`, `status`, `role`, `guide`, `tutorial`, `rules`, `roles`."
-        await interaction.response.send_message(view=content_layout("\N{INFORMATION SOURCE} Mafia Commands", command_list, 0x3498DB), ephemeral=True)
+            self.signal_phase_if_ready(game)
 
 
 async def setup(bot: Bot) -> None:

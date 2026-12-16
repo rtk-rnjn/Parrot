@@ -9,9 +9,9 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 import discord
-from discord import app_commands
 from discord.ext import commands
 
+from .constants import TUTORIAL_PAGES
 from .engine import ROLE_DEFINITIONS, Elimination, GameConfig, GameState, MafiaEngine, Phase, PlayerState, Role, Team
 
 if TYPE_CHECKING:
@@ -19,57 +19,6 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 # ruff: noqa: SLF001
-
-TUTORIAL_PAGES = (
-    (
-        "Welcome to Mafia",
-        "Mafia is a social deduction game. Some players secretly belong to the Mafia; everyone else tries to discover them. Your role and private results are visible only to you.",
-    ),
-    (
-        "The Town Team",
-        "Town roles work together to find the Mafia. Villagers use discussion and votes; Detectives investigate, Doctors protect, and other special roles may act at night.",
-    ),
-    (
-        "The Mafia Team",
-        "Mafia players know their own team and submit a shared night target. The Godfather appears Town to the Detective. The Consigliere learns a target's exact role.",
-    ),
-    (
-        "Neutral Roles",
-        "Neutrals have personal goals. The Jester wants the Town to execute them by vote; the Serial Killer aims to be the last non-Survivor; the Survivor wins with the ending faction.",
-    ),
-    (
-        "Role Assignment",
-        "When the host starts a full lobby, the bot privately assigns a balanced set of roles. If DMs are closed, use /mafia role for a private role panel. No one else can see your role there.",
-    ),
-    (
-        "The Night Phase",
-        "Players with a night ability can privately choose a living target before the timer ends. Actions resolve together. A Doctor may prevent an attack; a Bodyguard may intercept one and die instead.",
-    ),
-    (
-        "The Day Phase",
-        "The bot reports who was eliminated, according to the game's role-reveal setting. Discuss the public information, share suspicions, and defend yourself. Dead players cannot vote or act.",
-    ),
-    (
-        "Discussion",
-        "Use the game channel to reason together. Private role results are yours to share or keep secret. The bot never publishes night choices or investigation results.",
-    ),
-    (
-        "Voting",
-        "Each living player can vote for one living player or abstain. Votes are anonymous by default and can be changed until voting closes. A tie means no one is executed.",
-    ),
-    (
-        "Elimination",
-        "A night attack or public execution removes a player from play. Eliminated players cannot vote or use abilities; they can watch but should avoid sharing confidential information.",
-    ),
-    (
-        "Win Conditions",
-        "Town wins when no Mafia or Serial Killer remains. Mafia wins at parity with all other living players. The Serial Killer can win as the last non-Survivor; a publicly executed Jester wins immediately.",
-    ),
-    (
-        "Important Rules",
-        "Only use the bot's private role/action controls for secret choices. Actions from dead players, invalid targets, and actions submitted in the wrong phase are rejected. Timers resolve missing actions as skips.",
-    ),
-)
 
 
 def duration_text(seconds: float) -> str:
@@ -129,7 +78,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             await ctx.send_help(ctx.command)
 
     @mafia.command(name="create")
-    async def create(self, ctx: commands.Context[Bot], max_players: app_commands.Range[int, 6, 15] = 12) -> None:
+    async def create(self, ctx: commands.Context[Bot], max_players: commands.Range[int, 6, 15] = 12) -> None:
         """Create a Mafia lobby in this channel (host only)."""
         if TYPE_CHECKING:
             assert ctx.guild is not None

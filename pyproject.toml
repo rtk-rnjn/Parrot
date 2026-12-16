@@ -1,7 +1,7 @@
 [project]
 name = "Parrot"
 version = "0.0.0"
-description = "Discord bot for server I love."
+description = "A bot for the people I like <3"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [

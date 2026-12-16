@@ -1,6 +1,6 @@
 # Parrot
 
-Discord bot for server I love.
+A bot for the people I like <3
 
 ## Requirements
 
@@ -24,3 +24,11 @@ uv run --frozen --all-extras python main.py
 ```
 
 > NOTE: MongoDB and Redis must be running locally or accessible remotely for the bot to function properly.
+
+## License
+
+Parrot is licensed under the [Parrot Custom No-Derivatives License (PCNDL) v1.0](LICENSE.md).
+
+You are free to copy, use, and commercially operate the original software with appropriate attribution.
+
+Private modifications are permitted, but distributing modified versions requires prior written permission from the copyright holder.

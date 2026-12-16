@@ -1,8 +1,7 @@
-# Community Bot Custom License (CBCL) — Version 1.0
+# Parrot Custom No-Derivatives License (PCNDL)
+## Version 1.0
 
-Copyright (c) 2026 Ritik Ranjan  
-Email: <rtk_rnjn@proton.me>  
-Discord: @rtk_rnjn
+Copyright (c) 2026 Ritik Ranjan
 
 All rights reserved except as expressly permitted by this license.
 
@@ -11,80 +10,107 @@ All rights reserved except as expressly permitted by this license.
 For the purposes of this license:
 
 - **"Licensor"** means Ritik Ranjan, the copyright holder of the original Software.
-- **"Software"** means the original source code and other materials that the Licensor explicitly identifies as being licensed under this license.
-- **"Unmodified Copy"** means a copy of the Software that has not been altered, adapted, or combined with modifications to the Software itself.
-- **"Modified Version"** means a version of the Software that has been altered, adapted, or derived from the original Software.
-- **"Third-Party Materials"** means software, content, documentation, images, artwork, trademarks, and other materials owned or licensed by parties other than the Licensor.
+- **"Software"** means the original source code, documentation, and other materials owned by the Licensor and expressly covered by this license.
+- **"Unmodified Copy"** means a copy of the Software that has not been altered, adapted, or combined with modifications to the Software.
+- **"Modified Version"** means any version of the Software in which the original source code or other covered materials have been altered, adapted, translated, or otherwise modified.
+- **"Third-Party Materials"** means software, libraries, content, documentation, images, artwork, and other materials owned or licensed by parties other than the Licensor.
+- **"Distribution"** means publishing, transferring, sharing, sublicensing, selling, or otherwise providing a copy of the Software or a Modified Version to another person or entity, whether publicly or privately.
 
-## 2. Scope and Ownership
+## 2. Ownership and Scope
 
-This license governs only the Software owned by the Licensor and expressly covered by this license.
+The Licensor retains all copyright and other intellectual property rights in the original Software.
 
-The Licensor retains ownership of the copyright and other intellectual property rights in the original Software, subject to applicable law.
+This license applies only to materials owned by the Licensor and expressly covered by it.
 
-Making the Software publicly available, including through a public source-code repository, does not transfer ownership to users or grant rights beyond those expressly stated in this license.
+Public availability of the Software, including through GitHub or other source-code hosting platforms, does not transfer ownership or grant rights beyond those expressly provided in this license.
 
-Third-Party Materials are excluded from the scope of this license unless the relevant rights holder has expressly authorized their inclusion.
+Third-Party Materials are excluded from this license and remain subject to their respective licenses and terms.
 
-## 3. Permission to Use
+## 3. Permissions Granted
 
-Subject to compliance with this license, the Licensor grants a limited, non-exclusive, non-transferable, revocable license to:
+Subject to compliance with this license, the Licensor grants a worldwide, non-exclusive, royalty-free license to:
 
 - Download and access the Software.
-- Install and run the Software for personal, educational, research, and non-commercial community purposes.
-- Use the Software to operate a Discord bot.
+- Copy and reproduce the Software.
+- Install and run the Software.
+- Use the Software for personal, educational, research, community, and commercial purposes.
 - Inspect and study the source code.
-- Make modifications for personal or private use.
-- Make and redistribute unmodified copies of the Software, subject to the conditions in this license.
+- Make modifications for personal or internal use.
+- Operate the Software, including privately modified versions, in commercial or non-commercial environments.
+- Redistribute and publish Unmodified Copies, including for commercial purposes, subject to the attribution requirements of this license.
 
-These permissions do not grant permission to commercially exploit the Software or publicly redistribute Modified Versions without the required written authorization.
+These permissions do not grant the right to distribute, publish, sublicense, or otherwise share Modified Versions.
 
 ## 4. Attribution Requirements
 
-All permitted copies and redistributions of the Software must retain:
+All permitted copies, uses, and redistributions must preserve appropriate attribution to the original author.
 
-- The original copyright notice.
-- The complete text of this license, or a clearly accessible copy of it.
-- Existing attribution and third-party license notices.
-- Any other notices legally required for the included materials.
+The following information must be retained:
 
-Redistributors must not remove or obscure existing copyright notices.
+- Original copyright notice.
+- The complete text of this license or a clearly accessible copy of it.
+- Existing copyright and third-party license notices.
 
-Redistributors must not falsely claim that the Licensor endorses, sponsors, maintains, or is affiliated with their project.
+Redistributors must not remove, obscure, or misrepresent the original authorship or copyright information.
 
-Where technically reasonable, attribution should also be provided in the repository documentation or the application's about or credits section.
+Where reasonably practical, attribution must also be provided in the repository documentation, project credits, or the application's about section.
 
-## 5. Non-Commercial Use
+For commercial use, attribution must be reasonably visible in the accompanying documentation, credits, or other appropriate project information.
 
-The Software may be used only for non-commercial purposes unless the Licensor grants prior written permission for the relevant commercial use.
+A suitable attribution format is:
 
-Without such permission, you may not:
+**Parrot**
+Copyright (c) 2026 Ritik Ranjan
+Licensed under the Parrot Custom No-Derivatives License (PCNDL) v1.0.
 
-- Sell the Software or copies of it.
-- Charge a fee for access to the Software or its functionality.
-- Incorporate the Software into a paid product or commercial service.
-- Offer the Software as part of a service primarily intended for commercial advantage or monetary compensation.
-- Monetize a service operated using the Software through advertising, paid access, or similar commercial arrangements.
+Attribution does not imply endorsement, sponsorship, or affiliation with the Licensor.
 
-Genuinely voluntary donations that are not required for access to the Software or its functionality are not automatically prohibited by this section. Whether a particular arrangement constitutes commercial use depends on its circumstances and applicable law.
+## 5. Commercial Use
 
-The absence of advertising, subscription fees, or direct charges does not automatically establish that every use is non-commercial.
+Commercial use of the Software is explicitly permitted, provided that all requirements of this license are followed.
 
-Requests for commercial permission must be submitted to the Licensor using the contact details in Section 12.
+Users may:
 
-## 6. Modifications and Redistribution
+- Use the Software in commercial environments.
+- Operate a Discord bot using the Software for commercial purposes.
+- Run privately modified versions for commercial purposes.
+- Redistribute unchanged copies commercially.
+- Charge for hosting, deployment, configuration, maintenance, or services involving the Software.
 
-You may modify the Software for personal or private use, provided that you comply with this license and applicable third-party licenses.
+Commercial users must preserve the original copyright notices and provide the required attribution.
 
-You may not publish, distribute, sublicense, sell, or otherwise make a Modified Version available to other people without the Licensor's prior written permission.
+No separate commercial permission or royalty is required when these conditions are satisfied.
 
-This restriction includes distributing Modified Versions through public repositories, downloadable packages, or other public distribution channels.
+Commercial use does not grant permission to distribute Modified Versions.
 
-Permission to redistribute a Modified Version may be granted in writing and may include additional conditions, such as attribution requirements, restrictions on commercial use, or requirements governing further redistribution.
+## 6. Modifications and No-Derivatives Restriction
 
-This section does not claim ownership of independently created software or restrict rights that third-party licenses expressly grant to their respective recipients.
+Users are permitted to modify the Software for personal or internal use.
 
-## 7. Third-Party Materials and Minecraft Wiki Content
+However, Modified Versions must not be distributed, published, shared, sublicensed, sold, or otherwise made available to other people or entities without the Licensor's prior written permission.
+
+This restriction includes, but is not limited to:
+
+- Publishing modified forks on GitHub or other platforms.
+- Uploading modified source code or binaries for public download.
+- Sharing modified versions privately with other individuals or organisations.
+- Selling or licensing modified versions.
+- Distributing modified versions through package managers, repositories, or downloadable archives.
+- Publishing modified versions under another license.
+
+Private modifications may be used internally, including in commercial environments, provided that the Modified Version is not transferred or distributed to another party.
+
+Operating the Software as a hosted service does not, by itself, constitute Distribution under this license, provided that no copy of a Modified Version is transferred or made available to users.
+
+The Licensor may grant written exceptions to these restrictions.
+
+## 7. Independent Works
+
+This license does not claim ownership over independently developed software or original work created without incorporating or modifying the Software.
+
+Nothing in this license restricts rights that applicable law independently grants to users.
+
+## 8. Third-Party Materials
 
 Third-Party Materials are not relicensed under this license merely because they are included in, used by, or distributed alongside the Software.
 
@@ -92,67 +118,67 @@ Each Third-Party Material remains subject to its own applicable license and term
 
 In particular:
 
-- Minecraft Wiki text and other content must be used according to the license applicable to the specific material.
-- Attribution, source links, copyright notices, and other notices required by the applicable license must be preserved.
-- Adaptations of content licensed under a ShareAlike license must comply with the applicable ShareAlike requirements.
-- Images, textures, artwork, sounds, and other Minecraft-related assets may have different licensing conditions and must be assessed separately.
-- Third-party software libraries and dependencies remain subject to their own licenses.
+- Third-party libraries and dependencies remain subject to their respective licenses.
+- Minecraft Wiki text and other third-party content must be used according to the license applicable to that material.
+- Attribution, source links, and copyright notices required by third-party licenses must be preserved.
+- ShareAlike materials must comply with their applicable ShareAlike requirements.
+- Images, artwork, textures, sounds, and other assets may have separate licensing conditions.
 
-Nothing in this license removes, limits, or overrides permissions that a third-party license independently grants.
+Nothing in this license overrides or removes permissions independently granted by third-party licenses.
 
-If a third-party license permits redistribution or modification under conditions that differ from this license, that third-party license governs the relevant Third-Party Material.
+Where a third-party license permits rights that this license does not, that third-party license governs the relevant third-party material.
 
-## 8. Trademarks and Affiliation
+## 9. Trademarks and Affiliation
 
-This license does not grant permission to use the Licensor's personal branding, trademarks, or other identifying materials except as necessary to provide the attribution required by this license.
+This license does not grant permission to use the Licensor's personal branding, trademarks, or identifying materials except where reasonably necessary for attribution.
 
-This license does not grant rights to Discord, or other third-party trademarks.
+This license does not grant rights to Discord or any other third-party trademarks.
 
-The Software is an independent community project. Unless separately authorized, neither the Licensor nor the Software should be represented as officially affiliated with, endorsed by, or sponsored by Discord.
+The Software is an independent community project and must not be represented as officially affiliated with, endorsed by, or sponsored by Discord or the Licensor without separate authorization.
 
-## 9. Termination
+## 10. Termination
 
-The permissions granted under this license terminate automatically if you materially violate its terms.
+The permissions granted under this license automatically terminate if a user materially violates its terms.
 
 Where permitted by applicable law, the Licensor may reinstate permissions if the violation is corrected within a reasonable period after discovery or notification.
 
 Termination does not eliminate rights independently granted under applicable third-party licenses.
 
-Nothing in this section removes any rights or remedies available under applicable law.
+Nothing in this section removes any remedies available under applicable law.
 
-## 10. Disclaimer of Warranty
+## 11. Disclaimer of Warranty
 
-TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
 
-THE LICENSOR DOES NOT WARRANT THAT THE SOFTWARE WILL BE ERROR-FREE, SECURE, CONTINUOUSLY AVAILABLE, OR COMPATIBLE WITH ALL SYSTEMS OR THIRD-PARTY SERVICES.
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR DOES NOT WARRANT THAT THE SOFTWARE WILL BE ERROR-FREE, SECURE, CONTINUOUSLY AVAILABLE, OR COMPATIBLE WITH ALL SYSTEMS OR THIRD-PARTY SERVICES.
 
-## 11. Limitation of Liability
+## 12. Limitation of Liability
 
-TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES, OR FOR ANY LOSS OF DATA, PROFITS, REVENUE, OR SERVICE AVAILABILITY ARISING OUT OF OR RELATING TO THE SOFTWARE or its use.
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES, OR FOR ANY LOSS OF DATA, PROFITS, REVENUE, OR SERVICE AVAILABILITY ARISING OUT OF OR RELATING TO THE SOFTWARE OR ITS USE.
 
-Nothing in this license excludes or limits liability that cannot lawfully be excluded or limited under applicable law.
+Nothing in this section excludes or limits liability that cannot lawfully be excluded or limited under applicable law.
 
-## 12. Contact and Additional Permissions
+## 13. Additional Permissions and Contact
 
-The Licensor may grant additional permissions in writing.
+The Licensor may grant additional permissions or exceptions in writing.
 
-Requests for commercial use, redistribution of Modified Versions, or other exceptions to this license should identify the intended use and the rights requested.
+Requests for permission to distribute Modified Versions should identify the intended use and the rights requested.
 
-**Copyright holder:** Ritik Ranjan  
+**Copyright Holder:** Ritik Ranjan  
 **Email:** rtk_rnjn@proton.me  
 **Discord:** @rtk_rnjn
 
 A permission granted for one use does not automatically grant permission for other uses unless the written authorization expressly states otherwise.
 
-## 13. Governing Law and Interpretation
+## 14. Governing Law and Interpretation
 
 This license shall be interpreted in accordance with applicable law.
 
-No governing-law jurisdiction or exclusive dispute-resolution forum is specified by this document. Such provisions may be added following appropriate legal review.
+No governing-law jurisdiction or exclusive dispute-resolution forum is specified by this document.
 
-If any provision of this license is held unenforceable, the remaining provisions shall remain in effect to the extent permitted by applicable law.
+If any provision is held unenforceable, the remaining provisions shall remain effective to the extent permitted by applicable law.
 
-## 14. Entire Agreement
+## 15. Entire Agreement
 
 This document sets out the licensing terms for the Software covered by it and supersedes prior informal statements by the Licensor concerning those same licensing terms, to the extent legally permissible.
 

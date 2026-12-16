@@ -84,7 +84,7 @@ def duration_text(seconds: float) -> str:
 def phase_context(phase: Phase) -> str:
     return {
         Phase.LOBBY: "Join the lobby; the host can start once the minimum player count is reached.",
-        Phase.ROLE_ASSIGNMENT: "Your role has been assigned privately. Check your DM or use /mafia role for your private role panel.",
+        Phase.ROLE_ASSIGNMENT: "Your role has been assigned privately.",
         Phase.NIGHT: "It is nighttime. Only players with an available night ability can submit a private action before the timer expires.",
         Phase.DAY: "Discuss what happened during the night. Share suspicions, defend yourself, and identify suspicious players.",
         Phase.VOTING: "Vote for the player you suspect. You can change your anonymous vote before voting closes.",
@@ -93,10 +93,8 @@ def phase_context(phase: Phase) -> str:
     }[phase]
 
 
-class MafiaCog(commands.Cog):
+class Mafia(commands.Cog, command_attrs={"hidden": True}):
     """In-memory Mafia games and their Discord controls."""
-
-    mafia = app_commands.Group(name="mafia", description="Play Mafia, view rules, and learn the roles.")
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
@@ -124,73 +122,32 @@ class MafiaCog(commands.Cog):
         self.tutorial_progress.clear()
         self.completed_tutorials.clear()
 
-    @mafia.command(name="create", description="Create a Mafia lobby in this channel.")
-    @app_commands.guild_only()
-    async def create(self, interaction: discord.Interaction, max_players: app_commands.Range[int, 6, 15] = 12) -> None:
-        if interaction.guild is None or interaction.channel is None:
-            await interaction.response.send_message("Mafia games can only be created in a server channel.", ephemeral=True)
-            return
-        if interaction.channel.id in self.games_by_channel:
-            await interaction.response.send_message("A Mafia game is already active in this channel.", ephemeral=True)
+    @commands.group(name="mafia", invoke_without_command=True)
+    async def mafia(self, ctx: commands.Context[Bot]) -> None:
+        """Mafia is a social deduction game."""
+        if ctx.invoked_subcommand is None:
+            await ctx.send_help(ctx.command)
+
+    @mafia.command(name="create")
+    async def create(self, ctx: commands.Context[Bot], max_players: app_commands.Range[int, 6, 15] = 12) -> None:
+        """Create a Mafia lobby in this channel (host only)."""
+        if ctx.channel.id in self.games_by_channel:
+            await ctx.reply("A Mafia game is already active in this channel.")
             return
 
         config = GameConfig(maximum_players=max_players)
-        game = GameState(uuid.uuid4().hex, interaction.guild.id, interaction.channel.id, interaction.user.id, config)
-        game.players[interaction.user.id] = PlayerState(interaction.user.id, interaction.user.display_name)
+        game = GameState(uuid.uuid4().hex, ctx.guild.id, ctx.channel.id, ctx.author.id, config)
+        game.players[ctx.author.id] = PlayerState(ctx.author.id, ctx.author.display_name)
         self.games[game.game_id] = game
         self.games_by_channel[game.channel_id] = game.game_id
         try:
-            await interaction.response.send_message(embed=self.status_embed(game), view=LobbyView(self, game.game_id))
-            game.status_message = await interaction.original_response()
+            message = await ctx.reply(embed=self.status_embed(game), view=LobbyView(self, game.game_id))
+            game.status_message = message
         except discord.HTTPException:
             self._remove_game(game)
             raise
         self._schedule_phase(game)
         game.status_task = asyncio.create_task(self._status_loop(game), name=f"mafia-status:{game.game_id}")
-
-    @mafia.command(name="join", description="Join the Mafia lobby in this channel.")
-    @app_commands.guild_only()
-    async def join(self, interaction: discord.Interaction) -> None:
-        game = self._game_in_channel(interaction)
-        if game is None:
-            await self._reply(interaction, "There is no Mafia lobby in this channel.")
-            return
-        try:
-            async with game.lock:
-                self._join(game, interaction.user)
-        except ValueError as error:
-            await self._reply(interaction, str(error))
-            return
-        await self._reply(interaction, "You joined the Mafia lobby.")
-        await self._update_game_message(game)
-
-    @mafia.command(name="leave", description="Leave a Mafia lobby or leave the active game.")
-    @app_commands.guild_only()
-    async def leave(self, interaction: discord.Interaction) -> None:
-        game = self._game_for_user(interaction)
-        if game is None:
-            await self._reply(interaction, "You are not in an active Mafia game.")
-            return
-        eliminated = None
-        if game.phase == Phase.LOBBY:
-            async with game.lock:
-                if interaction.user.id == game.host_id:
-                    await self._reply(interaction, "The host cannot leave; use /mafia cancel instead.")
-                    return
-                game.players.pop(interaction.user.id, None)
-        else:
-            async with game.lock:
-                eliminated = MafiaEngine.remove_player(game, interaction.user.id)
-                winner, winner_ids = MafiaEngine.check_winner(game)
-                if winner:
-                    self._finish_locked(game, winner, winner_ids)
-        await self._reply(interaction, "You left the Mafia game.")
-        if game.phase == Phase.GAME_OVER:
-            await self._present_finished(game)
-        else:
-            if eliminated is not None:
-                await self._send_contextual_dm(interaction.user.id, "You left the game and are no longer able to vote or use abilities.")
-            await self._update_game_message(game)
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member) -> None:
@@ -213,65 +170,33 @@ class MafiaCog(commands.Cog):
                 await self._announce(game, f"{member.display_name} left the server and was removed from the game.")
                 await self._update_game_message(game)
 
-    @mafia.command(name="start", description="Start the lobby (host only).")
-    @app_commands.guild_only()
-    async def start(self, interaction: discord.Interaction) -> None:
-        game = self._game_in_channel(interaction)
+    @mafia.command(name="status")
+    async def status(self, ctx: commands.Context[Bot]) -> None:
+        """View the current game phase and timer."""
+        game = self._game_for_user(ctx) or self._game_in_channel(ctx)
         if game is None:
-            await self._reply(interaction, "There is no Mafia lobby in this channel.")
+            await self._reply(ctx, "There is no active Mafia game here.")
             return
-        try:
-            await self._start_game(game, interaction.user.id)
-        except ValueError as error:
-            await self._reply(interaction, str(error))
-            return
-        await self._reply(interaction, "The game is starting. Roles are being delivered privately.")
-        await self._announce(game, "Role assignment has begun. Use /mafia role for your private role panel.")
-        await self._deliver_roles(game)
-        await self._update_game_message(game)
+        await ctx.reply(embed=self.status_embed(game), ephemeral=True)
 
-    @mafia.command(name="cancel", description="Cancel the game (host only).")
-    @app_commands.guild_only()
-    async def cancel(self, interaction: discord.Interaction) -> None:
-        game = self._game_in_channel(interaction)
-        if game is None:
-            await self._reply(interaction, "There is no active Mafia game in this channel.")
-            return
-        if interaction.user.id != game.host_id:
-            await self._reply(interaction, "Only the host can cancel this game.")
-            return
-        async with game.lock:
-            self._finish_locked(game, "Cancelled", set())
-        await self._reply(interaction, "The game was cancelled.")
-        await self._present_finished(game)
-
-    @mafia.command(name="status", description="View the current game phase and timer.")
-    @app_commands.guild_only()
-    async def status(self, interaction: discord.Interaction) -> None:
-        game = self._game_for_user(interaction) or self._game_in_channel(interaction)
-        if game is None:
-            await self._reply(interaction, "There is no active Mafia game here.")
-            return
-        await interaction.response.send_message(embed=self.status_embed(game), ephemeral=True)
-
-    @mafia.command(name="role", description="Privately view your role, ability, and pending results.")
-    @app_commands.guild_only()
-    async def role(self, interaction: discord.Interaction) -> None:
-        game = self._game_for_user(interaction)
-        player = game.players.get(interaction.user.id) if game else None
+    @mafia.command(name="role")
+    async def role(self, ctx: commands.Context[Bot]) -> None:
+        """Privately view your role, ability, and pending results."""
+        game = self._game_for_user(ctx)
+        player = game.players.get(ctx.author.id) if game else None
         if game is None or player is None or player.role is None:
-            await self._reply(interaction, "You do not have an assigned role in an active Mafia game.")
+            await self._reply(ctx, "You do not have an assigned role in an active Mafia game.")
             return
         embed = self.role_embed(player)
         results = game.private_results.get(player.user_id, [])
         if results:
             embed.add_field(name="Private Results", value="\n".join(results[-5:]), inline=False)
         view = self._track_view(game.game_id, PlayerPanelView(self, game.game_id, player.user_id))
-        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        await ctx.reply(embed=embed, view=view, ephemeral=True)
 
-    @mafia.command(name="guide", description="Read the Mafia introduction and basic rules.")
-    @app_commands.guild_only()
-    async def guide(self, interaction: discord.Interaction) -> None:
+    @mafia.command(name="guide")
+    async def guide(self, ctx: commands.Context[Bot]) -> None:
+        """Read the Mafia introduction and basic rules."""
         embed = discord.Embed(
             title="Mafia Guide",
             description=(
@@ -284,23 +209,22 @@ class MafiaCog(commands.Cog):
             ),
             color=discord.Color.teal(),
         )
-        embed.add_field(name="Learn interactively", value="Use `/mafia tutorial` for a 12-page walkthrough.", inline=False)
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await ctx.reply(embed=embed)
 
-    @mafia.command(name="tutorial", description="Open the interactive 12-page Mafia tutorial.")
-    @app_commands.guild_only()
-    async def tutorial(self, interaction: discord.Interaction) -> None:
-        game = self._game_for_user(interaction)
-        game_key = game.game_id if game else f"guild:{interaction.guild_id or 'none'}"
-        key = (game_key, interaction.user.id)
-        view = TutorialView(self, key, interaction.user.id)
+    @mafia.command(name="tutorial")
+    async def tutorial(self, ctx: commands.Context[Bot]) -> None:
+        """Open the interactive 12-page Mafia tutorial."""
+        game = self._game_for_user(ctx)
+        game_key = game.game_id if game else f"guild:{ctx.guild.id or 'none'}"
+        key = (game_key, ctx.author.id)
+        view = TutorialView(self, key, ctx.author.id)
         if game is not None:
             self._track_view(game.game_id, view)
-        await interaction.response.send_message(embed=view.embed(), view=view, ephemeral=True)
+        await ctx.reply(embed=view.embed(), view=view)
 
-    @mafia.command(name="rules", description="View game rules and common example scenarios.")
-    @app_commands.guild_only()
-    async def rules(self, interaction: discord.Interaction) -> None:
+    @mafia.command(name="rules")
+    async def rules(self, ctx: commands.Context[Bot]) -> None:
+        """View game rules and common example scenarios."""
         embed = discord.Embed(title="Mafia Rules", color=discord.Color.teal())
         embed.description = (
             "Only living players may submit actions or vote. Night actions are private and resolve together. "
@@ -326,26 +250,12 @@ class MafiaCog(commands.Cog):
             value="Town wins when no Mafia or Serial Killer remains. Mafia wins at parity with all other living players. The Serial Killer wins as the only remaining non-Survivor.",
             inline=False,
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await ctx.reply(embed=embed)
 
-    @mafia.command(name="roles", description="View the public role encyclopedia.")
-    @app_commands.guild_only()
-    async def roles(self, interaction: discord.Interaction) -> None:
-        await interaction.response.send_message(embed=self.roles_embed(), ephemeral=True)
-
-    @mafia.command(name="help", description="Show Mafia commands and contextual help.")
-    @app_commands.guild_only()
-    async def help(self, interaction: discord.Interaction) -> None:
-        embed = discord.Embed(
-            title="Mafia Commands",
-            description=(
-                "`/mafia create` Create a lobby\n`/mafia join` or `/mafia leave` Manage participation\n"
-                "`/mafia start` or `/mafia cancel` Host controls\n`/mafia status` View phase and timer\n"
-                "`/mafia role` Open your private role panel\n`/mafia guide`, `/mafia tutorial`, `/mafia rules`, `/mafia roles` Learn the game"
-            ),
-            color=discord.Color.teal(),
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+    @mafia.command(name="roles")
+    async def roles(self, ctx: commands.Context[Bot]) -> None:
+        """View the public role encyclopedia."""
+        await ctx.reply(embed=self.roles_embed())
 
     def _join(self, game: GameState, user: discord.User | discord.Member) -> None:
         if game.phase != Phase.LOBBY:
@@ -528,7 +438,7 @@ class MafiaCog(commands.Cog):
                 view = self._track_view(game.game_id, PlayerPanelView(self, game.game_id, player.user_id))
                 await user.send(embed=self.role_embed(player), view=view)
             except discord.Forbidden, discord.HTTPException:
-                _log.info("Could not DM Mafia role to player %s; /mafia role is the private fallback.", player.user_id)
+                _log.info("Could not DM Mafia role to player %s", player.user_id)
 
     async def _send_contextual_dm(self, user_id: int, text: str) -> None:
         with contextlib.suppress(discord.Forbidden, discord.HTTPException):
@@ -544,29 +454,45 @@ class MafiaCog(commands.Cog):
             with contextlib.suppress(discord.HTTPException):
                 await channel.send(text, allowed_mentions=discord.AllowedMentions.none())
 
-    async def _reply(self, interaction: discord.Interaction, text: str) -> None:
-        if interaction.response.is_done():
-            await interaction.followup.send(text, ephemeral=True)
+    async def _reply(self, ctx: commands.Context[Bot] | discord.Interaction, /, text: str) -> None:
+        if isinstance(ctx, discord.Interaction):
+            if ctx.response.is_done():
+                await ctx.followup.send(text, ephemeral=True)
+            else:
+                await ctx.response.send_message(text, ephemeral=True)
         else:
-            await interaction.response.send_message(text, ephemeral=True)
+            await ctx.reply(text, ephemeral=True)
 
     def _track_view(self, game_id: str, view: discord.ui.View) -> discord.ui.View:
         if game_id in self.games:
             self.views_by_game.setdefault(game_id, set()).add(view)
         return view
 
-    def _game_in_channel(self, interaction: discord.Interaction) -> GameState | None:
-        if interaction.channel_id is None:
-            return None
-        game_id = self.games_by_channel.get(interaction.channel_id)
+    def _game_in_channel(self, interaction: discord.Interaction | commands.Context[Bot], /) -> GameState | None:
+        if isinstance(interaction, discord.Interaction):
+            if interaction.channel_id is None:
+                return None
+            game_id = self.games_by_channel.get(interaction.channel_id)
+            return self.games.get(game_id) if game_id else None
+
+        game_id = self.games_by_channel.get(interaction.channel.id)
         return self.games.get(game_id) if game_id else None
 
-    def _game_for_user(self, interaction: discord.Interaction) -> GameState | None:
+    def _game_for_user(self, interaction: discord.Interaction | commands.Context[Bot], /) -> GameState | None:
         in_channel = self._game_in_channel(interaction)
-        if in_channel is not None and interaction.user.id in in_channel.players:
+
+        if isinstance(interaction, discord.Interaction):
+            author_id = interaction.user.id
+            guild_id = interaction.guild_id
+        else:
+            author_id = interaction.author.id
+            guild_id = interaction.guild.id
+
+        if in_channel is not None and author_id in in_channel.players:
             return in_channel
+
         return next(
-            (game for game in self.games.values() if game.guild_id == interaction.guild_id and interaction.user.id in game.players),
+            (game for game in self.games.values() if game.guild_id == guild_id and author_id in game.players),
             None,
         )
 
@@ -579,7 +505,6 @@ class MafiaCog(commands.Cog):
             embed.add_field(name="Players", value=f"{len(game.players)}/{game.config.maximum_players} (minimum {game.config.minimum_players})")
             embed.add_field(name="Lobby closes in", value=duration_text(game.phase_remaining))
             embed.add_field(name="Host", value=f"<@{game.host_id}>")
-            embed.set_footer(text="Host can start once the minimum is reached. Use /mafia tutorial to learn.")
             return embed
 
         title = f"MAFIA GAME | {game.phase.value.upper()}"
@@ -597,7 +522,6 @@ class MafiaCog(commands.Cog):
             embed.add_field(name="Night Actions Submitted", value=f"{submitted}/{len(eligible)}", inline=True)
         elif game.phase == Phase.VOTING:
             embed.add_field(name="Votes Submitted", value=f"{len(game.votes)}/{alive_count}", inline=True)
-        embed.set_footer(text="Use /mafia role for your private role panel. Dead players cannot act or vote.")
         return embed
 
     def phase_view(self, game: GameState) -> discord.ui.View | None:
@@ -640,21 +564,24 @@ class MafiaCog(commands.Cog):
 
     def results_embed(self, game: GameState) -> discord.Embed:
         title = "MAFIA GAME OVER"
-        embed = discord.Embed(title=title, color=discord.Color.gold())
-        winners = ", ".join(f"<@{user_id}>" for user_id in sorted(game.winner_ids)) or "None"
-        embed.add_field(name="Winner", value=game.winner or "Unknown", inline=True)
-        embed.add_field(name="Winning Players", value=winners, inline=True)
-        embed.add_field(name="Game Duration", value=duration_text(game.active_duration), inline=True)
-        embed.add_field(name="Lobby Duration", value=duration_text(game.lobby_duration), inline=True)
-        embed.add_field(name="Players", value=str(len(game.players)), inline=True)
-        embed.add_field(name="Days / Nights", value=f"{game.phase_counts[Phase.DAY]} / {game.phase_counts[Phase.NIGHT]}", inline=True)
-        embed.add_field(name="Votes Cast", value=str(game.total_votes_cast), inline=True)
         mafia_roles = {Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE}
+
         mafia_eliminated = sum(record.role in mafia_roles for record in game.eliminations)
         mafia_total = sum(player.role in mafia_roles for player in game.players.values())
         survivors = [f"<@{player.user_id}>" for player in game.alive_players]
-        embed.add_field(name="Mafia Eliminated", value=f"{mafia_eliminated}/{mafia_total}", inline=True)
-        embed.add_field(name="Survivors", value="\n".join(survivors) or "None", inline=False)
+
+        embed = (
+            discord.Embed(title=title, color=discord.Color.gold())
+            .add_field(name="Winner", value=game.winner or "Unknown", inline=True)
+            .add_field(name="Winning Players", value=", ".join(f"<@{user_id}>" for user_id in sorted(game.winner_ids)) or "None", inline=True)
+            .add_field(name="Game Duration", value=duration_text(game.active_duration), inline=True)
+            .add_field(name="Lobby Duration", value=duration_text(game.lobby_duration), inline=True)
+            .add_field(name="Players", value=str(len(game.players)), inline=True)
+            .add_field(name="Days / Nights", value=f"{game.phase_counts[Phase.DAY]} / {game.phase_counts[Phase.NIGHT]}", inline=True)
+            .add_field(name="Votes Cast", value=str(game.total_votes_cast), inline=True)
+            .add_field(name="Mafia Eliminated", value=f"{mafia_eliminated}/{mafia_total}", inline=True)
+            .add_field(name="Survivors", value="\n".join(survivors) or "None", inline=False)
+        )
 
         role_counts = Counter(player.role.value for player in game.players.values() if player.role is not None)
         role_distribution = ", ".join(f"{role}: {count}" for role, count in sorted(role_counts.items())) or "No roles assigned"
@@ -727,7 +654,7 @@ class MafiaCog(commands.Cog):
 
 
 class LobbyView(discord.ui.View):
-    def __init__(self, cog: MafiaCog, game_id: str) -> None:
+    def __init__(self, cog: Mafia, game_id: str) -> None:
         super().__init__(timeout=None)
         self.cog = cog
         self.game_id = game_id
@@ -773,7 +700,7 @@ class LobbyView(discord.ui.View):
             await self.cog._reply(interaction, str(error))
             return
         await self.cog._reply(interaction, "The game is starting; your role will be sent privately.")
-        await self.cog._announce(game, "Role assignment has begun. Use /mafia role if your DMs are closed.")
+        await self.cog._announce(game, "Role assignment has begun.")
         await self.cog._deliver_roles(game)
         await self.cog._update_game_message(game)
 
@@ -793,7 +720,7 @@ class LobbyView(discord.ui.View):
 
 
 class NightPanelView(discord.ui.View):
-    def __init__(self, cog: MafiaCog, game_id: str) -> None:
+    def __init__(self, cog: Mafia, game_id: str) -> None:
         super().__init__(timeout=None)
         self.cog = cog
         self.game_id = game_id
@@ -826,7 +753,7 @@ class NightPanelView(discord.ui.View):
 
 
 class NightActionView(discord.ui.View):
-    def __init__(self, cog: MafiaCog, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
+    def __init__(self, cog: Mafia, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
         super().__init__(timeout=120)
         self.cog = cog
         self.game_id = game_id
@@ -835,7 +762,7 @@ class NightActionView(discord.ui.View):
 
 
 class NightTargetSelect(discord.ui.Select):
-    def __init__(self, cog: MafiaCog, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
+    def __init__(self, cog: Mafia, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
         options = [discord.SelectOption(label=player.name[:100], value=str(player.user_id)) for player in targets]
         super().__init__(placeholder="Choose a living player", min_values=1, max_values=1, options=options)
         self.cog = cog
@@ -850,7 +777,7 @@ class NightTargetSelect(discord.ui.Select):
 
 
 class PlayerPanelView(discord.ui.View):
-    def __init__(self, cog: MafiaCog, game_id: str, user_id: int) -> None:
+    def __init__(self, cog: Mafia, game_id: str, user_id: int) -> None:
         super().__init__(timeout=300)
         self.cog = cog
         self.game_id = game_id
@@ -886,7 +813,7 @@ class PlayerPanelView(discord.ui.View):
 
 
 class VotePanelView(discord.ui.View):
-    def __init__(self, cog: MafiaCog, game_id: str) -> None:
+    def __init__(self, cog: Mafia, game_id: str) -> None:
         super().__init__(timeout=None)
         self.cog = cog
         self.game_id = game_id
@@ -906,14 +833,14 @@ class VotePanelView(discord.ui.View):
 
 
 class VoteView(discord.ui.View):
-    def __init__(self, cog: MafiaCog, game_id: str, user_id: int, living: list[PlayerState]) -> None:
+    def __init__(self, cog: Mafia, game_id: str, user_id: int, living: list[PlayerState]) -> None:
         super().__init__(timeout=120)
         self.cog = cog
         self.add_item(VoteSelect(cog, game_id, user_id, living))
 
 
 class VoteSelect(discord.ui.Select):
-    def __init__(self, cog: MafiaCog, game_id: str, user_id: int, living: list[PlayerState]) -> None:
+    def __init__(self, cog: Mafia, game_id: str, user_id: int, living: list[PlayerState]) -> None:
         options = [discord.SelectOption(label="Abstain", value="abstain")]
         options.extend(discord.SelectOption(label=player.name[:100], value=str(player.user_id)) for player in living if player.user_id != user_id)
         super().__init__(placeholder="Select a player or abstain", min_values=1, max_values=1, options=options)
@@ -930,7 +857,7 @@ class VoteSelect(discord.ui.Select):
 
 
 class TutorialView(discord.ui.View):
-    def __init__(self, cog: MafiaCog, key: tuple[str, int], user_id: int) -> None:
+    def __init__(self, cog: Mafia, key: tuple[str, int], user_id: int) -> None:
         super().__init__(timeout=600)
         self.cog = cog
         self.key = key
@@ -971,26 +898,17 @@ class TutorialView(discord.ui.View):
     @discord.ui.button(label="Skip Tutorial", style=discord.ButtonStyle.secondary)
     async def skip_button(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         self.cog.completed_tutorials.add(self.key)
-        await interaction.response.edit_message(content="Tutorial skipped. Reopen it any time with /mafia tutorial.", embed=None, view=None)
+        await interaction.response.edit_message(content="Tutorial skipped.", embed=None, view=None)
 
     @discord.ui.button(label="Finish", style=discord.ButtonStyle.success)
     async def finish_button(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         self.cog.completed_tutorials.add(self.key)
-        await interaction.response.edit_message(content="Tutorial complete. Use /mafia tutorial to reopen it.", embed=None, view=None)
+        await interaction.response.edit_message(content="Tutorial complete.", embed=None, view=None)
 
     @discord.ui.button(label="View Roles", style=discord.ButtonStyle.secondary)
     async def roles_button(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         await interaction.response.send_message(embed=self.cog.roles_embed(), ephemeral=True)
 
-    @discord.ui.button(label="View Commands", style=discord.ButtonStyle.secondary)
-    async def commands_button(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
-        embed = discord.Embed(
-            title="Mafia Commands",
-            description="`/mafia create`, `join`, `leave`, `start`, `cancel`, `status`, `role`, `guide`, `tutorial`, `rules`, `roles`, and `help`.",
-            color=discord.Color.teal(),
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-
 
 async def setup(bot: Bot) -> None:
-    await bot.add_cog(MafiaCog(bot))
+    await bot.add_cog(Mafia(bot))

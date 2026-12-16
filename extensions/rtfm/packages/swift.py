@@ -297,7 +297,7 @@ class SwiftRegistry(Registry):
                 desc = (
                     p_tag.get_text(strip=True)
                     if p_tag
-                    else (h4.find_next_sibling("p").get_text(strip=True) if h4 and h4.find_next_sibling("p") else None)
+                    else (h4.find_next_sibling("p").get_text(strip=True) if h4 and h4.find_next_sibling("p") else None)  # type: ignore[reportOptionalMemberAccess]
                 )
                 hits.append(
                     SearchHit(

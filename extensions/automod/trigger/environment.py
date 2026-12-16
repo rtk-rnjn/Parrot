@@ -89,7 +89,10 @@ class RateLimiter:
                 message.author.id,
             )
             if self.last_seen.get(sender) != fingerprint:
-                mapping.get_bucket(message, now).reset()
+                bucket = mapping.get_bucket(message, now)
+                if bucket is not None:
+                    bucket.reset()
+
             self.last_seen[sender] = fingerprint
             self.last_seen.move_to_end(sender)
             while len(self.last_seen) > self.max_tracked_senders:

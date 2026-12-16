@@ -116,7 +116,7 @@ async def lookup_crate(session: aiohttp.ClientSession, name: str, version: str |
     payload = await get_json(session, f"{CRATES_API}/crates/{quote(name, safe='')}")
     crate = payload.get("crate") or {}
     versions = payload.get("versions") or []
-    chosen = version or crate.get("max_stable_version") or crate.get("max_version") or crate.get("newest_version")
+    chosen = str(version or crate.get("max_stable_version") or crate.get("max_version") or crate.get("newest_version"))
     version_data = next((item for item in versions if item.get("num") == chosen), None)
     if not crate or version_data is None:
         msg = f"The crate `{name}` has no published version `{chosen}`."

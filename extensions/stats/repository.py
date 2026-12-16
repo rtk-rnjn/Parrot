@@ -74,11 +74,11 @@ class StatsRepository:
         return await result.to_list(length)
 
     async def _aggregate(self, collection: str, pipeline: list[dict]) -> list[dict]:
-        return await self._rows(self.database[collection].aggregate(pipeline))
+        return await self.rows(self.database[collection].aggregate(pipeline))
 
     async def guild_daily(self, guild_id: str, start: datetime | None, end: datetime) -> list[dict]:
         cur = self.database[self.collection.guild_daily].find(_range(guild_id, start, end), {"_id": 0}).sort("bucket_start", 1).limit(4000)
-        rows = await self._rows(cur)
+        rows = await self.rows(cur)
         for r in rows:
             r["bucket_start"] = ensure_utc(r["bucket_start"])
         return rows

@@ -1686,17 +1686,6 @@ def render_qrcode(text: str, box_size: int = 12) -> EncodedImage:
         msg = "Provide non-empty text to encode."
         raise ImageValidationError(msg)
     clean = text.strip()[:256]
-    try:
-        import qrcode  # type: ignore[import-not-found]  # noqa: PLC0415
-
-        qr = qrcode.QRCode(border=3, box_size=clamp_int(box_size, 4, 20, "box_size"))
-        qr.add_data(clean)
-        qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
-        img = img.convert("RGBA")
-        return encode_image(img)
-    except ImportError, AttributeError:
-        pass
 
     # Pure Pillow/NumPy 25x25 Version-2 QR matrix layout with standard finder/alignment/timing patterns
     size = 25

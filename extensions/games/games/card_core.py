@@ -593,6 +593,10 @@ class Lobby(discord.ui.LayoutView):
 
     async def run(self) -> tuple[list[Seat], discord.PartialMessage] | None:
         sent = await self.ctx.reply(view=self, allowed_mentions=NO_MENTIONS)
+
+        if TYPE_CHECKING:
+            assert not isinstance(self.ctx.channel, discord.GroupChannel)
+
         self.message = self.ctx.channel.get_partial_message(sent.id)
         await self.wait()
         return (self.seats, self.message) if self.started else None

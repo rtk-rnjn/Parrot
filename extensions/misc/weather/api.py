@@ -692,14 +692,7 @@ class WeatherClient:
     def _mark_onecall_blocked(self) -> None:
         self._onecall_blocked_until = time.monotonic() + ONECALL_BLOCK_TTL
 
-    async def get(
-        self,
-        path: str,
-        params: dict[str, Any],
-        *,
-        _ttl: int = 600,
-        _fresh: bool = False,
-    ) -> Any:
+    async def get(self, path: str, params: dict[str, Any], **_) -> Any:
         return await self._send(path, params)
 
     async def _send(self, path: str, params: dict[str, Any]) -> Any:
@@ -779,7 +772,7 @@ class WeatherClient:
     async def icon(self, code: str | None) -> bytes | None:
         if not code:
             return None
-        return await self._fetch_bytes(icon_url(code), ttl=604_800)
+        return await self._fetch_bytes(icon_url(code), _ttl=604_800)
 
     async def icons(self, codes: Iterable[str]) -> dict[str, bytes | None]:
         unique = sorted({c for c in codes if c})

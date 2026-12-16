@@ -169,9 +169,12 @@ class PubRegistry(Registry):
             msg = f"No Dart/Flutter packages matched {code(query)} on pub.dev."
             raise RegistryError(msg)
 
-        details = await asyncio.gather(*(self.attempt(self.package(pkg)) for pkg in names))
+        details = await asyncio.gather(*(self.attempt(self.package(pkg)) for pkg in names if pkg is not None))
         hits: list[SearchHit] = []
         for pkg_name, pkg_data in zip(names, details, strict=False):
+            if not pkg_name:
+                continue
+
             latest = (pkg_data or {}).get("latest") or {}
             pubspec = latest.get("pubspec") or {}
             hits.append(

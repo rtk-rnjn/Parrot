@@ -97,7 +97,7 @@ class Board:
                 color=color,
             )
 
-            if self._is_valid(new_ship):
+            if self.is_valid(new_ship):
                 self.ships.append(new_ship)
             else:
                 place_ship(ship, size, color)

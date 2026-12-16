@@ -265,7 +265,7 @@ class EventsPage(Page):
         return items
 
     async def select_event(self, interaction: Interaction, values: list[str]) -> None:
-        self.selected = values[0] if values and values[0] in EVENT_NAMES else None
+        self.selected = values[0] if values and values[0] in EVENT_NAMES else None  # type: ignore[reportAttributeAccessIssue]
         await self.commit(interaction)
 
     async def set_selected_enabled(self, interaction: Interaction, *, enabled: bool) -> None:

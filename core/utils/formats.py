@@ -228,7 +228,8 @@ def _as_utc(value: dt.datetime) -> dt.datetime:
 
 
 def human_timedelta(
-    dt: dt.datetime,
+    date: dt.datetime,
+    /,
     *,
     source: dt.datetime | None = None,
     accuracy: int | None = 3,
@@ -258,7 +259,7 @@ def human_timedelta(
 
     """
     now = _as_utc(source or dt.datetime.now(_UTC))
-    target = _as_utc(dt)
+    target = _as_utc(date)
     rel = relativedelta(target, now) if target >= now else relativedelta(now, target)
 
     units = [

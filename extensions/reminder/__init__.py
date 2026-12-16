@@ -475,9 +475,9 @@ class TimezoneView(BaseView):
             make_select(
                 "Choose your timezone\N{HORIZONTAL ELLIPSIS}",
                 options,
-                self._pick,
+                self._pick,  # pyright: ignore[reportArgumentType]
             )
-        )  # pyright: ignore[reportArgumentType]
+        )
 
     async def _pick(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         key = values[0]

@@ -20,7 +20,7 @@ from .models import Song
 load_dotenv(verbose=True)
 try:
     if os.getenv("ENABLE_YTDL", "").lower() == "true":
-        import yt_dlp
+        import yt_dlp  # type: ignore[reportMissingModuleSource]
     else:
         yt_dlp = None
 except ImportError:
@@ -28,8 +28,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     from discord.ext.commands import Context
-    from yt_dlp import _Params
-    from yt_dlp.extractor.common import _InfoDict
+    from yt_dlp import _Params  # type: ignore[reportMissingModuleSource]
+    from yt_dlp.extractor.common import _InfoDict  # type: ignore[reportMissingModuleSource]
 
     from core import Bot
 

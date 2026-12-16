@@ -291,10 +291,10 @@ class InterProcessIntegration(commands.Cog):
 
     async def _publish_event(self, event: str, data: dict[str, str | int | None]) -> None:
         payload: IPCEvent = {
-            "event": event,
+            "event": event,  # type: ignore[typeddict-item]
             "timestamp": int(time.time()),
             "data": data,
-        }  # type: ignore[typeddict-item]
+        }
         try:
             await self.redis.publish(IPC_EVENTS_CHANNEL, json.dumps(payload))
         except Exception:

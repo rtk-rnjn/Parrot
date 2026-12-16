@@ -265,7 +265,7 @@ class CaptionModal(discord.ui.Modal):
         template: MemeTemplate,
         current_boxes: list[str],
         start_index: int,
-        on_save: Callable[[discord.Interaction, list[str], bool], Awaitable[None]],
+        on_save: Callable[[discord.Interaction[Bot], list[str], bool], Awaitable[None]],
         auto_generate: bool = True,
     ) -> None:
         end_idx = min(template.box_count, start_index + 5)
@@ -516,7 +516,7 @@ class MemeStudioView(BaseView):
 
     async def _on_caption_saved(
         self,
-        interaction: discord.Interaction,
+        interaction: discord.Interaction[Bot],
         updated: list[str],
         *,
         auto_gen: bool,

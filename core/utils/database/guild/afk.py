@@ -47,10 +47,12 @@ class _GuildAfkMixin(DatabaseMixin):
         )
         if data is not None:
             await self.redis_client.sadd(afk_users_key, user_id)
-            await self.redis_client.set(
-                RedisKeys.GUILD_AFK_USER_REASON.format(guild_id=guild_id, user_id=user_id),
-                data["afk_users"][str(user_id)],
-            )
+            reason = data["afk_users"][str(user_id)]
+            if reason is not None:
+                await self.redis_client.set(
+                    RedisKeys.GUILD_AFK_USER_REASON.format(guild_id=guild_id, user_id=user_id),
+                    reason,
+                )
             return True
 
         return data is not None
@@ -96,7 +98,8 @@ class _GuildAfkMixin(DatabaseMixin):
         )
         if data is not None:
             reason = data["afk_users"][str(user_id)]
-            await self.redis_client.set(afk_user_reason_key, reason)
+            if reason is not None:
+                await self.redis_client.set(afk_user_reason_key, reason)
             return reason
 
         return None

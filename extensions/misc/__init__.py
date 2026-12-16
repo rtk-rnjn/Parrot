@@ -1525,10 +1525,10 @@ class Misc(commands.Cog, name="Miscellaneous"):
         retry = bucket.update_rate_limit()
         if retry:
             raise commands.CommandOnCooldown(
-                self.translate_user_limit._cooldown,  # noqa: SLF001
+                self.translate_user_limit._cooldown,  # noqa: SLF001  # pyright: ignore[reportArgumentType]
                 retry,
                 commands.BucketType.user,
-            )  # pyright: ignore[reportArgumentType]
+            )
 
         async with ctx.typing():
             result = await self.google_translate(text, to)

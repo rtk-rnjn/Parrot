@@ -195,8 +195,8 @@ class WelcomeAppearanceModal(PageModal):
         leave_style = self.leave_style.values[0]
         await self.page.db.edit_welcome_config(
             guild_id=self.page.guild.id,
-            on_member_join_style=join_style,
-            on_member_leave_style=leave_style,
+            on_member_join_style=join_style,  # type: ignore[reportArgumentType]
+            on_member_leave_style=leave_style,  # type: ignore[reportArgumentType]
             accent_color=color,
             banner_url=banner,
         )

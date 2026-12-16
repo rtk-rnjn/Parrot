@@ -1945,9 +1945,9 @@ class Mod(commands.Cog, name="Moderation"):
                     action="purge",
                     moderator=ctx.author,
                     metadata={
-                        "channel": ctx.channel.mention,
+                        "channel": ctx.channel.mention,  # pyright: ignore[reportAttributeAccessIssue]
                         "messages_removed": str(deleted),
-                    },  # pyright: ignore[reportAttributeAccessIssue]
+                    },
                 )
 
         to_send = "\n".join(messages)

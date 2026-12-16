@@ -131,6 +131,9 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     @mafia.command(name="create")
     async def create(self, ctx: commands.Context[Bot], max_players: app_commands.Range[int, 6, 15] = 12) -> None:
         """Create a Mafia lobby in this channel (host only)."""
+        if TYPE_CHECKING:
+            assert ctx.guild is not None
+
         if ctx.channel.id in self.games_by_channel:
             await ctx.reply("A Mafia game is already active in this channel.")
             return
@@ -214,6 +217,9 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     @mafia.command(name="tutorial")
     async def tutorial(self, ctx: commands.Context[Bot]) -> None:
         """Open the interactive 12-page Mafia tutorial."""
+        if TYPE_CHECKING:
+            assert ctx.guild is not None
+
         game = self._game_for_user(ctx)
         game_key = game.game_id if game else f"guild:{ctx.guild.id or 'none'}"
         key = (game_key, ctx.author.id)
@@ -486,6 +492,10 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             guild_id = interaction.guild_id
         else:
             author_id = interaction.author.id
+
+            if TYPE_CHECKING:
+                assert interaction.guild is not None
+
             guild_id = interaction.guild.id
 
         if in_channel is not None and author_id in in_channel.players:

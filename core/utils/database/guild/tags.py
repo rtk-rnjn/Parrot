@@ -70,7 +70,7 @@ class _GuildTagsMixin(DatabaseMixin):
         map_key = _map_key(guild_id)
 
         async with self.redis_client.pipeline(transaction=False) as pipe:
-            pipe.hset(map_key, mapping=resolve)
+            pipe.hset(map_key, mapping=resolve)  # type: ignore[reportArgumentType]
             pipe.expire(map_key, _CACHE_TTL)
             pipe.set(_content_key(guild_id, name), tag["content"], ex=_CACHE_TTL)
             pipe.set(_nsfw_key(guild_id, name), int(tag["nsfw"]), ex=_CACHE_TTL)

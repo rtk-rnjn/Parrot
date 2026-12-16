@@ -51,9 +51,9 @@ class Twenty48:
             "\N{DOWNWARDS BLACK ARROW}",
         ]
         self._conversion = number_to_display_mapping or {}
-        self.render_image = render_image
+        self.to_render_image = render_image
 
-        if self.render_image:
+        if self.to_render_image:
             self._color_mapping: dict[str, tuple[tuple[int, int, int], int]] = {
                 "0": ((204, 192, 179), 50),
                 "2": ((237, 227, 217), 50),
@@ -255,7 +255,7 @@ class Twenty48:
     async def _update_message(self) -> None:
         if self.message is None:
             return
-        if self.render_image:
+        if self.to_render_image:
             image = await self.render_image()
             await self.message.edit(attachments=[image], embed=self.embed)
         else:
@@ -279,7 +279,7 @@ class Twenty48:
         self.board[random.randrange(4)][random.randrange(4)] = 2
         self.board[random.randrange(4)][random.randrange(4)] = 2
 
-        if self.render_image:
+        if self.to_render_image:
             image = await self.render_image()
             self.message = await ctx.reply(file=image, **kwargs)
         else:
@@ -365,7 +365,7 @@ class Twenty48Button(discord.ui.Button["BaseView"]):
         if lost:
             self.game.embed = discord.Embed(description="Game Over! You lost.", color=self.game.embed_color)
 
-        if self.game.render_image:
+        if self.game.to_render_image:
             image = await self.game.render_image()
             await interaction.response.edit_message(attachments=[image], embed=self.game.embed)
         else:
@@ -404,7 +404,7 @@ class BetaTwenty48(Twenty48):
 
         self._add_buttons()
 
-        if self.render_image:
+        if self.to_render_image:
             image = await self.render_image()
             self.message = await ctx.reply(file=image, view=self.view, **kwargs)
         else:

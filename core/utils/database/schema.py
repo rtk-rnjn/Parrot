@@ -73,7 +73,7 @@ def nullable(schema: Schema) -> Schema:
         return {"anyOf": [schema, {"bsonType": "null"}]}
     types = schema["bsonType"]
     types = types if isinstance(types, list) else [types]
-    return {**schema, "bsonType": [*types, "null"]}
+    return {**schema, "bsonType": [*types, "null"]}  # type: ignore[reportReturnType]
 
 
 def array_of(item: Schema, *, description: str | None = None) -> Schema:

@@ -27,7 +27,7 @@ def handles(*kinds: C) -> Callable[[Handler], Handler]:
 @dataclass(frozen=True, slots=True)
 class Subject:
     now: datetime
-    user: discord.Member | discord.User
+    user: discord.Member | discord.User | None
     message: discord.Message | None = None
     edited: bool | None = None
 
@@ -63,8 +63,11 @@ class Subject:
         return self.message is not None and bool(self.message.message_snapshots)
 
     @property
-    def account_age(self) -> timedelta:
-        return self.now - self.user.created_at
+    def account_age(self) -> timedelta | None:
+        if self.user is not None:
+            return self.now - self.user.created_at
+
+        return None
 
     @property
     def member_age(self) -> timedelta | None:
@@ -111,11 +114,17 @@ def active_categories(config: CategoriesConfig, subject: Subject) -> bool:
 
 @handles(C.ACCOUNT_AGE_ABOVE)
 def account_age_above(config: DurationConfig, subject: Subject) -> bool:
+    if subject.account_age is None:
+        return False
+
     return subject.account_age > minutes(config)
 
 
 @handles(C.ACCOUNT_AGE_BELOW)
 def account_age_below(config: DurationConfig, subject: Subject) -> bool:
+    if subject.account_age is None:
+        return False
+
     return subject.account_age < minutes(config)
 
 
@@ -133,11 +142,17 @@ def member_duration_below(config: DurationConfig, subject: Subject) -> bool:
 
 @handles(C.IGNORE_BOTS)
 def ignore_bots(_config: object, subject: Subject) -> bool:
+    if subject.user is None:
+        return False
+
     return not subject.user.bot
 
 
 @handles(C.ONLY_BOTS)
 def only_bots(_config: object, subject: Subject) -> bool:
+    if subject.user is None:
+        return False
+
     return subject.user.bot
 
 

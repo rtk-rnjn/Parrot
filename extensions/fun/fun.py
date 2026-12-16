@@ -47,6 +47,7 @@ from .duck_game import (
     DuckGame,
     assemble_board_image,
 )
+from .ludo import LudoGame
 from .pour_puzzle import PourView
 
 if TYPE_CHECKING:
@@ -461,6 +462,7 @@ class Fun(commands.Cog, ColorHandler):
         self.madlibs_author_checks: set[Callable[[discord.Message], bool]] = set()
         self.templates = self._load_templates()
         self.current_duck_games: dict[int, DuckGame] = {}
+        self.active_ludo_game: dict[int, LudoGame] = {}
 
     @commands.group(
         name="random",
@@ -1666,6 +1668,18 @@ class Fun(commands.Cog, ColorHandler):
             value=", ".join(f"`{n}`" for n in lucky_numbers),
         )
         await ctx.reply(embed=embed)
+
+    @commands.command(name="ludo", extras={"examples": ["ludo"]})
+    @commands.max_concurrency(1, per=commands.BucketType.channel)
+    async def ludo(self, ctx: commands.Context[Bot]) -> None:
+        """Play a game of Ludo."""
+        if ctx.channel.id in self.active_ludo_game:
+            await ctx.reply("A Ludo game is already active in this channel.")
+            return
+
+        game = LudoGame(self, ctx)
+        self.active_ludo_game[ctx.channel.id] = game
+        await game.open_game()
 
 
 async def setup(bot: Bot) -> None:

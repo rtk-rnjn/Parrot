@@ -1,5 +1,3 @@
-"""Event records that flow through the queue. No Discord objects are retained."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field

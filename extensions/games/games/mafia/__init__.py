@@ -1105,14 +1105,14 @@ class MafiaStatusView(discord.ui.LayoutView):
                 discord.ui.ActionRow(
                     make_button(
                         "Older Log",
-                        "\N{LEFTWARDS ARROW}",
+                        "\N{LEFTWARDS BLACK ARROW}",
                         discord.ButtonStyle.secondary,
                         self.older_log,
                         disabled=game.log_offset >= len(game.public_history) - 1,
                     ),
                     make_button(
                         "Newer Log",
-                        "\N{RIGHTWARDS ARROW}",
+                        "\N{BLACK RIGHTWARDS ARROW}",
                         discord.ButtonStyle.secondary,
                         self.newer_log,
                         disabled=game.log_offset == 0,

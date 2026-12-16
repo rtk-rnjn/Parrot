@@ -37,8 +37,6 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 # ruff: noqa: SLF001
-ViewT = TypeVar("ViewT", discord.ui.View, discord.ui.LayoutView)
-
 
 def duration_text(seconds: float) -> str:
     total = max(0, int(seconds))
@@ -558,7 +556,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         else:
             await ctx.reply(view=view, ephemeral=True)
 
-    def _track_view(self, game_id: str, view: ViewT) -> ViewT:
+    def _track_view[ViewT: discord.ui.View | discord.ui.LayoutView](self, game_id: str, view: ViewT) -> ViewT:
         if game_id in self.games:
             self.views_by_game.setdefault(game_id, set()).add(view)
         return view
@@ -1360,8 +1358,8 @@ class TutorialView(discord.ui.LayoutView):
         container.add_item(discord.ui.TextDisplay(f"-# Chapter {self.index + 1}/{len(TUTORIAL_PAGES)}"))
         container.add_item(
             discord.ui.ActionRow(
-                make_button("Previous", "\N{LEFTWARDS ARROW}", discord.ButtonStyle.secondary, self.previous, disabled=self.index == 0),
-                make_button("Next", "\N{RIGHTWARDS ARROW}", discord.ButtonStyle.primary, self.next, disabled=self.index == len(TUTORIAL_PAGES) - 1),
+                make_button("Previous", "\N{LEFTWARDS BLACK ARROW}", discord.ButtonStyle.secondary, self.previous, disabled=self.index == 0),
+                make_button("Next", "\N{BLACK RIGHTWARDS ARROW}", discord.ButtonStyle.primary, self.next, disabled=self.index == len(TUTORIAL_PAGES) - 1),
                 make_button("Skip", "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", discord.ButtonStyle.secondary, self.skip),
                 make_button("Finish", "\N{WHITE HEAVY CHECK MARK}", discord.ButtonStyle.success, self.finish),
             )

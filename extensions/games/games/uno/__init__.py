@@ -561,7 +561,7 @@ class Hand:
     def __init__(self, game: UNO, player: discord.Member | discord.User) -> None:
         self.game: UNO = game
         self.player = player
-        self.cards: list[Card] = []
+        self.__cards: list[Card] = []
 
     def __hash__(self) -> int:
         return hash((self.player, self.game))
@@ -570,7 +570,7 @@ class Hand:
         return f"<Hand player={self.player!r} cards={len(self)}>"
 
     def __len__(self) -> int:
-        return len(self.cards)
+        return len(self.__cards)
 
     def __eq__[E: Hand](self: E, other: E) -> bool:
         if isinstance(other, self.__class__):
@@ -579,7 +579,7 @@ class Hand:
 
     def _draw_one(self) -> Card:
         card = self.game.deck.pop()
-        self.cards.append(card)
+        self.__cards.append(card)
         return card
 
     @overload
@@ -595,7 +595,7 @@ class Hand:
         return [self._draw_one() for _ in range(amount)]
 
     def remove(self, card: Card, /) -> None:
-        self.cards.remove(card)
+        self.__cards.remove(card)
 
     @staticmethod
     def _card_sort_key(card: Card, /) -> tuple[int, int, int]:
@@ -603,7 +603,7 @@ class Hand:
 
     @property
     def cards(self) -> list[Card]:
-        return sorted(self.cards, key=self._card_sort_key)
+        return sorted(self.__cards, key=self._card_sort_key)
 
 
 class UNO:
@@ -814,11 +814,9 @@ class UNO:
         embed = discord.Embed(
             color=discord.Color.from_rgb(*color),
             timestamp=discord.utils.utcnow(),
+            description="\n".join(map(self._embed_format, self.hands))
         )
-
         embed.set_thumbnail(url=self.current.image_url)
-        embed.description = "\n".join(map(self._embed_format, self.hands))
-
         embed.set_author(
             name=f"{self.current_player.name}'s turn!",
             icon_url=self.current_player.display_avatar.url,

@@ -159,6 +159,9 @@ class GameConfig:
     voting_seconds: float = 45
     execution_seconds: float = 10
     status_update_seconds: float = 15
+    minimum_phase_seconds: float = 5
+    bot_action_delay_seconds: float = 1.5
+    bot_mafia_wait_seconds: float = 8
     reveal_roles: bool = True
     public_voting: bool = False
     majority_vote: bool = False
@@ -182,6 +185,7 @@ class PlayerState:
     alive: bool = True
     ability_uses: int = 0
     last_action_night: int = 0
+    is_bot: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,11 +230,14 @@ class GameState:
     day_number: int = 0
     total_votes_cast: int = 0
     pending_execution: int | None = None
+    skip_discussion_votes: set[int] = field(default_factory=set)
     winner: str | None = None
     winner_ids: set[int] = field(default_factory=set)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     phase_task: asyncio.Task[None] | None = None
     status_task: asyncio.Task[None] | None = None
+    bot_task: asyncio.Task[None] | None = None
+    phase_event: asyncio.Event = field(default_factory=asyncio.Event)
     status_message: object | None = None
 
     @property

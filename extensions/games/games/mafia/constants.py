@@ -2,6 +2,32 @@ from __future__ import annotations
 
 from typing import Final
 
+BOT_NAMES: Final[tuple[str, ...]] = (
+    "Mina",
+    "Dex",
+    "Pip",
+    "Rook",
+    "Nova",
+    "Ash",
+    "Juno",
+    "Kit",
+    "Moss",
+    "Sol",
+    "Echo",
+    "Vale",
+    "Clover",
+    "Rune",
+)
+BOT_EMOJI: Final[str] = "\N{ROBOT FACE}"
+
+BOT_CHATTER: Final[tuple[str, ...]] = (
+    "Let's compare votes before we settle on a suspect.",
+    "That vote deserves an explanation.",
+    "I would rather hear one more defense before we decide.",
+    "The night result changes who I trust.",
+    "We should focus on who benefits from that vote.",
+)
+
 TUTORIAL_PAGES: Final[tuple[tuple[str, str], ...]] = (
     (
         "\N{PERFORMING ARTS} Welcome to Mafia",

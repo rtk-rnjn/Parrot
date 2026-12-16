@@ -216,9 +216,13 @@ class GameState:
     players: dict[int, PlayerState] = field(default_factory=dict)
     night_actions: dict[int, NightAction] = field(default_factory=dict)
     votes: dict[int, int | None] = field(default_factory=dict)
+    last_vote_counts: dict[int, int] = field(default_factory=dict)
     private_results: dict[int, list[str]] = field(default_factory=dict)
     eliminations: list[Elimination] = field(default_factory=list)
     public_history: list[str] = field(default_factory=list)
+    story_index: int = 0
+    discussion_focus: str | None = None
+    log_offset: int = 0
     phase_durations: defaultdict[Phase, float] = field(default_factory=lambda: defaultdict(float))
     phase_counts: Counter[Phase] = field(default_factory=Counter)
     created_at: float = field(default_factory=time.monotonic)
@@ -238,6 +242,7 @@ class GameState:
     status_task: asyncio.Task[None] | None = None
     bot_task: asyncio.Task[None] | None = None
     phase_event: asyncio.Event = field(default_factory=asyncio.Event)
+    discussion_event: asyncio.Event = field(default_factory=asyncio.Event)
     status_message: object | None = None
 
     @property
@@ -470,6 +475,7 @@ class MafiaEngine:
             msg = "Voting can only be resolved after the Voting phase."
             raise ValueError(msg)
         counts = Counter(target for target in game.votes.values() if target is not None)
+        game.last_vote_counts = dict(counts)
         if not counts:
             return None, "No player received a vote."
         leaders = counts.most_common()

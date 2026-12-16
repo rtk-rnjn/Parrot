@@ -85,7 +85,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         self.tutorial_progress.clear()
         self.completed_tutorials.clear()
 
-    @commands.hybrid_group(name="mafia")
+    @commands.group(name="mafia")
     async def mafia(self, ctx: commands.Context[Bot]) -> None:
         """Mafia is a social deduction game."""
         if ctx.invoked_subcommand is None:

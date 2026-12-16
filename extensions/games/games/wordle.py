@@ -207,6 +207,8 @@ class WordInput(discord.ui.Modal, title="Word Input"):
         embed = discord.Embed(title="Wordle!", color=self.wordle_view.game.embed_color)
         embed.set_image(url="attachment://wordle.png")
         file = discord.File(buf, "wordle.png")
+        embed.set_footer(text='Click "Cancel" to cancel the game!')
+        embed.timestamp = discord.utils.utcnow()
 
         lost = False
         if TYPE_CHECKING:

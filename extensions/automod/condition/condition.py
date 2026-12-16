@@ -9,7 +9,13 @@ import discord
 
 from ..parsing import ParserSupport
 from .checks import evaluate
-from .configs import CategoriesConfig, ChannelsConfig, DurationConfig, NoConfig, RolesConfig
+from .configs import (
+    CategoriesConfig,
+    ChannelsConfig,
+    DurationConfig,
+    NoConfig,
+    RolesConfig,
+)
 from .mapping import _CONFIG_TYPES, ConditionConfig, ConditionType
 
 try:

@@ -10,7 +10,15 @@ from core.utils.formats import safe_text
 from core.utils.views import NoticeLayout
 
 from . import render
-from .api import CLASH_OF_CLANS, Forbidden, NotFound, SupercellError, Tag, enc, parse_time
+from .api import (
+    CLASH_OF_CLANS,
+    Forbidden,
+    NotFound,
+    SupercellError,
+    Tag,
+    enc,
+    parse_time,
+)
 from .base import Page
 from .base import Supercell as SupercellCog
 

@@ -7,7 +7,17 @@ from core.utils import code
 
 from .constants import SEARCH_LIMIT
 from .ecosystem import CRATES
-from .utils import DependencyList, PackageInfo, Registry, RegistryError, SearchHit, SearchResult, VersionEntry, VersionList, compact
+from .utils import (
+    DependencyList,
+    PackageInfo,
+    Registry,
+    RegistryError,
+    SearchHit,
+    SearchResult,
+    VersionEntry,
+    VersionList,
+    compact,
+)
 
 
 class CratesRegistry(Registry):

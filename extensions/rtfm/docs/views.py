@@ -19,7 +19,12 @@ from urllib.parse import urljoin, urlsplit
 
 import aiohttp
 import discord
-from docstring_parser import DocstringDeprecated, DocstringParam, DocstringRaises, DocstringReturns
+from docstring_parser import (
+    DocstringDeprecated,
+    DocstringParam,
+    DocstringRaises,
+    DocstringReturns,
+)
 from docstring_parser import parse as parse_docstring
 
 from ..utils import parse_sphinx_inventory

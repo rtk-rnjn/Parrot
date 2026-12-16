@@ -17,7 +17,15 @@ from .extra import (
     all_keywords,
     keyword_kind,
 )
-from .references import COLLECTION_COMPLEXITY, EDITION_SUMMARIES, GOTCHAS, IDIOMS, SYNTAX, RustReference, RustTip
+from .references import (
+    COLLECTION_COMPLEXITY,
+    EDITION_SUMMARIES,
+    GOTCHAS,
+    IDIOMS,
+    SYNTAX,
+    RustReference,
+    RustTip,
+)
 
 
 @dataclass(frozen=True, slots=True)

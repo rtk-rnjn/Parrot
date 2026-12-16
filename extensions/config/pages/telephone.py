@@ -4,7 +4,15 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from .base import NOT_SET, Interaction, NoticeLevel, Page, PageModal, channel_text, status_text
+from .base import (
+    NOT_SET,
+    Interaction,
+    NoticeLevel,
+    Page,
+    PageModal,
+    channel_text,
+    status_text,
+)
 
 if TYPE_CHECKING:
     from core import Bot

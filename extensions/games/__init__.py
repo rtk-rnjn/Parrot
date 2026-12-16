@@ -39,6 +39,7 @@ from .games import (
 )
 from .games.card_core import CardGame, Lobby
 from .games.foggle import Foggle
+from .games.mafia import MafiaCog
 
 if TYPE_CHECKING:
     from core import Bot
@@ -307,3 +308,4 @@ class Games(commands.Cog):
 async def setup(bot: Bot) -> None:
     await bot.add_cog(Games(bot))
     await bot.add_cog(Foggle(bot))
+    await bot.add_cog(MafiaCog(bot))

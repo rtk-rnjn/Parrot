@@ -9,7 +9,17 @@ from discord.ext import commands
 
 from core.utils import truncate
 
-from .base import DISABLED_TEXT, ENABLED_TEXT, ChannelSelect, Interaction, NoticeLevel, Page, RoleSelect, channel_text, role_text
+from .base import (
+    DISABLED_TEXT,
+    ENABLED_TEXT,
+    ChannelSelect,
+    Interaction,
+    NoticeLevel,
+    Page,
+    RoleSelect,
+    channel_text,
+    role_text,
+)
 
 if TYPE_CHECKING:
     from core.utils.database.models import CommandConfig

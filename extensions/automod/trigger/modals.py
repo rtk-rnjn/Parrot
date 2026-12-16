@@ -5,7 +5,16 @@ from typing import Protocol
 
 import discord
 
-from .configs import AllCapsConfig, CountConfig, LengthConfig, ListConfig, NoConfig, RegexConfig, TimeWindowConfig, ViolationConfig
+from .configs import (
+    AllCapsConfig,
+    CountConfig,
+    LengthConfig,
+    ListConfig,
+    NoConfig,
+    RegexConfig,
+    TimeWindowConfig,
+    ViolationConfig,
+)
 from .mapping import _CONFIG_TYPES as CONFIG_TYPES
 from .trigger import TriggerConfig, TriggerType
 

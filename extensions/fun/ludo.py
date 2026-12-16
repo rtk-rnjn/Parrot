@@ -8,7 +8,7 @@ import math
 import random
 from collections import deque
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import discord
 from discord.ext import commands
@@ -567,7 +567,7 @@ class LudoGame:
         self.cog = cog
         self.ctx = context
         self.channel = self.ctx.channel
-        self.state = "booting"
+        self.state: Literal["booting", "waiting", "playing", "finished", "error", "starting", "roll", "choose"] = "booting"
         self.started = False
         self.author = self.ctx.author
         self.players: list[LudoPlayer] = []

@@ -183,9 +183,10 @@ START_EMOJI = "\N{BALLOT BOX WITH CHECK}"
 CANCEL_EMOJI = "\N{CROSS MARK}"
 ROLL_EMOJI = "\N{GAME DIE}"
 JOIN_EMOJI = "\N{HAPPY PERSON RAISING ONE HAND}"
+COMPUTER_EMOJI = "\N{ROBOT FACE}"
 
 TOKEN_EMOJI = [f"{n}\N{VARIATION SELECTOR-16}\N{COMBINING ENCLOSING KEYCAP}" for n in range(1, TOKENS_PER_PLAYER + 1)]
-STARTUP_SCREEN_EMOJI = [JOIN_EMOJI, START_EMOJI, CANCEL_EMOJI]
+STARTUP_SCREEN_EMOJI = [JOIN_EMOJI, COMPUTER_EMOJI, START_EMOJI, CANCEL_EMOJI]
 GAME_SCREEN_EMOJI = [ROLL_EMOJI, *TOKEN_EMOJI, CANCEL_EMOJI]
 DICE_FACES = "\u2680\u2681\u2682\u2683\u2684\u2685"
 
@@ -198,7 +199,7 @@ def _key(emoji: object) -> str:
 STARTUP_KEYS = {_key(emoji) for emoji in STARTUP_SCREEN_EMOJI}
 GAME_KEYS = {_key(emoji) for emoji in GAME_SCREEN_EMOJI}
 TOKEN_SLOTS = {_key(emoji): slot for slot, emoji in enumerate(TOKEN_EMOJI)}
-JOIN_KEY, START_KEY, CANCEL_KEY, ROLL_KEY = (_key(e) for e in (JOIN_EMOJI, START_EMOJI, CANCEL_EMOJI, ROLL_EMOJI))
+JOIN_KEY, COMPUTER_KEY, START_KEY, CANCEL_KEY, ROLL_KEY = (_key(e) for e in (JOIN_EMOJI, COMPUTER_EMOJI, START_EMOJI, CANCEL_EMOJI, ROLL_EMOJI))
 
 
 def track_index(colour: LudoColour, progress: int) -> int | None:
@@ -527,14 +528,26 @@ def render_board_png(
 class LudoPlayer:
     """A player taking part in a game of Ludo."""
 
-    user: discord.Member | discord.User
+    user: discord.Member | discord.User | None
     colour: LudoColour
     tokens: list[int] = field(default_factory=lambda: [YARD] * TOKENS_PER_PLAYER)
 
     @property
     def name(self) -> str:
         """The display name, safe to put inside bold text."""
+        if self.user is None:
+            return "Computer"
         return discord.utils.escape_mentions(discord.utils.escape_markdown(self.user.display_name))
+
+    @property
+    def mention(self) -> str:
+        """Return the player label used in messages."""
+        return f"{COMPUTER_EMOJI} Computer" if self.user is None else self.user.mention
+
+    @property
+    def is_computer(self) -> bool:
+        """Whether this player is controlled by the game."""
+        return self.user is None
 
     @property
     def finished(self) -> bool:
@@ -593,11 +606,13 @@ class LudoGame:
             f"Roll a **6** to bring a token out of the yard, then race all {TOKENS_PER_PLAYER} of your tokens "
             "around the board and into the centre. Land on an opponent to send their token back to the yard "
             "(stars and start squares are safe). You need the exact roll to get home. "
-            "Sixes, captures and finishing a token give you another roll.",
+            f"Sixes, captures and finishing a token give you another roll. React with {COMPUTER_EMOJI} to add a computer opponent.",
             file=discord.File(io.BytesIO(banner), filename=BOARD_FILENAME),
         )
         startup = await self.channel.send(
-            f"Press {JOIN_EMOJI} to participate, and press {START_EMOJI} to start the game ({MIN_PLAYERS}-{MAX_PLAYERS} players)"
+            f"Press {JOIN_EMOJI} to join, {COMPUTER_EMOJI} to add a computer opponent, "
+            f"and {START_EMOJI} to start the game ({MIN_PLAYERS}-{MAX_PLAYERS} players). "
+            "Only the game author can add the computer."
         )
         for emoji in STARTUP_SCREEN_EMOJI:
             await startup.add_reaction(emoji)
@@ -614,6 +629,8 @@ class LudoGame:
             key = _key(reaction.emoji)
             if key == JOIN_KEY:
                 await self.player_join(user)
+            elif key == COMPUTER_KEY:
+                await self.add_computer(user)
             elif key == CANCEL_KEY:
                 if user == self.author or (self._is_moderator(user) and self._get_player(user) is None):
                     await self.cancel_game()
@@ -639,9 +656,31 @@ class LudoGame:
         self.players.append(player)
         return player
 
+    async def add_computer(self, user: discord.User | discord.Member) -> None:
+        """Add a computer opponent when the game author requests one."""
+        if user != self.author:
+            await self.channel.send(f"{user.mention} Only the author of the game can add a computer opponent.", delete_after=10)
+            return
+        if self.state != "waiting":
+            await self.channel.send(f"{user.mention} You cannot add a computer opponent at this time.", delete_after=10)
+            return
+        if any(player.is_computer for player in self.players):
+            await self.channel.send("**Ludo**: A computer opponent is already in the game.", delete_after=10)
+            return
+        if len(self.players) >= MAX_PLAYERS:
+            await self.channel.send(f"{user.mention} The game is full!", delete_after=10)
+            return
+
+        player = LudoPlayer(user=None, colour=self._free_colour())
+        self.players.append(player)
+        await self.channel.send(
+            f"**Ludo**: A computer opponent has joined as {player.colour.emoji} **{player.colour.name}**.",
+            delete_after=10,
+        )
+
     def _get_player(self, user: discord.User | discord.Member) -> LudoPlayer | None:
         """Return the player belonging to this user, if they're in the game."""
-        return next((player for player in self.players if player.user.id == user.id), None)
+        return next((player for player in self.players if player.user is not None and player.user.id == user.id), None)
 
     async def player_join(self, user: discord.User | discord.Member) -> None:
         """Handle players joining the game.
@@ -689,7 +728,7 @@ class LudoGame:
 
         self.state = "starting"
         self.players.sort(key=lambda player: player.colour.order)  # turns are played clockwise
-        roster = "\n".join(f"{player.colour.emoji} {player.user.mention}" for player in self.players)
+        roster = "\n".join(f"{player.colour.emoji} {player.mention}" for player in self.players)
         await self.channel.send(f"**Ludo**: The game is starting!\nPlayers (in turn order):\n{roster}")
         return True
 
@@ -737,9 +776,9 @@ class LudoGame:
         self.state = "finished"
         await self._refresh_board()
         if by_default:
-            message = f"{winner.colour.emoji} {winner.user.mention} is the last player standing and wins the game!"
+            message = f"{winner.colour.emoji} {winner.mention} is the last player standing and wins the game!"
         else:
-            message = f"{winner.colour.emoji} {winner.user.mention} has won the game!"
+            message = f"{winner.colour.emoji} {winner.mention} has won the game!"
         await self.channel.send(f"**Ludo**: {message} :tada:")
         await self._clear_reactions()
         self._destruct()
@@ -764,6 +803,12 @@ class LudoGame:
 
         loop = asyncio.get_running_loop()
         while self.state != "finished":
+            current = self.players[self.turn]
+            if current.is_computer:
+                await asyncio.sleep(1)
+                await self._roll(current)
+                continue
+
             try:
                 reaction, user = await self.ctx.bot.wait_for(
                     "reaction_add",
@@ -772,12 +817,37 @@ class LudoGame:
                 )
             except TimeoutError:
                 idle = self.players[self.turn]
-                await self.player_leave(idle.user, reason="took too long and has been removed from the game")
+                if idle.user is not None:
+                    await self.player_leave(idle.user, reason="took too long and has been removed from the game")
                 continue
 
             with contextlib.suppress(discord.HTTPException):
                 await reaction.message.remove_reaction(reaction.emoji, user)
             await self._handle_reaction(_key(reaction.emoji), user)
+
+    def _choose_computer_token(self, player: LudoPlayer, roll: int, movable: list[int]) -> int:
+        """Choose a legal move, preferring finishes, captures, and advancing tokens."""
+        scored_moves = []
+        for slot in movable:
+            old = player.tokens[slot]
+            new = 0 if old == YARD else old + roll
+            score = new
+            if new == HOME:
+                score += 1000
+
+            index = track_index(player.colour, new)
+            if index is not None and index not in SAFE_TRACK_INDICES:
+                captures = sum(
+                    track_index(other.colour, progress) == index for other in self.players if other is not player for progress in other.tokens
+                )
+                score += captures * 100
+
+            if old == YARD:
+                score += 10
+            scored_moves.append((score, slot))
+
+        best_score = max(score for score, _ in scored_moves)
+        return random.choice([slot for score, slot in scored_moves if score == best_score])
 
     def _game_event_check(self, reaction: discord.Reaction, user: discord.User | discord.Member) -> bool:
         """Make sure that this reaction is what we want to operate on."""
@@ -846,6 +916,9 @@ class LudoGame:
             return
 
         self.movable = movable
+        if player.is_computer:
+            await self._move_token(player, self._choose_computer_token(player, roll, movable), roll)
+            return
         if len({player.tokens[slot] for slot in movable}) == 1:
             # Every legal move is the same move (e.g. several tokens in the yard), no need to ask
             await self._move_token(player, movable[0], roll)
@@ -859,7 +932,7 @@ class LudoGame:
         """Handle the player choosing which token to move."""
         if slot not in self.movable:
             await self.channel.send(
-                f"{player.user.mention} Token **{slot + 1}** can't move with that roll.",
+                f"{player.mention} Token **{slot + 1}** can't move with that roll.",
                 delete_after=5,
             )
             return
@@ -972,12 +1045,15 @@ class LudoGame:
         lines.append("")
         if self.state == "roll":
             current = self.players[self.turn]
-            lines.append(f"{current.user.mention} it's your turn! React with {ROLL_EMOJI} to roll the dice.")
+            if current.is_computer:
+                lines.append(f"{current.mention} is thinking...")
+            else:
+                lines.append(f"{current.mention} it's your turn! React with {ROLL_EMOJI} to roll the dice.")
         elif self.state == "choose":
             current = self.players[self.turn]
             options = " ".join(TOKEN_EMOJI[slot] for slot in self.movable)
             lines.append(
-                f"{current.user.mention} you rolled {DICE_FACES[self.last_roll - 1]} **{self.last_roll}**! "
+                f"{current.mention} you rolled {DICE_FACES[self.last_roll - 1]} **{self.last_roll}**! "
                 f"React with {options} to choose the token to move."
             )
         else:

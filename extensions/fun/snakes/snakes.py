@@ -442,9 +442,13 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
                 reaction, user = await ctx.bot.wait_for("reaction_add", timeout=300, check=predicate)
             except TimeoutError:
                 break
+            if TYPE_CHECKING:
+                assert isinstance(reaction, Reaction)
+                assert isinstance(user, Member)
+
             if reaction.emoji not in ANTIDOTE_EMOJI:
                 continue
-            guesses.append(reaction.emoji)
+            guesses.append(str(reaction.emoji))
             guess_count += 1
             if guess_count < ANTIDOTE_GUESS_LENGTH:
                 continue
@@ -539,21 +543,25 @@ class Snakes(commands.Cog, command_attrs={"hidden": True}):
         )
 
         if win:
-            antidote_embed = Embed(color=SNAKE_COLOR, title="Antidote")
-            antidote_embed.set_author(name=ctx.author.name, icon_url=ctx.author.display_avatar.url)
-            antidote_embed.set_image(url="https://i.makeagif.com/media/7-12-2015/Cj1pts.gif")
-            antidote_embed.add_field(
-                name="You have created the snake antidote!",
-                value=f"The solution was: {' '.join(antidote_answer)}\nYou had {10 - antidote_tries} tries remaining.",
+            antidote_embed = (
+                Embed(color=SNAKE_COLOR, title="Antidote")
+                .set_author(name=ctx.author.name, icon_url=ctx.author.display_avatar.url)
+                .set_image(url="https://i.makeagif.com/media/7-12-2015/Cj1pts.gif")
+                .add_field(
+                    name="You have created the snake antidote!",
+                    value=f"The solution was: {' '.join(antidote_answer)}\nYou had {10 - antidote_tries} tries remaining.",
+                )
             )
             await board_id.edit(embed=antidote_embed)
         else:
-            antidote_embed = Embed(color=SNAKE_COLOR, title="Antidote")
-            antidote_embed.set_author(name=ctx.author.name, icon_url=ctx.author.display_avatar.url)
-            antidote_embed.set_image(url="https://media.giphy.com/media/ceeN6U57leAhi/giphy.gif")
-            antidote_embed.add_field(
-                name=EMPTY_UNICODE,
-                value=(f"Sorry you didnt make the antidote in time.\nThe formula was {' '.join(antidote_answer)}"),
+            antidote_embed = (
+                Embed(color=SNAKE_COLOR, title="Antidote")
+                .set_author(name=ctx.author.name, icon_url=ctx.author.display_avatar.url)
+                .set_image(url="https://media.giphy.com/media/ceeN6U57leAhi/giphy.gif")
+                .add_field(
+                    name=EMPTY_UNICODE,
+                    value=(f"Sorry you didnt make the antidote in time.\nThe formula was {' '.join(antidote_answer)}"),
+                )
             )
             await board_id.edit(embed=antidote_embed)
 

@@ -18,7 +18,6 @@ from PIL import Image, ImageDraw
 
 from .utils import DEFAULT_COLOR, BaseView, DiscordColor
 from .utils import Player as PlayerType
-from .wordle import WordInputButton
 
 Coords = tuple[int, int]
 BOARD_SIZE = 10
@@ -470,8 +469,12 @@ class BattleshipInput(discord.ui.Modal, title="Input a coordinate"):
         await game.process_move(raw, coords)
 
 
-class BattleshipButton(WordInputButton):
-    view: BattleshipView
+class BattleshipButton(discord.ui.Button["BattleshipView"]):
+    def __init__(self, *, cancel_button: bool = False) -> None:
+        super().__init__(
+            label="Cancel" if cancel_button else "Make a guess!",
+            style=(discord.ButtonStyle.red if cancel_button else discord.ButtonStyle.blurple),
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None

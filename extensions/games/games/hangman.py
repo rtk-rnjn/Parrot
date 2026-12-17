@@ -10,7 +10,6 @@ from discord.ext import commands
 from english_words import get_english_words_set
 
 from .utils import DEFAULT_COLOR, BaseView, DiscordColor
-from .wordle import WordInputButton
 
 if TYPE_CHECKING:
     from core import Bot
@@ -278,8 +277,12 @@ class HangmanInput(discord.ui.Modal, title="Make a guess!"):
             await interaction.response.defer()
 
 
-class HangmanButton(WordInputButton):
-    view: HangmanView
+class HangmanButton(discord.ui.Button["HangmanView"]):
+    def __init__(self, *, cancel_button: bool = False) -> None:
+        super().__init__(
+            label="Cancel" if cancel_button else "Make a guess!",
+            style=(discord.ButtonStyle.red if cancel_button else discord.ButtonStyle.blurple),
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None

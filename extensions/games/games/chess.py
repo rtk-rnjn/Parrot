@@ -7,7 +7,6 @@ import discord
 from discord.ext import commands
 
 from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player
-from .wordle import WordInputButton
 
 
 class Chess:
@@ -180,8 +179,12 @@ class ChessInput(discord.ui.Modal, title="Make your move"):
         await interaction.response.edit_message(embed=embed, view=self.view)
 
 
-class ChessButton(WordInputButton):
-    view: ChessView
+class ChessButton(discord.ui.Button["ChessView"]):
+    def __init__(self, *, cancel_button: bool = False) -> None:
+        super().__init__(
+            label="Cancel" if cancel_button else "Make a guess!",
+            style=(discord.ButtonStyle.red if cancel_button else discord.ButtonStyle.blurple),
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None

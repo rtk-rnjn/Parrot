@@ -102,16 +102,6 @@ PIECE_ICONS: Final[dict[tuple[bool, chess.PieceType], str]] = {
     (chess.BLACK, chess.PAWN): "\N{BLACK CHESS PAWN}",
 }
 
-GUIDE: Final[str] = (
-    "## \N{WHITE CHESS KNIGHT} How to play\n"
-    "Submit legal moves in **SAN** (`e4`, `Nf3`, `O-O`, `exd5`, `e8=Q`) or **UCI** (`e2e4`, `e7e8q`).\n\n"
-    "### Making a move\n"
-    "\N{KEYBOARD}\N{VARIATION SELECTOR-16} **Type** your move in this channel, or press **Move**.\n"
-    "You can also type `draw` to offer/accept a draw (2-player), or `resign` to forfeit.\n"
-    "-# Regular chat messages that aren't legal moves are ignored."
-)
-
-
 class Outcome(enum.Enum):
     CHECKMATE = "Checkmate"
     DRAW = "Draw"
@@ -398,10 +388,6 @@ class ChessControls(discord.ui.ActionRow["ChessLayout"]):
             f"**FEN**\n`{self.game.board.fen()}`\n**Moves**\n```\n{moves}\n```",
             ephemeral=True,
         )
-
-    @discord.ui.button(label="Guide", emoji="\N{WHITE QUESTION MARK ORNAMENT}", style=discord.ButtonStyle.gray)
-    async def guide(self, interaction: discord.Interaction, _: discord.ui.Button[ChessLayout]) -> None:
-        await interaction.response.send_message(GUIDE, ephemeral=True)
 
     @discord.ui.button(label="Resign", emoji="\N{WAVING WHITE FLAG}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.red)
     async def resign(self, interaction: discord.Interaction, _: discord.ui.Button[ChessLayout]) -> None:

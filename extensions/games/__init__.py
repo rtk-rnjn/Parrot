@@ -91,8 +91,8 @@ class JoinGameView(discord.ui.View):
             await interaction.response.send_message("Only the game host can start against the bot.", ephemeral=True)
             return
 
-        assert self.ctx.bot.user is not None
-        self.player = self.ctx.bot.user
+        assert self.ctx.guild is not None
+        self.player = self.ctx.guild.me
         self._disable_all()
         button.label = "Playing vs Bot"
         await interaction.response.edit_message(view=self)
@@ -183,10 +183,36 @@ class Games(commands.Cog):
         await ChimpTest().start(ctx)
 
     @commands.command(name="chess")
-    async def chess(self, ctx: commands.Context[Bot]) -> None:
-        """Play two-player Chess and checkmate the opposing king."""
-        opponent = await self.wait_for_player(ctx)
-        await Chess(white=ctx.author, black=opponent).start(ctx)
+    async def chess(
+        self,
+        ctx: commands.Context[Bot],
+        depth: Annotated[int, commands.Range[int, 1, 18]] = commands.parameter(
+            description="Play against Stockfish at this depth (1-18). Omit to play another user.",
+            default=12,
+        ),
+    ) -> None:
+        """Play Chess against another user or Stockfish."""
+        if TYPE_CHECKING:
+            assert ctx.guild is not None
+
+        if depth is not None:
+            assert ctx.bot.user is not None
+            game = Chess(
+                white=ctx.author,
+                black=ctx.guild.me,
+                ai_player=ctx.guild.me,
+                ai_depth=depth,
+            )
+        else:
+            opponent = await self.wait_for_player(ctx, allow_bot=True)
+            is_bot = opponent == ctx.bot.user
+            game = Chess(
+                white=ctx.author,
+                black=opponent,
+                ai_player=opponent if is_bot else None,
+            )
+
+        await game.start(ctx)
 
     @commands.command(name="connect_four", aliases=["connect4", "connect-four", "c4"])
     async def connect_four(self, ctx: commands.Context[Bot]) -> None:

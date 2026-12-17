@@ -14,9 +14,10 @@ import discord
 from core.utils.formats import format_count as fmt_count
 from core.utils.formats import format_duration as fmt_duration
 from core.utils.formats import safe_text
+from core.utils.time import Period
 
 from . import charts
-from .repository import DAY, Period, StatsRepository
+from .repository import DAY, StatsRepository
 from .schema import utcnow
 
 ACCENT = 0x5865F2

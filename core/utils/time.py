@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from typing import TYPE_CHECKING, Any, cast
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 import arrow
 import discord
@@ -20,9 +21,14 @@ if TYPE_CHECKING:
     from core import Bot
 
 __all__ = (
+    "DEFAULT_PERIOD",
     "FriendlyTimeResult",
     "FutureTime",
     "HumanTime",
+    "InvalidPeriod",
+    "Period",
+    "PeriodConverter",
+    "PERIODS",
     "RelativeDelta",
     "ShortTime",
     "Time",
@@ -44,6 +50,56 @@ SHORT_RE = re.compile(
 
 DISCORD_TS_RE = re.compile(r"<t:(?P<ts>\d+)(?:\:[RFfDdTt])?>")
 UTC = dt.UTC
+
+
+@dataclass(frozen=True, slots=True)
+class Period:
+    key: str
+    label: str
+    days: int | None
+
+    def bounds(self, now: dt.datetime) -> tuple[dt.datetime | None, dt.datetime]:
+        """Return the UTC day range ``[start, end)`` for this period."""
+        now = now.replace(tzinfo=UTC) if now.tzinfo is None else now.astimezone(UTC)
+        end = now.replace(hour=0, minute=0, second=0, microsecond=0) + dt.timedelta(days=1)
+        return (None if self.days is None else end - self.days * dt.timedelta(days=1)), end
+
+    def __str__(self) -> str:
+        return self.label
+
+
+PERIODS: dict[str, Period] = {
+    "7d": Period("7d", "Last 7 days", 7),
+    "30d": Period("30d", "Last 30 days", 30),
+    "all": Period("all", "All time", None),
+}
+DEFAULT_PERIOD = PERIODS["7d"]
+
+
+class InvalidPeriod(commands.BadArgument):
+    pass
+
+
+class PeriodConverter(commands.Converter):
+    ALIASES: ClassVar[dict[str, str]] = {
+        "7": "7d",
+        "7d": "7d",
+        "week": "7d",
+        "1w": "7d",
+        "30": "30d",
+        "30d": "30d",
+        "month": "30d",
+        "all": "all",
+        "alltime": "all",
+        "lifetime": "all",
+    }
+
+    async def convert(self, _ctx: commands.Context, argument: str) -> Period:
+        key = self.ALIASES.get(argument.lower())
+        if key is None:
+            msg = "Unknown period. Use `7d`, `30d` or `all`."
+            raise InvalidPeriod(msg)
+        return PERIODS[key]
 
 
 def _as_arrow_now(now: dt.datetime | None, tzinfo: dt.tzinfo) -> arrow.Arrow:

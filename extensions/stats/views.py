@@ -19,8 +19,9 @@ from typing import Protocol
 
 import discord
 
+from core.utils.time import PERIODS, Period
+
 from .reports import Report
-from .repository import PERIODS, Period
 
 log = logging.getLogger(__name__)
 NO_MENTIONS = discord.AllowedMentions.none()

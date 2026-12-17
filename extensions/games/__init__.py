@@ -187,9 +187,9 @@ class Games(commands.Cog):
     async def chess(
         self,
         ctx: commands.Context[Bot],
-        depth: Annotated[int, commands.Range[int, 1, 18]] = commands.parameter(
+        depth: Annotated[int | None, commands.Range[int, 1, 18]] = commands.parameter(
             description="Play against Stockfish at this depth (1-18). Omit to play another user.",
-            default=12,
+            default=None,
         ),
     ) -> None:
         """Play Chess against another user or Stockfish."""

@@ -15,39 +15,16 @@ from .utils import DiscordColor, Player
 if TYPE_CHECKING:
     from core import Bot
 
-    ChessApiResponse = TypedDict(
-        "ChessApiResponse",
-        {
-            "text": str,
-            "eval": float,
-            "move": str,
-            "fen": str,
-            "depth": int,
-            "winChance": float,
-            "continuationArr": list[str],
-            "mate": int | None,
-            "centipawns": str,
-            "san": str,
-            "lan": str,
-            "turn": str,
-            "color": str,
-            "piece": str,
-            "flags": str,
-            "isCapture": bool,
-            "isCastling": bool,
-            "isPromotion": bool,
-            "from": str,
-            "to": str,
-            "fromNumeric": str,
-            "toNumeric": str,
-            "taskId": str,
-            "time": int,
-            "type": str,
-        },
-    )
+    class StockfishOnlineAPIResponse(TypedDict):
+        success: bool
+        evaluation: float | None
+        mate: str | None
+        continuation: str
+        bestmove: str | None
 
-CHESS_API_URL: Final[str] = "https://chess-api.com/v1"
-CHESS_API_TIMEOUT: Final[aiohttp.ClientTimeout] = aiohttp.ClientTimeout(total=20)
+
+STOCKFISH_ONLINE_API: Final[str] = "https://stockfish.online/api/s/v2.php"
+API_TIMEOUT: Final[aiohttp.ClientTimeout] = aiohttp.ClientTimeout(total=20)
 DEFAULT_AI_DEPTH: Final[int] = 12
 MIN_AI_DEPTH: Final[int] = 1
 MAX_AI_DEPTH: Final[int] = 18
@@ -206,28 +183,34 @@ class Chess:
     ) -> tuple[chess.Move, str | None]:
         """Request Stockfish's best move from chess-api.com for ``fen``."""
         target_fen = fen or self.board.fen()
-        payload = {
+        query_params = {
             "fen": target_fen,
             "depth": self.ai_depth,
-            "variants": 1,
         }
-        async with session.post(CHESS_API_URL, json=payload, timeout=CHESS_API_TIMEOUT) as response:
+        async with session.get(STOCKFISH_ONLINE_API, params=query_params, timeout=API_TIMEOUT) as response:
             response.raise_for_status()
-            data: ChessApiResponse = await response.json()
+            data: StockfishOnlineAPIResponse = await response.json()
 
-        if data.get("type") == "error" or not data.get("move"):
-            message = data.get("text") or "Stockfish API did not return a move."
+        if not data.get("success"):
+            message = "Stockfish API did not return a move."
             raise RuntimeError(message)
 
         eval_text: str | None = None
         mate = data.get("mate")
-        evaluation = data.get("eval")
+        evaluation = data.get("evaluation")
         if mate is not None:
             eval_text = f"M{mate}"
         elif evaluation is not None:
             eval_text = f"{float(evaluation):+.2f}"
 
-        move = chess.Move.from_uci(data["move"])
+        continuation = data.get("continuation")
+        try:
+            move = continuation.split()[0]
+        except IndexError:
+            msg = "Stockfish API did not return a move."
+            raise RuntimeError(msg) from None
+
+        move = chess.Move.from_uci(move)
         return move, eval_text
 
     def captured_summary(self) -> str:

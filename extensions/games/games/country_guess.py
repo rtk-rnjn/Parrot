@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import difflib
-import os
+import enum
 import random
+from functools import cache
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 import discord
 from discord.ext import commands
@@ -15,21 +18,54 @@ __lazy_modules__ = {"jishaku.functools", "PIL"}
 from jishaku.functools import executor_function as executor
 from PIL import Image, ImageFilter, ImageOps
 
-from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player
+from .utils import DiscordColor, Player
 
 if TYPE_CHECKING:
     from core import Bot
 
 
+DEFAULT_ACCENT: Final[discord.Colour] = discord.Colour.from_rgb(83, 141, 78)
+CHAT_TYPO_THRESHOLD: Final[int] = 60
+
+GUIDE: Final[str] = (
+    "## \N{EARTH GLOBE ASIA-AUSTRALIA} How to play\n"
+    "Identify the country shown in the image before you run out of guesses.\n\n"
+    "### Making a guess\n"
+    "\N{KEYBOARD}\N{VARIATION SELECTOR-16} **Type** a country name in this channel, or press **Guess**.\n"
+    "Known country names and close spellings count as guesses; unrelated chat messages are ignored.\n\n"
+    "-# Press **Hint** to reveal a few letters on the board."
+)
+
+
+class Outcome(enum.Enum):
+    WON = "\N{PARTY POPPER} **Correct!** It's **{country}** (solved in {used}/{max_guesses})."
+    LOST = "\N{DIZZY FACE} **Out of guesses.** The country was **{country}**."
+    GAVE_UP = "\N{BROKEN HEART} **You gave up.** The country was **{country}**."
+    TIMEOUT = "\N{ALARM CLOCK} **Timed out.** The country was **{country}**."
+
+
+class GuessEntry(NamedTuple):
+    guess: str
+    accuracy: int
+    correct: bool
+
+
+@cache
+def load_countries(*, is_flags: bool) -> tuple[tuple[str, Path], ...]:
+    folder = Path("assets") / ("country-flags" if is_flags else "country-data")
+    return tuple((p.stem.strip().lower(), p) for p in folder.iterdir() if p.is_file())
+
+
+@cache
+def country_names(*, is_flags: bool) -> frozenset[str]:
+    return frozenset(name for name, _ in load_countries(is_flags=is_flags))
+
+
 class CountryGuesser:
-    """Country guessing game, message-based.
+    """Country guessing game logic and image processor."""
 
-    Shows a country's flag and the player guesses the name.
-    """
-
-    embed: discord.Embed
-    accepted_length: int | None
     country: str
+    _image_path: Path
 
     def __init__(
         self,
@@ -40,311 +76,364 @@ class CountryGuesser:
         guesses: int = 5,
         hints: int = 1,
     ) -> None:
-        self.embed_color: DiscordColor | None = None
-        self.hints = hints
-        self.guesses = guesses
-
         self.is_flags = is_flags
         self.hard_mode = hard_mode
+        self.light_mode = False if is_flags else light_mode
 
-        self.light_mode = False if self.is_flags else light_mode
+        self.max_guesses = guesses
+        self.guesses_left = guesses
+        self.max_hints = hints
+        self.hints_left = hints
 
-        self._countries_path = Path("assets") / ("country-flags" if self.is_flags else "country-data")
+        self._all_names = country_names(is_flags=is_flags)
+        self.country, self._image_path = random.choice(load_countries(is_flags=is_flags))
 
-        self.all_countries = [country.name for country in self._countries_path.iterdir()]
+        self.revealed: set[int] = set()
+        self.history: list[GuessEntry] = []
 
-    @executor
-    def invert_image(self, image_path: BytesIO | os.PathLike | str) -> BytesIO:
-        with Image.open(image_path) as image:
-            img = image.convert("RGBA")
-            r, g, b, a = img.split()
-            rgb = Image.merge("RGB", (r, g, b))
-            rgb = ImageOps.invert(rgb)
-            rgb = rgb.split()
-            img = Image.merge("RGBA", (*rgb, a))
+    @property
+    def guesses_used(self) -> int:
+        return self.max_guesses - self.guesses_left
 
-            buf = BytesIO()
-            img.save(buf, "PNG")
-            buf.seek(0)
-            return buf
+    def masked_country(self) -> str:
+        parts = [" " if ch == " " else (ch.upper() if i in self.revealed else "_") for i, ch in enumerate(self.country)]
+        return " ".join(parts)
 
-    @executor
-    def blur_image(self, image_path: BytesIO | os.PathLike | str) -> BytesIO:
-        with Image.open(image_path) as image:
-            img = image.convert("RGBA")
-            img = img.filter(ImageFilter.GaussianBlur(10))
+    def reveal_hint(self) -> bool:
+        """Reveal roughly 1/3 of the unrevealed non-space letters. Returns ``False`` if no hints remain."""
+        if self.hints_left <= 0:
+            return False
 
-            buf = BytesIO()
-            img.save(buf, "PNG")
-            buf.seek(0)
-            return buf
+        unrevealed = [i for i, ch in enumerate(self.country) if ch != " " and i not in self.revealed]
+        if not unrevealed:
+            return False
 
-    async def get_country(self) -> discord.File:
-        country_file = random.choice(self.all_countries)
-        self.country = country_file.strip()[:-4].lower()
-
-        file = self._countries_path / country_file
-
-        if self.hard_mode:
-            file = await self.blur_image(file)
-
-        if self.light_mode:
-            file = await self.invert_image(file)
-
-        return discord.File(file, "country.png")
-
-    def get_blanks(self) -> str:
-        return " ".join("_" if char != " " else " " for char in self.country)
-
-    def get_hint(self) -> str:
-        blanks = ["_" if char != " " else " " for char in self.country]
-        times = round(len(blanks) / 3)
-
-        for _ in range(times):
-            idx = random.choice(range(len(self.country)))
-            blanks[idx] = self.country[idx]
-        return " ".join(blanks)
+        count = max(1, round(len(self.country.replace(" ", "")) / 3))
+        self.revealed.update(random.sample(unrevealed, min(count, len(unrevealed))))
+        self.hints_left -= 1
+        return True
 
     def get_accuracy(self, guess: str) -> int:
         return round(difflib.SequenceMatcher(None, guess, self.country).ratio() * 100)
 
-    def get_embed(self) -> discord.Embed:
-        return (
-            discord.Embed(
-                title="Guess that country!",
-                description=f"```fix\n{self.get_blanks()}\n```",
-                color=self.embed_color,
-            )
-            .add_field(
-                name="\N{ZERO WIDTH SPACE}",
-                value=f"```yml\nblurred: {str(self.hard_mode).lower()}\nflag-mode: {str(self.is_flags).lower()}\n```",
-                inline=False,
-            )
-            .set_image(url="attachment://country.png")
-        )
+    def already_guessed(self, guess: str) -> bool:
+        return any(entry.guess == guess for entry in self.history)
 
-    async def wait_for_response(
-        self,
-        ctx: commands.Context[commands.Bot],
-        *,
-        options: tuple[str, ...] = (),
-        length: int | None = None,
-    ) -> tuple[discord.Message, str] | None:
-        def check(m: discord.Message) -> bool:
-            if length:
-                return m.channel == ctx.channel and m.author == ctx.author and len(m.content) == length
-            return m.channel == ctx.channel and m.author == ctx.author
-
-        message: discord.Message = await ctx.bot.wait_for("message", timeout=self.timeout, check=check)
-        content = message.content.strip().lower()
-
-        if options and content not in options:
-            return None
-
-        return message, content
-
-    async def _handle_incorrect_guess(self, ctx: commands.Context[Bot], msg: discord.Message, response: str) -> bool:
-        self.guesses -= 1
-
-        if not self.guesses:
-            await msg.reply(f"Game Over! you lost, The country was `{self.country.title()}`")
+    def is_chat_guess(self, text: str, *, accepted_length: int | None = None) -> bool:
+        if not text or "\n" in text or self.already_guessed(text):
             return False
+        if accepted_length is not None and len(text) != accepted_length:
+            return False
+        return text in self._all_names or self.get_accuracy(text) >= CHAT_TYPO_THRESHOLD
 
-        acc = self.get_accuracy(response)
+    def parse_guess(self, guess: str) -> bool:
+        """Record a guess. Returns ``True`` if it matches the country."""
+        correct = guess == self.country
+        acc = 100 if correct else self.get_accuracy(guess)
+        self.history.append(GuessEntry(guess, acc, correct))
 
-        if not self.hints:
-            await msg.reply(
-                f"That was incorrect! but you are `{acc}%` of the way there!\nYou have **{self.guesses}** guesses left.",
-                mention_author=False,
-            )
+        if correct:
+            self.revealed.update(range(len(self.country)))
             return True
 
-        await msg.reply(
-            f"That is incorrect! but you are `{acc}%` of the way there!\nWould you like a hint? type: `(y/n)`",
-            mention_author=False,
+        self.guesses_left = max(0, self.guesses_left - 1)
+        return False
+
+    @executor
+    def render_image(self, *, reveal: bool = False) -> BytesIO:
+        apply_blur = self.hard_mode and not reveal
+        if not apply_blur and not self.light_mode:
+            return BytesIO(self._image_path.read_bytes())
+
+        with Image.open(self._image_path) as raw:
+            img = raw.convert("RGBA")
+            if apply_blur:
+                img = img.filter(ImageFilter.GaussianBlur(10))
+            if self.light_mode:
+                r, g, b, a = img.split()
+                rgb = ImageOps.invert(Image.merge("RGB", (r, g, b)))
+                img = Image.merge("RGBA", (*rgb.split(), a))
+
+            buf = BytesIO()
+            img.save(buf, "PNG")
+        buf.seek(0)
+        return buf
+
+
+class CountryInput(discord.ui.Modal, title="Guess the country"):
+    def __init__(self, game: BetaCountryGuesser) -> None:
+        super().__init__()
+        self.game = game
+
+        placeholder = f"{game.accepted_length}-character country name" if game.accepted_length is not None else "Country name"
+        self.guess = discord.ui.TextInput(
+            label="Your guess",
+            placeholder=placeholder,
+            style=discord.TextStyle.short,
+            required=True,
+            max_length=game.accepted_length,
         )
+        self.add_item(self.guess)
 
-        try:
-            hint_result = await self.wait_for_response(ctx, options=("y", "n"))
-        except TimeoutError:
-            return False
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        guess = " ".join(self.guess.value.strip().lower().split())
 
-        if hint_result is None:
+        if not guess:
+            await interaction.response.send_message("\N{CROSS MARK} Enter a country name.", ephemeral=True)
+            return
+
+        if self.game.accepted_length is not None and len(guess) != self.game.accepted_length:
+            await interaction.response.send_message(
+                f"\N{CROSS MARK} Your guess must be **{self.game.accepted_length}** characters long.",
+                ephemeral=True,
+            )
+            return
+
+        if self.game.already_guessed(guess):
+            await interaction.response.send_message(
+                f"\N{CROSS MARK} You already guessed **{guess.title()}**.",
+                ephemeral=True,
+            )
+            return
+
+        if not await self.game.submit(guess, interaction):
+            await interaction.response.send_message("This game is already over.", ephemeral=True)
+
+
+class CountryControls(discord.ui.ActionRow["CountryLayout"]):
+    """One method per button, no label checks."""
+
+    def __init__(self, *, hints_left: int) -> None:
+        super().__init__()
+        self.hint.label = f"Hint ({hints_left})"
+        self.hint.disabled = hints_left <= 0
+
+    @property
+    def game(self) -> BetaCountryGuesser:
+        assert self.view is not None
+        return self.view.game
+
+    @discord.ui.button(label="Guess", emoji="\N{KEYBOARD}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.blurple)
+    async def guess(self, interaction: discord.Interaction, _: discord.ui.Button[CountryLayout]) -> None:
+        await interaction.response.send_modal(CountryInput(self.game))
+
+    @discord.ui.button(label="Hint", emoji="\N{ELECTRIC LIGHT BULB}", style=discord.ButtonStyle.green)
+    async def hint(self, interaction: discord.Interaction, _: discord.ui.Button[CountryLayout]) -> None:
+        if not await self.game.use_hint(interaction):
+            await interaction.response.send_message("\N{CROSS MARK} No hints left.", ephemeral=True)
+
+    @discord.ui.button(label="Guide", emoji="\N{WHITE QUESTION MARK ORNAMENT}", style=discord.ButtonStyle.gray)
+    async def guide(self, interaction: discord.Interaction, _: discord.ui.Button[CountryLayout]) -> None:
+        await interaction.response.send_message(GUIDE, ephemeral=True)
+
+    @discord.ui.button(label="Give up", emoji="\N{BROKEN HEART}", style=discord.ButtonStyle.red)
+    async def give_up(self, interaction: discord.Interaction, _: discord.ui.Button[CountryLayout]) -> None:
+        await self.game.end(Outcome.GAVE_UP, interaction, rerender=self.game.hard_mode)
+
+
+class CountryLayout(discord.ui.LayoutView):
+    def __init__(self, game: BetaCountryGuesser) -> None:
+        super().__init__(timeout=None)
+        self.game = game
+        self.rebuild()
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user == self.game.player:
             return True
+        await interaction.response.send_message("This isn't your game!", ephemeral=True)
+        return False
 
-        hint_msg, resp = hint_result
-        if resp == "y":
-            hint = self.get_hint()
-            self.hints -= 1
-            await hint_msg.reply(f"Here is your hint: `{hint}`", mention_author=False)
+    def rebuild(self) -> None:
+        game = self.game
+        self.clear_items()
+
+        container = discord.ui.Container(accent_colour=game.accent_color)
+
+        icon = "\N{TRIANGULAR FLAG ON POST}" if game.is_flags else "\N{EARTH GLOBE ASIA-AUSTRALIA}"
+        mode = "Flag" if game.is_flags else "Silhouette"
+        if game.hard_mode:
+            mode += " \N{MIDDLE DOT} Blurred"
+
+        if game.outcome is None:
+            header = (
+                f"## {icon} Country Guesser\n"
+                f"{mode} \N{MIDDLE DOT} **{game.guesses_left}/{game.max_guesses}** guesses left "
+                f"\N{MIDDLE DOT} {game.player.display_name}'s game\n"
+                f"`{game.masked_country()}`\n"
+                "-# Type a country name in this channel, or press **Guess**."
+            )
         else:
-            await hint_msg.reply(
-                f"Okay continue guessing! You have **{self.guesses}** guesses left.",
-                mention_author=False,
+            result = game.outcome.value.format(
+                country=game.country.title(),
+                used=game.guesses_used,
+                max_guesses=game.max_guesses,
             )
+            header = f"## {icon} Country Guesser\n{result}"
 
-        return True
+        container.add_item(discord.ui.TextDisplay(header))
+        container.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://country.png", description="Country image")))
+
+        if game.history:
+            lines = [
+                (
+                    f"\N{WHITE HEAVY CHECK MARK} **{entry.guess.title()}** \N{MIDDLE DOT} `100%`"
+                    if entry.correct
+                    else f"\N{CROSS MARK} **{entry.guess.title()}** \N{MIDDLE DOT} `{entry.accuracy}%` close"
+                )
+                for entry in game.history
+            ]
+            container.add_item(discord.ui.Separator())
+            container.add_item(discord.ui.TextDisplay("\n".join(lines)))
+
+        if game.outcome is None:
+            container.add_item(discord.ui.Separator())
+            container.add_item(CountryControls(hints_left=game.hints_left))
+
+        self.add_item(container)
+
+
+class BetaCountryGuesser(CountryGuesser):
+    """Country guessing game, Components V2.
+
+    Guess with the modal button, or type a country name in the channel.
+    """
+
+    player: Player
+    message: discord.Message
+    view: CountryLayout
+
+    def __init__(
+        self,
+        *,
+        is_flags: bool = False,
+        light_mode: bool = False,
+        hard_mode: bool = False,
+        guesses: int = 5,
+        hints: int = 1,
+    ) -> None:
+        super().__init__(
+            is_flags=is_flags,
+            light_mode=light_mode,
+            hard_mode=hard_mode,
+            guesses=guesses,
+            hints=hints,
+        )
+        self.outcome: Outcome | None = None
+        self.accent_color: DiscordColor = DEFAULT_ACCENT
+        self.accepted_length: int | None = None
+
+        self._lock = asyncio.Lock()
+        self._done = asyncio.Event()
+        self._idle_timeout = 300.0
+        self._last_active = 0.0
+        self._idle_task: asyncio.Task[None] | None = None
 
     async def start(
         self,
         ctx: commands.Context[Bot],
         *,
-        timeout: float | None = None,
-        embed_color: DiscordColor = DEFAULT_COLOR,
+        accent_color: DiscordColor = DEFAULT_ACCENT,
         ignore_diff_len: bool = False,
+        idle_timeout: float = 300.0,
     ) -> discord.Message:
-        file = await self.get_country()
-
-        self.timeout = timeout
-        self.embed_color = embed_color
-        self.embed = self.get_embed()
-        self.embed.set_footer(text="send your guess into the chat now!")
-
-        self.message = await ctx.reply(embed=self.embed, file=file)
-
+        self.accent_color = accent_color
+        self.player = ctx.author
         self.accepted_length = len(self.country) if ignore_diff_len else None
+        self._idle_timeout = idle_timeout
 
-        while not ctx.bot.is_closed():
-            try:
-                result = await self.wait_for_response(ctx, length=self.accepted_length)
-            except TimeoutError:
-                break
+        buf = await self.render_image()
+        self.view = CountryLayout(self)
+        self.message = await ctx.reply(view=self.view, file=discord.File(buf, "country.png"))
 
-            if result is None:
-                continue
-            msg, response = result
-
-            if response == self.country:
-                await msg.reply(f"That is correct! The country was `{self.country.title()}`")
-                break
-            if not await self._handle_incorrect_guess(ctx, msg, response):
-                break
-
+        self._touch()
+        self._idle_task = asyncio.create_task(self._watch_idle())
+        try:
+            await self._done.wait()
+        finally:
+            self._idle_task.cancel()
         return self.message
 
+    def _touch(self) -> None:
+        self._last_active = asyncio.get_running_loop().time()
 
-class CountryInput(discord.ui.Modal, title="Input your guess!"):
-    def __init__(self, view: CountryView) -> None:
-        super().__init__()
-        self.view = view
+    async def _watch_idle(self) -> None:
+        loop = asyncio.get_running_loop()
+        remaining = self._last_active + self._idle_timeout - loop.time()
+        while remaining > 0:
+            await asyncio.sleep(remaining)
+            remaining = self._last_active + self._idle_timeout - loop.time()
 
-        self.guess = discord.ui.TextInput(
-            label="Input your guess",
-            style=discord.TextStyle.short,
-            required=True,
-            max_length=self.view.game.accepted_length,
-        )
+        with contextlib.suppress(discord.HTTPException):
+            await self.end(Outcome.TIMEOUT, rerender=self.hard_mode)
 
-        self.add_item(self.guess)
+    async def submit(self, guess: str, interaction: discord.Interaction | None = None) -> bool:
+        """Apply a (pre-validated) guess. Returns ``False`` if the game was already over."""
+        async with self._lock:
+            if self.outcome is not None:
+                return False
 
-    async def on_submit(self, interaction: discord.Interaction) -> None:
-        assert self.view is not None
-        guess = self.guess.value.strip().lower()
-        game = self.view.game
+            self._touch()
+            if self.parse_guess(guess):
+                self.outcome = Outcome.WON
+            elif self.guesses_left <= 0:
+                self.outcome = Outcome.LOST
 
-        if guess == game.country:
-            game.update_guesslog("+ GAME OVER, you won! +")
-            await interaction.response.send_message(f"That is correct! The country was `{game.country.title()}`")
-
-            self.view.disable_all()
-            game.embed.description = f"```fix\n{game.country.title()}\n```"
-            assert interaction.message is not None
-            await interaction.message.edit(view=self.view, embed=game.embed)
-            self.view.stop()
-            return
-        game.guesses -= 1
-
-        if not game.guesses:
-            self.view.disable_all()
-            game.update_guesslog("- GAME OVER, you lost -")
-
-            assert interaction.message is not None
-            await interaction.message.edit(embed=game.embed, view=self.view)
-            await interaction.response.send_message(f"Game Over! you lost, The country was `{game.country.title()}`")
-            self.view.stop()
-            return
-        acc = game.get_accuracy(guess)
-        game.update_guesslog(f"- [{guess}] was incorrect! but you are ({acc}%) of the way there!\n+ You have {game.guesses} guesses left.\n")
-
-        await interaction.response.edit_message(embed=game.embed)
-
-
-class CountryView(BaseView):
-    def __init__(self, game: BetaCountryGuesser, *, user: Player, timeout: float | None) -> None:
-        super().__init__(timeout=timeout)
-
-        self.game = game
-        self.user = user
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user != self.user:
-            await interaction.response.send_message("You cannot interact with this view.", ephemeral=True)
-            return False
+            await self._push(interaction, rerender=self.outcome is not None and self.hard_mode)
         return True
 
-    @discord.ui.button(label="Make a guess!", style=discord.ButtonStyle.blurple)
-    async def guess_button(self, interaction: discord.Interaction, _) -> None:
-        await interaction.response.send_modal(CountryInput(self))
+    async def use_hint(self, interaction: discord.Interaction) -> bool:
+        async with self._lock:
+            if self.outcome is not None or not self.reveal_hint():
+                return False
 
-    @discord.ui.button(label="hint", style=discord.ButtonStyle.green)
-    async def hint_button(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        hint = self.game.get_hint()
-        self.game.hints -= 1
-        await interaction.response.send_message(f"Here is your hint: `{hint}`", ephemeral=True)
+            self._touch()
+            await self._push(interaction, rerender=False)
+        return True
 
-        if not self.game.hints:
-            button.disabled = True
-            assert interaction.message is not None
-            await interaction.message.edit(view=self)
-
-    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.red)
-    async def cancel_button(self, interaction: discord.Interaction, _) -> None:
-        self.disable_all()
-
-        self.game.embed.description = f"```fix\n{self.game.country.title()}\n```"
-        self.game.update_guesslog("- GAME OVER, CANCELLED -")
-
-        await interaction.response.send_message(f"Game Over! The country was `{self.game.country.title()}`")
-        assert interaction.message is not None
-        await interaction.message.edit(view=self, embed=self.game.embed)
-        self.stop()
-
-
-class BetaCountryGuesser(CountryGuesser):
-    """Country guessing game, button-based.
-
-    Same as :class:`CountryGuesser` but uses a modal for input.
-    """
-
-    guesslog: str = ""
-
-    def update_guesslog(self, entry: str) -> None:
-        self.guesslog += entry + "\n"
-        self.embed.set_field_at(1, name="Guess Log", value=f"```diff\n{self.guesslog}\n```")
-
-    async def start(
+    async def end(
         self,
-        ctx: commands.Context[commands.Bot],
+        outcome: Outcome,
+        interaction: discord.Interaction | None = None,
         *,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        ignore_diff_len: bool = False,
-        timeout: float | None = None,
-    ) -> discord.Message:
-        self.accepted_length: int | None = len(self.country) if ignore_diff_len else None
+        rerender: bool = False,
+    ) -> None:
+        async with self._lock:
+            if self.outcome is not None:
+                return
+            self.outcome = outcome
+            await self._push(interaction, rerender=rerender)
 
-        file = await self.get_country()
+    async def handle_message(self, message: discord.Message) -> None:
+        """Called by the cog for every message in this game's channel."""
+        if message.author != self.player or self.outcome is not None:
+            return
 
-        self.embed_color = embed_color
-        self.embed = self.get_embed()
-        self.embed.add_field(
-            name="Guess Log",
-            value="```diff\n\N{ZERO WIDTH SPACE}\n```",
-            inline=False,
-        )
+        guess = " ".join(message.content.strip().lower().split())
+        if not self.is_chat_guess(guess, accepted_length=self.accepted_length):
+            return
 
-        self.view = CountryView(self, user=ctx.author, timeout=timeout)
-        self.message = await ctx.reply(embed=self.embed, file=file, view=self.view)
-        self.view.message = self.message
+        if await self.submit(guess):
+            with contextlib.suppress(discord.HTTPException):
+                await message.delete()
 
-        await self.view.wait()
-        return self.message
+    async def _push(self, interaction: discord.Interaction | None = None, *, rerender: bool = False) -> None:
+        kwargs: dict[str, Any] = {}
+        if rerender:
+            buf = await self.render_image(reveal=self.outcome is not None)
+            kwargs["attachments"] = [discord.File(buf, "country.png")]
+
+        self.view.rebuild()
+        kwargs["view"] = self.view
+
+        try:
+            if interaction is not None:
+                await interaction.response.edit_message(**kwargs)
+            else:
+                await self.message.edit(**kwargs)
+        except discord.NotFound:
+            if self.outcome is None:
+                self.outcome = Outcome.TIMEOUT
+        finally:
+            if self.outcome is not None:
+                self.view.stop()
+                self._done.set()

@@ -21,7 +21,7 @@ __all__: tuple[str, ...] = (
     "wait_for_delete",
 )
 
-DiscordColor = discord.Color | int
+DiscordColor = discord.Colour | int
 Player = discord.User | discord.Member
 
 DEFAULT_COLOR: Final[discord.Color] = discord.Color(0xFFFFFF)

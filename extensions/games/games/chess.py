@@ -1,243 +1,532 @@
 from __future__ import annotations
 
-from typing import ClassVar, Literal
+import asyncio
+import contextlib
+import enum
+from typing import TYPE_CHECKING, ClassVar, Final, Literal
 
+import aiohttp
 import chess
 import discord
 from discord.ext import commands
 
-from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player
+from .utils import DiscordColor, Player
+
+if TYPE_CHECKING:
+    from core import Bot
+
+CHESS_API_URL = "https://chess-api.com/v1"
+CHESS_API_TIMEOUT = aiohttp.ClientTimeout(total=20)
+DEFAULT_AI_DEPTH = 12
+MAX_AI_DEPTH = 18
+
+
+DEFAULT_ACCENT: Final[discord.Colour] = discord.Colour.from_rgb(83, 141, 78)
+CHECK_ACCENT: Final[discord.Colour] = discord.Colour.from_rgb(186, 68, 68)
+
+TERMINATIONS: Final[dict[chess.Termination, str]] = {
+    chess.Termination.CHECKMATE: "Checkmate",
+    chess.Termination.STALEMATE: "Stalemate",
+    chess.Termination.INSUFFICIENT_MATERIAL: "Insufficient material",
+    chess.Termination.SEVENTYFIVE_MOVES: "75-move rule",
+    chess.Termination.FIVEFOLD_REPETITION: "Fivefold repetition",
+    chess.Termination.FIFTY_MOVES: "50-move rule",
+    chess.Termination.THREEFOLD_REPETITION: "Threefold repetition",
+    chess.Termination.VARIANT_WIN: "Variant win",
+    chess.Termination.VARIANT_LOSS: "Variant loss",
+    chess.Termination.VARIANT_DRAW: "Variant draw",
+}
+
+PIECE_ORDER: Final[tuple[chess.PieceType, ...]] = (
+    chess.QUEEN,
+    chess.ROOK,
+    chess.BISHOP,
+    chess.KNIGHT,
+    chess.PAWN,
+)
+START_COUNTS: Final[dict[chess.PieceType, int]] = {
+    chess.QUEEN: 1,
+    chess.ROOK: 2,
+    chess.BISHOP: 2,
+    chess.KNIGHT: 2,
+    chess.PAWN: 8,
+}
+PIECE_VALUES: Final[dict[chess.PieceType, int]] = {
+    chess.QUEEN: 9,
+    chess.ROOK: 5,
+    chess.BISHOP: 3,
+    chess.KNIGHT: 3,
+    chess.PAWN: 1,
+}
+PIECE_ICONS: Final[dict[tuple[bool, chess.PieceType], str]] = {
+    (chess.WHITE, chess.QUEEN): "\N{WHITE CHESS QUEEN}",
+    (chess.WHITE, chess.ROOK): "\N{WHITE CHESS ROOK}",
+    (chess.WHITE, chess.BISHOP): "\N{WHITE CHESS BISHOP}",
+    (chess.WHITE, chess.KNIGHT): "\N{WHITE CHESS KNIGHT}",
+    (chess.WHITE, chess.PAWN): "\N{WHITE CHESS PAWN}",
+    (chess.BLACK, chess.QUEEN): "\N{BLACK CHESS QUEEN}",
+    (chess.BLACK, chess.ROOK): "\N{BLACK CHESS ROOK}",
+    (chess.BLACK, chess.BISHOP): "\N{BLACK CHESS BISHOP}",
+    (chess.BLACK, chess.KNIGHT): "\N{BLACK CHESS KNIGHT}",
+    (chess.BLACK, chess.PAWN): "\N{BLACK CHESS PAWN}",
+}
+
+GUIDE: Final[str] = (
+    "## \N{WHITE CHESS KNIGHT} How to play\n"
+    "Submit legal moves in **SAN** (`e4`, `Nf3`, `O-O`, `exd5`, `e8=Q`) or **UCI** (`e2e4`, `e7e8q`).\n\n"
+    "### Making a move\n"
+    "\N{KEYBOARD}\N{VARIATION SELECTOR-16} **Type** your move in this channel, or press **Move**.\n"
+    "You can also type `draw` to offer/accept a draw, or `resign` to forfeit.\n"
+    "-# Regular chat messages that aren't legal moves are ignored."
+)
+
+
+class Outcome(enum.Enum):
+    CHECKMATE = "Checkmate"
+    DRAW = "Draw"
+    DRAW_AGREED = "Draw by agreement"
+    RESIGNED = "Resignation"
+    TIMEOUT = "Timed out"
 
 
 class Chess:
-    """Chess game, message-based.
-
-    Two-player chess rendered as a board image.
-    Moves are submitted in standard algebraic notation.
-    """
+    """Two-player chess game state and formatting."""
 
     BASE_URL: ClassVar[str] = "http://www.fen-to-image.com/image/64/double/coords/"
 
     def __init__(self, *, white: Player, black: Player) -> None:
         self.white = white
         self.black = black
-        self.turn = self.white
-
-        self.winner: Player | None = None
-        self.message: discord.Message | None = None
+        self.turn: Player = self.white
 
         self.board: chess.Board = chess.Board()
+        self.san_history: list[str] = []
+        self.last_move: str | None = None
 
-        self.last_move: dict[str, str] = {}
+        self.winner: Player | None = None
+        self.resigned_by: Player | None = None
+        self.draw_offered_by: Player | None = None
+        self.termination_reason: str | None = None
+
+    @property
+    def board_url(self) -> str:
+        return f"{self.BASE_URL}{self.board.board_fen()}"
 
     def get_color(self) -> Literal["white", "black"]:
         return "white" if self.turn == self.white else "black"
 
-    async def make_embed(self) -> discord.Embed:
-        return (
-            discord.Embed(
-                title="Chess Game",
-                color=self.embed_color,
-                description=f"**Turn:** `{self.turn}`\n**Color:** `{self.get_color()}`\n**Check:** `{self.board.is_check()}`",
-            )
-            .set_image(url=f"{self.BASE_URL}{self.board.board_fen()}")
-            .add_field(
-                name="Last Move",
-                value=f"```yml\n{self.last_move.get('color', '-')}: {self.last_move.get('move', '-')}\n```",
-            )
-        )
+    def opponent_of(self, player: Player) -> Player:
+        return self.black if player == self.white else self.white
 
-    async def place_move(self, uci: str) -> chess.Board:
-        self.last_move = {
-            "color": self.get_color(),
-            "move": f"{uci[:2]} -> {uci[2:]}",
-        }
+    def parse_move(self, raw: str) -> chess.Move | None:
+        """Parse a legal move in SAN (e.g. ``Nf3``, ``O-O``) or UCI (e.g. ``e2e4``, ``e7e8q``)."""
+        text = raw.strip()
+        if not text:
+            return None
 
-        self.board.push_uci(uci)
-        self.turn = self.white if self.turn == self.black else self.black
+        try:
+            return self.board.parse_san(text)
+        except ValueError:
+            pass
+
+        uci = text.lower()
+        try:
+            return self.board.parse_uci(uci)
+        except ValueError:
+            pass
+
+        if len(uci) == 4:  # noqa: PLR2004
+            try:
+                return self.board.parse_uci(f"{uci}q")
+            except ValueError:
+                pass
+
+        return None
+
+    def place_move(self, move: chess.Move) -> chess.Board:
+        move_no = self.board.fullmove_number
+        prefix = f"{move_no}." if self.board.turn == chess.WHITE else f"{move_no}..."
+        san = self.board.san(move)
+        color = self.get_color()
+
+        self.board.push(move)
+        self.san_history.append(san)
+        self.last_move = f"{color}: {prefix} {san} ({move.uci()})"
+        self.draw_offered_by = None
+        self.turn = self.opponent_of(self.turn)
         return self.board
 
-    async def fetch_results(self) -> discord.Embed:
-        results = self.board.result()
-        embed = discord.Embed(title="Chess Game")
+    def captured_summary(self) -> str:
+        """Return captured pieces and material advantage for both sides."""
+        counts: dict[tuple[bool, chess.PieceType], int] = {}
+        for piece in self.board.piece_map().values():
+            key = (piece.color, piece.piece_type)
+            counts[key] = counts.get(key, 0) + 1
 
-        if self.board.is_checkmate():
-            embed.description = f"Game over\nCheckmate | Score: `{results}`"
-        elif self.board.is_stalemate():
-            embed.description = f"Game over\nStalemate | Score: `{results}`"
-        elif self.board.is_insufficient_material():
-            embed.description = f"Game over\nInsufficient material left to continue the game | Score: `{results}`"
-        elif self.board.is_seventyfive_moves():
-            embed.description = f"Game over\n75-moves rule | Score: `{results}`"
-        elif self.board.is_fivefold_repetition():
-            embed.description = f"Game over\nFive-fold repitition. | Score: `{results}`"
-        else:
-            embed.description = f"Game over\nVariant end condition. | Score: `{results}`"
+        white_mat = sum(counts.get((chess.WHITE, pt), 0) * val for pt, val in PIECE_VALUES.items())
+        black_mat = sum(counts.get((chess.BLACK, pt), 0) * val for pt, val in PIECE_VALUES.items())
+        diff = white_mat - black_mat
 
-        embed.set_image(url=f"{self.BASE_URL}{self.board.board_fen()}")
-        return embed
+        white_caps = "".join(PIECE_ICONS[(chess.BLACK, pt)] * max(0, START_COUNTS[pt] - counts.get((chess.BLACK, pt), 0)) for pt in PIECE_ORDER)
+        black_caps = "".join(PIECE_ICONS[(chess.WHITE, pt)] * max(0, START_COUNTS[pt] - counts.get((chess.WHITE, pt), 0)) for pt in PIECE_ORDER)
 
-    async def start(
-        self,
-        ctx: commands.Context[commands.Bot],
-        *,
-        timeout: float | None = None,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        add_reaction_after_move: bool = False,
-        **kwargs,
-    ) -> discord.Message | None:
-        self.embed_color = embed_color
+        w_adv = f" `+{diff}`" if diff > 0 else ""
+        b_adv = f" `+{abs(diff)}`" if diff < 0 else ""
 
-        embed = await self.make_embed()
-        self.message = await ctx.reply(embed=embed, **kwargs)
+        lines: list[str] = []
+        if white_caps or w_adv:
+            lines.append(f"\N{WHITE CHESS KING} {white_caps}{w_adv}".strip())
+        if black_caps or b_adv:
+            lines.append(f"\N{BLACK CHESS KING} {black_caps}{b_adv}".strip())
+        return " \N{MIDDLE DOT} ".join(lines)
 
-        while not ctx.bot.is_closed():
+    def format_moves(self, *, limit: int | None = 6) -> str:
+        """Format SAN move history as numbered move pairs."""
+        if not self.san_history:
+            return ""
 
-            def check(m: discord.Message) -> bool:
-                try:
-                    if self.board.parse_uci(m.content.lower()):
-                        return m.author == self.turn and m.channel == ctx.channel
-                    return False
-                except ValueError:
-                    return False
+        pairs: list[str] = []
+        for idx in range(0, len(self.san_history), 2):
+            move_no = idx // 2 + 1
+            white_san = self.san_history[idx]
+            black_san = self.san_history[idx + 1] if idx + 1 < len(self.san_history) else ""
+            pairs.append(f"{move_no}. {white_san} {black_san}".rstrip())
 
-            try:
-                message: discord.Message = await ctx.bot.wait_for("message", timeout=timeout, check=check)
-            except TimeoutError:
-                return None
-
-            await self.place_move(message.content.lower())
-            embed = await self.make_embed()
-
-            if add_reaction_after_move:
-                await message.add_reaction("\N{WHITE HEAVY CHECK MARK}")
-
-            if self.board.is_game_over():
-                break
-
-            await self.message.edit(embed=embed)
-
-        embed = await self.fetch_results()
-        await self.message.edit(embed=embed)
-        await ctx.reply("~ Game Over ~")
-
-        return self.message
+        if limit is not None and len(pairs) > limit:
+            return "\N{HORIZONTAL ELLIPSIS} " + "  ".join(pairs[-limit:])
+        return "  ".join(pairs)
 
 
 class ChessInput(discord.ui.Modal, title="Make your move"):
-    def __init__(self, view: ChessView) -> None:
+    move_input = discord.ui.TextInput(
+        label="Move (SAN or UCI)",
+        placeholder="e.g. e4, Nf3, O-O, e2e4, e7e8q",
+        style=discord.TextStyle.short,
+        required=True,
+        min_length=2,
+        max_length=10,
+    )
+
+    def __init__(self, game: BetaChess) -> None:
         super().__init__()
-        self.view = view
-
-        self.move_from = discord.ui.TextInput(
-            label="from coordinate",
-            style=discord.TextStyle.short,
-            required=True,
-            min_length=2,
-            max_length=2,
-        )
-
-        self.move_to = discord.ui.TextInput(
-            label="to coordinate",
-            style=discord.TextStyle.short,
-            required=True,
-            min_length=2,
-            max_length=2,
-        )
-
-        self.add_item(self.move_from)
-        self.add_item(self.move_to)
+        self.game = game
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        assert self.view is not None
-        game = self.view.game
-        from_coord = self.move_from.value.strip().lower()
-        to_coord = self.move_to.value.strip().lower()
+        if self.game.outcome is not None:
+            await interaction.response.send_message("This game is already over.", ephemeral=True)
+            return
 
-        uci = from_coord + to_coord
+        if interaction.user != self.game.turn:
+            await interaction.response.send_message("It is no longer your turn.", ephemeral=True)
+            return
 
-        try:
-            is_valid_uci = game.board.parse_uci(uci)
-        except ValueError:
-            is_valid_uci = False
-
-        if not is_valid_uci:
+        raw = self.move_input.value.strip()
+        move = self.game.parse_move(raw)
+        if move is None:
             await interaction.response.send_message(
-                f"Invalid coordinates for move: `{from_coord} -> {to_coord}`",
+                f"\N{CROSS MARK} Illegal or unrecognized move: `{raw}`. Use SAN (`Nf3`, `O-O`) or UCI (`e2e4`, `e7e8q`).",
                 ephemeral=True,
             )
             return
-        await game.place_move(uci)
 
-        if game.board.is_game_over():
-            self.view.disable_all()
-            embed = await game.fetch_results()
-            self.view.stop()
-        else:
-            embed = await game.make_embed()
-
-        await interaction.response.edit_message(embed=embed, view=self.view)
+        if not await self.game.submit_move(move, interaction.user, interaction):
+            await interaction.response.send_message("This move could not be applied.", ephemeral=True)
 
 
-class ChessButton(discord.ui.Button["ChessView"]):
-    def __init__(self, *, cancel_button: bool = False) -> None:
-        super().__init__(
-            label="Cancel" if cancel_button else "Make a guess!",
-            style=(discord.ButtonStyle.red if cancel_button else discord.ButtonStyle.blurple),
+class ChessControls(discord.ui.ActionRow["ChessLayout"]):
+    """One method per button, no label checks."""
+
+    def __init__(self, *, draw_offered: bool) -> None:
+        super().__init__()
+        if draw_offered:
+            self.draw.label = "Accept draw"
+            self.draw.style = discord.ButtonStyle.green
+
+    @property
+    def game(self) -> BetaChess:
+        assert self.view is not None
+        return self.view.game
+
+    @discord.ui.button(label="Move", emoji="\N{KEYBOARD}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.blurple)
+    async def move(self, interaction: discord.Interaction, _: discord.ui.Button[ChessLayout]) -> None:
+        if interaction.user != self.game.turn:
+            await interaction.response.send_message("It isn't your turn yet!", ephemeral=True)
+            return
+        await interaction.response.send_modal(ChessInput(self.game))
+
+    @discord.ui.button(label="Offer draw", emoji="\N{HANDSHAKE}", style=discord.ButtonStyle.gray)
+    async def draw(self, interaction: discord.Interaction, _: discord.ui.Button[ChessLayout]) -> None:
+        if not await self.game.offer_or_accept_draw(interaction.user, interaction):
+            await interaction.response.send_message(
+                "You already offered a draw. Waiting for your opponent to accept or play a move.",
+                ephemeral=True,
+            )
+
+    @discord.ui.button(label="FEN / PGN", emoji="\N{CLIPBOARD}", style=discord.ButtonStyle.gray)
+    async def export(self, interaction: discord.Interaction, _: discord.ui.Button[ChessLayout]) -> None:
+        moves = self.game.format_moves(limit=None) or "No moves yet."
+        await interaction.response.send_message(
+            f"**FEN**\n`{self.game.board.fen()}`\n**Moves**\n```\n{moves}\n```",
+            ephemeral=True,
         )
 
-    async def callback(self, interaction: discord.Interaction) -> None:
-        assert self.view is not None
-        game = self.view.game
-        if interaction.user not in (game.black, game.white):
-            await interaction.response.send_message("You are not part of this game!", ephemeral=True)
-            return
-        if self.label == "Cancel":
-            self.view.disable_all()
-            assert interaction.message is not None
-            await interaction.message.edit(view=self.view)
-            await interaction.response.send_message("**Game Over!** Cancelled")
-            self.view.stop()
-            return
-        if interaction.user != game.turn:
-            await interaction.response.send_message("It is not your turn yet!", ephemeral=True)
-            return
-        await interaction.response.send_modal(ChessInput(self.view))
+    @discord.ui.button(label="Guide", emoji="\N{WHITE QUESTION MARK ORNAMENT}", style=discord.ButtonStyle.gray)
+    async def guide(self, interaction: discord.Interaction, _: discord.ui.Button[ChessLayout]) -> None:
+        await interaction.response.send_message(GUIDE, ephemeral=True)
+
+    @discord.ui.button(label="Resign", emoji="\N{WAVING WHITE FLAG}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.red)
+    async def resign(self, interaction: discord.Interaction, _: discord.ui.Button[ChessLayout]) -> None:
+        await self.game.resign_game(interaction.user, interaction)
 
 
-class ChessView(BaseView):
-    def __init__(self, game: BetaChess, *, timeout: float | None) -> None:
-        super().__init__(timeout=timeout)
-
+class ChessLayout(discord.ui.LayoutView):
+    def __init__(self, game: BetaChess) -> None:
+        super().__init__(timeout=None)
         self.game = game
+        self.rebuild()
 
-        inpbutton = ChessButton()
-        inpbutton.label = "Make your move!"
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user in (self.game.white, self.game.black):
+            return True
+        await interaction.response.send_message("You aren't part of this game!", ephemeral=True)
+        return False
 
-        self.add_item(inpbutton)
-        self.add_item(ChessButton(cancel_button=True))
+    def rebuild(self) -> None:
+        game = self.game
+        self.clear_items()
+
+        in_check = game.outcome is None and game.board.is_check()
+        accent = CHECK_ACCENT if in_check else game.accent_color
+        container = discord.ui.Container(accent_colour=accent)
+
+        matchup = f"\N{WHITE CHESS KING} **{game.white.display_name}** vs \N{BLACK CHESS KING} **{game.black.display_name}**"
+
+        if game.outcome is None:
+            turn_icon = "\N{WHITE CHESS KING}" if game.turn == game.white else "\N{BLACK CHESS KING}"
+            check_badge = " \N{MIDDLE DOT} \N{WARNING SIGN}\N{VARIATION SELECTOR-16} **CHECK**" if in_check else ""
+            lines = [
+                "## \N{WHITE CHESS KNIGHT} Chess",
+                matchup,
+                f"Turn: {turn_icon} {game.turn.mention} (`{game.get_color()}`) \N{MIDDLE DOT} Move `{game.board.fullmove_number}`{check_badge}",
+            ]
+            if game.draw_offered_by is not None:
+                lines.append(f"\N{HANDSHAKE} **{game.draw_offered_by.display_name}** offered a draw (press **Accept draw** or type `draw`).")
+            lines.append("-# Type a move in SAN/UCI in this channel, or press **Move**.")
+            header = "\n".join(lines)
+        else:
+            header = f"## \N{WHITE CHESS KNIGHT} Chess\n{matchup}\n{game.result_summary()}"
+
+        container.add_item(discord.ui.TextDisplay(header))
+        container.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(game.board_url, description="Chess board")))
+
+        footer_parts: list[str] = []
+        captured = game.captured_summary()
+        if captured:
+            footer_parts.append(captured)
+        if game.last_move:
+            footer_parts.append(f"Last move: `{game.last_move}`")
+        moves = game.format_moves(limit=6)
+        if moves:
+            footer_parts.append(f"-# {moves}")
+
+        if footer_parts:
+            container.add_item(discord.ui.Separator())
+            container.add_item(discord.ui.TextDisplay("\n".join(footer_parts)))
+
+        if game.outcome is None:
+            container.add_item(discord.ui.Separator())
+            container.add_item(ChessControls(draw_offered=game.draw_offered_by is not None))
+
+        self.add_item(container)
 
 
 class BetaChess(Chess):
-    """Chess game, button-based.
+    """Two-player chess game, Components V2.
 
-    Same as :class:`Chess` but uses a modal for move input.
+    Submit moves with the modal button, or type SAN/UCI moves directly in the channel.
     """
+
+    message: discord.Message
+    view: ChessLayout
+
+    def __init__(self, *, white: Player, black: Player) -> None:
+        super().__init__(white=white, black=black)
+        self.outcome: Outcome | None = None
+        self.accent_color: DiscordColor = DEFAULT_ACCENT
+
+        self._lock = asyncio.Lock()
+        self._done = asyncio.Event()
+        self._idle_timeout = 300.0
+        self._last_active = 0.0
+        self._idle_task: asyncio.Task[None] | None = None
+
+    def result_summary(self) -> str:
+        if self.outcome is Outcome.RESIGNED and self.resigned_by is not None and self.winner is not None:
+            score = "0-1" if self.resigned_by == self.white else "1-0"
+            return (
+                f"\N{WAVING WHITE FLAG}\N{VARIATION SELECTOR-16} **{self.resigned_by.display_name} resigned.** "
+                f"Winner: **{self.winner.display_name}** (`{score}`)"
+            )
+        if self.outcome is Outcome.DRAW_AGREED:
+            return "\N{HANDSHAKE} **Draw by agreement** (`1/2-1/2`)."
+        if self.outcome is Outcome.TIMEOUT:
+            return "\N{ALARM CLOCK} **Game timed out.**"
+
+        board_outcome = self.board.outcome()
+        if board_outcome is not None:
+            reason = self.termination_reason or TERMINATIONS.get(board_outcome.termination, "Game over")
+            score = board_outcome.result()
+            if self.winner is not None:
+                return f"\N{TROPHY} **{reason}!** Winner: **{self.winner.display_name}** (`{score}`)"
+            return f"\N{HANDSHAKE} **{reason}.** Draw (`{score}`)"
+
+        return "**Game over.**"
 
     async def start(
         self,
-        ctx: commands.Context[commands.Bot],
+        ctx: commands.Context[Bot],
         *,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        timeout: float | None = None,
+        accent_color: DiscordColor = DEFAULT_ACCENT,
+        idle_timeout: float = 300.0,
     ) -> discord.Message:
-        self.embed_color = embed_color
+        self.accent_color = accent_color
+        self._idle_timeout = idle_timeout
 
-        embed = await self.make_embed()
-        self.view = ChessView(self, timeout=timeout)
+        self.view = ChessLayout(self)
+        self.message = await ctx.reply(view=self.view)
 
-        self.message = await ctx.reply(embed=embed, view=self.view)
-        self.view.message = self.message
-
-        await self.view.wait()
+        self._touch()
+        self._idle_task = asyncio.create_task(self._watch_idle())
+        try:
+            await self._done.wait()
+        finally:
+            self._idle_task.cancel()
         return self.message
+
+    def _touch(self) -> None:
+        self._last_active = asyncio.get_running_loop().time()
+
+    async def _watch_idle(self) -> None:
+        loop = asyncio.get_running_loop()
+        remaining = self._last_active + self._idle_timeout - loop.time()
+        while remaining > 0:
+            await asyncio.sleep(remaining)
+            remaining = self._last_active + self._idle_timeout - loop.time()
+
+        with contextlib.suppress(discord.HTTPException):
+            await self.end(Outcome.TIMEOUT)
+
+    async def submit_move(
+        self,
+        move: chess.Move,
+        player: Player,
+        interaction: discord.Interaction | None = None,
+    ) -> bool:
+        async with self._lock:
+            if self.outcome is not None or player != self.turn or move not in self.board.legal_moves:
+                return False
+
+            self._touch()
+            self.place_move(move)
+
+            board_outcome = self.board.outcome()
+            if board_outcome is not None:
+                self.termination_reason = TERMINATIONS.get(board_outcome.termination, "Game over")
+                if board_outcome.winner is not None:
+                    self.winner = self.white if board_outcome.winner == chess.WHITE else self.black
+                    self.outcome = Outcome.CHECKMATE
+                else:
+                    self.outcome = Outcome.DRAW
+
+            await self._push(interaction)
+        return True
+
+    async def offer_or_accept_draw(
+        self,
+        player: Player,
+        interaction: discord.Interaction | None = None,
+    ) -> bool:
+        async with self._lock:
+            if self.outcome is not None or player not in (self.white, self.black):
+                return False
+            if self.draw_offered_by == player:
+                return False
+
+            self._touch()
+            if self.draw_offered_by is None:
+                self.draw_offered_by = player
+            else:
+                self.outcome = Outcome.DRAW_AGREED
+
+            await self._push(interaction)
+        return True
+
+    async def resign_game(
+        self,
+        player: Player,
+        interaction: discord.Interaction | None = None,
+    ) -> None:
+        async with self._lock:
+            if self.outcome is not None or player not in (self.white, self.black):
+                return
+            self.resigned_by = player
+            self.winner = self.opponent_of(player)
+            self.outcome = Outcome.RESIGNED
+            await self._push(interaction)
+
+    async def end(
+        self,
+        outcome: Outcome,
+        interaction: discord.Interaction | None = None,
+    ) -> None:
+        async with self._lock:
+            if self.outcome is not None:
+                return
+            self.outcome = outcome
+            await self._push(interaction)
+
+    async def handle_message(self, message: discord.Message) -> None:
+        """Called by the cog for every message in this game's channel."""
+        if self.outcome is not None or message.author not in (self.white, self.black):
+            return
+
+        content = message.content.strip()
+        lower = content.lower()
+
+        if lower == "resign":
+            await self.resign_game(message.author)
+            with contextlib.suppress(discord.HTTPException):
+                await message.delete()
+            return
+
+        if lower == "draw":
+            if await self.offer_or_accept_draw(message.author):
+                with contextlib.suppress(discord.HTTPException):
+                    await message.delete()
+            return
+
+        if message.author != self.turn:
+            return
+
+        move = self.parse_move(content)
+        if move is None:
+            return
+
+        if await self.submit_move(move, message.author):
+            with contextlib.suppress(discord.HTTPException):
+                await message.delete()
+
+    async def _push(self, interaction: discord.Interaction | None = None) -> None:
+        self.view.rebuild()
+        try:
+            if interaction is not None:
+                await interaction.response.edit_message(view=self.view)
+            else:
+                await self.message.edit(view=self.view)
+        except discord.NotFound:
+            if self.outcome is None:
+                self.outcome = Outcome.TIMEOUT
+        finally:
+            if self.outcome is not None:
+                self.view.stop()
+                self._done.set()

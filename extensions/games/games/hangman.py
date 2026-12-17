@@ -1,335 +1,507 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import enum
 import random
 import string
-from typing import TYPE_CHECKING, Final
+from functools import cache
+from io import BytesIO
+from typing import TYPE_CHECKING, Any, Final
 
 import discord
 from discord.ext import commands
 from english_words import get_english_words_set
 
-from .utils import DEFAULT_COLOR, BaseView, DiscordColor
+__lazy_modules__ = {"jishaku.functools", "PIL"}
+
+from jishaku.functools import executor_function as executor
+from PIL import Image, ImageDraw, ImageFont
+
+from .utils import DiscordColor, Player
 
 if TYPE_CHECKING:
     from core import Bot
 
-BLANK: Final[str] = "  \N{ZERO WIDTH SPACE}"
 
-STAGES: Final[tuple[str, ...]] = (
-    """
-            _________\t
-            |/      |\t
-            |      \N{DIZZY FACE}\t
-            |      \\|/\t
-            |       |\t
-            |      / \\\t
-         ___|___
-            """,
-    """
-            _________\t
-            |/      |\t
-            |      \N{FROWNING FACE WITH OPEN MOUTH}\t
-            |      \\|/\t
-            |       |\t
-            |      /\t
-         ___|___
-            """,
-    """
-            _________\t
-            |/      |\t
-            |      \N{FROWNING FACE WITH OPEN MOUTH}\t
-            |      \\|/\t
-            |       |\t
-            |
-         ___|___
-            """,
-    """
-            --------\t
-            |/     |\t
-            |     \N{FROWNING FACE WITH OPEN MOUTH}\t
-            |     \\|\t
-            |      |\t
-            |
-         ___|___
-            """,
-    """
-            _________\t
-            |/      |\t
-            |      \N{FROWNING FACE WITH OPEN MOUTH}\t
-            |       |\t
-            |       |\t
-            |
-         ___|___
-            """,
-    """
-            _________\t
-            |/      |\t
-            |      \N{FROWNING FACE WITH OPEN MOUTH}\t
-            |
-            |
-            |
-         ___|___
-            """,
-    """
-            _________\t
-            |/      |\t
-            |
-            |
-            |
-            |
-         ___|___
-            """,
-    """
-            _________\t
-            |/
-            |
-            |
-            |
-            |
-         ___|___
-            """,
-    """
-            ___      \t
-            |/
-            |
-            |
-            |
-            |
-         ___|___
-            """,
+MAX_WRONG: Final[int] = 8
+MIN_WORD_LENGTH: Final[int] = 4
+MAX_WORD_LENGTH: Final[int] = 10
+
+WIDTH: Final[int] = 640
+HEIGHT: Final[int] = 564
+BORDER: Final[int] = 32
+
+KEY_W: Final[int] = 50
+KEY_H: Final[int] = 54
+KEY_GAP: Final[int] = 6
+KEY_ROW_GAP: Final[int] = 8
+KEY_ROWS: Final[tuple[str, ...]] = ("qwertyuiop", "asdfghjkl", "zxcvbnm")
+
+# Flat dark theme palette (same family as Wordle)
+RGB = tuple[int, int, int]
+BG: Final[RGB] = (18, 18, 19)
+SURFACE: Final[RGB] = (28, 28, 30)
+OUTLINE: Final[RGB] = (58, 58, 60)
+KEY_UNUSED: Final[RGB] = (129, 131, 132)
+MUTED: Final[RGB] = (156, 158, 163)
+WHITE: Final[RGB] = (255, 255, 255)
+GREEN: Final[RGB] = (83, 141, 78)
+YELLOW: Final[RGB] = (181, 159, 59)
+RED: Final[RGB] = (186, 68, 68)
+GALLOWS: Final[RGB] = (138, 141, 148)
+BODY: Final[RGB] = (232, 234, 237)
+
+DEFAULT_ACCENT: Final[discord.Colour] = discord.Colour.from_rgb(*GREEN)
+
+GUIDE: Final[str] = (
+    "## \N{MEMO} How to play\n"
+    f"Reveal the hidden word before making **{MAX_WRONG} wrong guesses**.\n\n"
+    "\N{LARGE GREEN SQUARE} letter is in the word\n"
+    "\N{LARGE RED SQUARE} letter isn't in the word\n\n"
+    "### Making a guess\n"
+    "\N{KEYBOARD}\N{VARIATION SELECTOR-16} **Type** a single letter or the full word in this channel, or press **Guess**.\n"
+    "Anything that isn't an unguessed letter or a valid word of the right length is ignored, so chatting is safe.\n\n"
+    "-# The keyboard under the board tracks every letter you've tried."
 )
 
 
-class Hangman:
-    """Hangman game, message-based.
+class KeyState(enum.IntEnum):
+    WRONG = 0
+    CORRECT = 1
 
-    Guess letters to reveal a hidden word before
-    running out of attempts. Displayed as ASCII art.
-    """
+
+KEY_COLOR: Final[dict[KeyState, RGB]] = {
+    KeyState.WRONG: RED,
+    KeyState.CORRECT: GREEN,
+}
+
+
+class Outcome(enum.Enum):
+    WON = "\N{PARTY POPPER} **Solved!** The word was **{word}** ({wrong}/{max_wrong} wrong)."
+    LOST = "\N{DIZZY FACE} **Out of lives.** The word was **{word}**."
+    GAVE_UP = "\N{BROKEN HEART} **You gave up.** The word was **{word}**."
+    TIMEOUT = "\N{ALARM CLOCK} **Timed out.** The word was **{word}**."
+
+
+@cache
+def load_words() -> frozenset[str]:
+    return frozenset(w for w in get_english_words_set(["web2"], alpha=True, lower=True) if len(w) > 1 and w.isascii())
+
+
+@cache
+def playable_words() -> tuple[str, ...]:
+    return tuple(w for w in load_words() if MIN_WORD_LENGTH <= len(w) <= MAX_WORD_LENGTH)
+
+
+class Hangman:
+    """Hangman game logic and board renderer."""
+
+    word: str
 
     def __init__(self, word: str | None = None) -> None:
-        self.alpha: list[str] = list(string.ascii_lowercase)
-        self.all_words = tuple(get_english_words_set(["web2"], alpha=True, lower=True))
+        self._valid_set = load_words()
 
-        if word:
-            if not word.isalpha():
-                msg = "Word must be an alphabetical string"
+        if word is not None:
+            cleaned = word.strip().lower()
+            if len(cleaned) < 2 or not (cleaned.isascii() and cleaned.isalpha()):  # noqa: PLR2004
+                msg = "Word must be an ASCII alphabetical string of at least 2 letters"
                 raise ValueError(msg)
-
-            self.word = word
+            self.word = cleaned
         else:
-            self.word = self.get_word()
+            self.word = random.choice(playable_words())
 
-        self.letters: tuple[str, ...] = tuple(self.word)
-
-        self.correct: list[str] = [r"\_" for _ in self.word]
+        self.keys: dict[str, KeyState] = {}
         self.wrong_letters: list[str] = []
+        self.wrong_guesses: int = 0
 
-        self.embed: discord.Embed = discord.Embed(title="HANGMAN")
-        self.message: discord.Message | None = None
-        self._counter: int = 8
+        self._label_font = ImageFont.truetype("assets/HelveticaNeuBold.ttf", 15)
+        self._stat_font = ImageFont.truetype("assets/HelveticaNeuBold.ttf", 20)
+        self._key_font = ImageFont.truetype("assets/HelveticaNeuBold.ttf", 24)
 
-        self.game_over: bool = False
+    @property
+    def lives_left(self) -> int:
+        return max(0, MAX_WRONG - self.wrong_guesses)
 
-    def get_word(self) -> str:
-        word = random.choice(self.all_words).lower()
-        if len(word) == 1:
-            word = self.get_word()
-        return word
+    @property
+    def is_won(self) -> bool:
+        return all(self.keys.get(ch) is KeyState.CORRECT for ch in self.word)
 
-    def lives(self) -> str:
-        return f"`{('\N{HEAVY BLACK HEART}\N{VARIATION SELECTOR-16}' * self._counter) or '\N{SKULL}'} ({self._counter})`"
+    @property
+    def is_lost(self) -> bool:
+        return self.wrong_guesses >= MAX_WRONG
 
-    async def make_guess(self, guess: str) -> None:
-        assert self.message is not None
-        if guess == self.word:
-            self.game_over = True
-            self.embed.set_field_at(0, name="Word", value=self.word)
-            await self.message.edit(content="**YOU WON**", embed=self.embed)
+    def is_valid_guess(self, guess: str) -> bool:
+        if not (guess.isascii() and guess.isalpha()):
+            return False
+        if len(guess) == 1:
+            return guess in string.ascii_lowercase and guess not in self.keys
+        if len(guess) == len(self.word):
+            return guess == self.word or guess in self._valid_set
+        return False
 
-        elif guess in self.letters:
-            self.alpha.remove(guess)
-            matches = [a for a, b in enumerate(self.letters) if b == guess]
-
-            for match in matches:
-                self.correct[match] = guess
-
-            self.embed.set_field_at(0, name="Word", value=f"{' '.join(self.correct)}")
-            await self.message.edit(embed=self.embed)
-        else:
-            if len(guess) == 1:
-                self.alpha.remove(guess)
+    def parse_guess(self, guess: str) -> bool:
+        """Apply a validated guess. Returns ``True`` if the word is now solved."""
+        if len(guess) == 1:
+            if guess in self.word:
+                self.keys[guess] = KeyState.CORRECT
+            else:
+                self.keys[guess] = KeyState.WRONG
                 self.wrong_letters.append(guess)
+                self.wrong_guesses += 1
+            return self.is_won
 
-            self._counter -= 1
+        if guess == self.word:
+            for ch in self.word:
+                self.keys[ch] = KeyState.CORRECT
+            return True
 
-            self.embed.set_field_at(
-                1,
-                name="Wrong letters",
-                value=f"{', '.join(self.wrong_letters) or BLANK}",
+        self.wrong_guesses += 1
+        return False
+
+    def _draw_gallows(self, draw: ImageDraw.ImageDraw, *, failed: bool) -> None:
+        stage = self.wrong_guesses
+        body_color = RED if failed else BODY
+
+        # Base and upright post (always visible)
+        draw.line((74, 220, 214, 220), fill=GALLOWS, width=8)
+        draw.line((114, 220, 114, 48), fill=GALLOWS, width=8)
+
+        if stage >= 1:
+            draw.line((110, 48, 208, 48), fill=GALLOWS, width=8)
+            draw.line((114, 78, 144, 48), fill=GALLOWS, width=6)
+        if stage >= 2:  # noqa: PLR2004
+            draw.line((204, 52, 204, 78), fill=YELLOW, width=5)
+        if stage >= 3:  # noqa: PLR2004
+            draw.ellipse((186, 78, 222, 114), outline=body_color, width=5)
+        if stage >= 4:  # noqa: PLR2004
+            draw.line((204, 114, 204, 162), fill=body_color, width=5)
+        if stage >= 5:  # noqa: PLR2004
+            draw.line((204, 126, 178, 148), fill=body_color, width=5)
+        if stage >= 6:  # noqa: PLR2004
+            draw.line((204, 126, 230, 148), fill=body_color, width=5)
+        if stage >= 7:  # noqa: PLR2004
+            draw.line((204, 162, 182, 196), fill=body_color, width=5)
+        if stage >= 8:  # noqa: PLR2004
+            draw.line((204, 162, 226, 196), fill=body_color, width=5)
+            # X eyes on game over
+            for ex in (197, 211):
+                draw.line((ex - 3, 90, ex + 3, 96), fill=RED, width=2)
+                draw.line((ex + 3, 90, ex - 3, 96), fill=RED, width=2)
+
+    def _draw_status(self, draw: ImageDraw.ImageDraw) -> None:
+        x0 = 300
+        draw.text((x0, 50), "LIVES", font=self._label_font, fill=MUTED)
+
+        pip_color = GREEN if self.lives_left > 4 else (YELLOW if self.lives_left > 1 else RED)  # noqa: PLR2004
+        pip_w, pip_h, pip_gap = 28, 18, 6
+        for i in range(MAX_WRONG):
+            px = x0 + i * (pip_w + pip_gap)
+            fill = pip_color if i < self.lives_left else OUTLINE
+            draw.rounded_rectangle((px, 76, px + pip_w, 76 + pip_h), radius=4, fill=fill)
+
+        draw.text((x0, 108), f"{self.lives_left} / {MAX_WRONG} remaining", font=self._stat_font, fill=WHITE)
+
+        draw.text((x0, 152), "WRONG LETTERS", font=self._label_font, fill=MUTED)
+        missed = " ".join(ch.upper() for ch in self.wrong_letters) if self.wrong_letters else "NONE"
+        draw.text((x0, 178), missed, font=self._stat_font, fill=RED if self.wrong_letters else MUTED)
+
+    def _draw_word(self, draw: ImageDraw.ImageDraw, *, reveal_all: bool) -> None:
+        n = len(self.word)
+        usable_w = WIDTH - BORDER * 2
+        gap = 8 if n <= 10 else 6  # noqa: PLR2004
+        tile_w = min(58, (usable_w - gap * (n - 1)) // n)
+        tile_h = min(66, int(tile_w * 1.15))
+        word_font = ImageFont.truetype("assets/HelveticaNeuBold.ttf", max(18, int(tile_w * 0.62)))
+
+        total_w = n * tile_w + (n - 1) * gap
+        x = (WIDTH - total_w) // 2
+        y = 266 + (68 - tile_h) // 2
+        solved = self.is_won
+
+        for ch in self.word:
+            guessed = self.keys.get(ch) is KeyState.CORRECT
+            box = (x, y, x + tile_w, y + tile_h)
+
+            if solved:
+                draw.rounded_rectangle(box, radius=8, fill=GREEN)
+                draw.text((x + tile_w / 2, y + tile_h / 2), ch.upper(), font=word_font, anchor="mm", fill=WHITE)
+            elif guessed:
+                draw.rounded_rectangle(box, radius=8, fill=SURFACE, outline=GREEN, width=3)
+                draw.text((x + tile_w / 2, y + tile_h / 2), ch.upper(), font=word_font, anchor="mm", fill=WHITE)
+            elif reveal_all:
+                draw.rounded_rectangle(box, radius=8, fill=RED)
+                draw.text((x + tile_w / 2, y + tile_h / 2), ch.upper(), font=word_font, anchor="mm", fill=WHITE)
+            else:
+                draw.rounded_rectangle(box, radius=8, fill=SURFACE, outline=OUTLINE, width=2)
+                pad = max(8, tile_w // 5)
+                draw.line((x + pad, y + tile_h - 12, x + tile_w - pad, y + tile_h - 12), fill=OUTLINE, width=3)
+
+            x += tile_w + gap
+
+    def _draw_keyboard(self, draw: ImageDraw.ImageDraw) -> None:
+        y = 362
+        for letters in KEY_ROWS:
+            row_w = len(letters) * KEY_W + (len(letters) - 1) * KEY_GAP
+            x = (WIDTH - row_w) // 2
+            for letter in letters:
+                state = self.keys.get(letter)
+                color = KEY_UNUSED if state is None else KEY_COLOR[state]
+                draw.rounded_rectangle((x, y, x + KEY_W, y + KEY_H), radius=8, fill=color)
+                draw.text(
+                    (x + KEY_W / 2, y + KEY_H / 2),
+                    letter.upper(),
+                    font=self._key_font,
+                    anchor="mm",
+                    fill=WHITE,
+                )
+                x += KEY_W + KEY_GAP
+            y += KEY_H + KEY_ROW_GAP
+
+    @executor
+    def render_image(self, *, reveal_all: bool = False) -> BytesIO:
+        with Image.new("RGB", (WIDTH, HEIGHT), BG) as img:
+            draw = ImageDraw.Draw(img)
+
+            # Top card: gallows + status
+            draw.rounded_rectangle((BORDER, 24, WIDTH - BORDER, 242), radius=14, fill=SURFACE, outline=OUTLINE, width=2)
+            draw.line((276, 44, 276, 222), fill=OUTLINE, width=2)
+
+            self._draw_gallows(draw, failed=reveal_all and not self.is_won)
+            self._draw_status(draw)
+            self._draw_word(draw, reveal_all=reveal_all)
+            self._draw_keyboard(draw)
+
+            buf = BytesIO()
+            img.save(buf, "PNG")
+        buf.seek(0)
+        return buf
+
+
+class HangmanInput(discord.ui.Modal, title="Make a guess"):
+    def __init__(self, game: BetaHangman) -> None:
+        super().__init__()
+        self.game = game
+
+        self.guess = discord.ui.TextInput(
+            label="Letter or full word",
+            placeholder=f"1 letter or {len(game.word)}-letter word",
+            style=discord.TextStyle.short,
+            required=True,
+            min_length=1,
+            max_length=len(game.word),
+        )
+        self.add_item(self.guess)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        guess = self.guess.value.strip().lower()
+        word_len = len(self.game.word)
+
+        if not (guess.isascii() and guess.isalpha()):
+            await interaction.response.send_message("\N{CROSS MARK} Use ASCII letters only.", ephemeral=True)
+            return
+
+        if len(guess) == 1:
+            if guess in self.game.keys:
+                await interaction.response.send_message(
+                    f"\N{CROSS MARK} You already guessed **{guess.upper()}**.",
+                    ephemeral=True,
+                )
+                return
+        elif len(guess) != word_len:
+            await interaction.response.send_message(
+                f"\N{CROSS MARK} Enter a single letter or a **{word_len}-letter** word.",
+                ephemeral=True,
             )
-            self.embed.set_field_at(2, name="Lives left", value=self.lives(), inline=False)
-            self.embed.description = f"```\n{STAGES[self._counter]}\n```"
-            await self.message.edit(embed=self.embed)
+            return
+        elif not self.game.is_valid_guess(guess):
+            await interaction.response.send_message("\N{CROSS MARK} That's not in my word list.", ephemeral=True)
+            return
 
-    async def check_win(self) -> bool:
-        assert self.message is not None
-        if self._counter == 0:
-            self.game_over = True
-            self.embed.set_field_at(0, name="Word", value=self.word)
-            await self.message.edit(content="**YOU LOST**", embed=self.embed)
+        if not await self.game.submit(guess, interaction):
+            await interaction.response.send_message("This game is already over.", ephemeral=True)
 
-        elif r"\_" not in self.correct:
-            self.game_over = True
-            self.embed.set_field_at(0, name="Word", value=self.word)
-            await self.message.edit(content="**YOU WON**", embed=self.embed)
 
-        return self.game_over
+class HangmanControls(discord.ui.ActionRow["HangmanLayout"]):
+    """One method per button, no label checks."""
 
-    def initialize_embed(self) -> discord.Embed:
-        self.embed.description = f"```\n{STAGES[self._counter]}\n```"
-        self.embed.color = self.embed_color
-        self.embed.add_field(name="Word", value=f"{' '.join(self.correct)}")
+    @property
+    def game(self) -> BetaHangman:
+        assert self.view is not None
+        return self.view.game
 
-        wrong_letters = ", ".join(self.wrong_letters) or BLANK
-        self.embed.add_field(name="Wrong letters", value=wrong_letters)
-        self.embed.add_field(name="Lives left", value=self.lives(), inline=False)
-        return self.embed
+    @discord.ui.button(label="Guess", emoji="\N{KEYBOARD}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.blurple)
+    async def guess(self, interaction: discord.Interaction, _: discord.ui.Button[HangmanLayout]) -> None:
+        await interaction.response.send_modal(HangmanInput(self.game))
+
+    @discord.ui.button(label="Guide", emoji="\N{WHITE QUESTION MARK ORNAMENT}", style=discord.ButtonStyle.gray)
+    async def guide(self, interaction: discord.Interaction, _: discord.ui.Button[HangmanLayout]) -> None:
+        await interaction.response.send_message(GUIDE, ephemeral=True)
+
+    @discord.ui.button(label="Give up", emoji="\N{BROKEN HEART}", style=discord.ButtonStyle.red)
+    async def give_up(self, interaction: discord.Interaction, _: discord.ui.Button[HangmanLayout]) -> None:
+        await self.game.end(Outcome.GAVE_UP, interaction, rerender=True)
+
+
+class HangmanLayout(discord.ui.LayoutView):
+    def __init__(self, game: BetaHangman) -> None:
+        super().__init__(timeout=None)
+        self.game = game
+        self.rebuild()
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user == self.game.player:
+            return True
+        await interaction.response.send_message("This isn't your game!", ephemeral=True)
+        return False
+
+    def rebuild(self) -> None:
+        game = self.game
+        self.clear_items()
+
+        container = discord.ui.Container(accent_colour=game.accent_color)
+
+        if game.outcome is None:
+            header = (
+                f"## \N{MEMO} Hangman\n"
+                f"**{len(game.word)} letters** \N{MIDDLE DOT} **{game.lives_left}/{MAX_WRONG} lives** "
+                f"\N{MIDDLE DOT} {game.player.display_name}'s game\n"
+                "-# Type a letter or the full word in this channel, or press **Guess**."
+            )
+        else:
+            result = game.outcome.value.format(
+                word=game.word.upper(),
+                wrong=game.wrong_guesses,
+                max_wrong=MAX_WRONG,
+            )
+            header = f"## \N{MEMO} Hangman\n{result}"
+
+        container.add_item(discord.ui.TextDisplay(header))
+        container.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://hangman.png", description="Hangman board")))
+
+        if game.outcome is None:
+            container.add_item(discord.ui.Separator())
+            container.add_item(HangmanControls())
+
+        self.add_item(container)
+
+
+class BetaHangman(Hangman):
+    """Hangman game, Components V2.
+
+    Guess with the modal button, or type a letter or full word in the channel.
+    """
+
+    player: Player
+    message: discord.Message
+    view: HangmanLayout
+
+    def __init__(self, word: str | None = None) -> None:
+        super().__init__(word)
+        self.outcome: Outcome | None = None
+        self.accent_color: DiscordColor = DEFAULT_ACCENT
+
+        self._lock = asyncio.Lock()
+        self._done = asyncio.Event()
+        self._idle_timeout = 300.0
+        self._last_active = 0.0
+        self._idle_task: asyncio.Task[None] | None = None
 
     async def start(
         self,
         ctx: commands.Context[Bot],
         *,
-        timeout: float | None = None,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        delete_after_guess: bool = False,
-        **kwargs,
+        accent_color: DiscordColor = DEFAULT_ACCENT,
+        idle_timeout: float = 300.0,
     ) -> discord.Message:
+        self.accent_color = accent_color
         self.player = ctx.author
-        self.embed_color = embed_color
-        embed = self.initialize_embed()
+        self._idle_timeout = idle_timeout
 
-        self.message = await ctx.reply(embed=embed, **kwargs)
+        buf = await self.render_image()
+        self.view = HangmanLayout(self)
+        self.message = await ctx.reply(view=self.view, file=discord.File(buf, "hangman.png"))
 
-        while not ctx.bot.is_closed():
+        self._touch()
+        self._idle_task = asyncio.create_task(self._watch_idle())
+        try:
+            await self._done.wait()
+        finally:
+            self._idle_task.cancel()
+        return self.message
 
-            def check(m: discord.Message) -> bool:
-                if m.channel == ctx.channel and m.author == self.player:
-                    return (len(m.content) == 1 and m.content.lower() in self.alpha) or (m.content.lower() == self.word)
+    def _touch(self) -> None:
+        self._last_active = asyncio.get_running_loop().time()
+
+    async def _watch_idle(self) -> None:
+        loop = asyncio.get_running_loop()
+        remaining = self._last_active + self._idle_timeout - loop.time()
+        while remaining > 0:
+            await asyncio.sleep(remaining)
+            remaining = self._last_active + self._idle_timeout - loop.time()
+
+        with contextlib.suppress(discord.HTTPException):
+            await self.end(Outcome.TIMEOUT, rerender=True)
+
+    async def submit(self, guess: str, interaction: discord.Interaction | None = None) -> bool:
+        """Apply a (pre-validated) guess. Returns ``False`` if the game was already over."""
+        async with self._lock:
+            if self.outcome is not None:
                 return False
 
-            try:
-                message: discord.Message = await ctx.bot.wait_for("message", timeout=timeout, check=check)
-            except TimeoutError:
-                break
+            self._touch()
+            if self.parse_guess(guess):
+                self.outcome = Outcome.WON
+            elif self.is_lost:
+                self.outcome = Outcome.LOST
 
-            await self.make_guess(message.content.lower())
-            gameover = await self.check_win()
+            await self._push(interaction)
+        return True
 
-            if gameover:
-                break
-
-            if delete_after_guess:
-                with contextlib.suppress(discord.DiscordException):
-                    await message.delete(delay=0)
-        return self.message
-
-
-class HangmanInput(discord.ui.Modal, title="Make a guess!"):
-    def __init__(self, view: HangmanView) -> None:
-        super().__init__()
-        self.view = view
-
-        self.word = discord.ui.TextInput(
-            label="Input your guess",
-            style=discord.TextStyle.short,
-            required=True,
-            min_length=1,
-            max_length=len(self.view.game.word),
-        )
-
-        self.add_item(self.word)
-
-    async def on_submit(self, interaction: discord.Interaction) -> None:
-        assert self.view is not None
-        content = self.word.value.lower()
-        game = self.view.game
-
-        if len(content) == 1 and content not in game.alpha:
-            await interaction.response.send_message(
-                "This is not a valid letter to guess (or you've guessed it before)",
-                ephemeral=True,
-            )
-            return
-
-        if len(content) > 1 and content not in game.all_words:
-            await interaction.response.send_message("This is not a valid word!", ephemeral=True)
-            return
-
-        await game.make_guess(content)
-
-        if await game.check_win():
-            self.view.disable_all()
-            await interaction.response.edit_message(view=self.view)
-            self.view.stop()
-        else:
-            await interaction.response.defer()
-
-
-class HangmanButton(discord.ui.Button["HangmanView"]):
-    def __init__(self, *, cancel_button: bool = False) -> None:
-        super().__init__(
-            label="Cancel" if cancel_button else "Make a guess!",
-            style=(discord.ButtonStyle.red if cancel_button else discord.ButtonStyle.blurple),
-        )
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        assert self.view is not None
-        game = self.view.game
-        if interaction.user != game.player:
-            await interaction.response.send_message("This isn't your game!", ephemeral=True)
-            return
-        if self.label == "Cancel":
-            await interaction.response.send_message(f"Game Over! the word was: **{game.word}**")
-            assert interaction.message is not None
-            await interaction.message.delete(delay=0)
-            self.view.stop()
-        else:
-            await interaction.response.send_modal(HangmanInput(self.view))
-
-
-class HangmanView(BaseView):
-    def __init__(self, game: BetaHangman, *, timeout: float | None) -> None:
-        super().__init__(timeout=timeout)
-
-        self.game = game
-
-        self.add_item(HangmanButton())
-        self.add_item(HangmanButton(cancel_button=True))
-
-
-class BetaHangman(Hangman):
-    """Hangman game, button-based.
-
-    Same as :class:`Hangman` but uses a modal for letter input.
-    """
-
-    async def start(
+    async def end(
         self,
-        ctx: commands.Context[commands.Bot],
+        outcome: Outcome,
+        interaction: discord.Interaction | None = None,
         *,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        timeout: float | None = None,
-        **kwargs,
-    ) -> discord.Message:
-        self.player = ctx.author
-        self.embed_color = embed_color
+        rerender: bool = False,
+    ) -> None:
+        async with self._lock:
+            if self.outcome is not None:
+                return
+            self.outcome = outcome
+            await self._push(interaction, rerender=rerender)
 
-        embed = self.initialize_embed()
-        self.view = HangmanView(self, timeout=timeout)
-        self.message = await ctx.reply(embed=embed, view=self.view, **kwargs)
-        self.view.message = self.message
+    async def handle_message(self, message: discord.Message) -> None:
+        """Called by the cog for every message in this game's channel."""
+        if message.author != self.player or self.outcome is not None:
+            return
 
-        await self.view.wait()
-        return self.message
+        guess = message.content.strip().lower()
+        if not self.is_valid_guess(guess):
+            return
+
+        if await self.submit(guess):
+            with contextlib.suppress(discord.HTTPException):
+                await message.delete()
+
+    async def _push(self, interaction: discord.Interaction | None = None, *, rerender: bool = True) -> None:
+        kwargs: dict[str, Any] = {}
+        if rerender:
+            buf = await self.render_image(reveal_all=self.outcome is not None)
+            kwargs["attachments"] = [discord.File(buf, "hangman.png")]
+
+        self.view.rebuild()
+        kwargs["view"] = self.view
+
+        try:
+            if interaction is not None:
+                await interaction.response.edit_message(**kwargs)
+            else:
+                await self.message.edit(**kwargs)
+        except discord.NotFound:
+            if self.outcome is None:
+                self.outcome = Outcome.TIMEOUT
+        finally:
+            if self.outcome is not None:
+                self.view.stop()
+                self._done.set()

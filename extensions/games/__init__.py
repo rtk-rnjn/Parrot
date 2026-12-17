@@ -52,10 +52,13 @@ _log = logging.getLogger(__name__)
 class JoinGameView(discord.ui.View):
     message: discord.Message
 
-    def __init__(self, ctx: commands.Context[Bot]) -> None:
+    def __init__(self, ctx: commands.Context[Bot], *, allow_bot: bool = False) -> None:
         super().__init__(timeout=60.0)
         self.ctx = ctx
         self.player: discord.Member | discord.User | None = None
+
+        if not allow_bot:
+            self.remove_item(self.play_bot_button)
 
     async def on_timeout(self) -> None:
         for child in self.children:
@@ -65,6 +68,11 @@ class JoinGameView(discord.ui.View):
         if hasattr(self, "message"):
             await self.message.edit(content="No one joined the game in time.", view=self)
 
+    def _disable_all(self) -> None:
+        for child in self.children:
+            if isinstance(child, discord.ui.Button):
+                child.disabled = True
+
     @discord.ui.button(label="Join", style=discord.ButtonStyle.green)
     async def join_button(self, interaction: discord.Interaction[Bot], button: discord.ui.Button) -> None:
         if interaction.user == self.ctx.author:
@@ -72,10 +80,22 @@ class JoinGameView(discord.ui.View):
             return
 
         self.player = interaction.user
-        button.disabled = True
+        self._disable_all()
         button.label = "Joined"
         await interaction.response.edit_message(view=self)
+        self.stop()
 
+    @discord.ui.button(label="Play vs Bot", style=discord.ButtonStyle.blurple)
+    async def play_bot_button(self, interaction: discord.Interaction[Bot], button: discord.ui.Button) -> None:
+        if interaction.user != self.ctx.author:
+            await interaction.response.send_message("Only the game host can start against the bot.", ephemeral=True)
+            return
+
+        assert self.ctx.bot.user is not None
+        self.player = self.ctx.bot.user
+        self._disable_all()
+        button.label = "Playing vs Bot"
+        await interaction.response.edit_message(view=self)
         self.stop()
 
 
@@ -98,21 +118,27 @@ class Games(commands.Cog):
         self.uno_games: dict[int, UNO] = {}
         self.card_tables: dict[int, type[CardGame]] = {}
         self.wordle_games: dict[int, Wordle] = {}
+        self.hangman_games: dict[int, Hangman] = {}
+        self.country_guesser_games: dict[int, CountryGuesser] = {}
 
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
-    async def wait_for_player(self, ctx: commands.Context[Bot]) -> discord.Member | discord.User:
+    async def wait_for_player(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        allow_bot: bool = False,
+    ) -> discord.Member | discord.User:
         """Wait for a player to join the game."""
-        view = JoinGameView(ctx)
+        view = JoinGameView(ctx, allow_bot=allow_bot)
+        prompt = "Waiting for a player to join... Click **Join** to play."
+        if allow_bot:
+            prompt += " The host can also click **Play vs Bot**."
 
-        message = await ctx.reply(
-            "Waiting for a player to join... Click the button below to join the game.",
-            view=view,
-        )
+        message = await ctx.reply(prompt, view=view)
         view.message = message
 
         timed_out = await view.wait()
-
         if view.player is None or timed_out:
             msg = "No player joined the game."
             raise TimeoutError(msg)
@@ -170,16 +196,36 @@ class Games(commands.Cog):
 
     @commands.command(
         name="country_guesser",
-        aliases=["cg", "countryguesser", "country-guesser"],
+        aliases=["countryguesser", "country-guesser", "flag_guesser", "flagguesser", "flag-guesser"],
     )
     async def country_guesser(self, ctx: commands.Context[Bot]) -> None:
         """Identify the country from the clues and submit your answer before the round ends."""
-        await CountryGuesser().start(ctx)
+        if ctx.channel.id in self.country_guesser_games:
+            await ctx.reply("A Country Guesser game is already running in this channel.")
+            return
+
+        is_flags = ctx.invoked_with.lower().startswith("flag") if ctx.invoked_with else False
+
+        game = CountryGuesser(is_flags=is_flags)
+        self.country_guesser_games[ctx.channel.id] = game
+        try:
+            await game.start(ctx)
+        finally:
+            self.country_guesser_games.pop(ctx.channel.id, None)
 
     @commands.command(name="hangman", aliases=["hm"])
     async def hangman(self, ctx: commands.Context[Bot]) -> None:
         """Guess letters to reveal the hidden word before you run out of attempts."""
-        await Hangman().start(ctx)
+        if ctx.channel.id in self.hangman_games:
+            await ctx.reply("A Hangman game is already running in this channel.")
+            return
+
+        game = Hangman()
+        self.hangman_games[ctx.channel.id] = game
+        try:
+            await game.start(ctx)
+        finally:
+            self.hangman_games.pop(ctx.channel.id, None)
 
     @commands.command(name="lights_out", aliases=["lo", "lightout", "lightsout"])
     async def lights_out(self, ctx: commands.Context[Bot]) -> None:
@@ -238,15 +284,6 @@ class Games(commands.Cog):
             await game.start(ctx)
         finally:
             self.wordle_games.pop(ctx.channel.id, None)
-
-    @commands.Cog.listener()
-    async def on_message(self, message: discord.Message) -> None:
-        if message.author.bot:
-            return
-
-        game = self.wordle_games.get(message.channel.id)
-        if game is not None:
-            await game.handle_message(message)
 
     @commands.command(
         name="wordle-solver",
@@ -356,6 +393,23 @@ class Games(commands.Cog):
     ) -> None:
         """Push boxes onto the target locations in the warehouse maze; you can only push, not pull."""
         await SokobanGameView().start(ctx, level=level)
+
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message) -> None:
+        if message.author.bot:
+            return
+
+        wordle_game = self.wordle_games.get(message.channel.id)
+        if wordle_game is not None:
+            await wordle_game.handle_message(message)
+
+        hangman_game = self.hangman_games.get(message.channel.id)
+        if hangman_game is not None:
+            await hangman_game.handle_message(message)
+
+        country_guesser_game = self.country_guesser_games.get(message.channel.id)
+        if country_guesser_game is not None:
+            await country_guesser_game.handle_message(message)
 
 
 async def setup(bot: Bot) -> None:

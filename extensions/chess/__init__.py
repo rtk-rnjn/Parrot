@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import logging
 import re
@@ -13,6 +14,8 @@ import arrow
 import discord
 from discord.ext import commands
 
+import chess
+import chess.pgn
 from core.utils.formats import safe_text
 from core.utils.paginator import PaginationLayout
 from core.utils.views import NoticeLayout
@@ -26,6 +29,10 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 HTTP_OK = 200
+
+FEN_IMAGE_URL = "http://www.fen-to-image.com/image/64/double/coords/{fen}"
+CLK_RE = re.compile(r"\[%clk\s+([^\]]+)\]")
+MAX_RECENT_GAMES = 25
 
 API_BASE = "https://api.chess.com/pub"
 STALE_TTL = 86_400
@@ -204,6 +211,74 @@ def _game_line(game: dict, username: str) -> tuple[str, str]:
         + f" \N{MIDDLE DOT} [view]({game['url']}) \N{MIDDLE DOT} {_when(game.get('end_time'))}"
     )
     return outcome, line
+
+
+def _fen_image(fen: str) -> str:
+    return FEN_IMAGE_URL.format(fen=fen.split(maxsplit=1)[0])
+
+
+def _opening_name(headers: chess.pgn.Headers) -> str | None:
+    eco_url = headers.get("ECOUrl", "")
+    if eco_url:
+        return _slug(eco_url).replace("-", " ")
+    eco = headers.get("ECO", "")
+    return eco or None
+
+
+def _pgn_pages(pgn_text: str) -> tuple[str, list[list[discord.ui.Item]]]:
+    """Parse a PGN into ``(header_text, pages)`` for ``PaginationLayout``."""
+    parsed = chess.pgn.read_game(io.StringIO(pgn_text))
+    if parsed is None:
+        message = "Could not parse that PGN."
+        raise ChessError(message)
+
+    headers = parsed.headers
+    white = safe_text(headers.get("White", "White"), 25)
+    black = safe_text(headers.get("Black", "Black"), 25)
+    w_elo = headers.get("WhiteElo")
+    b_elo = headers.get("BlackElo")
+    result = headers.get("Result", "*")
+    opening = _opening_name(headers)
+
+    white_label = f"{white} ({w_elo})" if w_elo and w_elo != "?" else white
+    black_label = f"{black} ({b_elo})" if b_elo and b_elo != "?" else black
+    header_lines = [
+        f"### \N{WHITE CHESS KING} {white_label} vs \N{BLACK CHESS KING} {black_label}",
+        f"**Result** {result}" + (f" \N{MIDDLE DOT} {opening}" if opening else ""),
+    ]
+
+    board = parsed.board()
+    pages: list[list[discord.ui.Item]] = [
+        [
+            discord.ui.TextDisplay("**Start**"),
+            discord.ui.MediaGallery(discord.MediaGalleryItem(_fen_image(board.board_fen()))),
+        ]
+    ]
+
+    for ply, node in enumerate(parsed.mainline(), 1):
+        move_no = (ply + 1) // 2
+        prefix = f"{move_no}." if ply % 2 else f"{move_no}..."
+        san = board.san(node.move)
+        board.push(node.move)
+
+        clk_match = CLK_RE.search(node.comment)
+        clk = f" \N{MIDDLE DOT} `{clk_match.group(1)}`" if clk_match else ""
+        status = ""
+        if board.is_checkmate():
+            status = " \N{MIDDLE DOT} **Checkmate**"
+        elif board.is_stalemate():
+            status = " \N{MIDDLE DOT} **Stalemate**"
+        elif board.is_check():
+            status = " \N{MIDDLE DOT} Check"
+
+        pages.append(
+            [
+                discord.ui.TextDisplay(f"**{prefix} {san}**{clk}{status}"),
+                discord.ui.MediaGallery(discord.MediaGalleryItem(_fen_image(board.board_fen()))),
+            ]
+        )
+
+    return "\n".join(header_lines), pages
 
 
 class ChessCom(commands.Cog, command_attrs={"hidden": True}):
@@ -641,6 +716,166 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
                 ", ".join(discord.utils.escape_markdown(a) for a in admins),
             ]
         return Page(text="\n".join(lines))
+
+    async def _recent_games(self, username: str, *, limit: int = 10) -> list[dict[str, Any]]:
+        data = await self.api.get(f"/player/{quote(username)}/games/archives", ttl=600)
+        archives = data.get("archives", [])
+        if not archives:
+            return []
+
+        games: list[dict[str, Any]] = []
+        for url in reversed(archives[-3:]):
+            month = await self.api.get(url.removeprefix(API_BASE), ttl=120)
+            games.extend(reversed(month.get("games", [])))
+            if len(games) >= limit:
+                break
+        return games[:limit]
+
+    async def _start_replay(
+        self,
+        ctx: commands.Context[Bot],
+        pgn_text: str,
+        *,
+        footer: str = "Chess.com",
+    ) -> None:
+        header_text, pages = await asyncio.to_thread(_pgn_pages, pgn_text)
+        layout = PaginationLayout(
+            ctx.author,
+            header=discord.ui.TextDisplay(header_text),
+            footer=discord.ui.TextDisplay(f"-# {footer}"),
+            items=pages,
+        )
+        layout.container.accent_colour = COLOUR
+        await layout.start(ctx, allowed_mentions=NO_MENTIONS)
+
+    @chess.command(name="game", aliases=["replay"])
+    async def game(
+        self,
+        ctx: commands.Context[Bot],
+        username: Annotated[str | None, Username] = commands.parameter(
+            description="chess.com username or profile link.",
+            default=None,
+        ),
+        index: commands.Range[int, 1, MAX_RECENT_GAMES] = commands.parameter(  # noqa: B008
+            description="Which recent game to replay (1 = latest).",
+            default=1,
+        ),
+        user: discord.User = commands.parameter(  # noqa: B008
+            description="Use this member's linked account.",
+            default=lambda ctx: ctx.author,
+        ),
+    ) -> None:
+        """Step through a player's recent chess.com game move by move."""
+        async with ctx.typing():
+            username = await self.resolve_username(ctx, username, user)
+            games = await self._recent_games(username, limit=index)
+            if len(games) < index:
+                message = f"Could not find game #{index} in {username}'s recent archives."
+                raise ChessNotFound(message)
+
+            selected = games[index - 1]
+            pgn_text = selected.get("pgn")
+            url = selected.get("url")
+            footer = f"[Open on chess.com]({url})" if url else "Chess.com"
+
+            if pgn_text:
+                await self._start_replay(ctx, pgn_text, footer=footer)
+                return
+
+            fen = selected.get("fen")
+            if not fen:
+                message = "That game does not have a PGN or FEN available."
+                raise ChessError(message)
+
+            container = discord.ui.Container(accent_colour=COLOUR)
+            container.add_item(discord.ui.TextDisplay(f"### Final position\n-# {footer}"))
+            container.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(_fen_image(fen))))
+            view = discord.ui.LayoutView(timeout=None)
+            view.add_item(container)
+            await ctx.reply(view=view)
+
+    @chess.command(name="daily", aliases=["current"])
+    async def daily(
+        self,
+        ctx: commands.Context[Bot],
+        username: Annotated[str | None, Username] = commands.parameter(
+            description="chess.com username or profile link.",
+            default=None,
+        ),
+        user: discord.User = commands.parameter(  # noqa: B008
+            description="Use this member's linked account.",
+            default=lambda ctx: ctx.author,
+        ),
+    ) -> None:
+        """Show a player's ongoing daily games with live board positions."""
+        async with ctx.typing():
+            username = await self.resolve_username(ctx, username, user)
+            data = await self.api.get(f"/player/{quote(username)}/games", ttl=120)
+            games = data.get("games", [])
+            if not games:
+                message = f"{username} has no ongoing daily games."
+                raise ChessNotFound(message)
+
+            pages: list[list[discord.ui.Item]] = []
+            for entry in games:
+                white = _slug(entry["white"])
+                black = _slug(entry["black"])
+                turn = str(entry.get("turn", "-")).title()
+                move_by = _when(entry.get("move_by")) if entry.get("move_by") else "On vacation"
+                lines = [
+                    f"\N{WHITE CHESS KING} **{safe_text(white, 25)}** vs \N{BLACK CHESS KING} **{safe_text(black, 25)}**",
+                    f"**To move** {turn} \N{MIDDLE DOT} **Move by** {move_by} \N{MIDDLE DOT} [Open]({entry['url']})",
+                ]
+                page_items: list[discord.ui.Item] = [discord.ui.TextDisplay("\n".join(lines))]
+                if entry.get("fen"):
+                    page_items.append(discord.ui.MediaGallery(discord.MediaGalleryItem(_fen_image(entry["fen"]))))
+                pages.append(page_items)
+
+        layout = PaginationLayout(
+            ctx.author,
+            header=discord.ui.TextDisplay(f"### Ongoing daily games \N{MIDDLE DOT} {safe_text(username, 25)}"),
+            footer=discord.ui.TextDisplay("-# Chess.com"),
+            items=pages,
+        )
+        layout.container.accent_colour = COLOUR
+        await layout.start(ctx, allowed_mentions=NO_MENTIONS)
+
+    @chess.command(name="pgn")
+    async def pgn(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        pgn: str = commands.parameter(description="Raw PGN text to replay."),
+    ) -> None:
+        """Replay any PGN move by move."""
+        cleaned = pgn.strip().strip("`")
+        if cleaned.startswith(("pgn\n", "text\n")):
+            cleaned = cleaned.split("\n", 1)[1]
+        async with ctx.typing():
+            await self._start_replay(ctx, cleaned, footer="PGN Replay")
+
+    @chess.command(name="fen")
+    async def fen(
+        self,
+        ctx: commands.Context[Bot],
+        *,
+        fen: str = commands.parameter(description="FEN position to render."),
+    ) -> None:
+        """Render a board from a FEN string."""
+        try:
+            board = chess.Board(fen.strip().strip("`"))
+        except ValueError as error:
+            message = "Invalid FEN string."
+            raise ChessError(message) from error
+
+        turn = "White" if board.turn == chess.WHITE else "Black"
+        container = discord.ui.Container(accent_colour=COLOUR)
+        container.add_item(discord.ui.TextDisplay(f"### Board position\n**To move** {turn}\n`{board.fen()}`"))
+        container.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(_fen_image(board.board_fen()))))
+
+        view = discord.ui.LayoutView(timeout=None)
+        view.add_item(container)
+        await ctx.reply(view=view)
 
 
 async def setup(bot: Bot) -> None:

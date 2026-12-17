@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 import discord
 from discord.ext import commands
@@ -40,6 +41,7 @@ from .games import (
 from .games.card_core import CardGame, Lobby
 from .games.foggle import Foggle
 from .games.mafia import Mafia
+from .games.wordle import MAX_GUESSES, SOLVER_USAGE, Feedback, FeedbackConverter, build_solver_view, load_words, solve
 
 if TYPE_CHECKING:
     from core import Bot
@@ -77,6 +79,14 @@ class JoinGameView(discord.ui.View):
         self.stop()
 
 
+class WordleSolverFlag(commands.FlagConverter, delimiter=" ", prefix="--", case_insensitive=True):
+    gray: str | None = commands.flag(
+        description="Gray letters (not in the word)",
+    )
+    yellow: str | None = commands.flag(description="Yellow letters (in the word but in the wrong position)")
+    green: str | None = commands.flag(description="Green letters (in the word and in the correct position)")
+
+
 class Games(commands.Cog):
     """Minigames to play alone or with friends: board games, and all."""
 
@@ -87,6 +97,8 @@ class Games(commands.Cog):
 
         self.uno_games: dict[int, UNO] = {}
         self.card_tables: dict[int, type[CardGame]] = {}
+        self.wordle_games: dict[int, Wordle] = {}
+
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
     async def wait_for_player(self, ctx: commands.Context[Bot]) -> discord.Member | discord.User:
@@ -213,10 +225,51 @@ class Games(commands.Cog):
         """Decide whether each displayed word is new or has appeared before; mistakes cost a life."""
         await VerbalMemory().start(ctx)
 
-    @commands.command(name="wordle", aliases=["wdl", "wordlegame", "wordle-game"])
+    @commands.command(aliases=["wdl"])
     async def wordle(self, ctx: commands.Context[Bot]) -> None:
-        """Guess the hidden word in limited attempts; tile colours show correct, misplaced, and absent letters."""
-        await Wordle().start(ctx)
+        """Play Wordle. Type your guesses in the channel or use the buttons."""
+        if ctx.channel.id in self.wordle_games:
+            await ctx.reply("A Wordle game is already running in this channel.")
+            return
+
+        game = Wordle()
+        self.wordle_games[ctx.channel.id] = game
+        try:
+            await game.start(ctx)
+        finally:
+            self.wordle_games.pop(ctx.channel.id, None)
+
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message) -> None:
+        if message.author.bot:
+            return
+
+        game = self.wordle_games.get(message.channel.id)
+        if game is not None:
+            await game.handle_message(message)
+
+    @commands.command(
+        name="wordle-solver",
+        aliases=["wordlesolver", "wdlsolver"],
+        hidden=True,
+        extras={"examples": ["wordle-solver crane:xygxx slate:xxgyg"]},
+    )
+    async def wordle_solver(
+        self,
+        ctx: commands.Context[Bot],
+        *guesses: Annotated[Feedback, FeedbackConverter],
+    ) -> None:
+        """Narrow down the answer from your previous guesses and their colors."""
+        if not guesses:
+            await ctx.reply(SOLVER_USAGE)
+            return
+
+        if len(guesses) > MAX_GUESSES:
+            await ctx.reply(f"Wordle only has {MAX_GUESSES} guesses.")
+            return
+
+        matches, best = await asyncio.to_thread(solve, load_words(), guesses)
+        await ctx.reply(view=build_solver_view(guesses, matches, best))
 
     @commands.command(name="typing_test", aliases=["typingtest", "typing-test"])
     async def typing_test(self, ctx: commands.Context[Bot]) -> None:

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Awaitable
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -19,32 +18,6 @@ from pymongo.asynchronous.database import AsyncDatabase
 from .schema import Collections, day_start, ensure_utc
 
 DAY = timedelta(days=1)
-
-
-@dataclass(frozen=True, slots=True)
-class Period:
-    key: str
-    label: str
-    days: int | None
-
-    def bounds(self, now: datetime) -> tuple[datetime | None, datetime]:
-        """``[start, end)`` in UTC. 7d == today plus the previous six UTC days."""
-        end = day_start(now) + DAY
-        return (None if self.days is None else end - self.days * DAY), end
-
-    def __repr__(self) -> str:
-        return f"Period({self.key!r}, {self.label!r}, {self.days!r})"
-
-    def __str__(self) -> str:
-        return self.label
-
-
-PERIODS: dict[str, Period] = {
-    "7d": Period("7d", "Last 7 days", 7),
-    "30d": Period("30d", "Last 30 days", 30),
-    "all": Period("all", "All time", None),
-}
-DEFAULT_PERIOD = PERIODS["7d"]
 
 # metric -> (daily collection attr, summed field)
 _METRIC = {

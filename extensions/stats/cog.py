@@ -6,18 +6,25 @@ import asyncio
 import logging
 import time
 from datetime import timedelta
-from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 import discord
 from discord.ext import commands, tasks
 from pymongo.asynchronous.database import AsyncDatabase
+
+from core.utils.time import (
+    DEFAULT_PERIOD,
+    InvalidPeriod,
+    Period,
+    PeriodConverter,
+)
 
 from . import charts
 from .config import StatsConfig
 from .events import command_event, message_event
 from .pipeline import EventPipeline
 from .reports import ActivityProvider, LeaderboardProvider
-from .repository import DEFAULT_PERIOD, PERIODS, Period, StatsRepository
+from .repository import StatsRepository
 from .schema import Collections, ensure_indexes, ensure_utc, utcnow
 from .views import NO_MENTIONS, StatsView, notice_view
 from .voice import ActiveSession, VoiceTracker
@@ -39,32 +46,6 @@ _COUNTED_TYPES = (discord.MessageType.default, discord.MessageType.reply)
 
 class StatsConfigError(RuntimeError):
     pass
-
-
-class InvalidPeriod(commands.BadArgument):
-    pass
-
-
-class PeriodConverter(commands.Converter):
-    ALIASES: ClassVar[dict[str, str]] = {
-        "7": "7d",
-        "7d": "7d",
-        "week": "7d",
-        "1w": "7d",
-        "30": "30d",
-        "30d": "30d",
-        "month": "30d",
-        "all": "all",
-        "alltime": "all",
-        "lifetime": "all",
-    }
-
-    async def convert(self, _ctx: commands.Context, argument: str) -> Period:
-        key = self.ALIASES.get(argument.lower())
-        if key is None:
-            msg = "Unknown period. Use `7d`, `30d` or `all`."
-            raise InvalidPeriod(msg)
-        return PERIODS[key]
 
 
 def classify_error(error: commands.CommandError) -> str:

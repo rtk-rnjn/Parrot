@@ -1,15 +1,3 @@
-"""Components V2 layout + interactive view (``discord.ui.LayoutView``).
-
-Behaviour
----------
-* Controls are **invoker-only**: other users get an ephemeral explanation.
-* Every callback calls ``interaction.response.defer()`` first (3 s deadline), does the work,
-  then edits the *existing* message via ``edit_original_response``.
-* Charts travel as attachments referenced with ``attachment://<name>`` in a ``MediaGallery``.
-* No interaction objects are stored; only ``self.message`` (a channel message) is kept so the
-  timeout handler can disable the controls (bot-token edit; works after the 15-min token expiry).
-"""
-
 from __future__ import annotations
 
 import asyncio

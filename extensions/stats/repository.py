@@ -1,9 +1,3 @@
-"""Read side: narrow, indexed queries over the pre-aggregated collections.
-
-Every query filters on ``guild_id`` first (guild isolation) and on ``bucket_start`` ranges.
-Nothing here touches raw events; leaderboards ``$group`` over daily aggregates only.
-"""
-
 from __future__ import annotations
 
 import inspect
@@ -15,7 +9,7 @@ from pymongo.asynchronous.command_cursor import AsyncCommandCursor
 from pymongo.asynchronous.cursor import AsyncCursor
 from pymongo.asynchronous.database import AsyncDatabase
 
-from .schema import Collections, day_start, ensure_utc
+from .schema import Collections, ensure_utc
 
 DAY = timedelta(days=1)
 

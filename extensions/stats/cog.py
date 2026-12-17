@@ -1,5 +1,3 @@
-"""Event collection + prefix commands. Wires pipeline, voice tracker, repository and views."""
-
 from __future__ import annotations
 
 import asyncio
@@ -12,12 +10,7 @@ import discord
 from discord.ext import commands, tasks
 from pymongo.asynchronous.database import AsyncDatabase
 
-from core.utils.time import (
-    DEFAULT_PERIOD,
-    InvalidPeriod,
-    Period,
-    PeriodConverter,
-)
+from core.utils import DEFAULT_PERIOD, InvalidPeriod, Period, PeriodConverter
 
 from . import charts
 from .config import StatsConfig

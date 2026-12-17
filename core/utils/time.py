@@ -22,13 +22,13 @@ if TYPE_CHECKING:
 
 __all__ = (
     "DEFAULT_PERIOD",
+    "PERIODS",
     "FriendlyTimeResult",
     "FutureTime",
     "HumanTime",
     "InvalidPeriod",
     "Period",
     "PeriodConverter",
-    "PERIODS",
     "RelativeDelta",
     "ShortTime",
     "Time",

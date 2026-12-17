@@ -1,13 +1,3 @@
-"""Pure voice-session state machine (no Discord objects, no I/O).
-
-Rules
------
-* A *move* closes the old interval and opens a new session -> no overlap, no double counting.
-* Mute/deafen/stream changes (same channel) are ignored.
-* A session's end is **never extrapolated**. Sessions that are no longer confirmed are closed
-  at ``last_seen_at`` (the last heartbeat that verified presence), not at "now".
-"""
-
 from __future__ import annotations
 
 import uuid

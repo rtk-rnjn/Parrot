@@ -102,6 +102,7 @@ PIECE_ICONS: Final[dict[tuple[bool, chess.PieceType], str]] = {
     (chess.BLACK, chess.PAWN): "\N{BLACK CHESS PAWN}",
 }
 
+
 class Outcome(enum.Enum):
     CHECKMATE = "Checkmate"
     DRAW = "Draw"

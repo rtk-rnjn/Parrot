@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Final
 
+import discord
+
 
 class Phase(StrEnum):
     LOBBY = "Lobby"
@@ -243,7 +245,8 @@ class GameState:
     bot_task: asyncio.Task[None] | None = None
     phase_event: asyncio.Event = field(default_factory=asyncio.Event)
     discussion_event: asyncio.Event = field(default_factory=asyncio.Event)
-    status_message: object | None = None
+    status_message: discord.PartialMessage | None = None
+    night_passed: set[int] = field(default_factory=set)
 
     @property
     def alive_players(self) -> list[PlayerState]:
@@ -435,7 +438,8 @@ class MafiaEngine:
 
         eliminations = cls._eliminate(game, deaths, Phase.NIGHT)
         game.night_actions.clear()
-        game.private_results.update(private)
+        for user_id, lines in private.items():
+            game.private_results.setdefault(user_id, []).extend(lines)
         if eliminations:
             names = ", ".join(record.name for record in eliminations)
             game.public_history.append(f"Night {game.night_number}: {names} were eliminated.")

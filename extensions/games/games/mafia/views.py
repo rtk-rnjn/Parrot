@@ -67,12 +67,12 @@ class MafiaStatusView(discord.ui.LayoutView):
                     make_button("Join", "\N{HEAVY PLUS SIGN}", discord.ButtonStyle.success, self.join),
                     make_button("Leave", "\N{CROSS MARK}", discord.ButtonStyle.secondary, self.leave),
                     make_button("Add Bot", "\N{ROBOT FACE}", discord.ButtonStyle.secondary, self.add_bot),
-                    make_button("Remove Bot", "\N{MINUS SIGN}", discord.ButtonStyle.secondary, self.remove_bot),
+                    make_button("Remove Bot", "\N{HEAVY MINUS SIGN}", discord.ButtonStyle.secondary, self.remove_bot),
                 )
             )
             self.container.add_item(
                 discord.ui.ActionRow(
-                    make_button("Start", "\N{BLACK RIGHT-POINTING TRIANGLE}", discord.ButtonStyle.primary, self.start),
+                    make_button("Start", "\N{BLACK RIGHT-POINTING TRIANGLE}\N{VARIATION SELECTOR-16}", discord.ButtonStyle.primary, self.start),
                     make_button("Cancel", "\N{WASTEBASKET}", discord.ButtonStyle.danger, self.cancel),
                     make_button("Tutorial", "\N{BOOKS}", discord.ButtonStyle.secondary, self.tutorial),
                 )

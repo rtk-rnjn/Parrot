@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import random
+import re
 import time
 import uuid
 from collections import Counter
@@ -33,6 +35,26 @@ if TYPE_CHECKING:
     from core import Bot
 
 _log = logging.getLogger(__name__)
+
+_MAFIA_ROLES = frozenset({Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE})
+_MAFIA_RESULTS = frozenset({"Mafia", "Godfather", "Consigliere"})
+_RESULT_RE = re.compile(r"^(?:Detective|Consigliere) result for (?P<name>.+): (?:appears )?(?P<result>[^:]+)\.$")
+
+
+def known_results(game: GameState, user_id: int) -> dict[str, str]:
+    """Parse a player's private investigation lines into {target name: result}."""
+    results: dict[str, str] = {}
+    for line in game.private_results.get(user_id, []):
+        match = _RESULT_RE.match(line)
+        if match:
+            results[match["name"]] = match["result"]
+    return results
+
+
+def seeded_rng(game: GameState, *parts: object) -> random.Random:
+    """Deterministic per game/night/day, but different between games and bots."""
+    key = ":".join((game.game_id, str(game.night_number), str(game.day_number), *map(str, parts)))
+    return random.Random(key)
 
 
 def duration_text(seconds: float) -> str:
@@ -109,7 +131,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         self.games_by_channel[game.channel_id] = game.game_id
         try:
             message = await ctx.reply(view=self.status_view(game))
-            game.status_message = message
+            game.status_message = ctx.channel.get_partial_message(message.id)  # pyright: ignore[reportAttributeAccessIssue]
         except discord.HTTPException:
             self._remove_game(game)
             raise
@@ -134,7 +156,8 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         self.games_by_channel[game.channel_id] = game.game_id
         try:
             await self.start_game(game, ctx.author.id)
-            game.status_message = await ctx.reply(view=self.status_view(game))
+            message = await ctx.reply(view=self.status_view(game))
+            game.status_message = ctx.channel.get_partial_message(message.id)  # pyright: ignore[reportAttributeAccessIssue]
         except discord.HTTPException:
             self._remove_game(game)
             raise
@@ -322,6 +345,8 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             game.day_number += 1
             game.discussion_focus = None
             game.discussion_event = asyncio.Event()
+            game.skip_discussion_votes.clear()
+        game.night_passed.clear()
         game.phase = phase
         game.phase_started_at = now
         game.phase_event = asyncio.Event()
@@ -438,7 +463,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
 
     async def update_game_message(self, game: GameState) -> None:
         message = game.status_message
-        if isinstance(message, discord.Message):
+        if isinstance(message, (discord.Message, discord.PartialMessage)):
             with contextlib.suppress(discord.NotFound, discord.Forbidden):
                 await message.edit(view=self.status_view(game))
 
@@ -452,16 +477,21 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         await self.update_game_message(game)
 
     async def present_finished(self, game: GameState) -> None:
-        channel = self.bot.get_channel(game.channel_id)
-        if channel is None:
-            with contextlib.suppress(discord.HTTPException):
-                channel = await self.bot.fetch_channel(game.channel_id)
         view = self.results_view(game)
-        if isinstance(game.status_message, discord.Message):
-            with contextlib.suppress(discord.HTTPException):
+        delivered = False
+        channel = self.bot.get_channel(game.channel_id)
+
+        if isinstance(game.status_message, discord.PartialMessage):
+            try:
                 await game.status_message.edit(view=view)
-        elif isinstance(channel, discord.abc.Messageable):
-            await channel.send(view=view)
+                delivered = True
+            except discord.HTTPException:
+                _log.debug("Could not edit status message for game %s", game.game_id)
+
+        if not delivered and isinstance(channel, discord.abc.Messageable):
+            with contextlib.suppress(discord.HTTPException):
+                await channel.send(view=view)
+
         self._remove_game(game)
 
     def _remove_game(self, game: GameState) -> None:
@@ -788,7 +818,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     def signal_phase_if_ready(game: GameState) -> None:
         if game.phase == Phase.NIGHT:
             eligible = MafiaEngine.eligible_night_actions(game)
-            if all(user_id in game.night_actions for user_id in eligible):
+            if all(user_id in game.night_actions or user_id in game.night_passed for user_id in eligible):
                 game.phase_event.set()
         elif game.phase == Phase.VOTING and all(player.user_id in game.votes for player in game.alive_players):
             game.phase_event.set()
@@ -818,11 +848,11 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
 
     async def bot_night_actions(self, game: GameState, token: int) -> None:
         mafia_roles = {Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE}
-        human_mafia = [player for player in game.alive_players if not player.is_bot and player.role in mafia_roles]
-        bot_mafia = [player for player in game.alive_players if player.is_bot and player.role in mafia_roles]
+        human_mafia = [p for p in game.alive_players if not p.is_bot and p.role in mafia_roles]
+        bot_mafia = [p for p in game.alive_players if p.is_bot and p.role in mafia_roles]
         if human_mafia and bot_mafia:
             deadline = time.monotonic() + min(game.config.bot_mafia_wait_seconds, game.config.night_seconds / 2)
-            while time.monotonic() < deadline and not any(player.user_id in game.night_actions for player in human_mafia):
+            while time.monotonic() < deadline and not any(p.user_id in game.night_actions for p in human_mafia):
                 if token != game.phase_token or game.phase != Phase.NIGHT:
                     return
                 await asyncio.sleep(min(0.5, max(0, deadline - time.monotonic())))
@@ -836,115 +866,97 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 for user_id, action in game.night_actions.items()
                 if not game.players[user_id].is_bot and action.ability == "mafia_attack"
             ]
-            shared_mafia_target = Counter(human_mafia_targets).most_common(1)
-            chosen_mafia_target = shared_mafia_target[0][0] if shared_mafia_target else None
+            shared = Counter(human_mafia_targets).most_common(1)
+            chosen_mafia_target = shared[0][0] if shared else None
+
             for user_id, ability in eligible.items():
                 player = game.players[user_id]
                 if not player.is_bot or user_id in game.night_actions:
                     continue
+
                 targets = MafiaEngine.valid_targets(game, user_id)
                 if not targets:
+                    game.night_passed.add(user_id)
                     continue
+
+                target: PlayerState | None = None
                 if ability == "mafia_attack" and chosen_mafia_target is not None:
-                    target_id = chosen_mafia_target
-                    if all(target.user_id != target_id for target in targets):
-                        target_id = self.bot_target(game, player, targets, ability).user_id
-                else:
-                    target_id = self.bot_target(game, player, targets, ability).user_id
+                    target = next((t for t in targets if t.user_id == chosen_mafia_target), None)
+                if target is None:
+                    target = self.bot_target(game, player, targets, ability)
+
+                if target is None:
+                    game.night_passed.add(user_id)
+                    continue
+
                 if ability == "mafia_attack":
-                    chosen_mafia_target = target_id
-                MafiaEngine.submit_night_action(game, user_id, target_id)
+                    chosen_mafia_target = target.user_id
+                MafiaEngine.submit_night_action(game, user_id, target.user_id)
+
             self.signal_phase_if_ready(game)
 
     @staticmethod
-    def bot_target(
+    def bot_target(  # noqa: PLR0911
         game: GameState,
         player: PlayerState,
         targets: list[PlayerState],
         ability: str | None = None,
-    ) -> PlayerState:
-        if ability in {"investigate", "consigliere_investigate"}:
-            result_prefix = "Detective result for " if ability == "investigate" else "Consigliere result for "
-            investigated = {
-                line.split(":", 1)[0].removeprefix(result_prefix)
-                for line in game.private_results.get(player.user_id, [])
-                if line.startswith(result_prefix)
-            }
-            return min(
-                targets,
-                key=lambda target: (
-                    target.name in investigated,
-                    -game.last_vote_counts.get(target.user_id, 0),
-                    target.name.casefold(),
-                ),
-            )
-        if player.role in {Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE, Role.VIGILANTE, Role.SERIAL_KILLER}:
-            return min(
-                targets,
-                key=lambda target: (
-                    -game.last_vote_counts.get(target.user_id, 0),
-                    not target.is_bot,
-                    target.name.casefold(),
-                ),
-            )
-        if player.role in {Role.DOCTOR, Role.BODYGUARD}:
-            return min(
-                targets,
-                key=lambda target: (
-                    -game.last_vote_counts.get(target.user_id, 0),
-                    target.is_bot,
-                    target.name.casefold(),
-                ),
-            )
-
-        investigated = {
-            line.split(":", 1)[0].removeprefix("Detective result for ")
-            for line in game.private_results.get(player.user_id, [])
-            if line.startswith("Detective result for ")
-        }
-        return min(
-            targets,
-            key=lambda target: (
-                target.name in investigated,
-                -game.last_vote_counts.get(target.user_id, 0),
-                target.name.casefold(),
-            ),
-        )
-
-    def bot_discussion_target(
-        self,
-        game: GameState,
-        speaker: PlayerState,
-        focus: str,
     ) -> PlayerState | None:
-        mafia_roles = {Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE}
+        """Pick a night target. ``None`` means the bot passes tonight."""
+        rng = seeded_rng(game, "target", player.user_id)
+        pool = sorted(targets, key=lambda target: target.user_id)
+        results = known_results(game, player.user_id)
+        if player.role in _MAFIA_ROLES:
+            pool = [target for target in pool if target.role not in _MAFIA_ROLES] or pool
+
+        if ability in {"investigate", "consigliere_investigate"}:
+            return rng.choice([target for target in pool if target.name not in results] or pool)
+        if ability == "protect":
+            if rng.random() < 0.25 and any(target.user_id == player.user_id for target in pool):  # noqa: PLR2004
+                return player
+            threatened = [target for target in pool if game.last_vote_counts.get(target.user_id, 0)]
+            return rng.choice(threatened or pool)
+        if ability == "bodyguard":
+            threatened = [target for target in pool if game.last_vote_counts.get(target.user_id, 0)]
+            return rng.choice(threatened or pool)
+        if ability == "vigilante_attack":
+            known = [target for target in pool if results.get(target.name) in _MAFIA_RESULTS]
+            if known:
+                return known[0]
+            if game.night_number >= 3 and rng.random() < 0.25:  # noqa: PLR2004
+                return rng.choice(pool)
+            return None
+        return rng.choice(pool)
+
+    def bot_discussion_target(self, game: GameState, speaker: PlayerState, focus: str) -> PlayerState | None:
         targets = [
             player
             for player in game.alive_players
-            if player.user_id != speaker.user_id and (speaker.role not in mafia_roles or player.role not in mafia_roles)
+            if player.user_id != speaker.user_id and (speaker.role not in _MAFIA_ROLES or player.role not in _MAFIA_ROLES)
         ]
         if not targets:
             return None
+        targets.sort(key=lambda player: player.user_id)
 
-        known_mafia = {
-            target.name
-            for line in game.private_results.get(speaker.user_id, [])
-            if "appears Mafia" in line
-            for target in targets
-            if target.name in line
-        }
-        if known_mafia:
-            return min(targets, key=lambda target: (target.name not in known_mafia, target.name.casefold()))
-        if focus == "quiet":
-            mentions = {target.user_id: sum(target.name.casefold() in entry.casefold() for entry in game.public_history) for target in targets}
-            return min(targets, key=lambda target: (mentions[target.user_id], target.name.casefold()))
-        if focus in {"votes", "evidence"} and any(game.last_vote_counts.get(target.user_id, 0) for target in targets):
-            return min(
-                targets,
-                key=lambda target: (-game.last_vote_counts.get(target.user_id, 0), target.name.casefold()),
-            )
-        humans = [target for target in targets if not target.is_bot]
-        return min(humans or targets, key=lambda target: target.name.casefold())
+        if speaker.role not in _MAFIA_ROLES:
+            results = known_results(game, speaker.user_id)
+            known = [player for player in targets if results.get(player.name) in _MAFIA_RESULTS]
+            if known:
+                return known[0]
+            cleared = {name for name, result in results.items() if result not in _MAFIA_RESULTS}
+            targets = [player for player in targets if player.name not in cleared] or targets
+
+        rng = seeded_rng(game, "discuss", focus, speaker.user_id)
+        if focus == "votes":
+            counts = game.last_vote_counts
+            top = max((counts.get(player.user_id, 0) for player in targets), default=0)
+            if top:
+                return rng.choice([player for player in targets if counts.get(player.user_id, 0) == top])
+        elif focus == "quiet":
+            mentions = {player.user_id: sum(player.name.casefold() in entry.casefold() for entry in game.public_history) for player in targets}
+            fewest = min(mentions.values())
+            return rng.choice([player for player in targets if mentions[player.user_id] == fewest])
+        return rng.choice(targets)
 
     async def _bot_day_chatter(self, game: GameState, token: int) -> None:
         if token != game.phase_token or game.phase != Phase.DAY:
@@ -988,19 +1000,25 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         async with game.lock:
             if token != game.phase_token or game.phase != Phase.VOTING:
                 return
-            mafia_roles = {Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE}
             for player in game.alive_players:
                 if not player.is_bot or player.user_id in game.votes:
                     continue
                 targets = [candidate for candidate in game.alive_players if candidate.user_id != player.user_id]
-                if player.role in mafia_roles:
-                    targets = [candidate for candidate in targets if candidate.role not in mafia_roles]
+                if player.role in _MAFIA_ROLES:
+                    targets = [candidate for candidate in targets if candidate.role not in _MAFIA_ROLES]
                 if not targets:
                     MafiaEngine.cast_vote(game, player.user_id, None)
                     continue
+
                 target = self.bot_discussion_target(game, player, game.discussion_focus or "evidence")
-                if target not in targets:
-                    target = self.bot_target(game, player, targets)
+                results = known_results(game, player.user_id)
+                informed = target is not None and results.get(target.name) in _MAFIA_RESULTS
+                tally = Counter(vote for vote in game.votes.values() if vote is not None)
+                if not informed and tally and seeded_rng(game, "vote", player.user_id).random() < 0.6:  # noqa: PLR2004
+                    leader_id = tally.most_common(1)[0][0]
+                    target = next((candidate for candidate in targets if candidate.user_id == leader_id), target)
+                if target is None or target not in targets:
+                    target = seeded_rng(game, "fallback", player.user_id).choice(targets)
                 MafiaEngine.cast_vote(game, player.user_id, target.user_id)
             self.signal_phase_if_ready(game)
 

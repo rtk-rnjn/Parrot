@@ -120,6 +120,7 @@ class Games(commands.Cog):
         self.wordle_games: dict[int, Wordle] = {}
         self.hangman_games: dict[int, Hangman] = {}
         self.country_guesser_games: dict[int, CountryGuesser] = {}
+        self.chess_games: dict[int, Chess] = {}
 
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
@@ -195,6 +196,10 @@ class Games(commands.Cog):
         if TYPE_CHECKING:
             assert ctx.guild is not None
 
+        if ctx.channel.id in self.chess_games:
+            await ctx.reply("A Chess game is already running in this channel.")
+            return
+
         if depth is not None:
             assert ctx.bot.user is not None
             game = Chess(
@@ -212,7 +217,11 @@ class Games(commands.Cog):
                 ai_player=opponent if is_bot else None,
             )
 
-        await game.start(ctx)
+        self.chess_games[ctx.channel.id] = game
+        try:
+            await game.start(ctx)
+        finally:
+            self.chess_games.pop(ctx.channel.id, None)
 
     @commands.command(name="connect_four", aliases=["connect4", "connect-four", "c4"])
     async def connect_four(self, ctx: commands.Context[Bot]) -> None:
@@ -436,6 +445,10 @@ class Games(commands.Cog):
         country_guesser_game = self.country_guesser_games.get(message.channel.id)
         if country_guesser_game is not None:
             await country_guesser_game.handle_message(message)
+
+        chess_game = self.chess_games.get(message.channel.id)
+        if chess_game is not None:
+            await chess_game.handle_message(message)
 
 
 async def setup(bot: Bot) -> None:

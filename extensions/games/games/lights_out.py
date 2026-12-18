@@ -1,144 +1,102 @@
 from __future__ import annotations
 
 import random
-from typing import TYPE_CHECKING, Final, Literal
+from functools import partial
+from typing import Any, Final, Literal
 
 import discord
-from discord.ext import commands
 
-from .number_slider import SlideView
-from .utils import DEFAULT_COLOR, DiscordColor, Player, chunk, double_wait, wait_for_delete
+from .solo_game import BLANK, CallbackButton, Outcome, SoloGame
 
-if TYPE_CHECKING:
-    from core import Bot
+BULB: Final[str] = "\N{ELECTRIC LIGHT BULB}"
 
-BULB = "\N{ELECTRIC LIGHT BULB}"
+GUIDE: Final[str] = (
+    "## \N{ELECTRIC LIGHT BULB} How to play\n"
+    "Turn off every light on the board.\n\n"
+    "\N{LARGE GREEN SQUARE} Pressing a tile flips **itself** and its **orthogonal neighbors** (up, down, left, right).\n"
+    "\N{BLACK LARGE SQUARE} Off tiles are dark; lit tiles glow with a bulb.\n\n"
+    "-# Every generated board is guaranteed to be solvable."
+)
 
-Board = list[list[str | None]]
 
+class LightsOut(SoloGame):
+    """Lights Out puzzle, Components V2."""
 
-class LightsOutButton(discord.ui.Button["LightsOutView"]):
+    TITLE = "Lights Out"
+    ICON = BULB
+    GUIDE = GUIDE
+
     def __init__(
         self,
-        emoji: str | None,
+        count: Literal[1, 2, 3, 4, 5] = 4,
         *,
-        style: discord.ButtonStyle,
-        row: int,
-        col: int,
+        button_style: discord.ButtonStyle = discord.ButtonStyle.green,
     ) -> None:
-        super().__init__(emoji=emoji, style=style, row=row)
-
-        self.col = col
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        assert self.view is not None
-        game = self.view.game
-
-        if interaction.user != game.player:
-            await interaction.response.send_message("This is not your game!", ephemeral=True)
-            return
-        assert self.row is not None
-        row, col = self.row, self.col
-
-        beside_item = game.beside_item(row, col)
-        game.toggle(row, col)
-
-        for i, j in beside_item:
-            game.toggle(i, j)
-
-        self.view.update_board(clear=True)
-
-        game.moves += 1
-        game.embed.set_field_at(0, name="\N{ZERO WIDTH SPACE}", value=f"Moves: `{game.moves}`")
-
-        if game.tiles == game.completed:
-            self.view.disable_all()
-            self.view.stop()
-            game.embed.description = "**Congrats! You won!**"
-
-        await interaction.response.edit_message(embed=game.embed, view=self.view)
-
-
-class LightsOutView(SlideView):
-    game: LightsOut
-
-    def __init__(self, game: LightsOut, *, timeout: float | None) -> None:
-        super().__init__(game, timeout=timeout)  # type: ignore[arg-type]
-
-    def update_board(self, *, clear: bool = False) -> None:
-        if clear:
-            idx = 0
-            for _, row in enumerate(self.game.tiles):
-                for _, tile in enumerate(row):
-                    button = self.children[idx]
-                    button.emoji = tile  # type: ignore[attr-defined]
-                    button.label = "\N{ZERO WIDTH SPACE}"  # type: ignore[attr-defined]
-                    button.style = self.game.button_style  # type: ignore[attr-defined]
-                    idx += 1
-        else:
-            for i, row in enumerate(self.game.tiles):
-                for j, tile in enumerate(row):
-                    button = LightsOutButton(emoji=tile, style=self.game.button_style, row=i, col=j)
-                    self.add_item(button)
-
-
-class LightsOut:
-    """Lights Out puzzle, button-based.
-
-    Toggle lights on a grid - each toggle flips adjacent tiles too.
-    Goal is to turn all lights off.
-    """
-
-    def __init__(self, count: Literal[1, 2, 3, 4, 5] = 4) -> None:
+        super().__init__()
         if count not in range(1, 6):
             msg = "Count must be an integer between 1 and 5"
             raise ValueError(msg)
 
-        self.moves: int = 0
         self.count = count
-
-        self.completed: Final[Board] = [[None] * self.count for _ in range(self.count)]
-        self.tiles: Board = []
-
-        self.player: Player | None = None
-        self.button_style: discord.ButtonStyle = discord.ButtonStyle.green
-        self.view: LightsOutView
-        self.embed: discord.Embed
-        self.message: discord.Message
-
-    def toggle(self, row: int, col: int) -> None:
-        self.tiles[row][col] = BULB if self.tiles[row][col] is None else None
-
-    def beside_item(self, row: int, col: int) -> list[tuple[int, int]]:
-        beside = [
-            (row - 1, col),
-            (row, col - 1),
-            (row + 1, col),
-            (row, col + 1),
-        ]
-
-        return [(i, j) for i, j in beside if i in range(self.count) and j in range(self.count)]
-
-    async def start(
-        self,
-        ctx: commands.Context[Bot],
-        *,
-        button_style: discord.ButtonStyle = discord.ButtonStyle.green,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        timeout: float | None = None,
-    ) -> discord.Message:
         self.button_style = button_style
-        self.player = ctx.author
+        self.moves = 0
+        self.tiles: list[bool] = [False] * (count**2)
+        self._shuffle()
 
-        flat_tiles: list[str | None] = [random.choice((None, BULB)) for _ in range(self.count**2)]
-        self.tiles = chunk(flat_tiles, count=self.count)
+    def _neighbors(self, index: int) -> list[int]:
+        row, col = divmod(index, self.count)
+        around = ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1))
+        return [r * self.count + c for r, c in around if 0 <= r < self.count and 0 <= c < self.count]
 
-        self.view = LightsOutView(self, timeout=timeout)
-        self.embed = discord.Embed(description="Turn off all the tiles!", color=embed_color)
-        self.embed.add_field(name="\N{ZERO WIDTH SPACE}", value="Moves: `0`")
+    def _apply_toggle(self, index: int) -> None:
+        self.tiles[index] = not self.tiles[index]
+        for neighbor in self._neighbors(index):
+            self.tiles[neighbor] = not self.tiles[neighbor]
 
-        self.message = await ctx.reply(embed=self.embed, view=self.view)
-        self.view.message = self.message
+    def _shuffle(self) -> None:
+        self.tiles = [False] * (self.count**2)
+        for index in range(self.count**2):
+            if random.getrandbits(1):
+                self._apply_toggle(index)
 
-        await double_wait(wait_for_delete(ctx, self.message), self.view.wait())
-        return self.message
+        if not any(self.tiles):
+            self._apply_toggle(random.randrange(self.count**2))
+
+    @property
+    def lit(self) -> int:
+        return sum(self.tiles)
+
+    def status(self) -> str:
+        return f"Moves: **{self.moves}** \N{MIDDLE DOT} Lit: **{self.lit}/{self.count**2}**"
+
+    def summary(self) -> str:
+        return f"**Moves:** `{self.moves}` \N{MIDDLE DOT} **Lit:** `{self.lit}/{self.count**2}` \N{MIDDLE DOT} **Time:** `{self.elapsed_text}`"
+
+    async def press(self, index: int, interaction: discord.Interaction) -> None:
+        async with self._lock:
+            if self.outcome is not None:
+                await interaction.response.send_message("This game is already over.", ephemeral=True)
+                return
+
+            self._touch()
+            self._apply_toggle(index)
+            self.moves += 1
+            if not any(self.tiles):
+                self.outcome = Outcome.WON
+
+            await self._push(interaction)
+
+    def _tile(self, index: int) -> discord.ui.Button[Any]:
+        done = self.outcome is not None
+        handler = partial(self.press, index)
+        if self.tiles[index]:
+            return CallbackButton(handler, emoji=BULB, style=self.button_style, disabled=done)
+        return CallbackButton(handler, label=BLANK, style=discord.ButtonStyle.gray, disabled=done)
+
+    def body_items(self) -> list[discord.ui.Item[Any]]:
+        rows: list[discord.ui.Item[Any]] = [
+            discord.ui.ActionRow(*(self._tile(r * self.count + c) for c in range(self.count))) for r in range(self.count)
+        ]
+        if self.outcome is None:
+            rows += [discord.ui.Separator(), self.controls()]
+        return rows

@@ -2,197 +2,165 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
-import pathlib
 import random
 import string
 from io import BytesIO
-from typing import TYPE_CHECKING
+from typing import Any, Final
 
 import discord
-from discord.ext import commands
 
-__lazy_modules__ = {"jishaku.functools", "PIL"}
+__lazy_modules__ = {"PIL"}
 
-from jishaku.functools import executor_function as executor
 from PIL import Image, ImageDraw, ImageFont
 
-from .utils import DEFAULT_COLOR, BaseView, DiscordColor
+from .solo_game import CallbackButton, Outcome, SoloGame
 
-if TYPE_CHECKING:
-    from core import Bot
+BG: Final[tuple[int, int, int]] = (30, 31, 34)
+FG: Final[tuple[int, int, int]] = (235, 235, 240)
+PAD: Final[int] = 28
+MIN_WIDTH: Final[int] = 280
+
+GUIDE: Final[str] = (
+    "## \N{INPUT SYMBOL FOR NUMBERS} How to play\n"
+    "A number is shown for a few seconds. Memorize it, then press **Answer** and type it back.\n\n"
+    "\N{UP-POINTING RED TRIANGLE} Every level adds **one digit** and a little more time to look.\n"
+    "\N{CROSS MARK} One wrong answer ends the run.\n\n"
+    "-# Only digits are accepted in the answer box."
+)
 
 
-class NumModal(discord.ui.Modal, title="Answer"):
-    word = discord.ui.TextInput(
-        label="number",
+class NumberInput(discord.ui.Modal, title="Your answer"):
+    answer = discord.ui.TextInput(
+        label="Number",
         style=discord.TextStyle.short,
+        placeholder="Type the number you saw",
         required=True,
         min_length=1,
+        max_length=100,
     )
 
-    def __init__(self, view: NumView) -> None:
+    def __init__(self, game: NumberMemory) -> None:
         super().__init__()
-        self.view = view
+        self.game = game
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        assert self.view is not None
-        game = self.view.game
-        value = self.word.value
-        assert game.embed
-
-        if not value.isdigit():
-            await interaction.response.send_message(f"`{value}` is not a valid number!", ephemeral=True)
-            return
-
-        if value == game.number:
-            game.level += 1
-            game.pause_time += game.pause_incr
-            game.number = game.generate_number()
-            await game.update_embed()
-            self.view.answer.disabled = True
-
-            files = [game.file] if game.file else discord.utils.MISSING
-            await interaction.response.edit_message(attachments=files, embed=game.embed, view=self.view)
-
-            await asyncio.sleep(game.pause_time)
-            await game.update_embed(hide=True)
-
-            if interaction.message:
-                await interaction.message.edit(attachments=[], embed=game.embed, view=self.view)
-        else:
-            game.embed.description = f"You Lost!\n\n```diff\nCorrect Number:\n+ {game.number}\nYour Guess:\n- {value}\n```"
-            self.view.disable_all()
-            await interaction.response.edit_message(attachments=[], embed=game.embed, view=self.view)
-            self.view.stop()
+        await self.game.submit(self.answer.value.strip(), interaction)
 
 
-class NumButton(discord.ui.Button["NumView"]):
-    def __init__(self, label: str, style: discord.ButtonStyle) -> None:
-        super().__init__(label=label, style=style)
+class NumberMemory(SoloGame):
+    """Number memory test, Components V2."""
 
-    async def callback(self, interaction: discord.Interaction) -> None:
-        assert self.view
+    TITLE = "Number Memory"
+    ICON = "\N{INPUT SYMBOL FOR NUMBERS}"
+    GUIDE = GUIDE
+    IDLE_TIMEOUT = 120.0
 
-        if self.label == "Cancel" and interaction.message:
-            await interaction.message.delete(delay=0)
-            self.view.stop()
-        else:
-            await interaction.response.send_modal(NumModal(self.view))
-
-
-class NumView(BaseView):
-    def __init__(
-        self,
-        game: NumberMemory,
-        *,
-        button_style: discord.ButtonStyle = discord.ButtonStyle.blurple,
-        timeout: float | None = None,
-    ) -> None:
-        super().__init__(timeout=timeout)
-
-        self.game = game
-        self.button_style = button_style
-
-        self.answer = NumButton(label="Answer", style=self.button_style)
-        self.answer.disabled = True
-
-        self.add_item(self.answer)
-        self.add_item(NumButton(label="Cancel", style=discord.ButtonStyle.red))
-
-
-class NumberMemory:
-    """Number memory test, button-based.
-
-    Memorize an increasingly long number shown briefly,
-    then type it back from memory.
-    """
-
-    def __init__(self, font_size: int = 30) -> None:
-        self.file: discord.File | None = None
-        self.embed: discord.Embed | None = None
+    def __init__(self, font_size: int = 72, *, initial_pause: float = 2.0, pause_increment: float = 1.0) -> None:
+        super().__init__()
         self.level = 1
+        self.pause_time = initial_pause
+        self.pause_increment = pause_increment
         self.number = self.generate_number()
+        self.guess: str | None = None
+        self.showing = True
+        self.hide_at = self._hide_time()
+        self._font = ImageFont.truetype("assets/ClearSans-Bold.ttf", font_size)
 
-        self._text_size = font_size
-        self.view: NumView
-        self.message: discord.Message
-        self.pause_incr: float
-        self.pause_time: float
-        parent = pathlib.Path(__file__).parent.parent
-        self._font = ImageFont.truetype(str(parent / "assets/ClearSans-Bold.ttf"), self._text_size)
+    def generate_number(self) -> str:
+        return str(random.randint(1, 9)) + "".join(random.choices(string.digits, k=self.level - 1))
 
-    @executor
-    def generate_image(self) -> BytesIO:
-        margin = 3
+    def _hide_time(self) -> dt.datetime:
+        return discord.utils.utcnow() + dt.timedelta(seconds=self.pause_time + 1)
 
-        try:
-            w, h = self._font.getsize(self.number)  # type: ignore[attr-defined]
-        except AttributeError:
-            _, _, w, h = self._font.getbbox(self.number)
+    def _render(self) -> BytesIO:
+        with Image.new("RGB", (1, 1)) as probe:
+            left, top, right, bottom = ImageDraw.Draw(probe).textbbox((0, 0), self.number, font=self._font)
 
-        with Image.new("RGBA", (int(w) + margin * 2, int(h) + margin * 2), 0) as img:
-            draw = ImageDraw.Draw(img)
-            draw.text(
-                (margin, margin),
-                self.number,
-                font=self._font,
-                color=(255, 255, 255),
-            )
+        width, height = int(right - left), int(bottom - top)
+        size = (max(width + PAD * 2, MIN_WIDTH), height + PAD * 2)
+        with Image.new("RGB", size, BG) as img:
+            ImageDraw.Draw(img).text(((size[0] - width) / 2 - left, PAD - top), self.number, font=self._font, fill=FG)
             buf = BytesIO()
             img.save(buf, "PNG")
         buf.seek(0)
         return buf
 
-    async def update_embed(self, *, hide: bool = False) -> None:
-        assert self.embed
-        self.embed.title = f"Level: `{self.level}`"
+    async def _file(self) -> discord.File:
+        return discord.File(await asyncio.to_thread(self._render), "number.png")
 
-        if hide:
-            self.view.answer.disabled = False
-            self.embed.description = "```yml\nGuess!\n```"
-            self.file = None
-        else:
-            time = discord.utils.utcnow() + dt.timedelta(seconds=self.pause_time + 1)
-            pause = discord.utils.format_dt(time, style="R")
-            file = await self.generate_image()
-            file = discord.File(file, "number.png")
-            self.file = file
+    async def prepare(self) -> list[discord.File]:
+        self.hide_at = self._hide_time()
+        return [await self._file()]
 
-            self.embed.description = f"Guess in {pause}!"
-            self.embed.set_image(url=f"attachment://{file.filename}")
+    async def after_start(self) -> None:
+        await self._hide_after_pause()
 
-    def generate_number(self) -> str:
-        non_zero = list(string.digits)
-        non_zero.remove("0")
-
-        first = random.choice(non_zero)
-        return first + "".join(random.choices(string.digits, k=self.level - 1))
-
-    async def start(
-        self,
-        ctx: commands.Context[Bot],
-        *,
-        initial_pause_time: float = 2.0,
-        pause_time_increment: float = 1.0,
-        button_style: discord.ButtonStyle = discord.ButtonStyle.blurple,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        timeout: float | None = None,
-    ) -> discord.Message:
-        self.pause_incr = pause_time_increment
-        self.pause_time = initial_pause_time
-
-        self.embed = discord.Embed(color=embed_color)
-        await self.update_embed()
-
-        self.view = NumView(game=self, button_style=button_style, timeout=timeout)
-        assert self.file is not None
-        self.message = await ctx.reply(file=self.file, embed=self.embed, view=self.view)
-        self.view.message = self.message
-
+    async def _hide_after_pause(self) -> None:
         await asyncio.sleep(self.pause_time)
-        await self.update_embed(hide=True)
+        async with self._lock:
+            if self.outcome is not None:
+                return
+            self._touch()
+            self.showing = False
+            await self._push(files=[])
 
-        await self.message.edit(attachments=[], embed=self.embed, view=self.view)
+    def status(self) -> str:
+        if self.showing:
+            return f"Level **{self.level}** \N{MIDDLE DOT} Memorize it! Hides {discord.utils.format_dt(self.hide_at, 'R')}"
+        return f"Level **{self.level}** \N{MIDDLE DOT} What was the number?"
 
-        await self.view.wait()
-        return self.message
+    def summary(self) -> str:
+        text = f"**Levels cleared:** `{self.level - 1}` \N{MIDDLE DOT} **Time:** `{self.elapsed_text}`"
+        if self.outcome is Outcome.LOST:
+            return f"{text}\n```diff\nCorrect Number:\n+ {self.number}\nYour Guess:\n- {self.guess}\n```"
+        return f"{text}\n-# The number was `{self.number}`"
+
+    async def ask(self, interaction: discord.Interaction) -> None:
+        if self.showing or self.outcome is not None:
+            await interaction.response.send_message("Wait until the number disappears.", ephemeral=True)
+            return
+        await interaction.response.send_modal(NumberInput(self))
+
+    async def submit(self, value: str, interaction: discord.Interaction) -> None:
+        if not (value.isascii() and value.isdecimal()):
+            await interaction.response.send_message(f"`{value}` is not a valid number!", ephemeral=True)
+            return
+
+        async with self._lock:
+            if self.outcome is not None or self.showing:
+                await interaction.response.send_message("This round is already over.", ephemeral=True)
+                return
+
+            self._touch()
+            if value != self.number:
+                self.guess = value
+                self.outcome = Outcome.LOST
+                await self._push(interaction, files=[])
+                return
+
+            self.level += 1
+            self.pause_time += self.pause_increment
+            self.number = self.generate_number()
+            self.showing = True
+            self.hide_at = self._hide_time()
+            await self._push(interaction, files=[await self._file()])
+
+        await self._hide_after_pause()
+
+    def body_items(self) -> list[discord.ui.Item[Any]]:
+        if self.outcome is not None:
+            return []
+
+        items: list[discord.ui.Item[Any]] = []
+        if self.showing:
+            items += [discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://number.png")), discord.ui.Separator()]
+
+        answer = CallbackButton(
+            self.ask,
+            label="Answer",
+            emoji="\N{MEMO}",
+            style=discord.ButtonStyle.blurple,
+            disabled=self.showing,
+        )
+        items.append(self.controls(answer))
+        return items

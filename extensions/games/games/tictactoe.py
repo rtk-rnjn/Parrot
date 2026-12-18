@@ -1,255 +1,121 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+import random
+from functools import cache
+from typing import Any, Final
 
 import discord
-from discord.ext import commands
 
-from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player, chunk, double_wait, wait_for_delete
+from .board_game import BoardGame, Difficulty, MoveButton, Participant, ResignButton
 
-if TYPE_CHECKING:
-    from core import Bot
+LINES: Final[tuple[tuple[int, ...], ...]] = (
+    (0, 1, 2), (3, 4, 5), (6, 7, 8),
+    (0, 3, 6), (1, 4, 7), (2, 5, 8),
+    (0, 4, 8), (2, 4, 6),
+)  # fmt: skip
+MARKS: Final[tuple[str, str]] = ("X", "O")
+BLANK: Final[str] = "\N{ZERO WIDTH SPACE}"
 
 
-class Tictactoe:
-    """Tic-Tac-Toe, reaction-based.
+def _has_line(board: tuple[int, ...], player: int) -> bool:
+    return any(all(board[i] == player for i in line) for line in LINES)
 
-    Two players take turns placing marks on a 3x3 grid.
+
+@cache
+def _score(board: tuple[int, ...], player: int) -> int:
+    """Negamax value for ``player`` to move. Positive = winning; faster wins score higher."""
+    empties = [i for i, v in enumerate(board) if v == 0]
+    if not empties:
+        return 0
+
+    best = -100
+    for i in empties:
+        after = (*board[:i], player, *board[i + 1 :])
+        if _has_line(after, player):
+            return len(empties)
+        best = max(best, -_score(after, 3 - player))
+    return best
+
+
+def best_moves(board: tuple[int, ...], player: int) -> list[int]:
+    scored: list[tuple[int, int]] = []
+    empties = [i for i, v in enumerate(board) if v == 0]
+    for i in empties:
+        after = (*board[:i], player, *board[i + 1 :])
+        value = len(empties) if _has_line(after, player) else -_score(after, 3 - player)
+        scored.append((value, i))
+    top = max(value for value, _ in scored)
+    return [i for value, i in scored if value == top]
+
+
+class BetaTictactoe(BoardGame):
+    """Tic-Tac-Toe, button-based.
+
+    Two players take turns placing marks on a 3x3 grid. The second player can be the bot.
     """
 
-    BLANK: ClassVar[str] = "\N{BLACK LARGE SQUARE}"
-    CIRCLE: ClassVar[str] = "\N{HEAVY LARGE CIRCLE}"
-    CROSS: ClassVar[str] = "\N{CROSS MARK}"
-    _conversion: ClassVar[dict[str, tuple[int, int]]] = {
-        "1": (0, 0),
-        "2": (0, 1),
-        "3": (0, 2),
-        "4": (1, 0),
-        "5": (1, 1),
-        "6": (1, 2),
-        "7": (2, 0),
-        "8": (2, 1),
-        "9": (2, 2),
-    }
+    TITLE = "Tic-Tac-Toe"
+    ICON = "❌"
+    PIECES = ("❌", "⭕")
+    COLORS = (discord.Colour(0x5865F2), discord.Colour(0xED4245))
+    STYLES = (discord.ButtonStyle.blurple, discord.ButtonStyle.red)
 
-    _WINNERS: ClassVar[tuple[tuple[tuple[int, int], ...], ...]] = (
-        ((0, 0), (0, 1), (0, 2)),
-        ((1, 0), (1, 1), (1, 2)),
-        ((2, 0), (2, 1), (2, 2)),
-        ((0, 0), (1, 0), (2, 0)),
-        ((0, 1), (1, 1), (2, 1)),
-        ((0, 2), (1, 2), (2, 2)),
-        ((0, 0), (1, 1), (2, 2)),
-        ((0, 2), (1, 1), (2, 0)),
-    )
+    def __init__(self, *, cross: Participant, circle: Participant, difficulty: Difficulty = Difficulty.NORMAL) -> None:
+        super().__init__(cross, circle, difficulty=difficulty)
+        self.board: list[int] = [0] * 9
+        self.winning_cells: frozenset[int] = frozenset()
 
-    def __init__(self, cross: Player, circle: Player) -> None:
-        self.cross = cross
-        self.circle = circle
+    def legal_moves(self) -> list[int]:
+        return [i for i, v in enumerate(self.board) if v == 0]
 
-        self.board: list[list[str]] = [[self.BLANK for _ in range(3)] for _ in range(3)]
-        self.turn: Player = self.cross
+    def place(self, move: int) -> None:
+        self.board[move] = self.turn_index + 1
 
-        self.winner: Player | None = None
-        self.winning_indexes: tuple[tuple[int, int], ...] = ()
-        self.message: discord.Message | None = None
-
-        self._controls: list[str] = [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9",
-        ]
-
-        self.emoji_to_player: dict[str, Player] = {
-            self.CIRCLE: self.circle,
-            self.CROSS: self.cross,
-        }
-        self.player_to_emoji: dict[Player, str] = {v: k for k, v in self.emoji_to_player.items()}
-
-    def board_string(self) -> str:
-        board = ""
-        for row in self.board:
-            board += "".join(row) + "\n"
-        return board
-
-    def make_embed(self, *, game_over: bool = False) -> discord.Embed:
-        embed = discord.Embed(color=self.embed_color)
-        if game_over:
-            status = f"{self.winner.mention} won!" if self.winner else "Tie"
-            embed.description = f"**Game over**\n{status}"
-        else:
-            embed.description = f"**Turn:** {self.turn.mention}\n**Piece:** `{self.player_to_emoji[self.turn]}`"
-        return embed
-
-    def make_move(self, emoji: str, user: Player) -> list:
-        if emoji not in self._controls:
-            msg = "Provided emoji is not one of the valid controls"
-            raise KeyError(msg)
-        x, y = self._conversion[emoji]
-        piece = self.player_to_emoji[user]
-        self.board[x][y] = piece
-
-        self.turn = self.circle if user == self.cross else self.cross
-        self._conversion.pop(emoji)
-        self._controls.remove(emoji)
-        return self.board
-
-    def is_game_over(self, *, tie: bool = False) -> bool:
-        for possibility in self._WINNERS:
-            row = [self.board[r][c] for r, c in possibility]
-
-            if len(set(row)) == 1 and row[0] != self.BLANK:
-                self.winner = self.emoji_to_player[row[0]]
-                self.winning_indexes = possibility
+    def check_win(self) -> bool:
+        piece = self.turn_index + 1
+        for line in LINES:
+            if all(self.board[i] == piece for i in line):
+                self.winning_cells = frozenset(line)
                 return True
+        return False
 
-        return bool(not self._controls or tie)
+    def is_full(self) -> bool:
+        return 0 not in self.board
 
-    async def start(
-        self,
-        ctx: commands.Context[commands.Bot],
-        *,
-        timeout: float | None = None,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        remove_reaction_after: bool = False,
-        **kwargs,
-    ) -> discord.Message:
-        self.embed_color = embed_color
+    def choose_bot_move(self) -> int:
+        me = self.turn_index + 1
+        board = tuple(self.board)
+        moves = self.legal_moves()
 
-        embed = self.make_embed()
-        self.message = await ctx.reply(self.board_string(), embed=embed, **kwargs)
+        match self.difficulty:
+            case Difficulty.HARD:
+                return random.choice(best_moves(board, me))
+            case Difficulty.NORMAL:
+                # take a win, else block one, else anything
+                for player in (me, 3 - me):
+                    for i in moves:
+                        if _has_line((*board[:i], player, *board[i + 1 :]), player):
+                            return i
+        return random.choice(moves)
 
-        for button in self._controls:
-            await self.message.add_reaction(button)
+    def board_items(self) -> list[discord.ui.Item[Any]]:
+        over = self.outcome is not None
+        rows: list[discord.ui.Item[Any]] = []
 
-        while not ctx.bot.is_closed():
+        for r in range(3):
+            buttons: list[discord.ui.Item[Any]] = []
+            for c in range(3):
+                i = r * 3 + c
+                if (piece := self.board[i]) == 0:
+                    label, style = BLANK, discord.ButtonStyle.gray
+                else:
+                    label, style = MARKS[piece - 1], self.STYLES[piece - 1]
+                if i in self.winning_cells:
+                    style = discord.ButtonStyle.green
 
-            def check(reaction: discord.Reaction, user: discord.User) -> bool:
-                return (
-                    str(reaction.emoji) in self._controls
-                    and user == self.turn
-                    and self.message is not None
-                    and reaction.message.id == self.message.id
-                )
+                buttons.append(MoveButton(self, i, label=label, style=style, disabled=over or piece != 0))
+            rows.append(discord.ui.ActionRow(*buttons))
 
-            try:
-                done, _ = await double_wait(
-                    ctx.bot.wait_for("reaction_add", timeout=timeout, check=check),
-                    ctx.bot.wait_for("reaction_remove", timeout=timeout, check=check),
-                )
-                reaction, user = done.pop().result()
-            except TimeoutError:
-                break
-
-            emoji = str(reaction.emoji)
-            self.make_move(emoji, user)
-            embed = self.make_embed()
-
-            if remove_reaction_after:
-                await self.message.remove_reaction(emoji, user)
-
-            if self.is_game_over():
-                break
-
-            await self.message.edit(content=self.board_string(), embed=embed)
-
-        embed = self.make_embed(game_over=True)
-        await self.message.edit(content=self.board_string(), embed=embed)
-
-        return self.message
-
-
-class TTTButton(discord.ui.Button["TTTView"]):
-    def __init__(self, label: str, style: discord.ButtonStyle, *, row: int, col: int) -> None:
-        super().__init__(label=label, style=style, row=row)
-
-        self.col = col
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        assert self.view is not None
-        user = interaction.user
-        game = self.view.game
-
-        if user not in (game.cross, game.circle):
-            await interaction.response.send_message("You are not part of this game!", ephemeral=True)
-            return
-
-        if user != game.turn:
-            await interaction.response.send_message("it is not your turn!", ephemeral=True)
-            return
-
-        self.label = game.player_to_emoji[user]
-        self.disabled = True
-
-        assert self.row is not None
-        assert self.label is not None
-        game.board[self.row][self.col] = self.label
-        game.turn = game.circle if user == game.cross else game.cross
-
-        tie = all(button.disabled for button in self.view.children if isinstance(button, discord.ui.Button))
-
-        game_over = game.is_game_over(tie=tie)
-        if game_over:
-            if game.winning_indexes:
-                self.view.disable_all()
-                game.create_streak()
-            self.view.stop()
-
-        embed = game.make_embed(game_over=game_over or tie)
-        await interaction.response.edit_message(embed=embed, view=self.view)
-
-
-class TTTView(BaseView):
-    def __init__(self, game: BetaTictactoe, *, timeout: float | None) -> None:
-        super().__init__(timeout=timeout)
-
-        self.game = game
-
-        for x, row in enumerate(game.board):
-            for y, square in enumerate(row):
-                button = TTTButton(label=square, style=self.game.button_style, row=x, col=y)
-                self.add_item(button)
-
-
-class BetaTictactoe(Tictactoe):
-    BLANK: ClassVar[str] = "\N{ZERO WIDTH SPACE}"
-    CIRCLE: ClassVar[str] = "O"
-    CROSS: ClassVar[str] = "X"
-
-    def create_streak(self) -> None:
-        assert self.view is not None
-        chunked = chunk(self.view.children, count=3)
-        for row, col in self.winning_indexes:
-            button = chunked[row][col]
-            assert isinstance(button, TTTButton)
-            button.style = self.win_button_style
-
-    async def start(
-        self,
-        ctx: commands.Context[Bot],
-        button_style: discord.ButtonStyle = discord.ButtonStyle.green,
-        *,
-        embed_color: DiscordColor = DEFAULT_COLOR,
-        win_button_style: discord.ButtonStyle = discord.ButtonStyle.red,
-        timeout: float | None = None,
-    ) -> discord.Message:
-        self.embed_color = embed_color
-        self.button_style = button_style
-        self.win_button_style = win_button_style
-
-        self.view = TTTView(self, timeout=timeout)
-        self.message = await ctx.reply(embed=self.make_embed(), view=self.view)
-        self.view.message = self.message
-
-        await double_wait(
-            wait_for_delete(ctx, self.message, user=(self.cross, self.circle)),
-            self.view.wait(),
-        )
-
-        return self.message
+        if not over:
+            rows.append(discord.ui.ActionRow(ResignButton(self)))
+        return rows

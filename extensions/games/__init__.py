@@ -218,7 +218,7 @@ class Games(commands.Cog):
     @commands.command(name="connect_four", aliases=["connect4", "connect-four", "c4"])
     async def connect_four(self, ctx: commands.Context[Bot]) -> None:
         """Play Connect Four: drop pieces and connect four horizontally, vertically, or diagonally."""
-        opponent = await self.wait_for_player(ctx)
+        opponent = await self.wait_for_player(ctx, allow_bot=True)
         await ConnectFour(red=ctx.author, blue=opponent).start(ctx)
 
     @commands.command(
@@ -285,7 +285,7 @@ class Games(commands.Cog):
     @commands.command(name="tictactoe", aliases=["ttt", "tic-tac-toe", "tic_tac_toe"])
     async def tictactoe(self, ctx: commands.Context[Bot]) -> None:
         """Play two-player Tic-Tac-Toe and get three marks in a row to win."""
-        opponent = await self.wait_for_player(ctx)
+        opponent = await self.wait_for_player(ctx, allow_bot=True)
         await Tictactoe(cross=ctx.author, circle=opponent).start(ctx)
 
     @commands.command(name="twenty_48", aliases=["2048", "twenty48", "twenty-48"])

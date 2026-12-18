@@ -153,7 +153,7 @@ POINTS = {
     **dict.fromkeys(range(8, SUPER_BIG**2), 11),
 }
 
-FOGGLE_RULES = """The goal of Foggle is create equations, using simple arithmetic (e.g. +, -, *, /, ^ and parentheses) which equates to the given magic number.
+FOGGLE_RULES = """The goal of Foggle is create equations, using simple arithmetic (e.g. +, -, *, /, ^, >>, <<, &, | and parentheses) which equates to the given magic number.
 Numbers must be adjacent (up-down, left-right or diagonal) to eachother on the Foggle board.
 For example with the magic number `42` an equation such as `(3 * 6 + 3) * 2` would be valid.
 The more numbers an equation contains, the more points awarded, at least 3 numbers are required for an equation to count.

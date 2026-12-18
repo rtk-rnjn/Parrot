@@ -7,10 +7,15 @@ from collections.abc import Callable
 
 OPS: dict[str, Callable[[int, int], int | None]] = {
     "^": lambda x, y: x**y,
+    "**": lambda x, y: x**y,
     "+": lambda x, y: x + y,
     "-": lambda x, y: x - y,
     "*": lambda x, y: x * y,
     "/": lambda x, y: None if x % y else x // y,
+    "<<": lambda x, y: x << y,
+    ">>": lambda x, y: x >> y,
+    "&": lambda x, y: x & y,
+    "|": lambda x, y: x | y,
 }
 
 

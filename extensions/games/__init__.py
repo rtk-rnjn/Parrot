@@ -99,14 +99,6 @@ class JoinGameView(discord.ui.View):
         self.stop()
 
 
-class WordleSolverFlag(commands.FlagConverter, delimiter=" ", prefix="--", case_insensitive=True):
-    gray: str | None = commands.flag(
-        description="Gray letters (not in the word)",
-    )
-    yellow: str | None = commands.flag(description="Yellow letters (in the word but in the wrong position)")
-    green: str | None = commands.flag(description="Green letters (in the word and in the correct position)")
-
-
 class Games(commands.Cog):
     """Minigames to play alone or with friends: board games, and all."""
 

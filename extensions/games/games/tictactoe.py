@@ -57,6 +57,7 @@ class BetaTictactoe(BoardGame):
     TITLE = "Tic-Tac-Toe"
     ICON = "\N{CROSS MARK}"
     PIECES = ("\N{CROSS MARK}", "\N{HEAVY LARGE CIRCLE}")
+    STYLES = (discord.ButtonStyle.blurple, discord.ButtonStyle.red)
 
     def __init__(self, *, cross: Participant, circle: Participant, difficulty: Difficulty = Difficulty.NORMAL) -> None:
         super().__init__(cross, circle, difficulty=difficulty)
@@ -108,7 +109,7 @@ class BetaTictactoe(BoardGame):
                 if piece == 0:
                     label, style = BLANK, discord.ButtonStyle.gray
                 else:
-                    label, style = MARKS[piece - 1], discord.ButtonStyle.gray
+                    label, style = MARKS[piece - 1], self.STYLES[piece - 1]
                 if i in self.winning_cells:
                     style = discord.ButtonStyle.green
 
@@ -120,7 +121,17 @@ class BetaTictactoe(BoardGame):
                 else:
                     kwargs["label"] = label
 
-                buttons.append(MoveButton(self, i, **kwargs, style=style, disabled=over or piece != 0))
+                # patch it
+                move_button = MoveButton(self, i, **kwargs, style=style, disabled=over or piece != 0)
+                if move_button.disabled:
+
+                    async def _fucking_callback(interaction: discord.Interaction) -> None:
+                        await interaction.response.defer()
+
+                    move_button.callback = _fucking_callback
+                move_button.disabled = False
+
+                buttons.append(move_button)
             rows.append(discord.ui.ActionRow(*buttons))
 
         if not over:

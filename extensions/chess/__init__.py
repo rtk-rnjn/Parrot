@@ -126,6 +126,26 @@ def _date(timestamp: int | None) -> str:
     return arrow.get(timestamp).strftime("%d %b %Y")
 
 
+def _comment_text(node: chess.pgn.GameNode) -> str:
+    """Return a node's PGN comment as one string (python-chess 1.x ``comment``, 2.x ``comments``)."""
+    comments = getattr(node, "comments", None)
+    if comments is None:
+        comments = node.comment  # pyright: ignore[reportAttributeAccessIssue]
+    return comments if isinstance(comments, str) else " ".join(comments)
+
+
+def _guarded(loader: Loader) -> Loader:
+    """Show a ``ChessError`` raised while a tab loads on the tab itself."""
+
+    async def run() -> Page:
+        try:
+            return await loader()
+        except ChessError as error:
+            return Page(text=f"\N{WARNING SIGN} {error}")
+
+    return run
+
+
 class ChessClient:
     """Cached access to chess.com's PubAPI. Requests are serial, as the API asks."""
 
@@ -228,7 +248,7 @@ def _opening_name(headers: chess.pgn.Headers) -> str | None:
 def _pgn_pages(pgn_text: str) -> tuple[str, list[list[discord.ui.Item]]]:
     """Parse a PGN into ``(header_text, pages)`` for ``PaginationLayout``."""
     parsed = chess.pgn.read_game(io.StringIO(pgn_text))
-    if parsed is None:
+    if parsed is None or (parsed.errors and parsed.next() is None):
         message = "Could not parse that PGN."
         raise ChessError(message)
 
@@ -246,6 +266,8 @@ def _pgn_pages(pgn_text: str) -> tuple[str, list[list[discord.ui.Item]]]:
         f"### \N{WHITE CHESS KING} {white_label} vs \N{BLACK CHESS KING} {black_label}",
         f"**Result** {result}" + (f" \N{MIDDLE DOT} {opening}" if opening else ""),
     ]
+    if parsed.errors:
+        header_lines.append("-# Replay stops at the first illegal or unreadable move.")
 
     board = parsed.board()
     pages: list[list[discord.ui.Item]] = [
@@ -261,7 +283,7 @@ def _pgn_pages(pgn_text: str) -> tuple[str, list[list[discord.ui.Item]]]:
         san = board.san(node.move)
         board.push(node.move)
 
-        clk_match = CLK_RE.search(node.comment)
+        clk_match = CLK_RE.search(_comment_text(node))
         clk = f" \N{MIDDLE DOT} `{clk_match.group(1)}`" if clk_match else ""
         status = ""
         if board.is_checkmate():
@@ -403,7 +425,9 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
         command_signature = self.bot.help_command.get_command_signature(self.link) if self.bot.help_command is not None else None
 
         if account is None:
-            message = f"Link an account first with `{command_signature}`."
+            message = "Link an account first."
+            if command_signature:
+                message = f"Link an account first with `{command_signature}`."
             raise ChessError(message)
 
         if account.get("verified"):
@@ -457,8 +481,8 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
             slug = _slug(club).lower().replace(" ", "-")
             data = await self.api.get(f"/club/{quote(slug)}", ttl=600)
             tabs: dict[str, Loader] = {
-                "Overview": lambda: self._club_overview(data),
-                "Members": lambda: self._club_members(data),
+                "Overview": _guarded(lambda: self._club_overview(data)),
+                "Members": _guarded(lambda: self._club_members(data)),
             }
             await TabbedLayout(ctx.author, tabs=tabs, colour=COLOUR).start(ctx)
 
@@ -555,10 +579,10 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
     def _tabs(self, profile: dict) -> dict[str, Loader]:
         username = profile["username"].lower()
         return {
-            "Overview": lambda: self._overview(profile),
-            "Ratings": lambda: self._ratings(profile),
-            "Games": lambda: self._games(username),
-            "Clubs": lambda: self._clubs(username),
+            "Overview": _guarded(lambda: self._overview(profile)),
+            "Ratings": _guarded(lambda: self._ratings(profile)),
+            "Games": _guarded(lambda: self._games(username)),
+            "Clubs": _guarded(lambda: self._clubs(username)),
         }
 
     async def _overview(self, profile: dict) -> Page:
@@ -738,7 +762,11 @@ class ChessCom(commands.Cog, command_attrs={"hidden": True}):
         *,
         footer: str = "Chess.com",
     ) -> None:
-        header_text, pages = await asyncio.to_thread(_pgn_pages, pgn_text)
+        try:
+            header_text, pages = await asyncio.to_thread(_pgn_pages, pgn_text)
+        except ValueError as error:
+            message = "Could not parse that PGN."
+            raise ChessError(message) from error
         layout = PaginationLayout(
             ctx.author,
             header=discord.ui.TextDisplay(header_text),

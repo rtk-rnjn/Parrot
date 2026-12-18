@@ -57,8 +57,6 @@ class BetaTictactoe(BoardGame):
     TITLE = "Tic-Tac-Toe"
     ICON = "\N{CROSS MARK}"
     PIECES = ("\N{CROSS MARK}", "\N{HEAVY LARGE CIRCLE}")
-    COLORS = (discord.Colour(0x5865F2), discord.Colour(0xED4245))
-    STYLES = (discord.ButtonStyle.blurple, discord.ButtonStyle.red)
 
     def __init__(self, *, cross: Participant, circle: Participant, difficulty: Difficulty = Difficulty.NORMAL) -> None:
         super().__init__(cross, circle, difficulty=difficulty)
@@ -110,7 +108,7 @@ class BetaTictactoe(BoardGame):
                 if piece == 0:
                     label, style = BLANK, discord.ButtonStyle.gray
                 else:
-                    label, style = MARKS[piece - 1], self.STYLES[piece - 1]
+                    label, style = MARKS[piece - 1], discord.ButtonStyle.gray
                 if i in self.winning_cells:
                     style = discord.ButtonStyle.green
 

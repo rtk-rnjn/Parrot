@@ -55,8 +55,8 @@ class BetaTictactoe(BoardGame):
     """
 
     TITLE = "Tic-Tac-Toe"
-    ICON = "❌"
-    PIECES = ("❌", "⭕")
+    ICON = "\N{CROSS MARK}"
+    PIECES = ("\N{CROSS MARK}", "\N{HEAVY LARGE CIRCLE}")
     COLORS = (discord.Colour(0x5865F2), discord.Colour(0xED4245))
     STYLES = (discord.ButtonStyle.blurple, discord.ButtonStyle.red)
 
@@ -106,14 +106,23 @@ class BetaTictactoe(BoardGame):
             buttons: list[discord.ui.Item[Any]] = []
             for c in range(3):
                 i = r * 3 + c
-                if (piece := self.board[i]) == 0:
+                piece = self.board[i]
+                if piece == 0:
                     label, style = BLANK, discord.ButtonStyle.gray
                 else:
                     label, style = MARKS[piece - 1], self.STYLES[piece - 1]
                 if i in self.winning_cells:
                     style = discord.ButtonStyle.green
 
-                buttons.append(MoveButton(self, i, label=label, style=style, disabled=over or piece != 0))
+                emoji = self.PIECES[0] if label == MARKS[0] else self.PIECES[1] if label == MARKS[1] else None
+
+                kwargs = {}
+                if emoji:
+                    kwargs["emoji"] = emoji
+                else:
+                    kwargs["label"] = label
+
+                buttons.append(MoveButton(self, i, **kwargs, style=style, disabled=over or piece != 0))
             rows.append(discord.ui.ActionRow(*buttons))
 
         if not over:

@@ -339,7 +339,8 @@ class BoardGame(abc.ABC):
 
     async def move(self, interaction: discord.Interaction, move: int) -> None:
         async with self._lock:
-            if (problem := self._problem_with(interaction.user, move)) is not None:
+            problem = self._problem_with(interaction.user, move)
+            if problem is not None:
                 await interaction.response.send_message(problem, ephemeral=True)
                 return
 
@@ -379,7 +380,8 @@ class BoardGame(abc.ABC):
         loop = asyncio.get_running_loop()
         started = loop.time()
         move = await asyncio.to_thread(self.choose_bot_move)
-        if (delay := BOT_MIN_THINK_TIME - (loop.time() - started)) > 0:
+        delay = BOT_MIN_THINK_TIME - (loop.time() - started)
+        if delay > 0:
             await asyncio.sleep(delay)
 
         async with self._lock:
@@ -392,7 +394,8 @@ class BoardGame(abc.ABC):
 
     async def _push(self, interaction: discord.Interaction | None = None, *, rerender: bool = True) -> None:
         kwargs: dict[str, Any] = {}
-        if rerender and (files := await self.render_files()):
+        files = await self.render_files()
+        if rerender and files:
             kwargs["attachments"] = files
 
         self.view.rebuild()

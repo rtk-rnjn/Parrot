@@ -754,8 +754,12 @@ def split_doc_query(query: str) -> tuple[str | None, list[str], str | None]:
     if cleaned.endswith("!"):
         hint, cleaned = "macro", cleaned[:-1]
     cleaned = cleaned.removesuffix("()")
-    while (stripped := GENERICS_PATTERN.sub("", cleaned)) != cleaned:
+
+    stripped = GENERICS_PATTERN.sub("", cleaned)
+    while stripped != cleaned:
         cleaned = stripped
+        stripped = GENERICS_PATTERN.sub("", cleaned)
+
     if "::" not in cleaned and re.fullmatch(r"\w+(?:\.\w+)+", cleaned):
         cleaned = cleaned.replace(".", "::")
     segments = [part for part in cleaned.split("::") if part]

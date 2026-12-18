@@ -168,7 +168,8 @@ class BetaConnectFour(BoardGame):
         pos = mask = 0
         for r in range(ROWS):
             for c in range(COLS):
-                if (piece := self.board[r][c]) == 0:
+                piece = self.board[r][c]
+                if piece == 0:
                     continue
                 bit = 1 << (c * H + (ROWS - 1 - r))
                 mask |= bit
@@ -232,7 +233,8 @@ class BetaConnectFour(BoardGame):
                     cy = (oy + r * CELL + CELL / 2) * s
                     box = (cx - radius, cy - radius, cx + radius, cy + radius)
 
-                    if (piece := self.board[r][c]) == 0:
+                    piece = self.board[r][c]
+                    if piece == 0:
                         draw.ellipse(box, fill=HOLE)
                         continue
 

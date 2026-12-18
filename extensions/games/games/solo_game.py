@@ -55,7 +55,8 @@ class SoloLayout(discord.ui.LayoutView):
         self.clear_items()
 
         children: list[discord.ui.Item[Any]] = [discord.ui.TextDisplay(game.header())]
-        if body := game.body_items():
+        body = game.body_items()
+        if body:
             children += [discord.ui.Separator(), *body]
 
         self.add_item(discord.ui.Container(*children, accent_colour=game.accent))

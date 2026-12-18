@@ -57,6 +57,7 @@ class BetaTictactoe(BoardGame):
     TITLE = "Tic-Tac-Toe"
     ICON = "\N{CROSS MARK}"
     PIECES = ("\N{CROSS MARK}", "\N{HEAVY LARGE CIRCLE}")
+    COLORS = (discord.Colour(0x5865F2), discord.Colour(0xED4245))
     STYLES = (discord.ButtonStyle.blurple, discord.ButtonStyle.red)
 
     def __init__(self, *, cross: Participant, circle: Participant, difficulty: Difficulty = Difficulty.NORMAL) -> None:

@@ -861,10 +861,10 @@ def _parse_mongodb_inv(data: bytes, base: str) -> Entries:
     body = zlib.decompress(stream.read()).decode("utf-8", "replace")
     entries: Entries = {}
     for line in body.splitlines():
-        match = SPHINX_LINE.match(line)
-        if not match:
+        sphinx_line_match = SPHINX_LINE.match(line)
+        if not sphinx_line_match:
             continue
-        name, directive, _prio, location, dispname = match.groups()
+        name, directive, _prio, location, dispname = sphinx_line_match.groups()
         if directive not in (
             "std:label",
             "std:doc",
@@ -1114,10 +1114,10 @@ def _go_symbols(text: str) -> dict[tuple[str, str], tuple[str, str]]:
     """One ``api/*.txt`` file as ``{(package, anchor): (kind, signature)}``."""
     found: dict[tuple[str, str], tuple[str, str]] = {}
     for line in text.splitlines():
-        match = GO_API_LINE.match(line)
-        if match is None:
+        find_pattern = GO_API_LINE.match(line)
+        if find_pattern is None:
             continue
-        package, kind, rest = match.groups()
+        package, kind, rest = find_pattern.groups()
         if kind == "method":
             parts = GO_METHOD.match(rest)
             if parts is None:

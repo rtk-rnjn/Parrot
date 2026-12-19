@@ -505,8 +505,8 @@ def flat_text(node: Tag | None) -> str:
 
 
 def first_sentence(value: str, limit: int = 220) -> str:
-    match = re.match(r"(.+?[.!?])(?:\s|$)", value)
-    return truncate(match[1] if match else value, limit)
+    sentence_match = re.match(r"(.+?[.!?])(?:\s|$)", value)
+    return truncate(sentence_match[1] if sentence_match else value, limit)
 
 
 def today_date() -> date:
@@ -652,10 +652,10 @@ def extract_rfc(html: str, page_url: str) -> RfcDoc:
     links: list[tuple[str, str]] = []
     first_list = root.find("ul")
     for item in first_list.find_all("li", recursive=False)[:6] if first_list else []:
-        match = re.match(r"^([A-Za-z ]+?):\s*(.+)$", clean_text(item))
-        if not match or match[1].strip() not in known:
+        matched_label_value = re.match(r"^([A-Za-z ]+?):\s*(.+)$", clean_text(item))
+        if not matched_label_value or matched_label_value[1].strip() not in known:
             continue
-        label, value = match[1].strip(), truncate(match[2].strip(), 120)
+        label, value = matched_label_value[1].strip(), truncate(matched_label_value[2].strip(), 120)
         anchor = item.select_one("a[href]")
         if anchor is not None:
             href = urljoin(page_url, str(anchor["href"]))
@@ -815,16 +815,16 @@ def lookup_doc_item(
     if not fuzzy:
         return None
 
-    match = extractOne(
+    best_match = extractOne(
         segments[-1].casefold(),
         list(source.tails),
         scorer=fuzz.ratio,
         processor=fuzz_utils.default_process,
     )
-    if match is None or match[1] < DOC_FUZZY_CUTOFF:
+    if best_match is None or best_match[1] < DOC_FUZZY_CUTOFF:
         return None
     candidates = sorted(
-        source.tails[match[0]],
+        source.tails[best_match[0]],
         key=lambda item: doc_rank(item, segments[-1], hint),
     )
     return DocLookup(candidates[0], None, candidates[1:6], exact=False)
@@ -1056,8 +1056,8 @@ def parse_releases(data: Any) -> list[ReleaseInfo]:
         if not RELEASE_TAG_PATTERN.match(tag):
             continue
         body = str(entry.get("body") or "")
-        match = RELEASE_DATE_PATTERN.search(body[:200])
-        iso = match[1] if match else str(entry.get("published_at") or "")[:10]
+        release_date_match = RELEASE_DATE_PATTERN.search(body[:200])
+        iso = release_date_match[1] if release_date_match else str(entry.get("published_at") or "")[:10]
         if iso:
             releases.append(
                 ReleaseInfo(
@@ -1851,11 +1851,11 @@ class Rust(commands.Cog):
         cleaned = normalise_key(query)
         item = names.get(cleaned)
         if item is None:
-            match = await asyncio.to_thread(extractOne, cleaned, list(names))
-            if match is None or match[1] < FUZZY_CUTOFF:
+            fuzzy_match = await asyncio.to_thread(extractOne, cleaned, list(names))
+            if fuzzy_match is None or fuzzy_match[1] < FUZZY_CUTOFF:
                 msg = f"No {noun} matched {code(query, 40)}. Available: {pack([i.key for i in items], 500)}"
                 raise RustError(msg)
-            item = names[match[0]]
+            item = names[fuzzy_match[0]]
         return item
 
     @commands.group(
@@ -2200,11 +2200,11 @@ class Rust(commands.Cog):
             raise RustError(msg)
 
         src_url = urljoin(lookup.item.url, info.source_href)
-        match = SRC_URL_PATTERN.search(src_url)
+        source_url_match = SRC_URL_PATTERN.search(src_url)
         name = f"{lookup.item.path}::{lookup.member}" if lookup.member and info.anchor else lookup.item.path
         kind = lookup.item.kind
         doc = first_sentence(info.description, 260) if info.description else ""
-        if match is None or match["crate"] not in LIBRARY_CRATES or urlsplit(src_url).netloc != "doc.rust-lang.org":
+        if source_url_match is None or source_url_match["crate"] not in LIBRARY_CRATES or urlsplit(src_url).netloc != "doc.rust-lang.org":
             return self.__build_rust_page_view(
                 ctx,
                 Page(
@@ -2228,10 +2228,10 @@ class Rust(commands.Cog):
                 ),
             )
 
-        start = int(match["start"] or 1)
-        end = int(match["end"] or start + 13)
+        start = int(source_url_match["start"] or 1)
+        end = int(source_url_match["end"] or start + 13)
         end = min(end, start + 19)
-        relative = f"library/{match['crate']}/src/{match['path']}"
+        relative = f"library/{source_url_match['crate']}/src/{source_url_match['path']}"
         ref = await self.__stable_ref()
         raw = await self.__optional_text(f"{RUST_RAW_URL}/{ref}/{relative}")
         if raw is None and ref != "master":
@@ -2380,12 +2380,12 @@ class Rust(commands.Cog):
         def slug(entry: TocEntry) -> str:
             return Path(urlsplit(entry.url).path).stem
 
-        match = RFC_NUMBER_PATTERN.match(cleaned)
-        if match:
-            prefix = f"{int(match[1]):04d}-"
+        rfc_number_match = RFC_NUMBER_PATTERN.match(cleaned)
+        if rfc_number_match:
+            prefix = f"{int(rfc_number_match[1]):04d}-"
             entry = next((e for e in entries if slug(e).startswith(prefix)), None)
             if entry is None:
-                msg = f"RFC {int(match[1])} does not exist."
+                msg = f"RFC {int(rfc_number_match[1])} does not exist."
                 raise RustError(msg)
         else:
             titles = [slug(e).partition("-")[2].replace("-", " ") for e in entries]
@@ -2441,11 +2441,11 @@ class Rust(commands.Cog):
         return await self.__dispatch_rust_view(ctx, self.__error_view(ctx, code_id))
 
     async def __error_view(self, ctx: commands.Context[Bot], query: str) -> RustView:
-        match = ERROR_CODE_PATTERN.match(query.strip().strip("`"))
-        if not match:
+        error_code_match = ERROR_CODE_PATTERN.match(query.strip().strip("`"))
+        if not error_code_match:
             msg = "Give an error code like `E0382` or `382`."
             raise RustError(msg)
-        code_id = f"E{int(match[1]):04d}"
+        code_id = f"E{int(error_code_match[1]):04d}"
         url = f"{RUST_DOCS_URL}/error_codes/{code_id}.html"
         html, _ = await self.__fetch_text_final(url, missing=f"{code(code_id, 10)} is not a known Rust error code.")
         info = await asyncio.to_thread(extract_error_code, html)
@@ -2491,16 +2491,16 @@ class Rust(commands.Cog):
         cleaned = query.strip().strip("`").casefold().removeprefix("clippy::").replace("-", "_").replace(" ", "_")
         lint = lints.get(cleaned)
         if lint is None:
-            match = await asyncio.to_thread(
+            closest_match = await asyncio.to_thread(
                 extractOne,
                 cleaned,
                 list(lints),
                 processor=fuzz_utils.default_process,
             )
-            if match is None or match[1] < DOC_FUZZY_CUTOFF - 2:
+            if closest_match is None or closest_match[1] < DOC_FUZZY_CUTOFF - 2:
                 msg = f"No Clippy lint matched {code(cleaned, 40)}."
                 raise RustError(msg)
-            lint = lints[match[0]]
+            lint = lints[closest_match[0]]
         return self.__build_rust_page_view(
             ctx,
             Page(
@@ -2539,11 +2539,11 @@ class Rust(commands.Cog):
         known = all_keywords()
         name = cleaned if cleaned in known else {k.casefold(): k for k in known}.get(cleaned.casefold())
         if name is None:
-            match = await asyncio.to_thread(extractOne, cleaned, sorted(known))
-            if match is None or match[1] < DOC_FUZZY_CUTOFF - 2:
+            best_match = await asyncio.to_thread(extractOne, cleaned, sorted(known))
+            if best_match is None or best_match[1] < DOC_FUZZY_CUTOFF - 2:
                 msg = f"{code(cleaned, 30)} is not a Rust keyword. Keywords: {pack(sorted(known), 700)}"
                 raise RustError(msg)
-            name = match[0]
+            name = best_match[0]
 
         kind, edition = keyword_kind(name)
         page = REGISTERED_KNOWN_KEYWORD_PAGES.get(name, name)
@@ -2592,12 +2592,12 @@ class Rust(commands.Cog):
                 names.setdefault(name.casefold(), entry)
         selected = names.get(cleaned)
         if selected is None:
-            match = await asyncio.to_thread(extractOne, cleaned, list(names))
-            if match is None or match[1] < FUZZY_CUTOFF:
+            best_match = await asyncio.to_thread(extractOne, cleaned, list(names))
+            if best_match is None or best_match[1] < FUZZY_CUTOFF:
                 symbols = " ".join(f"`{e.symbol}`" for e in SYNTAX_DB)
                 msg = f"Unknown syntax {code(query, 30)}. Supported: {symbols}"
                 raise RustError(msg)
-            selected = names[match[0]]
+            selected = names[best_match[0]]
         doc_url = f"{RUST_DOCS_URL}/{selected.doc}"
         return self.__build_rust_page_view(
             ctx,
@@ -2784,11 +2784,11 @@ class Rust(commands.Cog):
 
     async def __generate_rust_release_view(self, ctx: commands.Context[Bot], raw: str | None) -> RustView:
         if raw and raw.strip():
-            match = RUST_VERSION_PATTERN.match(raw.strip())
-            if not match:
+            version_match = RUST_VERSION_PATTERN.match(raw.strip())
+            if not version_match:
                 msg = "Give a version like `1.85` or `1.85.0`."
                 raise RustError(msg)
-            version = f"1.{match[1]}.{match[2] or 0}"
+            version = f"1.{version_match[1]}.{version_match[2] or 0}"
         else:
             version, _ = await self.__schedule_base()
 
@@ -2853,11 +2853,11 @@ class Rust(commands.Cog):
     async def __get_rust_installation_links(self, ctx: commands.Context[Bot], raw: str | None) -> RustView:
         latest = await self.__fetch_rust_latest_stable()
         if raw and raw.strip():
-            match = RUST_VERSION_PATTERN.match(raw.strip())
-            if not match:
+            rust_version_match = RUST_VERSION_PATTERN.match(raw.strip())
+            if not rust_version_match:
                 msg = "Give a version like `1.85` or `1.85.0`."
                 raise RustError(msg)
-            version = f"1.{match[1]}.{match[2] or 0}"
+            version = f"1.{rust_version_match[1]}.{rust_version_match[2] or 0}"
         else:
             version = latest
 
@@ -3014,8 +3014,8 @@ class Rust(commands.Cog):
             records = await self.__cached_records(f"osv:{vuln_id}", lambda: self.__osv_by_id(vuln_id))
             label, source = vuln_id, "OSV.dev"
         elif not cleaned or RUST_VERSION_PATTERN.match(cleaned):
-            match = RUST_VERSION_PATTERN.match(cleaned)
-            rust_version = f"1.{match[1]}.{match[2] or 0}" if match else await self.__fetch_rust_latest_stable()
+            matched_version = RUST_VERSION_PATTERN.match(cleaned)
+            rust_version = f"1.{matched_version[1]}.{matched_version[2] or 0}" if matched_version else await self.__fetch_rust_latest_stable()
             params = {
                 "cpeName": f"cpe:2.3:a:rust-lang:rust:{rust_version}:*:*:*:*:*:*:*",
                 "resultsPerPage": 200,

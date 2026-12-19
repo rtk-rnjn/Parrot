@@ -66,10 +66,10 @@ def parse_sphinx_inventory(raw: bytes, base_url: str) -> list[SphinxEntry]:
     base = base_url.rstrip("/")
     entries: list[SphinxEntry] = []
     for line in body.splitlines():
-        match = SPHINX_INV_LINE.match(line.strip())
-        if not match:
+        inventory_line_match = SPHINX_INV_LINE.match(line.strip())
+        if not inventory_line_match:
             continue
-        name, domain_role, priority, location, dispname = match.groups()
+        name, domain_role, priority, location, dispname = inventory_line_match.groups()
         if location.endswith("$"):
             location = location[:-1] + name
         entries.append(

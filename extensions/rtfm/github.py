@@ -101,8 +101,8 @@ class RepoRef:
 
 def parse_repo(raw: str) -> RepoRef | None:
     """Accept ``owner/name`` or any github.com URL that starts with it."""
-    match = REPO_PATTERN.fullmatch(raw.strip().strip("<>"))
-    return RepoRef(match["owner"], match["name"]) if match else None
+    repo_match = REPO_PATTERN.fullmatch(raw.strip().strip("<>"))
+    return RepoRef(repo_match["owner"], repo_match["name"]) if repo_match else None
 
 
 class RepoConverter(commands.Converter[RepoRef]):

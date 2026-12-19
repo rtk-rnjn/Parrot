@@ -847,11 +847,11 @@ def parse_release_schedule(html: str, series: str) -> list[tuple[str, str]]:
     for li in soup.select("li"):
         if li.find("li"):
             continue
-        match = SCHEDULE_LINE_PATTERN.match(" ".join(li.get_text(" ").split()))
-        if not match:
+        milestone_match = SCHEDULE_LINE_PATTERN.match(" ".join(li.get_text(" ").split()))
+        if not milestone_match:
             continue
-        label = match["label"].strip()
-        key = (label, match["date"])
+        label = milestone_match["label"].strip()
+        key = (label, milestone_match["date"])
         if label.startswith(series) and key not in seen:
             seen.add(key)
             milestones.append(key)
@@ -1062,9 +1062,9 @@ def whatsnew_detail_items(series: str, wn: WhatsNew, url: str) -> list[discord.u
 def since_items(entry: SphinxEntry, notes: list[tuple[str, str]]) -> list[discord.ui.Item]:
     added = None
     for _, body in notes:
-        match = VERSION_ADDED_PATTERN.search(body)
-        if match:
-            added = match[1]
+        version_match = VERSION_ADDED_PATTERN.search(body)
+        if version_match:
+            added = version_match[1]
             break
     if notes:
         lines = "\n\n".join(f"**{NOTE_LABELS[kind]}**\n{body}" for kind, body in notes)
@@ -1091,9 +1091,9 @@ def pypi_dependencies(requires_dist: list[str] | None) -> list[str]:
         spec, _, marker = str(requirement).partition(";")
         if "extra" in marker:
             continue
-        match = re.match(r"[A-Za-z0-9][A-Za-z0-9._-]*", spec.strip())
-        if match and match[0] not in names:
-            names.append(match[0])
+        requirement_match = re.match(r"[A-Za-z0-9][A-Za-z0-9._-]*", spec.strip())
+        if requirement_match and requirement_match[0] not in names:
+            names.append(requirement_match[0])
     return names
 
 
@@ -1147,9 +1147,9 @@ def pypi_items(data: dict[str, Any]) -> list[discord.ui.Item]:
     kinds = sorted({str(f.get("packagetype", "")).replace("bdist_wheel", "wheel").replace("sdist", "sdist") for f in files if f.get("packagetype")})
     versions_set = set()
     for classifier in info.get("classifiers") or []:
-        match = PYPI_CLASSIFIER_PATTERN.match(str(classifier))
-        if match:
-            versions_set.add(match[1])
+        classifier_match = PYPI_CLASSIFIER_PATTERN.match(str(classifier))
+        if classifier_match:
+            versions_set.add(classifier_match[1])
     versions = sorted(
         versions_set,
         key=lambda version: tuple(int(part) for part in version.split(".")),
@@ -1641,9 +1641,9 @@ class Python(commands.Cog):
         peps = await self.__get_peps_index()
 
         pep_data: dict[str, Any] | None = None
-        match = PEP_ARG_PATTERN.match(cleaned)
-        if match:
-            num = str(int(match.group(1)))
+        pep_match = PEP_ARG_PATTERN.match(cleaned)
+        if pep_match:
+            num = str(int(pep_match.group(1)))
             pep_data = peps.get(num) or peps.get(f"{int(num):04d}")
             if pep_data is None:
                 msg = f"PEP {num} does not exist."
@@ -1826,11 +1826,11 @@ class Python(commands.Cog):
         stdlib_names: frozenset[str] = getattr(sys, "stdlib_module_names", frozenset(STDLIB_CURATED.keys()))
 
         if cleaned not in stdlib_names and cleaned not in STDLIB_CURATED:
-            match = await asyncio.to_thread(extractOne, cleaned, sorted(stdlib_names))
-            if match is None or match[1] < MAX_PYTHON_STDLIB_VIEW_MATCH_1_LIMIT:
+            resolved_module = await asyncio.to_thread(extractOne, cleaned, sorted(stdlib_names))
+            if resolved_module is None or resolved_module[1] < MAX_PYTHON_STDLIB_VIEW_MATCH_1_LIMIT:
                 msg = f"{code(cleaned, 40)} is not a standard-library module in Python {platform.python_version()}."
                 raise PythonError(msg)
-            cleaned = match[0]
+            cleaned = resolved_module[0]
 
         curated = STDLIB_CURATED.get(cleaned)
         doc_url = f"{PYTHON_DOCS_URL}/library/{quote(cleaned, safe='')}.html"
@@ -2002,9 +2002,9 @@ class Python(commands.Cog):
 
         canonical = lookup.get(cleaned.casefold()) or lookup.get(cleaned.casefold() + "error")
         if canonical is None:
-            match = await asyncio.to_thread(extractOne, cleaned, list(EXCEPTIONS_DB.keys()))
-            if match and match[1] >= MIN_PYTHON_ERROR_VIEW_MATCH_1_LIMIT:
-                canonical = match[0]
+            exception_match = await asyncio.to_thread(extractOne, cleaned, list(EXCEPTIONS_DB.keys()))
+            if exception_match and exception_match[1] >= MIN_PYTHON_ERROR_VIEW_MATCH_1_LIMIT:
+                canonical = exception_match[0]
 
         if canonical is not None:
             info = EXCEPTIONS_DB[canonical]
@@ -2091,12 +2091,12 @@ class Python(commands.Cog):
                 alias_map[entry.name] = entry
                 for alias in entry.aliases:
                     alias_map[alias] = entry
-            match = await asyncio.to_thread(extractOne, cleaned, list(alias_map.keys()))
-            if match is None or match[1] < MAX_PYTHON_OPERATOR_VIEW_MATCH_1_LIMIT:
+            best_operator_match = await asyncio.to_thread(extractOne, cleaned, list(alias_map.keys()))
+            if best_operator_match is None or best_operator_match[1] < MAX_PYTHON_OPERATOR_VIEW_MATCH_1_LIMIT:
                 symbols = " ".join(f"`{op.symbol}`" for op in OPERATORS_DB)
                 msg = f"Unknown operator {code(query, 30)}. Supported operators: {symbols}"
                 raise PythonError(msg)
-            selected = alias_map[match[0]]
+            selected = alias_map[best_operator_match[0]]
 
         doc_url = f"{PYTHON_DOCS_URL}/reference/{selected.anchor}"
         return self.__build_python_page_view(
@@ -2146,11 +2146,11 @@ class Python(commands.Cog):
             if keyword.iskeyword(cleaned):
                 msg = f"`{cleaned}` is a Python reserved keyword, not a built-in object. Use `syntax python {cleaned}` instead."
                 raise PythonError(msg)
-            match = await asyncio.to_thread(extractOne, cleaned, list(public_builtins.keys()))
-            if match is None or match[1] < MAX_PYTHON_GET_BUILTIN_INFO_MATCH_1_LIMIT:
+            best_matching_builtin = await asyncio.to_thread(extractOne, cleaned, list(public_builtins.keys()))
+            if best_matching_builtin is None or best_matching_builtin[1] < MAX_PYTHON_GET_BUILTIN_INFO_MATCH_1_LIMIT:
                 msg = f"{code(cleaned, 40)} is not a Python built-in function or type."
                 raise PythonError(msg)
-            canonical = match[0]
+            canonical = best_matching_builtin[0]
 
         obj = public_builtins[canonical]
         if isinstance(obj, type) and issubclass(obj, BaseException):
@@ -2252,12 +2252,12 @@ class Python(commands.Cog):
                 alias_map[entry.title] = entry
                 for alias in entry.aliases:
                     alias_map[alias] = entry
-            match = await asyncio.to_thread(extractOne, cleaned, list(alias_map.keys()))
-            if match is None or match[1] < MAX_PYTHON_FETCH_COMPLEXITY_INFO_MATCH_1_LIMIT:
+            best_match = await asyncio.to_thread(extractOne, cleaned, list(alias_map.keys()))
+            if best_match is None or best_match[1] < MAX_PYTHON_FETCH_COMPLEXITY_INFO_MATCH_1_LIMIT:
                 topics = ", ".join(f"`{c.key}`" for c in COMPLEXITY_DB)
                 msg = f"No complexity entry matched {code(query, 30)}. Available topics: {topics}."
                 raise PythonError(msg)
-            selected = alias_map[match[0]]
+            selected = alias_map[best_match[0]]
 
         return self.__build_python_page_view(
             ctx,
@@ -2293,17 +2293,17 @@ class Python(commands.Cog):
         if not raw or not raw.strip():
             cycle = latest_released_cycle(cycles)
             return str(cycle.get("latest")), cycle
-        match = VERSION_ARG_PATTERN.match(raw.strip())
-        if not match:
+        version_match = VERSION_ARG_PATTERN.match(raw.strip())
+        if not version_match:
             msg = "Give a version like `3.13` or `3.13.5`."
             raise PythonError(msg)
-        series = f"{match[1]}.{match[2]}"
+        series = f"{version_match[1]}.{version_match[2]}"
         cycle = next((c for c in cycles if c.get("cycle") == series), None)
         if cycle is None:
             msg = f"Python {series} is not a known release series."
             raise PythonError(msg)
-        if match[3] is not None:
-            return f"{series}.{match[3]}", cycle
+        if version_match[3] is not None:
+            return f"{series}.{version_match[3]}", cycle
         latest = str(cycle.get("latest") or "")
         if not FULL_VERSION_PATTERN.match(latest):
             msg = f"Could not work out the latest release of Python {series}."
@@ -2327,11 +2327,11 @@ class Python(commands.Cog):
         cleaned = normalise_key(query)
         item = names.get(cleaned)
         if item is None:
-            match = await asyncio.to_thread(extractOne, cleaned, list(names))
-            if match is None or match[1] < MAX_PYTHON_FIND_CURATED_MATCH_1_LIMIT:
+            closest_match = await asyncio.to_thread(extractOne, cleaned, list(names))
+            if closest_match is None or closest_match[1] < MAX_PYTHON_FIND_CURATED_MATCH_1_LIMIT:
                 msg = f"No {noun} matched {code(query, 40)}. Available: {pack([i.key for i in items], 500)}"
                 raise PythonError(msg)
-            item = names[match[0]]
+            item = names[closest_match[0]]
         return item
 
     async def __url_exists(self, url: str) -> bool:
@@ -2415,11 +2415,11 @@ class Python(commands.Cog):
         cleaned = query.strip().strip("`").casefold()
         entry = terms.get(cleaned)
         if entry is None:
-            match = await asyncio.to_thread(extractOne, cleaned, list(terms))
-            if match is None or match[1] < MAX_PYTHON_FETCH_GLOSSARY_ENTRY_MATCH_1_LIMIT:
+            best_match_result = await asyncio.to_thread(extractOne, cleaned, list(terms))
+            if best_match_result is None or best_match_result[1] < MAX_PYTHON_FETCH_GLOSSARY_ENTRY_MATCH_1_LIMIT:
                 msg = f"No glossary term matched {code(query, 40)}."
                 raise PythonError(msg)
-            entry = terms[match[0]]
+            entry = terms[best_match_result[0]]
         return self.__build_python_page_view(
             ctx,
             Page(
@@ -2458,11 +2458,11 @@ class Python(commands.Cog):
         known = hard | soft | set(KEYWORDS_DB)
         name = {k.casefold(): k for k in known}.get(cleaned.casefold())
         if name is None:
-            match = await asyncio.to_thread(extractOne, cleaned, sorted(known))
-            if match is None or match[1] < MAX_PYTHON_FETCH_KEYWORD_DETAILS_MATCH_1_LIMIT:
+            keyword_match = await asyncio.to_thread(extractOne, cleaned, sorted(known))
+            if keyword_match is None or keyword_match[1] < MAX_PYTHON_FETCH_KEYWORD_DETAILS_MATCH_1_LIMIT:
                 msg = f"{code(cleaned, 30)} is not a Python keyword. Keywords: {pack(sorted(hard), 700)}"
                 raise PythonError(msg)
-            name = match[0]
+            name = keyword_match[0]
 
         info = KEYWORDS_DB.get(name) or KeywordInfo(
             name,
@@ -2512,11 +2512,11 @@ class Python(commands.Cog):
     async def __get_special_methods(self, ctx: commands.Context[Bot], query: str) -> PythonView:
         info = lookup_dunder(query)
         if info is None:
-            match = await asyncio.to_thread(extractOne, normalise_dunder(query), list(DUNDERS_DB))
-            if match is None or match[1] < MAX_PYTHON_GET_SPECIAL_METHODS_MATCH_1_LIMIT:
+            best_match = await asyncio.to_thread(extractOne, normalise_dunder(query), list(DUNDERS_DB))
+            if best_match is None or best_match[1] < MAX_PYTHON_GET_SPECIAL_METHODS_MATCH_1_LIMIT:
                 msg = f"No special method matched {code(query, 40)}. Try `__init__`, `__getitem__`, `__enter__`, `__add__`..."
                 raise PythonError(msg)
-            info = DUNDERS_DB[match[0]]
+            info = DUNDERS_DB[best_match[0]]
 
         related = [op for op in OPERATORS_DB if info.name in str(op.dunder)]
         see_also = ", ".join(f"`python operator {op.symbol}`" for op in related[:3]) or None
@@ -2562,11 +2562,11 @@ class Python(commands.Cog):
     async def __get_python_release_notes(self, ctx: commands.Context[Bot], version: str | None) -> PythonView:
         cycles = await self.__get_python_cycles()
         if version and version.strip():
-            match = VERSION_ARG_PATTERN.match(version.strip())
-            if not match:
+            version_match = VERSION_ARG_PATTERN.match(version.strip())
+            if not version_match:
                 msg = "Give a version like `3.14` or `3.12`."
                 raise PythonError(msg)
-            series = f"{match[1]}.{match[2]}"
+            series = f"{version_match[1]}.{version_match[2]}"
         else:
             series = str(latest_released_cycle(cycles).get("cycle"))
 
@@ -2838,9 +2838,9 @@ class Python(commands.Cog):
         peps = await self.__get_peps_index()
         schedules = []
         for entry in peps.values():
-            match = SCHEDULE_TITLE_PATTERN.match(str(entry.get("title", "")))
-            if match:
-                schedules.append(((int(match[1]), int(match[2])), entry))
+            pep_title_match = SCHEDULE_TITLE_PATTERN.match(str(entry.get("title", "")))
+            if pep_title_match:
+                schedules.append(((int(pep_title_match[1]), int(pep_title_match[2])), entry))
         if not schedules:
             msg = "Could not find a Python release-schedule PEP."
             raise PythonError(msg)

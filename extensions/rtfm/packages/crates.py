@@ -148,7 +148,7 @@ class CratesRegistry(Registry):
         )
         ordered = {title: sorted(groups[title], key=str.lower) for title in order if title in groups}
 
-        match = next(
+        selected_version = next(
             (entry for entry in data.get("versions") or [] if entry["num"] == number),
             {},
         )
@@ -157,7 +157,7 @@ class CratesRegistry(Registry):
             number,
             ordered,
             CRATES.page_url(crate["name"]),
-            match.get("rust_version"),
+            selected_version.get("rust_version"),
         )
 
     async def search(self, query: str) -> SearchResult:

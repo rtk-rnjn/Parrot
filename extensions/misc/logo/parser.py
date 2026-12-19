@@ -364,11 +364,11 @@ class _LogoTokenizer:
         is_numeric_start = char.isdigit() or (char == "." and self.index + 1 < len(self.source) and self.source[self.index + 1].isdigit())
         if not is_numeric_start:
             return False
-        match = _NUMBER_RE.match(self.source, self.index)
-        if match is None:
+        number_match = _NUMBER_RE.match(self.source, self.index)
+        if number_match is None:
             return False
-        raw = match.group(0)
-        self.index = match.end()
+        raw = number_match.group(0)
+        self.index = number_match.end()
         try:
             value = float(raw)
         except ValueError as exc:

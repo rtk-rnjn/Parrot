@@ -126,8 +126,8 @@ def _normalize(value: str) -> str:
 
 
 def _author_id(embed: discord.Embed) -> int | None:
-    match = re.search(r"(\d+)$", embed.footer.text or "")
-    return int(match[1]) if match else None
+    footer_id_match = re.search(r"(\d+)$", embed.footer.text or "")
+    return int(footer_id_match[1]) if footer_id_match else None
 
 
 def _title(text: str | None, fallback: str, limit: int = TITLE_LIMIT) -> str:

@@ -214,8 +214,12 @@ async def load_mdbook(session: aiohttp.ClientSession, base: str, role: str) -> E
                 None,
             )
             data = await fetch(session, urljoin(f"{base}/", script)) if script else None
-            match = TOC_SCRIPT.search(data.decode("utf-8", "replace")) if data else None
-            toc_soup = soup_of(match[2].replace("\\'", "'").replace('\\"', '"')) if match is not None else index_soup.select_one("#sidebar")
+            toc_script_match = TOC_SCRIPT.search(data.decode("utf-8", "replace")) if data else None
+            toc_soup = (
+                soup_of(toc_script_match[2].replace("\\'", "'").replace('\\"', '"'))
+                if toc_script_match is not None
+                else index_soup.select_one("#sidebar")
+            )
 
     if toc_soup is None:
         return None

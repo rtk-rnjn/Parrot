@@ -45,9 +45,9 @@ def known_results(game: GameState, user_id: int) -> dict[str, str]:
     """Parse a player's private investigation lines into {target name: result}."""
     results: dict[str, str] = {}
     for line in game.private_results.get(user_id, []):
-        match = _RESULT_RE.match(line)
-        if match:
-            results[match["name"]] = match["result"]
+        result_match = _RESULT_RE.match(line)
+        if result_match:
+            results[result_match["name"]] = result_match["result"]
     return results
 
 

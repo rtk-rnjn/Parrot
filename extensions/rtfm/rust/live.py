@@ -243,10 +243,10 @@ async def search_rfcs(session: aiohttp.ClientSession, query: str, limit: int = 8
     entries: dict[int, RfcRecord] = {}
     for anchor in soup.select("a[href]"):
         label = " ".join(anchor.get_text(" ", strip=True).split())
-        match = re.match(r"^(\d{4})\s+(.+)$", label)
-        if match is None:
+        rfc_match = re.match(r"^(\d{4})\s+(.+)$", label)
+        if rfc_match is None:
             continue
-        number, title = int(match[1]), match[2]
+        number, title = int(rfc_match[1]), rfc_match[2]
         url = f"https://github.com/rust-lang/rfcs/blob/master/text/{number:04d}-{slugify(title)}.md"
         href = anchor.get("href")
         if isinstance(href, str) and href.startswith(
@@ -352,10 +352,10 @@ async def search_keyword(session: aiohttp.ClientSession, query: str) -> tuple[st
         candidates.setdefault(word, (text, fragment))
     if not candidates:
         return None
-    match = await asyncio.to_thread(process.extractOne, normalized, list(candidates), scorer=fuzz.WRatio)
-    if match is None or match[1] < MIN_KEYWORD_MATCH:
+    best_candidate = await asyncio.to_thread(process.extractOne, normalized, list(candidates), scorer=fuzz.WRatio)
+    if best_candidate is None or best_candidate[1] < MIN_KEYWORD_MATCH:
         return None
-    keyword = match[0]
+    keyword = best_candidate[0]
     description, fragment = candidates[keyword]
     return (
         keyword,

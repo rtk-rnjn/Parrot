@@ -1205,8 +1205,8 @@ class Giveaway(commands.Cog):
         assert ctx.guild is not None
         database = self.bot.database
         giveaway = None
-        match = OBJECT_ID_RE.search(text)
-        object_id = parse_object_id(match.group().lower()) if match else None
+        regex_match = OBJECT_ID_RE.search(text)
+        object_id = parse_object_id(regex_match.group().lower()) if regex_match else None
         if object_id:
             giveaway = await database.get_giveaway(object_id, include_entrants=include_entrants)
         if giveaway is None:

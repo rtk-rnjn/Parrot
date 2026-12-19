@@ -89,9 +89,9 @@ def parse_item_id(argument: str) -> int:
         return int(argument)
     parsed = urlparse(argument)
     if parsed.hostname == "news.ycombinator.com" and parsed.path == "/item":
-        match = ITEM_ID_RE.search(argument)
-        if match:
-            return int(match[1])
+        item_id_match = ITEM_ID_RE.search(argument)
+        if item_id_match:
+            return int(item_id_match[1])
     msg = "Give me an item ID or a `news.ycombinator.com/item?id=...` link."
     raise commands.BadArgument(msg)
 

@@ -126,8 +126,7 @@ class Games(commands.Cog):
         view = JoinGameView(ctx, allow_bot=allow_bot)
         embed = discord.Embed(
             title="Waiting for a player to join...",
-            description="Click **Join** to play."
-            + (" The host can also click **Play vs Bot**." if allow_bot else ""),
+            description="Click **Join** to play." + (" The host can also click **Play vs Bot**." if allow_bot else ""),
             color=discord.Color.blurple(),
         )
 

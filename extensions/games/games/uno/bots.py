@@ -30,7 +30,6 @@ class _Avatar:
 
 
 class BotPlayer:
-
     def __init__(self, index: int, name: str, difficulty: Difficulty) -> None:
         self.id: int = -(index + 1)
         self.name: str = f"\N{ROBOT FACE} {name}"

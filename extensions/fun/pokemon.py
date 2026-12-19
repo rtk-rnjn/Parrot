@@ -170,8 +170,8 @@ def _normalize_guess(text: str) -> str:
 
 def _extract_id_from_url(url: str) -> int | None:
     """Extract the trailing integer resource ID from a Pok\N{LATIN SMALL LETTER E WITH ACUTE}API URL."""
-    match = re.search(r"/(\d+)/?$", url)
-    return int(match.group(1)) if match else None
+    url_match = re.search(r"/(\d+)/?$", url)
+    return int(url_match.group(1)) if url_match else None
 
 
 def _stat_bar(value: int, *, max_value: int = 255, width: int = 12) -> str:

@@ -24,15 +24,15 @@ def bump_for(message: str) -> str | None:
     if not lines:
         return None
 
-    match = CONVENTIONAL_COMMIT.match(lines[0])
-    if match is None:
+    commit_match = CONVENTIONAL_COMMIT.match(lines[0])
+    if commit_match is None:
         return None
 
-    if match["breaking"] or "BREAKING CHANGE:" in message:
+    if commit_match["breaking"] or "BREAKING CHANGE:" in message:
         return "major"
-    if match["type"] == "feat":
+    if commit_match["type"] == "feat":
         return "minor"
-    if match["type"] in {"fix", "perf"}:
+    if commit_match["type"] in {"fix", "perf"}:
         return "patch"
     return None
 

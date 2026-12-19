@@ -482,8 +482,8 @@ class Highlights(commands.Cog, command_attrs={"hidden": True}):
             if user_id == message.author.id or user_id in mentioned:
                 continue
 
-            match = pattern.search(message.content)
-            if match is None:
+            text_match = pattern.search(message.content)
+            if text_match is None:
                 continue
 
             member = message.guild.get_member(user_id)
@@ -497,7 +497,7 @@ class Highlights(commands.Cog, command_attrs={"hidden": True}):
             if message.author.id in await self._ignored_users(user_id):
                 continue
 
-            self.bot.dispatch("highlight", message, member, pattern, match.group(0))
+            self.bot.dispatch("highlight", message, member, pattern, text_match.group(0))
 
     @commands.Cog.listener("on_highlight")
     async def deliver_highlight(

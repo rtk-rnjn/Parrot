@@ -1691,11 +1691,11 @@ class JavaScript(commands.Cog):
         known_modules = NODE_STDLIB_MODULES | frozenset(STDLIB_CURATED.keys())
 
         if cleaned not in known_modules:
-            match = await asyncio.to_thread(extractOne, cleaned, sorted(known_modules))
-            if match is None or match[1] < MAX_JAVASCRIPT_RETRIEVE_NODE_API_REFERENCE_MATCH_1_LIMIT:
+            best_match = await asyncio.to_thread(extractOne, cleaned, sorted(known_modules))
+            if best_match is None or best_match[1] < MAX_JAVASCRIPT_RETRIEVE_NODE_API_REFERENCE_MATCH_1_LIMIT:
                 msg = f"{code(cleaned, 40)} is not a known Node.js built-in module."
                 raise JavaScriptError(msg)
-            cleaned = match[0]
+            cleaned = best_match[0]
 
         curated = STDLIB_CURATED.get(cleaned)
         doc_url = f"{NODE_DOCS_URL}/{quote(cleaned, safe='')}.html"
@@ -1817,9 +1817,9 @@ class JavaScript(commands.Cog):
 
         canonical = lookup.get(cleaned.casefold()) or lookup.get(cleaned.casefold() + "error")
         if canonical is None:
-            match = await asyncio.to_thread(extractOne, cleaned, list(ERRORS_DB.keys()))
-            if match and match[1] >= MIN_JAVASCRIPT_FETCH_JAVA_SCRIPT_ERROR_INFO_MATCH_1_LIMIT:
-                canonical = match[0]
+            best_match = await asyncio.to_thread(extractOne, cleaned, list(ERRORS_DB.keys()))
+            if best_match and best_match[1] >= MIN_JAVASCRIPT_FETCH_JAVA_SCRIPT_ERROR_INFO_MATCH_1_LIMIT:
+                canonical = best_match[0]
 
         if canonical is not None:
             info = ERRORS_DB[canonical]
@@ -1907,12 +1907,12 @@ class JavaScript(commands.Cog):
                 alias_map[entry.name] = entry
                 for alias in entry.aliases:
                     alias_map[alias] = entry
-            match = await asyncio.to_thread(extractOne, cleaned, list(alias_map.keys()))
-            if match is None or match[1] < MAX_JAVASCRIPT_FETCH_JAVAS_CRIPT_OPERATOR_INFO_MATCH_1_LIMIT:
+            best_matching_alias = await asyncio.to_thread(extractOne, cleaned, list(alias_map.keys()))
+            if best_matching_alias is None or best_matching_alias[1] < MAX_JAVASCRIPT_FETCH_JAVAS_CRIPT_OPERATOR_INFO_MATCH_1_LIMIT:
                 symbols = " ".join(f"`{op.symbol}`" for op in OPERATORS_DB)
                 msg = f"Unknown operator {code(query, 30)}. Supported operators: {symbols}"
                 raise JavaScriptError(msg)
-            selected = alias_map[match[0]]
+            selected = alias_map[best_matching_alias[0]]
 
         doc_url = f"{MDN_JS_URL}/Reference/Operators/{selected.anchor}" if getattr(selected, "anchor", None) else f"{MDN_JS_URL}/Reference/Operators"
         return self.__build_javascript_page_view(
@@ -1968,11 +1968,11 @@ class JavaScript(commands.Cog):
 
         canonical = curated_map.get(cleaned.casefold()) or std_map.get(cleaned.casefold())
         if canonical is None:
-            match = await asyncio.to_thread(extractOne, cleaned, all_names)
-            if match is None or match[1] < MAX_JAVASCRIPT_GET_JAVA_SCRIPT_BUILTIN_INFO_MATCH_1_LIMIT:
+            best_match = await asyncio.to_thread(extractOne, cleaned, all_names)
+            if best_match is None or best_match[1] < MAX_JAVASCRIPT_GET_JAVA_SCRIPT_BUILTIN_INFO_MATCH_1_LIMIT:
                 msg = f"{code(cleaned, 40)} is not a standard JavaScript built-in object or global function."
                 raise JavaScriptError(msg)
-            canonical = match[0]
+            canonical = best_match[0]
 
         curated: BuiltinInfo | None = BUILTINS_DB.get(canonical)
         std_meta = JS_BUILTIN_OBJECTS.get(canonical)
@@ -2066,12 +2066,12 @@ class JavaScript(commands.Cog):
                 alias_map[entry.title] = entry
                 for alias in entry.aliases:
                     alias_map[alias] = entry
-            match = await asyncio.to_thread(extractOne, cleaned, list(alias_map.keys()))
-            if match is None or match[1] < MAX_JAVASCRIPT_FETCH_JAVA_SCRIPT_COMPLEXITY_INFO_MATCH_1_LIMIT:
+            best_match = await asyncio.to_thread(extractOne, cleaned, list(alias_map.keys()))
+            if best_match is None or best_match[1] < MAX_JAVASCRIPT_FETCH_JAVA_SCRIPT_COMPLEXITY_INFO_MATCH_1_LIMIT:
                 topics = ", ".join(f"`{c.key}`" for c in COMPLEXITY_DB)
                 msg = f"No complexity entry matched {code(query, 30)}. Available topics: {topics}."
                 raise JavaScriptError(msg)
-            selected = alias_map[match[0]]
+            selected = alias_map[best_match[0]]
 
         return self.__build_javascript_page_view(
             ctx,
@@ -2107,17 +2107,17 @@ class JavaScript(commands.Cog):
         if not raw or not raw.strip():
             cycle = latest_released_cycle(cycles)
             return str(cycle.get("latest")).lstrip("v"), cycle
-        match = NODE_VERSION_ARG_PATTERN.match(raw.strip())
-        if not match:
+        node_version_match = NODE_VERSION_ARG_PATTERN.match(raw.strip())
+        if not node_version_match:
             msg = "Give a Node.js version like `24`, `22`, or `22.15.0`."
             raise JavaScriptError(msg)
-        major = match[1]
+        major = node_version_match[1]
         cycle = next((c for c in cycles if str(c.get("cycle")) == major), None)
         if cycle is None:
             msg = f"Node.js {major}.x is not a known release series."
             raise JavaScriptError(msg)
-        if match[2] is not None and match[3] is not None:
-            return f"{major}.{match[2]}.{match[3]}", cycle
+        if node_version_match[2] is not None and node_version_match[3] is not None:
+            return f"{major}.{node_version_match[2]}.{node_version_match[3]}", cycle
         latest = str(cycle.get("latest") or "").lstrip("v")
         if not FULL_VERSION_PATTERN.match(latest):
             msg = f"Could not work out the latest release of Node.js {major}.x."
@@ -2129,11 +2129,11 @@ class JavaScript(commands.Cog):
         cleaned = normalise_key(query)
         item = names.get(cleaned)
         if item is None:
-            match = await asyncio.to_thread(extractOne, cleaned, list(names))
-            if match is None or match[1] < MAX_JAVASCRIPT_FIND_CURATED_MATCH_1_LIMIT:
+            best_match = await asyncio.to_thread(extractOne, cleaned, list(names))
+            if best_match is None or best_match[1] < MAX_JAVASCRIPT_FIND_CURATED_MATCH_1_LIMIT:
                 msg = f"No {noun} matched {code(query, 40)}. Available: {pack([i.key for i in items], 500)}"
                 raise JavaScriptError(msg)
-            item = names[match[0]]
+            item = names[best_match[0]]
         return item
 
     async def __url_exists(self, url: str) -> bool:
@@ -2281,11 +2281,11 @@ class JavaScript(commands.Cog):
         known = JS_HARD_KEYWORDS | JS_CONTEXTUAL_KEYWORDS | set(KEYWORDS_DB)
         name = {k.casefold(): k for k in known}.get(cleaned.casefold())
         if name is None:
-            match = await asyncio.to_thread(extractOne, cleaned, sorted(known))
-            if match is None or match[1] < MAX_JAVASCRIPT_GET_JAVA_SCRIPT_KEYWORD_DETAILS_MATCH_1_LIMIT:
+            keyword_match = await asyncio.to_thread(extractOne, cleaned, sorted(known))
+            if keyword_match is None or keyword_match[1] < MAX_JAVASCRIPT_GET_JAVA_SCRIPT_KEYWORD_DETAILS_MATCH_1_LIMIT:
                 msg = f"{code(cleaned, 30)} is not a JavaScript keyword. Reserved keywords: {pack(sorted(JS_HARD_KEYWORDS), 700)}"
                 raise JavaScriptError(msg)
-            name = match[0]
+            name = keyword_match[0]
 
         info = KEYWORDS_DB.get(name) or KeywordInfo(
             name,
@@ -2343,11 +2343,11 @@ class JavaScript(commands.Cog):
     async def __fetch_java_script_symbol_details(self, ctx: commands.Context[Bot], query: str) -> JavaScriptView:
         info = lookup_symbol(query)
         if info is None:
-            match = await asyncio.to_thread(extractOne, normalise_symbol(query), list(SYMBOLS_DB))
-            if match is None or match[1] < MAX_JAVASCRIPT_FETCH_JAVA_SCRIPT_SYMBOL_DETAILS_MATCH_1_LIMIT:
+            symbol_match = await asyncio.to_thread(extractOne, normalise_symbol(query), list(SYMBOLS_DB))
+            if symbol_match is None or symbol_match[1] < MAX_JAVASCRIPT_FETCH_JAVA_SCRIPT_SYMBOL_DETAILS_MATCH_1_LIMIT:
                 msg = f"No well-known Symbol or protocol method matched {code(query, 40)}. Try `Symbol.iterator`, `Symbol.toPrimitive`, `Symbol.dispose`, `toJSON`..."
                 raise JavaScriptError(msg)
-            info = SYMBOLS_DB[match[0]]
+            info = SYMBOLS_DB[symbol_match[0]]
 
         related = [op for op in OPERATORS_DB if info.name in str(getattr(op, "dunder", "") or getattr(op, "behavior", ""))]
         see_also = ", ".join(f"`js operator {op.symbol}`" for op in related[:3]) or None
@@ -2394,11 +2394,11 @@ class JavaScript(commands.Cog):
     async def __retrieve_js_editions_summary(self, ctx: commands.Context[Bot], edition: str | None) -> JavaScriptView:  # noqa: PLR0912
         current_year = str(arrow.utcnow().year)
         if edition and edition.strip():
-            match = ES_EDITION_PATTERN.match(edition.strip())
-            if not match:
+            edition_match = ES_EDITION_PATTERN.match(edition.strip())
+            if not edition_match:
                 msg = "Give an ECMAScript edition like `ES2026`, `ES2025`, `ES2024`, or `ES6`."
                 raise JavaScriptError(msg)
-            token = match.group(1).lower()
+            token = edition_match.group(1).lower()
             if token == "next":  # noqa: S105
                 year = current_year
             elif len(token) <= MIN_TOKEN_LENGTH:

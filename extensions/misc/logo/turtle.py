@@ -151,10 +151,10 @@ def _parse_named_color(value: str) -> tuple[int, int, int] | None:
         return COLORS[upper]
     if re.fullmatch(r"[+-]?\d+", cleaned):
         return _parse_palette_index(int(cleaned))
-    match = _HEX_COLOR_RE.fullmatch(cleaned)
-    if match is None:
+    hex_color_match = _HEX_COLOR_RE.fullmatch(cleaned)
+    if hex_color_match is None:
         return None
-    hex_value = match.group(1)
+    hex_value = hex_color_match.group(1)
     if len(hex_value) == MAX_HEX_VALUE_COUNT:
         return (
             int(hex_value[0] * 2, 16),

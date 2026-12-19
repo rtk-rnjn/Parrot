@@ -20,17 +20,12 @@ from .tutorials import CUSTOM_COMMAND_EXAMPLES_PAGES, CUSTOM_COMMAND_HELP, CUSTO
 from .variables import Channel, Member, Message, Server, ServerDatabase
 from .variables.actions import ActionQueue
 
-try:
-    import re2
-except ImportError:
-    re2 = None
-
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from core import Bot
 
-VALID_COMMAND_NAME = re.compile(r"^[a-z0-9_-]{1,32}$", re.IGNORECASE)
+VALID_COMMAND_NAME = re.compile(r"^[a-z0-9_-]{2,32}$", re.IGNORECASE)
 
 _log = logging.getLogger(__name__)
 DISCORD_MESSAGE_LIMIT = 2000

@@ -13,11 +13,10 @@ from ..models import CustomCommand
 _DB_KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _DB_MAX_VALUE_LENGTH = 2000
 
-# Error circuit breaker
-ERROR_STREAK_LIMIT = 5  # consecutive failures needed to trip...
-ERROR_STREAK_MIN_USERS = 3  # ...if they came from at least this many distinct users
-ERROR_STREAK_HARD_LIMIT = 25  # ...or this many from anyone (covers rarely-used commands)
-ERROR_STREAK_TTL = 24 * 60 * 60  # old errors stop counting after a day without activity
+ERROR_STREAK_LIMIT = 5
+ERROR_STREAK_MIN_USERS = 3
+ERROR_STREAK_HARD_LIMIT = 25
+ERROR_STREAK_TTL = 24 * 60 * 60
 
 _CLEARED_ERROR_STATE: dict[str, Any] = {
     "forced_disabled": False,

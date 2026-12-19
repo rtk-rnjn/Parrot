@@ -17,19 +17,8 @@ from discord.ext import commands
 
 from core.utils.views import NoticeLayout
 
-from .constants import (
-    BOT_DISCUSSION_FOCI,
-    BOT_EMOJI,
-    BOT_NAMES,
-    MODERATOR_STORIES,
-    PHASE_COLOURS,
-    PHASE_EMOJI,
-    ROLE_EMOJI,
-    TEAM_COLOURS,
-    TEAM_EMOJI,
-    WINNER_STYLES,
-    ModeratorStory,
-)
+from .ai import BotViewSnapshot, MafiaAI, build_public_snapshot, build_snapshot
+from .constants import BOT_DISCUSSION_FOCI, BOT_EMOJI, BOT_NAMES, PHASE_COLOURS, PHASE_EMOJI, ROLE_EMOJI, TEAM_COLOURS, TEAM_EMOJI, WINNER_STYLES
 from .engine import ROLE_DEFINITIONS, Elimination, GameConfig, GameState, MafiaEngine, Phase, PlayerState, Role, Team
 from .views import MafiaStatusView, NightActionView, TutorialView, VoteView, content_layout, make_button
 
@@ -41,6 +30,8 @@ _log = logging.getLogger(__name__)
 _MAFIA_ROLES = frozenset({Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE})
 _MAFIA_RESULTS = frozenset({"Mafia", "Godfather", "Consigliere"})
 _RESULT_RE = re.compile(r"^(?:Detective|Consigliere) result for (?P<name>.+): (?:appears )?(?P<result>[^:]+)\.$")
+_MAX_DAY_CHAT_ENTRIES = 40
+_MAX_AI_NOTES_PER_BOT = 8
 
 
 def known_results(game: GameState, user_id: int) -> dict[str, str]:
@@ -85,14 +76,19 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
+        self.ai = MafiaAI(session=getattr(bot, "http_session", None))
         self.games: dict[str, GameState] = {}
         self.games_by_channel: dict[int, str] = {}
         self.views_by_game: dict[str, set[discord.ui.View | discord.ui.LayoutView]] = {}
         self.tutorial_progress: dict[tuple[str, int], set[int]] = {}
         self.completed_tutorials: set[tuple[str, int]] = set()
+        self._reactive_tasks: set[asyncio.Task[None]] = set()
 
     async def cog_unload(self) -> None:
-        tasks = []
+        tasks = list(self._reactive_tasks)
+        for task in tasks:
+            if not task.done():
+                task.cancel()
         for game in self.games.values():
             for task in (game.phase_task, game.status_task, game.bot_task):
                 if task is not None and not task.done():
@@ -103,11 +99,99 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 view.stop()
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
+        await self.ai.close()
+        self._reactive_tasks.clear()
         self.games.clear()
         self.games_by_channel.clear()
         self.views_by_game.clear()
         self.tutorial_progress.clear()
         self.completed_tutorials.clear()
+
+    @staticmethod
+    def _record_day_chat(game: GameState, speaker: str, text: str) -> None:
+        cleaned = " ".join(text.split()).strip()
+        if not cleaned:
+            return
+        if len(cleaned) > 240:  # noqa: PLR2004
+            cleaned = cleaned[:237].rstrip() + "..."
+
+        game.day_chat.append(f"{speaker}: {cleaned}")
+        if len(game.day_chat) > _MAX_DAY_CHAT_ENTRIES:
+            del game.day_chat[:-_MAX_DAY_CHAT_ENTRIES]
+
+    @staticmethod
+    def _record_ai_note(game: GameState, bot_id: int, note: str | None) -> None:
+        if not note:
+            return
+        notes = game.ai_notes.setdefault(bot_id, [])
+        notes.append(note)
+        if len(notes) > _MAX_AI_NOTES_PER_BOT:
+            del notes[:-_MAX_AI_NOTES_PER_BOT]
+
+    def _use_ai(self, game: GameState) -> bool:
+        return game.config.ai_enabled and self.ai.enabled
+
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message) -> None:  # noqa: PLR0911
+        if message.author.bot or message.guild is None:
+            return
+        game_id = self.games_by_channel.get(message.channel.id)
+        if game_id is None:
+            return
+        game = self.games.get(game_id)
+        if game is None or game.phase != Phase.DAY:
+            return
+        player = game.players.get(message.author.id)
+        if player is None or not player.alive or player.is_bot:
+            return
+        content = message.clean_content.strip()
+        if not content:
+            return
+
+        token = game.phase_token
+        self._record_day_chat(game, player.name, content)
+        if not self._use_ai(game):
+            return
+        now = time.monotonic()
+        if now - game.last_ai_reply_at < game.config.ai_reply_cooldown_seconds:
+            return
+        living_bots = [candidate for candidate in game.alive_players if candidate.is_bot]
+        if not living_bots:
+            return
+
+        game.last_ai_reply_at = now
+        mentioned = [bot_player for bot_player in living_bots if bot_player.name.casefold() in content.casefold()]
+        responder = mentioned[0] if mentioned else seeded_rng(game, "reply", len(game.day_chat)).choice(living_bots)
+        task = asyncio.create_task(self._ai_react_to_chat(game, token, responder.user_id), name=f"mafia-ai-reply:{game.game_id}")
+        self._reactive_tasks.add(task)
+        task.add_done_callback(self._reactive_tasks.discard)
+
+    async def _ai_react_to_chat(self, game: GameState, token: int, bot_id: int) -> None:
+        try:
+            async with game.lock:
+                if token != game.phase_token or game.phase != Phase.DAY:
+                    return
+                speaker = game.players.get(bot_id)
+                if speaker is None or not speaker.alive or not speaker.is_bot:
+                    return
+                snapshot = build_snapshot(game, speaker)
+                focus = game.discussion_focus or "evidence"
+            if snapshot is None:
+                return
+            focus_text = next((description for value, _, description in BOT_DISCUSSION_FOCI if value == focus), "the available clues")
+            reply, note = await self.ai.generate_day_reply(snapshot, focus_text)
+            if not reply:
+                return
+            async with game.lock:
+                if token != game.phase_token or game.phase != Phase.DAY:
+                    return
+                self._record_ai_note(game, bot_id, note)
+                self._record_day_chat(game, snapshot.bot_name, reply)
+            await self.announce(game, f"{BOT_EMOJI} **{snapshot.bot_name}:** {reply}")
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            _log.exception("Mafia AI reactive reply failed for game %s", game.game_id)
 
     @commands.group(name="mafia")
     async def mafia(self, ctx: commands.Context[Bot]) -> None:
@@ -166,7 +250,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         game.status_task = asyncio.create_task(self._status_loop(game), name=f"mafia-status:{game.game_id}")
         await self.announce(
             game,
-            f"Role assignment has begun. Your role is private; use `mafia role` to reopen it.\n\n{self.opening_story(game)}",
+            "Role assignment has begun. Your role is private; use `mafia role` to reopen it.",
         )
         await self.deliver_roles(game)
 
@@ -312,7 +396,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 msg = "This game has already started."
                 raise ValueError(msg)
             self.fill_with_bots(game)
-            self.select_story(game)
             MafiaEngine.assign_roles(game)
             self.change_phase_locked(game, Phase.ROLE_ASSIGNMENT)
 
@@ -322,18 +405,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             task.cancel()
         token = game.phase_token
         game.phase_task = asyncio.create_task(self.phase_timer(game, token), name=f"mafia-phase:{game.game_id}:{token}")
-
-    @staticmethod
-    def select_story(game: GameState) -> None:
-        game.story_index = (game.host_id + len(game.players)) % len(MODERATOR_STORIES)
-
-    @staticmethod
-    def story(game: GameState) -> ModeratorStory:
-        return MODERATOR_STORIES[game.story_index]
-
-    def opening_story(self, game: GameState) -> str:
-        story = self.story(game)
-        return f"**{story.title}**\n{story.opening}"
 
     def change_phase_locked(self, game: GameState, phase: Phase) -> None:
         now = time.monotonic()
@@ -348,6 +419,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             game.discussion_focus = None
             game.discussion_event = asyncio.Event()
             game.skip_discussion_votes.clear()
+            game.last_ai_reply_at = 0.0
         game.night_passed.clear()
         game.phase = phase
         game.phase_started_at = now
@@ -376,29 +448,25 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                     return
                 if game.phase == Phase.LOBBY:
                     self.fill_with_bots(game)
-                    self.select_story(game)
                     MafiaEngine.assign_roles(game)
                     self.change_phase_locked(game, Phase.ROLE_ASSIGNMENT)
-                    announcement = "The lobby timer expired. Empty seats were filled with bots; role assignment has begun.\n" + self.opening_story(
-                        game
-                    )
+                    announcement = "The lobby timer expired. Empty seats were filled with bots; role assignment has begun."
                 elif game.phase == Phase.ROLE_ASSIGNMENT:
                     self.change_phase_locked(game, Phase.NIGHT)
                     announcement = phase_context(Phase.NIGHT)
                 elif game.phase == Phase.NIGHT:
                     eliminations, _ = MafiaEngine.resolve_night(game)
                     eliminated_players = eliminations
-                    story = self.story(game)
-                    announcement = f"**{story.dawn}**\n" + self._elimination_text(eliminations, "Night", reveal_roles=game.config.reveal_roles)
+                    announcement = self._elimination_text(eliminations, "Night", reveal_roles=game.config.reveal_roles)
                     winner, winner_ids = MafiaEngine.check_winner(game)
                     if winner:
                         self.finish_locked(game, winner, winner_ids)
                     else:
                         self.change_phase_locked(game, Phase.DAY)
-                        announcement += f"\n\n{story.discussion}\n{phase_context(Phase.DAY)}"
+                        announcement += f"\n\n{phase_context(Phase.DAY)}"
                 elif game.phase == Phase.DAY:
                     self.change_phase_locked(game, Phase.VOTING)
-                    announcement = f"{self.story(game).voting}\n{phase_context(Phase.VOTING)}"
+                    announcement = phase_context(Phase.VOTING)
                 elif game.phase == Phase.VOTING:
                     game.pending_execution, announcement = MafiaEngine.resolve_vote(game)
                     self.change_phase_locked(game, Phase.EXECUTION)
@@ -414,7 +482,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                         self.finish_locked(game, winner, winner_ids)
                     else:
                         self.change_phase_locked(game, Phase.NIGHT)
-                        announcement += f"\n\n{self.story(game).nightfall}\n{phase_context(Phase.NIGHT)}"
+                        announcement += f"\n\n{phase_context(Phase.NIGHT)}"
             for elimination in eliminated_players:
                 await self._send_contextual_dm(
                     elimination.user_id,
@@ -530,7 +598,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 channel = await self.bot.fetch_channel(game.channel_id)
         if isinstance(channel, discord.abc.Messageable):
             with contextlib.suppress(discord.HTTPException):
-                title = f"{PHASE_EMOJI[game.phase.value]} Mafia · {game.phase.value}"
+                title = f"{PHASE_EMOJI[game.phase.value]} Mafia \N{MIDDLE DOT} {game.phase.value}"
                 await channel.send(
                     view=content_layout(title, text, PHASE_COLOURS[game.phase.value]),
                     allowed_mentions=discord.AllowedMentions.none(),
@@ -593,13 +661,13 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         )
         if game.phase == Phase.LOBBY:
             body = (
-                f"**Roster · {len(game.players)}/{game.config.maximum_players}** (minimum {game.config.minimum_players})\n"
+                f"**Roster \N{MIDDLE DOT} {len(game.players)}/{game.config.maximum_players}** (minimum {game.config.minimum_players})\n"
                 f"{roster}\n\n**Host:** <@{game.host_id}>\n"
                 f"**Lobby closes:** {duration_text(game.phase_remaining)}"
             )
             return f"{PHASE_EMOJI[game.phase.value]} Mafia Lobby", body, PHASE_COLOURS[game.phase.value]
 
-        title = f"{PHASE_EMOJI[game.phase.value]} Mafia · {game.phase.value}"
+        title = f"{PHASE_EMOJI[game.phase.value]} Mafia \N{MIDDLE DOT} {game.phase.value}"
         if game.phase == Phase.NIGHT:
             title += f" {game.night_number}"
         elif game.phase == Phase.DAY:
@@ -609,7 +677,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             f"\n**Alive:** {alive_count}/{len(game.players)}",
             f"**Phase timer:** {duration_text(game.phase_remaining)}",
             f"**Game time:** {duration_text(game.active_duration)}",
-            f"**Story:** {self.story(game).title}",
         ]
         if game.phase == Phase.NIGHT:
             eligible = set(MafiaEngine.eligible_night_actions(game)) | set(game.night_actions)
@@ -624,7 +691,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         if game.public_history:
             log_index = max(0, len(game.public_history) - 1 - game.log_offset)
             log = game.public_history[log_index]
-            details.append(f"\n**Moderator log · {log_index + 1}/{len(game.public_history)}**\n> {log}")
+            details.append(f"\n**Moderator log \N{MIDDLE DOT} {log_index + 1}/{len(game.public_history)}**\n> {log}")
         details.append(f"\n**Living players**\n{roster}")
         return title, "\n".join(details), PHASE_COLOURS[game.phase.value]
 
@@ -639,7 +706,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         lines = [
             f"**Team:** {TEAM_EMOJI[definition.team.value]} {definition.team.value}",
             f"**Objective:** {definition.objective}",
-            f"**Ability · {definition.when}:** {ability}",
+            f"**Ability \N{MIDDLE DOT} {definition.when}:** {ability}",
             f"**Restrictions:** {definition.restrictions}",
         ]
         if definition.team == Team.MAFIA:
@@ -662,24 +729,24 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             )
             buttons = (discord.ui.ActionRow(action_button),)
         return content_layout(
-            f"{ROLE_EMOJI[player.role.value]} Your Role · {player.role.value}",
+            f"{ROLE_EMOJI[player.role.value]} Your Role \N{MIDDLE DOT} {player.role.value}",
             "\n\n".join(lines),
             TEAM_COLOURS[definition.team.value],
-            footer="Private role panel · use `mafia role` to reopen",
+            footer="Private role panel \N{MIDDLE DOT} use `mafia role` to reopen",
             thumbnail_url=avatar_url,
             rows=buttons,
             timeout=300,
         )
 
     def roles_view(self) -> discord.ui.LayoutView:
-        sections = ["Public role reference · no assignments are shown."]
+        sections = ["Public role reference \N{MIDDLE DOT} no assignments are shown."]
         for team in Team:
             entries = []
             for role, definition in ROLE_DEFINITIONS.items():
                 if definition.team != team:
                     continue
                 ability = definition.how if definition.ability else "No special ability."
-                entries.append(f"{ROLE_EMOJI[role.value]} **{role.value}** · {definition.objective} {ability} {definition.restrictions}")
+                entries.append(f"{ROLE_EMOJI[role.value]} **{role.value}** \N{MIDDLE DOT} {definition.objective} {ability} {definition.restrictions}")
             sections.append(f"### {TEAM_EMOJI[team.value]} {team.value}\n" + "\n".join(entries))
         return content_layout("\N{SCROLL} Mafia Role Encyclopedia", "\n\n".join(sections), PHASE_COLOURS[Phase.ROLE_ASSIGNMENT.value])
 
@@ -693,26 +760,26 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         role_distribution = ", ".join(f"{role} x{count}" for role, count in sorted(role_counts.items())) or "No roles assigned"
         history = []
         for record in game.eliminations:
-            line = f"{record.name} · {record.phase.value}"
+            line = f"{record.name} \N{MIDDLE DOT} {record.phase.value}"
             if game.config.reveal_roles and record.role is not None:
-                line += f" · {ROLE_EMOJI[record.role.value]} {record.role.value}"
+                line += f" \N{MIDDLE DOT} {ROLE_EMOJI[record.role.value]} {record.role.value}"
             history.append(line)
         history_text = "\n".join(history) or "No eliminations"
         body = (
             f"**Winner:** {game.winner or 'Unknown'}\n**Winning players:** {', '.join(winners) or 'None'}\n"
-            f"**Duration:** {duration_text(game.active_duration)} · Lobby {duration_text(game.lobby_duration)}\n"
-            f"**Players:** {len(game.players)} · **Days/Nights:** {game.phase_counts[Phase.DAY]}/{game.phase_counts[Phase.NIGHT]}\n"
-            f"**Votes:** {game.total_votes_cast} · **Mafia eliminated:** {mafia_eliminated}/{mafia_total}\n"
+            f"**Duration:** {duration_text(game.active_duration)} \N{MIDDLE DOT} Lobby {duration_text(game.lobby_duration)}\n"
+            f"**Players:** {len(game.players)} \N{MIDDLE DOT} **Days/Nights:** {game.phase_counts[Phase.DAY]}/{game.phase_counts[Phase.NIGHT]}\n"
+            f"**Votes:** {game.total_votes_cast} \N{MIDDLE DOT} **Mafia eliminated:** {mafia_eliminated}/{mafia_total}\n"
             f"**Survivors:** {', '.join(survivors) or 'None'}\n\n"
             f"**Role distribution:** {role_distribution}\n\n"
             f"**Elimination history**\n{history_text}\n\n"
-            f"**Phase time**\nLobby {duration_text(game.phase_durations[Phase.LOBBY])} · "
-            f"Roles {duration_text(game.phase_durations[Phase.ROLE_ASSIGNMENT])} · Night {duration_text(game.phase_durations[Phase.NIGHT])}\n"
-            f"Day {duration_text(game.phase_durations[Phase.DAY])} · Voting {duration_text(game.phase_durations[Phase.VOTING])} · "
+            f"**Phase time**\nLobby {duration_text(game.phase_durations[Phase.LOBBY])} \N{MIDDLE DOT} "
+            f"Roles {duration_text(game.phase_durations[Phase.ROLE_ASSIGNMENT])} \N{MIDDLE DOT} Night {duration_text(game.phase_durations[Phase.NIGHT])}\n"
+            f"Day {duration_text(game.phase_durations[Phase.DAY])} \N{MIDDLE DOT} Voting {duration_text(game.phase_durations[Phase.VOTING])} \N{MIDDLE DOT} "
             f"Execution {duration_text(game.phase_durations[Phase.EXECUTION])}"
         )
         emoji, colour = WINNER_STYLES.get(game.winner or "", ("\N{CHEQUERED FLAG}", PHASE_COLOURS[Phase.GAME_OVER.value]))
-        return content_layout(f"{emoji} Mafia Game Over · {game.winner or 'No winner'}", body, colour)
+        return content_layout(f"{emoji} Mafia Game Over \N{MIDDLE DOT} {game.winner or 'No winner'}", body, colour)
 
     def _elimination_text(self, eliminations: list[Elimination], phase_name: str, *, reveal_roles: bool) -> str:
         if not eliminations:
@@ -848,10 +915,9 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         except Exception:  # noqa: BLE001
             _log.exception("Mafia bot turn failed for game %s", game.game_id)
 
-    async def bot_night_actions(self, game: GameState, token: int) -> None:
-        mafia_roles = {Role.MAFIA, Role.GODFATHER, Role.CONSIGLIERE}
-        human_mafia = [p for p in game.alive_players if not p.is_bot and p.role in mafia_roles]
-        bot_mafia = [p for p in game.alive_players if p.is_bot and p.role in mafia_roles]
+    async def bot_night_actions(self, game: GameState, token: int) -> None:  # noqa: PLR0912, PLR0915
+        human_mafia = [p for p in game.alive_players if not p.is_bot and p.role in _MAFIA_ROLES]
+        bot_mafia = [p for p in game.alive_players if p.is_bot and p.role in _MAFIA_ROLES]
         if human_mafia and bot_mafia:
             deadline = time.monotonic() + min(game.config.bot_mafia_wait_seconds, game.config.night_seconds / 2)
             while time.monotonic() < deadline and not any(p.user_id in game.night_actions for p in human_mafia):
@@ -859,6 +925,9 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                     return
                 await asyncio.sleep(min(0.5, max(0, deadline - time.monotonic())))
 
+        pending: list[tuple[int, str, list[PlayerState], BotViewSnapshot | None]] = []
+        chosen_mafia_target: int | None = None
+        teammate_name: str | None = None
         async with game.lock:
             if token != game.phase_token or game.phase != Phase.NIGHT:
                 return
@@ -870,27 +939,51 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             ]
             shared = Counter(human_mafia_targets).most_common(1)
             chosen_mafia_target = shared[0][0] if shared else None
-
+            if chosen_mafia_target in game.players:
+                teammate_name = game.players[chosen_mafia_target].name
+            public = build_public_snapshot(game) if self._use_ai(game) else None
             for user_id, ability in eligible.items():
                 player = game.players[user_id]
                 if not player.is_bot or user_id in game.night_actions:
                     continue
+                targets = MafiaEngine.valid_targets(game, user_id)
+                snapshot = build_snapshot(game, player, public=public) if public is not None else None
+                pending.append((user_id, ability, targets, snapshot))
 
+        ai_batch = [(snapshot, ability, targets) for _, ability, targets, snapshot in pending if snapshot is not None and targets]
+        ai_choices = await self.ai.choose_night_actions(ai_batch, teammate_target_name=teammate_name) if ai_batch else {}
+
+        async with game.lock:
+            if token != game.phase_token or game.phase != Phase.NIGHT:
+                return
+            for user_id, ability, _, _ in pending:
+                player = game.players.get(user_id)
+                if player is None or not player.alive or user_id in game.night_actions:
+                    continue
                 targets = MafiaEngine.valid_targets(game, user_id)
                 if not targets:
                     game.night_passed.add(user_id)
                     continue
 
+                valid_ids = {candidate.user_id for candidate in targets}
+                decided, ai_target, note = ai_choices.get(user_id, (False, None, None))
+                self._record_ai_note(game, user_id, note)
+
                 target: PlayerState | None = None
-                if ability == "mafia_attack" and chosen_mafia_target is not None:
-                    target = next((t for t in targets if t.user_id == chosen_mafia_target), None)
+                if decided:
+                    if ai_target is not None and ai_target.user_id in valid_ids:
+                        target = ai_target
+                    elif ai_target is None:
+                        game.night_passed.add(user_id)
+                        continue
+                if target is None and ability == "mafia_attack" and chosen_mafia_target in valid_ids:
+                    target = next((candidate for candidate in targets if candidate.user_id == chosen_mafia_target), None)
                 if target is None:
                     target = self.bot_target(game, player, targets, ability)
 
                 if target is None:
                     game.night_passed.add(user_id)
                     continue
-
                 if ability == "mafia_attack":
                     chosen_mafia_target = target.user_id
                 MafiaEngine.submit_night_action(game, user_id, target.user_id)
@@ -960,7 +1053,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             return rng.choice([player for player in targets if mentions[player.user_id] == fewest])
         return rng.choice(targets)
 
-    async def _bot_day_chatter(self, game: GameState, token: int) -> None:
+    async def _bot_day_chatter(self, game: GameState, token: int) -> None:  # noqa: PLR0912
         if token != game.phase_token or game.phase != Phase.DAY:
             return
         humans = [player for player in game.alive_players if not player.is_bot]
@@ -978,32 +1071,74 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         focus = game.discussion_focus or "evidence"
         focus_text = next((description for value, _, description in BOT_DISCUSSION_FOCI if value == focus), "the available clues")
         offset = (game.day_number - 1) % len(bots)
-        speakers = bots[offset:] + bots[:offset]
+        speakers = (bots[offset:] + bots[:offset])[:3]
+
+        ai_lines: dict[int, tuple[str, str | None]] = {}
+        if self._use_ai(game):
+            async with game.lock:
+                if token != game.phase_token or game.phase != Phase.DAY:
+                    return
+                public = build_public_snapshot(game)
+                snapshots = [snap for speaker in speakers if (snap := build_snapshot(game, speaker, public=public)) is not None]
+            if snapshots:
+                generated = await self.ai.generate_day_round(snapshots, focus_text)
+                ai_lines = {bot_id: (msg, note) for bot_id, msg, note in generated}
+
         previous_speaker: str | None = None
         previous_target: str | None = None
-        for speaker in speakers[:3]:
+        for speaker in speakers:
             if token != game.phase_token or game.phase != Phase.DAY:
                 return
-            target = self.bot_discussion_target(game, speaker, focus)
-            target_name = target.name if target else "anyone"
-            if previous_speaker is None:
-                message = f"{speaker.name}: Looking at {focus_text}, I think we should ask **{target_name}** to explain."
+            if speaker.user_id in ai_lines:
+                ai_line, ai_note = ai_lines[speaker.user_id]
+                self._record_ai_note(game, speaker.user_id, ai_note)
+                self._record_day_chat(game, speaker.name, ai_line)
+                await self.announce(game, f"{BOT_EMOJI} **{speaker.name}:** {ai_line}")
             else:
-                message = f"{speaker.name}: I hear {previous_speaker}, but **{target_name}** still needs to answer about {focus_text}."
-                if previous_target and previous_target != target_name:
-                    message += f" I don't think {previous_target} is our only lead."
-            await self.announce(game, f"{BOT_EMOJI} **{message}**")
+                target = self.bot_discussion_target(game, speaker, focus)
+                target_name = target.name if target else "anyone"
+                if previous_speaker is None:
+                    message = f"{speaker.name}: Looking at {focus_text}, I think we should ask **{target_name}** to explain."
+                else:
+                    message = f"{speaker.name}: I hear {previous_speaker}, but **{target_name}** still needs to answer about {focus_text}."
+                    if previous_target and previous_target != target_name:
+                        message += f" I don't think {previous_target} is our only lead."
+                self._record_day_chat(game, speaker.name, message.removeprefix(f"{speaker.name}: "))
+                await self.announce(game, f"{BOT_EMOJI} **{message}**")
+                previous_target = target_name
+
             previous_speaker = speaker.name
-            previous_target = target_name
             await asyncio.sleep(game.config.bot_action_delay_seconds)
         await self.update_game_message(game)
 
-    async def bot_votes(self, game: GameState, token: int) -> None:
+    async def bot_votes(self, game: GameState, token: int) -> None:  # noqa: PLR0912
+        pending: list[tuple[int, list[PlayerState], BotViewSnapshot | None]] = []
+        public_tally: dict[str, int] = {}
         async with game.lock:
             if token != game.phase_token or game.phase != Phase.VOTING:
                 return
+            if game.config.public_voting:
+                counts = Counter(target for target in game.votes.values() if target is not None)
+                public_tally = {game.players[uid].name: count for uid, count in counts.items() if uid in game.players}
+            public = build_public_snapshot(game) if self._use_ai(game) else None
             for player in game.alive_players:
                 if not player.is_bot or player.user_id in game.votes:
+                    continue
+                targets = [candidate for candidate in game.alive_players if candidate.user_id != player.user_id]
+                if player.role in _MAFIA_ROLES:
+                    targets = [candidate for candidate in targets if candidate.role not in _MAFIA_ROLES]
+                snapshot = build_snapshot(game, player, public=public) if public is not None else None
+                pending.append((player.user_id, targets, snapshot))
+
+        ai_batch = [(snapshot, targets) for _, targets, snapshot in pending if snapshot is not None and targets]
+        ai_votes = await self.ai.choose_votes(ai_batch, current_tally=public_tally) if ai_batch else {}
+
+        async with game.lock:
+            if token != game.phase_token or game.phase != Phase.VOTING:
+                return
+            for user_id, _, _ in pending:
+                player = game.players.get(user_id)
+                if player is None or not player.alive or user_id in game.votes:
                     continue
                 targets = [candidate for candidate in game.alive_players if candidate.user_id != player.user_id]
                 if player.role in _MAFIA_ROLES:
@@ -1011,6 +1146,17 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 if not targets:
                     MafiaEngine.cast_vote(game, player.user_id, None)
                     continue
+
+                valid_ids = {candidate.user_id for candidate in targets}
+                decided, ai_target, note = ai_votes.get(user_id, (False, None, None))
+                self._record_ai_note(game, user_id, note)
+                if decided:
+                    if ai_target is None:
+                        MafiaEngine.cast_vote(game, player.user_id, None)
+                        continue
+                    if ai_target.user_id in valid_ids:
+                        MafiaEngine.cast_vote(game, player.user_id, ai_target.user_id)
+                        continue
 
                 target = self.bot_discussion_target(game, player, game.discussion_focus or "evidence")
                 results = known_results(game, player.user_id)

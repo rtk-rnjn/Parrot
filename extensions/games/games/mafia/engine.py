@@ -166,6 +166,8 @@ class GameConfig:
     minimum_phase_seconds: float = 5
     bot_action_delay_seconds: float = 1.5
     bot_mafia_wait_seconds: float = 8
+    ai_enabled: bool = True
+    ai_reply_cooldown_seconds: float = 12.0
     reveal_roles: bool = True
     public_voting: bool = False
     majority_vote: bool = False
@@ -224,7 +226,9 @@ class GameState:
     private_results: dict[int, list[str]] = field(default_factory=dict)
     eliminations: list[Elimination] = field(default_factory=list)
     public_history: list[str] = field(default_factory=list)
-    story_index: int = 0
+    day_chat: list[str] = field(default_factory=list)
+    ai_notes: dict[int, list[str]] = field(default_factory=dict)
+    last_ai_reply_at: float = 0.0
     discussion_focus: str | None = None
     log_offset: int = 0
     phase_durations: defaultdict[Phase, float] = field(default_factory=lambda: defaultdict(float))

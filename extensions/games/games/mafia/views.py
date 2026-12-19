@@ -126,7 +126,7 @@ class MafiaStatusView(discord.ui.LayoutView):
                 )
             )
         self.container.add_item(discord.ui.Separator())
-        self.container.add_item(discord.ui.TextDisplay("-# `mafia guide` · `mafia tutorial` · `mafia roles`"))
+        self.container.add_item(discord.ui.TextDisplay("-# `mafia guide` \N{MIDDLE DOT} `mafia tutorial` \N{MIDDLE DOT} `mafia roles`"))
         self.add_item(self.container)
 
     async def _game(self, interaction: discord.Interaction) -> GameState | None:
@@ -212,7 +212,7 @@ class MafiaStatusView(discord.ui.LayoutView):
             await self.cog.send_notice(interaction, str(error))
             return
         await self.cog.send_notice(interaction, "The game is starting; your role will be sent privately.")
-        await self.cog.announce(game, self.cog.opening_story(game))
+        await self.cog.announce(game, "Role assignment has begun. Your role is private; use `mafia role` to reopen it.")
         await self.cog.deliver_roles(game)
         await self.cog.update_game_message(game)
 
@@ -280,7 +280,7 @@ class DiscussionFocusSelect(discord.ui.Select):
             game.discussion_event.set()
         label = next(label for value, label, _ in BOT_DISCUSSION_FOCI if value == focus)
         await interaction.response.defer()
-        await self.cog.announce(game, f"The moderator asks the town to **{label.lower()}**.")
+        await self.cog.announce(game, f"Discussion focus set to: **{label.lower()}**.")
         await self.cog.update_game_message(game)
 
 

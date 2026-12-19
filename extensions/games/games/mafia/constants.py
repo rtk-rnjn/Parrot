@@ -2,46 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Final
-
-
-@dataclass(frozen=True, slots=True)
-class ModeratorStory:
-    title: str
-    opening: str
-    dawn: str
-    discussion: str
-    voting: str
-    nightfall: str
-
-
-MODERATOR_STORIES: Final[tuple[ModeratorStory, ...]] = (
-    ModeratorStory(
-        "Fog over Greyharbor",
-        "Fog rolls into Greyharbor and seals the old port. By sunrise, every familiar face is a possible stranger.",
-        "The harbor bells ring through the fog. The town gathers beneath the lighthouse to count who made it back.",
-        "Rain taps against the lighthouse windows. Every pause in the conversation sounds like an answer.",
-        "The harbor council calls for a decision. One name must be put to the town.",
-        "The lighthouse goes dark. Somewhere beyond the breakwater, a door opens.",
-    ),
-    ModeratorStory(
-        "The Last Train from Bellweather",
-        "The last train stops between stations. The doors open onto an empty platform, though nobody remembers leaving the carriage.",
-        "At first light, the conductor checks every seat. One ticket is still warm, and one passenger is missing.",
-        "The carriage lights flicker as the survivors compare what they heard in the night.",
-        "The station clock strikes. The passengers must decide who will leave the train.",
-        "The train lurches forward into the dark, carrying the unanswered questions with it.",
-    ),
-    ModeratorStory(
-        "A Shadow in the Glasshouse",
-        "A storm traps the guests inside the glasshouse. Rain blurs every window until the garden looks like a maze.",
-        "The groundskeeper unlocks the doors at dawn. A trail of broken glass leads back toward the sleeping quarters.",
-        "The guests circle the long table, watching reflections as carefully as one another.",
-        "The caretaker places the guest book on the table. The group must choose whose name to cross out.",
-        "The storm gathers again, and the glasshouse throws every shadow back at its owner.",
-    ),
-)
 
 BOT_DISCUSSION_FOCI: Final[tuple[tuple[str, str, str], ...]] = (
     ("evidence", "Follow the night evidence", "the clues left by the night"),
@@ -155,7 +116,7 @@ TUTORIAL_PAGES: Final[tuple[tuple[str, str], ...]] = (
             "and the host's lobby is topped up to the minimum with bots. The host can also add or remove bots with the "
             "**+ Bot** / **- Bot** buttons. Bots play every role, follow their team's goals, coordinate (Mafia bots wait for "
             "a human teammate), vote and debate one another during the day. In solo games, choose a discussion focus from "
-            "the game panel to guide their deterministic responses. Browse older announcements with the panel's log buttons. "
+            "the game panel to guide their responses. Browse older announcements with the panel's log buttons. "
             "Bot names carry a \N{ROBOT FACE}."
         ),
     ),

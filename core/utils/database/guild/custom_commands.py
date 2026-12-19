@@ -138,6 +138,7 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
         ignored_roles: list[int] | None = None,
         ignored_channels: list[int] | None = None,
         require_prefix: bool = True,
+        regex: bool = False,
     ) -> bool:
         now = discord.utils.utcnow()
         result = await self.custom_commands_collection.update_one(
@@ -149,6 +150,7 @@ class _GuildCustomCommandsMixin(DatabaseMixin):
                     "ignored_channels": ignored_channels or [],
                     "enabled": True,
                     "require_prefix": require_prefix,
+                    "regex": regex,
                     "created_at": now,
                     "updated_at": now,
                     "forced_disabled": False,

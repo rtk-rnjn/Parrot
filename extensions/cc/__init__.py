@@ -4,11 +4,11 @@ import datetime as dt
 import functools
 import logging
 import math
-import re
 import time
 from typing import TYPE_CHECKING, Annotated
 
 import discord
+import re2 as re
 from colorama import Fore
 from discord.ext import commands
 
@@ -36,6 +36,31 @@ LOGS_SHOWN = 10
 LOG_ENTRY_LIMIT = 300
 SELECT_LIMIT = 25
 COMMAND_SNAPSHOT_TTL_SECONDS = 30
+
+REGEX_PREFIX = "re:"
+MAX_REGEX_LENGTH = 64
+MAX_TRIGGER_LENGTH = 64
+# Heuristic ReDoS guard: rejects quantified groups that contain a quantifier or an alternation, e.g. `(a+)+` or `(a|aa)*`.
+_UNSAFE_REGEX = re.compile(r"\((?:[^()\\]|\\.)*[+*|](?:[^()\\]|\\.)*\)[+*{]")
+
+
+def compile_trigger_pattern(pattern: str) -> re.Pattern[str]:
+    """Compile a regex command trigger, raising ValueError if it is invalid or unsafe."""
+    if len(pattern) > MAX_REGEX_LENGTH:
+        msg = f"regex triggers are limited to {MAX_REGEX_LENGTH} characters"
+        raise ValueError(msg)
+    if _UNSAFE_REGEX.search(pattern):
+        msg = "nested quantifiers and quantified alternations like `(a+)+` or `(a|b)*` are not allowed"
+        raise ValueError(msg)
+    try:
+        compiled = re.compile(pattern, re.IGNORECASE)
+    except re.error as error:
+        msg = f"invalid regex: {error}"
+        raise ValueError(msg) from error
+    if compiled.fullmatch("") is not None:
+        msg = "the regex must not match an empty trigger"
+        raise ValueError(msg)
+    return compiled
 
 
 def trigger_text(command: CustomCommandModel, prefix: str) -> str:
@@ -101,9 +126,9 @@ class CommandEditorModal(discord.ui.Modal):
 
         if existing is None:
             self.name_input = discord.ui.TextInput(
-                label="Command name",
-                placeholder="welcome",
-                max_length=32,
+                label="Command name (re: prefix for regex)",
+                placeholder="welcome  or  re:\\d+",
+                max_length=len(REGEX_PREFIX) + MAX_REGEX_LENGTH,
                 required=True,
             )
             self.add_item(self.name_input)
@@ -167,8 +192,14 @@ class CommandEditorModal(discord.ui.Modal):
         response: str,
         *,
         require_prefix: bool,
+        regex: bool,
     ) -> str | None:
-        if not VALID_COMMAND_NAME.match(name):
+        if regex:
+            try:
+                compile_trigger_pattern(name)
+            except ValueError as error:
+                return f"`{name.replace(chr(96), chr(39))}` is not a valid regex: {error}"
+        elif not VALID_COMMAND_NAME.match(name):
             return f"`{name}` is not a valid command name. Use only letters, numbers, underscores, and hyphens."
 
         try:
@@ -176,7 +207,7 @@ class CommandEditorModal(discord.ui.Modal):
         except SandboxRenderError as error:
             return f"Template error: {error}"
 
-        if require_prefix:
+        if require_prefix and not regex:
             existing_bot_command = interaction.client.get_command(name)
             if existing_bot_command is not None:
                 help_line = f"\n-# Help: {existing_bot_command.help}" if existing_bot_command.help else ""
@@ -192,15 +223,19 @@ class CommandEditorModal(discord.ui.Modal):
 
         if self.existing is not None:
             name = self.existing["name"]
+            is_regex = bool(self.existing.get("regex", False))
         elif self.name_input is not None:
-            name = self.name_input.value.strip().lower()
+            raw_name = self.name_input.value.strip()
+            is_regex = raw_name.lower().startswith(REGEX_PREFIX)
+            # Regex escapes are case-sensitive (\d vs \D), so only plain names are lowercased.
+            name = raw_name[len(REGEX_PREFIX) :].strip() if is_regex else raw_name.lower()
         else:
             return
 
         response = self.response_input.value.strip()
         require_prefix = self.prefix_checkbox.value
 
-        error = self.validate(interaction, name, response, require_prefix=require_prefix)
+        error = self.validate(interaction, name, response, require_prefix=require_prefix, regex=is_regex)
         if error is not None:
             await interaction.response.send_message(error, ephemeral=True)
             return
@@ -215,7 +250,7 @@ class CommandEditorModal(discord.ui.Modal):
         }
         database = interaction.client.database
         if self.existing is None:
-            success = await database.add_custom_command(**options)
+            success = await database.add_custom_command(**options, regex=is_regex)
             failure = f"A command with the name `{name}` already exists."
             notice = f"Custom command `{name}` has been created."
         else:
@@ -277,6 +312,8 @@ class CustomCommandPanel(BaseLayoutView):
             badges.append("disabled")
         if command.get("forced_disabled"):
             badges.append("auto-disabled")
+        if command.get("regex", False):
+            badges.append("regex")
         if not command.get("require_prefix", True):
             badges.append("no prefix")
         suffix = f" \N{MIDDLE DOT} {' \N{MIDDLE DOT} '.join(badges)}" if badges else ""
@@ -542,21 +579,56 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         self.bot = bot
         self._cooldown_mapping = commands.CooldownMapping.from_cooldown(10, 10.0, commands.BucketType.guild)
         self._user_cooldown_mapping = commands.CooldownMapping.from_cooldown(3, 10.0, commands.BucketType.member)
-        self._command_snapshot: dict[int, tuple[float, set[str]]] = {}
+        self._command_snapshot: dict[int, tuple[float, set[str], list[tuple[re.Pattern[str], str]]]] = {}
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
-    async def _known_custom_command_names(self, guild_id: int) -> set[str]:
+    async def _command_triggers(self, guild_id: int) -> tuple[set[str], list[tuple[re.Pattern[str], str]]]:
+        """Return the runnable plain command names and compiled regex triggers of a guild (cached briefly)."""
         cached = self._command_snapshot.get(guild_id)
         now = time.monotonic()
         if cached is not None and now - cached[0] < COMMAND_SNAPSHOT_TTL_SECONDS:
-            return cached[1]
-        commands = await self.bot.database.get_custom_commands(guild_id)
-        names = {command["name"] for command in commands if command.get("enabled", True) and not command.get("forced_disabled", False)}
-        self._command_snapshot[guild_id] = (now, names)
-        return names
+            return cached[1], cached[2]
+
+        names: set[str] = set()
+        patterns: list[tuple[re.Pattern[str], str]] = []
+        for command in await self.bot.database.get_custom_commands(guild_id):
+            if not command.get("enabled", True) or command.get("forced_disabled", False):
+                continue
+            if not command.get("regex", False):
+                names.add(command["name"])
+                continue
+            try:
+                patterns.append((compile_trigger_pattern(command["name"]), command["name"]))
+            except ValueError:
+                _log.warning("Skipping invalid regex custom command %r in guild %s", command["name"], guild_id)
+        patterns.sort(key=lambda item: item[1])
+        self._command_snapshot[guild_id] = (now, names, patterns)
+        return names, patterns
+
+    @staticmethod
+    def _resolve_trigger(
+        trigger: str,
+        names: set[str],
+        patterns: list[tuple[re.Pattern[str], str]],
+    ) -> tuple[str, re.Match[str] | None] | None:
+        """Exact names win; otherwise the first regex (sorted by pattern) that matches the whole trigger."""
+        if trigger in names:
+            return trigger, None
+        for pattern, command_name in patterns:
+            if (match := pattern.fullmatch(trigger)) is not None:
+                return command_name, match
+        return None
 
     def _invalidate_command_snapshot(self, guild_id: int) -> None:
         self._command_snapshot.pop(guild_id, None)
+
+    async def _find_command(self, guild_id: int, name: str) -> CustomCommandModel | None:
+        """Look a command up by its stored name, falling back to the lowercased spelling (regex names keep their case)."""
+        database = self.bot.database
+        command = await database.get_custom_command(guild_id=guild_id, name=name)
+        if command is None and name != name.lower():
+            command = await database.get_custom_command(guild_id=guild_id, name=name.lower())
+        return command
 
     async def open_panel(self, ctx: commands.Context[Bot], *, selected: str | None = None) -> None:
         if TYPE_CHECKING:
@@ -600,7 +672,14 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         view = PaginationView(author=ctx.author, items=embeds)
         await view.start(ctx)
 
-    def prepare_context(self, ctx: commands.Context[Bot]) -> dict[str, object]:
+    @staticmethod
+    def _match_variable(match: re.Match[str] | None) -> dict[str, object]:
+        """Expose a regex match to templates as plain data: `match.trigger`, `match.groups` and `match.named`."""
+        if match is None:
+            return {"trigger": "", "groups": [], "named": {}}
+        return {"trigger": match.group(0), "groups": list(match.groups(default="")), "named": match.groupdict(default="")}
+
+    def prepare_context(self, ctx: commands.Context[Bot], match: re.Match[str] | None = None) -> dict[str, object]:
         if TYPE_CHECKING:
             assert ctx.guild is not None
             assert isinstance(ctx.author, discord.Member)
@@ -611,6 +690,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
             "guild": Server(_guild=ctx.guild),
             "author": Member(_member=ctx.author),
             "message": Message(_message=ctx.message),
+            "match": self._match_variable(match),
             "database": ServerDatabase(
                 guild=ctx.guild,
                 get_func=internal_db.get,
@@ -632,6 +712,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         ctx: commands.Context[Bot],
         response: str,
         name: str,
+        match: re.Match[str] | None = None,
     ) -> tuple[str | None, ActionQueue | None]:
         if TYPE_CHECKING:
             assert ctx.guild is not None
@@ -639,7 +720,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
 
         queue = ActionQueue(command_name=name, trigger_user_id=ctx.author.id)
         try:
-            rendered = await render_sandboxed(response, action_queue=queue, **self.prepare_context(ctx))
+            rendered = await render_sandboxed(response, action_queue=queue, **self.prepare_context(ctx, match))
             return rendered, queue
         except SandboxRenderError as error:
             _log.warning(
@@ -694,12 +775,14 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
 
         prefixed = context.prefix is not None and bool(context.invoked_with)
         word = context.invoked_with if prefixed else message.content.split(maxsplit=1)[0]
-        name = (word or "").lower()
-        if not VALID_COMMAND_NAME.match(name):
+        trigger = (word or "").lower()
+        if not trigger or len(trigger) > MAX_TRIGGER_LENGTH:
             return
-        known_names = await self._known_custom_command_names(message.guild.id)
-        if name not in known_names:
+        names, patterns = await self._command_triggers(message.guild.id)
+        resolved = self._resolve_trigger(trigger, names, patterns)
+        if resolved is None:
             return
+        name, match = resolved
 
         if not await self.bot.database.is_custom_command_runnable(guild_id=message.guild.id, name=name):
             return
@@ -748,7 +831,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if response is None:
             return
 
-        rendered, queue = await self._render_custom_command(context, response, name)
+        rendered, queue = await self._render_custom_command(context, response, name, match)
         if rendered is None:
             return
 
@@ -784,13 +867,12 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if TYPE_CHECKING:
             assert ctx.guild is not None
 
-        name = name.lower()
-        command = await self.bot.database.get_custom_command(guild_id=ctx.guild.id, name=name)
+        command = await self._find_command(ctx.guild.id, name)
         if command is None:
             await ctx.reply(f"No command with the name `{name}` exists.")
             return
 
-        await self.open_panel(ctx, selected=name)
+        await self.open_panel(ctx, selected=command["name"])
 
     @cc.command(name="delete")
     @commands.has_permissions(administrator=True)
@@ -803,7 +885,12 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if TYPE_CHECKING:
             assert ctx.guild is not None
 
-        name = name.lower()
+        command = await self._find_command(ctx.guild.id, name)
+        if command is None:
+            await ctx.reply(f"No command with the name `{name}` exists.")
+            return
+
+        name = command["name"]
         result = await self.bot.database.delete_custom_command(guild_id=ctx.guild.id, name=name)
         if not result:
             await ctx.reply(f"No command with the name `{name}` exists.")
@@ -824,15 +911,20 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if TYPE_CHECKING:
             assert ctx.guild is not None
 
-        old_name, new_name = old_name.lower(), new_name.lower()
+        new_name = new_name.lower()
         if not VALID_COMMAND_NAME.match(new_name):
             await ctx.reply(f"`{new_name}` is not a valid command name. Use only letters, numbers, underscores, and hyphens.")
             return
 
-        command = await self.bot.database.get_custom_command(guild_id=ctx.guild.id, name=old_name)
+        command = await self._find_command(ctx.guild.id, old_name)
         if command is None:
             await ctx.reply(f"No command with the name `{old_name}` exists.")
             return
+
+        if command.get("regex", False):
+            await ctx.reply("Regex commands can't be renamed. Delete it and create a new one instead.")
+            return
+        old_name = command["name"]
 
         if command.get("require_prefix", True) and self.bot.get_command(new_name) is not None:
             await ctx.reply(f"`{new_name}` is already a bot command. Please choose a different name.")

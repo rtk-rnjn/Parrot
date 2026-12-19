@@ -15,6 +15,8 @@ class CustomCommand(TypedDict):
     ignored_channels: list[int]
     enabled: bool
     require_prefix: NotRequired[bool]
+    # When True, `name` is a regular expression matched (case-insensitively) against the whole first word.
+    regex: NotRequired[bool]
 
     # Usage counters. New commands start at 0; legacy documents may still hold None until migrated.
     successful_uses: NotRequired[int | None]

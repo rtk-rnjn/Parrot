@@ -629,6 +629,7 @@ CUSTOM_COMMAND = obj(
         "ignored_channels": array_of(INT),
         "enabled": BOOL,
         "require_prefix": BOOL,
+        "regex": BOOL,
         "forced_disabled": nullable(BOOL),
         "forced_disabled_at": nullable(DATE),
         "last_error": nullable(STR),
@@ -640,6 +641,7 @@ CUSTOM_COMMAND = obj(
     },
     optional=[
         "require_prefix",
+        "regex",
         "created_at",
         "updated_at",
         "forced_disabled",

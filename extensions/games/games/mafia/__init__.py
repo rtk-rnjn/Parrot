@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 import discord
 from discord.ext import commands
 
+from core.utils.paginator import PaginationLayout
 from core.utils.views import NoticeLayout
 
 from .ai import BotViewSnapshot, MafiaAI, build_public_snapshot, build_snapshot
@@ -32,6 +33,7 @@ _MAFIA_RESULTS = frozenset({"Mafia", "Godfather", "Consigliere"})
 _RESULT_RE = re.compile(r"^(?:Detective|Consigliere|Peeping-Tom) result for (?P<name>.+): (?:appears )?(?P<result>[^:]+)\.$")
 _MAX_DAY_CHAT_ENTRIES = 40
 _MAX_AI_NOTES_PER_BOT = 8
+_ROLES_PER_PAGE = 4
 
 
 def known_results(game: GameState, user_id: int) -> dict[str, str]:
@@ -414,7 +416,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     @mafia.command(name="roles")
     async def roles(self, ctx: commands.Context[Bot]) -> None:
         """View the public role encyclopedia."""
-        await ctx.reply(view=self.roles_view())
+        await self.roles_view(ctx.author).start(ctx)
 
     def join(self, game: GameState, user: discord.User | discord.Member) -> None:
         if game.phase != Phase.LOBBY:
@@ -976,17 +978,39 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             timeout=300,
         )
 
-    def roles_view(self) -> discord.ui.LayoutView:
-        sections = ["Public role reference \N{MIDDLE DOT} no assignments are shown."]
+    def roles_view(
+        self,
+        author: discord.User | discord.Member,
+        *,
+        hide_quit_button: bool = False,
+    ) -> PaginationLayout:
+        pages: list[list[discord.ui.Item]] = []
+        passive_roles = {Role.MAYOR, Role.GRANDMA, Role.INFORMANT, Role.JESTER}
         for team in Team:
             entries = []
             for role, definition in ROLE_DEFINITIONS.items():
                 if definition.team != team:
                     continue
-                ability = definition.how if definition.ability or role in {Role.MAYOR, Role.GRANDMA, Role.INFORMANT} else "No special ability."
-                entries.append(f"{ROLE_EMOJI[role.value]} **{role.value}** \N{MIDDLE DOT} {definition.objective} {ability} {definition.restrictions}")
-            sections.append(f"### {TEAM_EMOJI[team.value]} {team.value}\n" + "\n".join(entries))
-        return content_layout("\N{SCROLL} Mafia Role Encyclopedia", "\n\n".join(sections), PHASE_COLOURS[Phase.ROLE_ASSIGNMENT.value])
+                ability = definition.how if definition.ability or role in passive_roles else "No special ability."
+                entries.append(
+                    f"{ROLE_EMOJI[role.value]} **{role.value}** \N{MIDDLE DOT} {definition.objective}\n-# {ability} {definition.restrictions}"
+                )
+            chunks = list(discord.utils.as_chunks(entries, _ROLES_PER_PAGE))
+            for index, chunk in enumerate(chunks, start=1):
+                suffix = f" ({index}/{len(chunks)})" if len(chunks) > 1 else ""
+                heading = f"### {TEAM_EMOJI[team.value]} {team.value}{suffix}"
+                pages.append([discord.ui.TextDisplay(f"{heading}\n\n" + "\n\n".join(chunk))])
+
+        view = PaginationLayout(
+            author,
+            header=discord.ui.TextDisplay("## \N{SCROLL} Mafia Role Encyclopedia"),
+            footer=discord.ui.TextDisplay("-# Public role reference \N{MIDDLE DOT} no assignments are shown."),
+            items=pages,
+            hide_quit_button=hide_quit_button,
+            timeout=180.0,
+        )
+        view.container.accent_colour = discord.Colour(PHASE_COLOURS[Phase.ROLE_ASSIGNMENT.value])
+        return view
 
     def results_view(self, game: GameState) -> discord.ui.LayoutView:
         mafia_eliminated = sum(record.role in MAFIA_ROLES for record in game.eliminations)

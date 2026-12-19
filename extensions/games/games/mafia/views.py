@@ -457,7 +457,8 @@ class TutorialView(discord.ui.LayoutView):
         self.stop()
 
     async def roles(self, interaction: discord.Interaction) -> None:
-        await interaction.response.send_message(view=self.cog.roles_view(), ephemeral=True)
+        view = self.cog.roles_view(interaction.user, hide_quit_button=True)
+        await interaction.response.send_message(view=view, ephemeral=True)
 
     async def commands(self, interaction: discord.Interaction) -> None:
         command_list = (

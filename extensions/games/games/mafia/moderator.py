@@ -192,7 +192,7 @@ class MafiaModerator:
         primary = eliminations[0]
         lines = [f"\N{SKULL} **{primary.name}**{cls._role_tag(primary.role, reveal_roles=reveal)} was executed by the Town."]
         for secondary in eliminations[1:]:
-            lines.append(f"\N{BROKEN HEART} **{secondary.name}**{cls._role_tag(secondary.role, reveal_roles=reveal)} died of a broken heart!")
+            lines.append(f"\N{BROKEN HEART} **{secondary.name}**{cls._role_tag(secondary.role, reveal_roles=reveal)} died of a broken heart!")  # noqa: PERF401
         return "\n".join(lines)
 
     @classmethod

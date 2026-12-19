@@ -1,3 +1,5 @@
+# extensions/rtfm/linter/flake8.py
+
 from __future__ import annotations
 
 import re

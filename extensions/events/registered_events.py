@@ -1,3 +1,5 @@
+# extensions/events/registered_events.py
+
 from __future__ import annotations
 
 import asyncio

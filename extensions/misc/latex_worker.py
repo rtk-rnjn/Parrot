@@ -1,3 +1,5 @@
+# extensions/misc/latex_worker.py
+
 import contextlib
 import io
 import sys

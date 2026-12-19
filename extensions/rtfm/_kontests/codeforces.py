@@ -1,3 +1,5 @@
+# extensions/rtfm/_kontests/codeforces.py
+
 from __future__ import annotations
 
 import datetime as dt

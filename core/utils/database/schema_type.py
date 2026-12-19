@@ -1,3 +1,5 @@
+# core/utils/database/schema_type.py
+
 from typing import Any, Literal, TypedDict
 
 type BsonType = Literal[

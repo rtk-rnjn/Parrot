@@ -1,3 +1,5 @@
+# core/utils/database/models/__init__.py
+
 from __future__ import annotations
 
 from ._common import DiscordId, NoConfigDict

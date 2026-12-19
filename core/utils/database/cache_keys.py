@@ -1,3 +1,5 @@
+# core/utils/database/cache_keys.py
+
 from enum import StrEnum
 
 __all__ = ("RedisKeys",)

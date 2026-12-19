@@ -1,3 +1,5 @@
+# extensions/events/error/handlers/permissions.py
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

@@ -1,3 +1,5 @@
+# extensions/rtfm/cheat_sh.py
+
 from __future__ import annotations
 
 import contextlib

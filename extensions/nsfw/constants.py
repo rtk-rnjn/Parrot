@@ -1,3 +1,5 @@
+# extensions/nsfw/constants.py
+
 SEXDOTCOM_TAGS = [
     "amateur",
     "anal",

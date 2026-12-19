@@ -1,3 +1,5 @@
+# core/utils/database/guild/suggestion.py
+
 from __future__ import annotations
 
 from ..base import DatabaseMixin

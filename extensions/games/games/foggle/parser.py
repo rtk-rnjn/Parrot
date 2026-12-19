@@ -1,3 +1,5 @@
+# extensions/games/games/foggle/parser.py
+
 # https://github.com/bijij/BotBot
 
 from __future__ import annotations

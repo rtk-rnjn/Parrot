@@ -1,3 +1,5 @@
+# extensions/games/games/typing_test.py
+
 from __future__ import annotations
 
 import asyncio

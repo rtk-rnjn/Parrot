@@ -1,3 +1,5 @@
+# extensions/rtfm/linter/pyright.py
+
 from __future__ import annotations
 
 from discord.ext import commands

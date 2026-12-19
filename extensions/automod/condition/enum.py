@@ -1,3 +1,5 @@
+# extensions/automod/condition/enum.py
+
 from enum import StrEnum
 
 from core.utils import enum_docstrings

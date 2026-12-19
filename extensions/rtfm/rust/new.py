@@ -1,3 +1,5 @@
+# extensions/rtfm/rust/new.py
+
 from __future__ import annotations
 
 import asyncio

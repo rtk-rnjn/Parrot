@@ -1,3 +1,5 @@
+# extensions/games/games/__init__.py
+
 from .aki import BetaAkinator as Akinator  # noqa: F401
 from .battleship import BetaBattleShip as BattleShip  # noqa: F401
 from .blackjack import Blackjack  # noqa: F401

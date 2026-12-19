@@ -1,3 +1,5 @@
+# extensions/rtfm/python/knowledge/stdlib.py
+
 from __future__ import annotations
 
 from dataclasses import dataclass

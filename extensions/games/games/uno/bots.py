@@ -1,3 +1,5 @@
+# extensions/games/games/uno/bots.py
+
 from __future__ import annotations
 
 import random

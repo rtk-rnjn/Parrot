@@ -1,3 +1,5 @@
+# extensions/rtfm/constants.py
+
 GITHUB_API_URL = "https://api.github.com"
 
 REAL_PYTHON_BASE_URL = "https://realpython.com"

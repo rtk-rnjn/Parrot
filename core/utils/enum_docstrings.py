@@ -1,3 +1,5 @@
+# core/utils/enum_docstrings.py
+
 # Source - https://stackoverflow.com/a/79229811
 # Posted by Martijn Pieters
 # Retrieved 2026-09-01, License - CC BY-SA 4.0

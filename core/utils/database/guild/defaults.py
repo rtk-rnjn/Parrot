@@ -1,3 +1,5 @@
+# core/utils/database/guild/defaults.py
+
 from __future__ import annotations
 
 import os

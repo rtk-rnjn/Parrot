@@ -1,3 +1,5 @@
+# extensions/automod/effect/mapping.py
+
 from __future__ import annotations
 
 from .configs import (

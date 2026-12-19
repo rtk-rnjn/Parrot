@@ -1,3 +1,5 @@
+# extensions/games/games/verbal_memory.py
+
 from __future__ import annotations
 
 import asyncio

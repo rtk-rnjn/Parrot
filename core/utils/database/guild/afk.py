@@ -1,3 +1,5 @@
+# core/utils/database/guild/afk.py
+
 from __future__ import annotations
 
 from ..base import DatabaseMixin

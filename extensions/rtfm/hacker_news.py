@@ -1,3 +1,5 @@
+# extensions/rtfm/hacker_news.py
+
 from __future__ import annotations
 
 import asyncio

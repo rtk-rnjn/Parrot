@@ -1,3 +1,5 @@
+# extensions/rtfm/rust/__init__.py
+
 from .knowledge import COLLECTION_COMPLEXITY, EDITION_SUMMARIES, GOTCHAS, IDIOMS, KNOWLEDGE, SYNTAX, RustConcept, RustReference
 from .new import Rust
 

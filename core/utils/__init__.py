@@ -1,3 +1,5 @@
+# core/utils/__init__.py
+
 from .callbacks import CallbackButton, CallbackChannelSelect, CallbackMentionableSelect, CallbackRoleSelect, CallbackStringSelect
 from .checks import (
     everyday_at,

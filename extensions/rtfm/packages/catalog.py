@@ -1,3 +1,5 @@
+# extensions/rtfm/packages/catalog.py
+
 from __future__ import annotations
 
 import asyncio

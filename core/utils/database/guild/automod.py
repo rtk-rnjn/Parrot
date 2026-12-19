@@ -1,3 +1,5 @@
+# core/utils/database/guild/automod.py
+
 from __future__ import annotations
 
 import json

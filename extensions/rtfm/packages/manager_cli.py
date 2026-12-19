@@ -1,3 +1,5 @@
+# extensions/rtfm/packages/manager_cli.py
+
 from __future__ import annotations
 
 import shlex

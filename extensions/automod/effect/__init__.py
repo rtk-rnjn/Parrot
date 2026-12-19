@@ -1,3 +1,5 @@
+# extensions/automod/effect/__init__.py
+
 from .configs import (
     AlertConfig,  # noqa: F401
     BanConfig,  # noqa: F401

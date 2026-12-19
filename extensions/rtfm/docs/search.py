@@ -1,3 +1,5 @@
+# extensions/rtfm/docs/search.py
+
 from __future__ import annotations
 
 import asyncio

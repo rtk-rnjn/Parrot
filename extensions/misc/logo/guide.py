@@ -1,3 +1,5 @@
+# extensions/misc/logo/guide.py
+
 from __future__ import annotations
 
 import discord

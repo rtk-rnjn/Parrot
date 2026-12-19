@@ -1,3 +1,5 @@
+# extensions/image/utils/image_cards.py
+
 from __future__ import annotations
 
 import hashlib

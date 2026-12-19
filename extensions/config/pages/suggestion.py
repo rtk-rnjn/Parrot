@@ -1,3 +1,5 @@
+# extensions/config/pages/suggestion.py
+
 from __future__ import annotations
 
 import discord

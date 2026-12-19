@@ -1,3 +1,5 @@
+# extensions/fun/love.py
+
 from __future__ import annotations
 
 import bisect

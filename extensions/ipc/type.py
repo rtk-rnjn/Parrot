@@ -1,3 +1,5 @@
+# extensions/ipc/type.py
+
 from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict, type_check_only

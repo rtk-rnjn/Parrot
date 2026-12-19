@@ -1,3 +1,5 @@
+# extensions/rtfm/linter/pylint.py
+
 from __future__ import annotations
 
 import re

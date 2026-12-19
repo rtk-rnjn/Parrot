@@ -1,3 +1,5 @@
+# extensions/events/error/handlers/general.py
+
 from __future__ import annotations
 
 import traceback

@@ -1,3 +1,5 @@
+# extensions/games/games/uno/enums.py
+
 from enum import Enum
 
 

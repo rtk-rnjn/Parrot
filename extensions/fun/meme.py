@@ -1,3 +1,5 @@
+# extensions/fun/meme.py
+
 from __future__ import annotations
 
 import contextlib

@@ -1,3 +1,5 @@
+# core/utils/database/models/chat.py
+
 from __future__ import annotations
 
 from typing import TypedDict

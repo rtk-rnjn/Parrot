@@ -1,3 +1,5 @@
+# extensions/rtfm/packages/manager_docs.py
+
 from __future__ import annotations
 
 import asyncio

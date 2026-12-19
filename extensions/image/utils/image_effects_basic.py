@@ -1,3 +1,5 @@
+# extensions/image/utils/image_effects_basic.py
+
 from __future__ import annotations
 
 from typing import Final

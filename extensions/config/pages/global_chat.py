@@ -1,3 +1,5 @@
+# extensions/config/pages/global_chat.py
+
 from __future__ import annotations
 
 import discord

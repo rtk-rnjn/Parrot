@@ -1,3 +1,5 @@
+# extensions/automod/trigger/__init__.py
+
 from .configs import (
     AllCapsConfig,  # noqa: F401
     CountConfig,  # noqa: F401

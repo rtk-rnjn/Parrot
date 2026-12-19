@@ -1,3 +1,5 @@
+# extensions/misc/birthday_card.py
+
 from __future__ import annotations
 
 from io import BytesIO

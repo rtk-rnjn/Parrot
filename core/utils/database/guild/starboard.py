@@ -1,3 +1,5 @@
+# core/utils/database/guild/starboard.py
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any

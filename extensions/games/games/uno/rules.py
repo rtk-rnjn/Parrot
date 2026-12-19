@@ -1,3 +1,5 @@
+# extensions/games/games/uno/rules.py
+
 from __future__ import annotations
 
 from dataclasses import dataclass, fields

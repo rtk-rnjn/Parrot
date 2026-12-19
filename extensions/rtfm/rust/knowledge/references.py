@@ -1,3 +1,5 @@
+# extensions/rtfm/rust/knowledge/references.py
+
 from __future__ import annotations
 
 from dataclasses import dataclass

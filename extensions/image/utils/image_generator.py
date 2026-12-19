@@ -1,3 +1,5 @@
+# extensions/image/utils/image_generator.py
+
 from __future__ import annotations
 
 import colorsys

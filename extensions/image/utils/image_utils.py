@@ -1,3 +1,5 @@
+# extensions/image/utils/image_utils.py
+
 from __future__ import annotations
 
 import io

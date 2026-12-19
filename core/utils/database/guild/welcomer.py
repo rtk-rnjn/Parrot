@@ -1,3 +1,5 @@
+# core/utils/database/guild/welcomer.py
+
 from __future__ import annotations
 
 from typing import Any, Literal, get_args

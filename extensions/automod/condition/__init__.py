@@ -1,3 +1,5 @@
+# extensions/automod/condition/__init__.py
+
 from .condition import (
     Condition,  # noqa: F401
     ConditionParseError,  # noqa: F401

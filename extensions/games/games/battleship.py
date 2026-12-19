@@ -1,3 +1,5 @@
+# extensions/games/games/battleship.py
+
 from __future__ import annotations
 
 import asyncio

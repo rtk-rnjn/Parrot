@@ -1,3 +1,5 @@
+# extensions/rtfm/_kontests/csacademy.py
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast

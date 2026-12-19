@@ -1,3 +1,5 @@
+# extensions/games/games/solo_game.py
+
 from __future__ import annotations
 
 import abc

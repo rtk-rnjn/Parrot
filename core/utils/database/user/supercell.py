@@ -1,3 +1,5 @@
+# core/utils/database/user/supercell.py
+
 from __future__ import annotations
 
 import discord

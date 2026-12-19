@@ -1,3 +1,5 @@
+# extensions/rtfm/javascript/constants.py
+
 JS_HARD_KEYWORDS = frozenset(
     {
         "break",

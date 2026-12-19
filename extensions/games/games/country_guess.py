@@ -1,3 +1,5 @@
+# extensions/games/games/country_guess.py
+
 from __future__ import annotations
 
 import asyncio

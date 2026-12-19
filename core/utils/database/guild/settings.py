@@ -1,3 +1,5 @@
+# core/utils/database/guild/settings.py
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, cast

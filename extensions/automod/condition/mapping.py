@@ -1,3 +1,5 @@
+# extensions/automod/condition/mapping.py
+
 from .configs import CategoriesConfig, ChannelsConfig, DurationConfig, NoConfig, RolesConfig
 from .enum import ConditionType
 

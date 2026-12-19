@@ -1,3 +1,5 @@
+# extensions/games/games/mafia/constants.py
+
 from __future__ import annotations
 
 from dataclasses import dataclass

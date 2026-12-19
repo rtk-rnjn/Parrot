@@ -1,3 +1,5 @@
+# extensions/automod/trigger/mapping.py
+
 from .configs import AllCapsConfig, CountConfig, LengthConfig, ListConfig, NoConfig, RegexConfig, TimeWindowConfig, ViolationConfig
 from .enum import TriggerType
 

@@ -1,3 +1,5 @@
+# extensions/rtfm/_kontests/__init__.py
+
 from .atcoder import PLATFORM as ATCODER
 from .base import Contest, Fetcher, Platform, Status
 from .codeforces import PLATFORM as CODEFORCES

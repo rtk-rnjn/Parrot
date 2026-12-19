@@ -1,3 +1,5 @@
+# extensions/rtfm/docs/syntax.py
+
 from __future__ import annotations
 
 import asyncio

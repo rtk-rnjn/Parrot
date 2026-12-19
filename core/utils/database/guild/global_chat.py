@@ -1,3 +1,5 @@
+# core/utils/database/guild/global_chat.py
+
 from __future__ import annotations
 
 from typing import Any

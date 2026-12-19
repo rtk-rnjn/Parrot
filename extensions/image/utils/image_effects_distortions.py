@@ -1,3 +1,5 @@
+# extensions/image/utils/image_effects_distortions.py
+
 from __future__ import annotations
 
 import math

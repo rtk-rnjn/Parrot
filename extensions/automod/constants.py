@@ -1,3 +1,5 @@
+# extensions/automod/constants.py
+
 MAX_EFFECTS = 15
 MAX_PERCENTAGE = 100
 MAX_SELECTION = 25

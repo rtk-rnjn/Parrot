@@ -1,3 +1,5 @@
+# extensions/stats/pipeline.py
+
 from __future__ import annotations
 
 import asyncio

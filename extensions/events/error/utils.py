@@ -1,3 +1,5 @@
+# extensions/events/error/utils.py
+
 from __future__ import annotations
 
 import random

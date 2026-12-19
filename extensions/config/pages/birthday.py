@@ -1,3 +1,5 @@
+# extensions/config/pages/birthday.py
+
 from __future__ import annotations
 
 import discord

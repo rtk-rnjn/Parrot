@@ -1,3 +1,5 @@
+# extensions/games/games/lights_out.py
+
 from __future__ import annotations
 
 import random

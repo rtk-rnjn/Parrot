@@ -1,3 +1,5 @@
+# core/utils/database/models/automod.py
+
 from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict

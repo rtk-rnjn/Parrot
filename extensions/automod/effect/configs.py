@@ -1,3 +1,5 @@
+# extensions/automod/effect/configs.py
+
 from dataclasses import dataclass
 
 

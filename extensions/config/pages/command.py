@@ -1,3 +1,5 @@
+# extensions/config/pages/command.py
+
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable, Iterator

@@ -1,3 +1,5 @@
+# extensions/automod/condition/configs.py
+
 from dataclasses import dataclass
 
 

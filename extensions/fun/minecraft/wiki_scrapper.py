@@ -1,3 +1,5 @@
+# extensions/fun/minecraft/wiki_scrapper.py
+
 from __future__ import annotations
 
 import asyncio

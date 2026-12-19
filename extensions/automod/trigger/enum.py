@@ -1,3 +1,5 @@
+# extensions/automod/trigger/enum.py
+
 from __future__ import annotations
 
 from enum import StrEnum

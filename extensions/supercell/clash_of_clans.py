@@ -1,3 +1,5 @@
+# extensions/supercell/clash_of_clans.py
+
 from __future__ import annotations
 
 import asyncio

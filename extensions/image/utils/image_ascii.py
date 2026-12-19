@@ -1,3 +1,5 @@
+# extensions/image/utils/image_ascii.py
+
 from __future__ import annotations
 
 __lazy_modules__ = {"numpy", "PIL"}

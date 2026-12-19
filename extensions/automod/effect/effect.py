@@ -1,3 +1,5 @@
+# extensions/automod/effect/effect.py
+
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping

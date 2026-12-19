@@ -1,3 +1,5 @@
+# extensions/events/scam_link_detection.py
+
 from __future__ import annotations
 
 import logging

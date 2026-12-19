@@ -1,5 +1,3 @@
-"""HackerRank, from the REST endpoint its own contests page uses."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast

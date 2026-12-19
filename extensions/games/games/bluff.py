@@ -1,5 +1,3 @@
-"""Bluff (the Indian take on Cheat): play cards face down, claim a rank, and call out the liars."""
-
 from __future__ import annotations
 
 import random

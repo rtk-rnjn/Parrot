@@ -1,5 +1,3 @@
-"""Hearts for four: pass three cards, avoid hearts and the Queen of Spades, or shoot the moon."""
-
 from __future__ import annotations
 
 import asyncio

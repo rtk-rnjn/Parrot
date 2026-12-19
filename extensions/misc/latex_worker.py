@@ -1,5 +1,3 @@
-"""Isolated LaTeX renderer. Reads LaTeX on stdin, writes PNG bytes to stdout."""
-
 import contextlib
 import io
 import sys

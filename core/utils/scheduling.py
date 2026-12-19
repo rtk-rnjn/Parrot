@@ -1,9 +1,3 @@
-"""Shared helpers for the to-do, reminder and agenda extensions.
-
-Provides timezone-aware parsing, due-date presets and small component factories
-so views stay declarative.
-"""
-
 from __future__ import annotations
 
 import datetime as dt

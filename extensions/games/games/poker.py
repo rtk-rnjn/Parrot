@@ -1,5 +1,3 @@
-"""Texas Hold'em on the shared card table: blinds, four betting streets, side pots and a Monte Carlo bot."""
-
 from __future__ import annotations
 
 import asyncio

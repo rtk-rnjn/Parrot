@@ -1,5 +1,3 @@
-"""HackerEarth, from the feed built for its browser extension."""
-
 from __future__ import annotations
 
 import datetime as dt

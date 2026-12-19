@@ -1,5 +1,3 @@
-# core/constants.py
-
 import enum
 import re
 from typing import Final

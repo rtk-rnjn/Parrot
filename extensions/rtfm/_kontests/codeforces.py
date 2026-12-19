@@ -1,5 +1,3 @@
-"""Codeforces, from its public ``contest.list`` API."""
-
 from __future__ import annotations
 
 import datetime as dt

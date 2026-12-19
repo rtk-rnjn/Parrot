@@ -1,5 +1,3 @@
-"""The `kontests` command: upcoming and ongoing contests on every supported site, one tab each."""
-
 from __future__ import annotations
 
 import asyncio

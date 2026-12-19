@@ -1,9 +1,3 @@
-"""Curated reference data for the extra ``python`` subcommands.
-
-Drop this next to ``knowledge.py``. It has no dependencies on the cog.
-All ``doc`` / ``anchor`` values are paths relative to https://docs.python.org/3/
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

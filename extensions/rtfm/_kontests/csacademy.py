@@ -1,5 +1,3 @@
-"""CS Academy, from the state its contests page loads over XHR."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast

@@ -1,5 +1,3 @@
-"""AtCoder, scraped from the contest tables on its contests page; there is no API."""
-
 from __future__ import annotations
 
 import asyncio

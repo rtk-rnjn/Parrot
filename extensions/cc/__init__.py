@@ -782,7 +782,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         resolved = self._resolve_trigger(trigger, names, patterns)
         if resolved is None:
             return
-        name, match = resolved
+        name, matched_trigger = resolved
 
         if not await self.bot.database.is_custom_command_runnable(guild_id=message.guild.id, name=name):
             return
@@ -831,7 +831,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         if response is None:
             return
 
-        rendered, queue = await self._render_custom_command(context, response, name, match)
+        rendered, queue = await self._render_custom_command(context, response, name, matched_trigger)
         if rendered is None:
             return
 

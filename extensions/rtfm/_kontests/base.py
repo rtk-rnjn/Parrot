@@ -1,5 +1,3 @@
-"""What every contest site is reduced to, and the small helpers the site modules share."""
-
 from __future__ import annotations
 
 import datetime as dt

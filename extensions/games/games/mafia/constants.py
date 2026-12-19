@@ -32,99 +32,63 @@ TUTORIAL_PAGES: Final[tuple[tuple[str, str], ...]] = (
     (
         "\N{PERFORMING ARTS} Welcome to Mafia",
         (
-            "Mafia is a social deduction game. Some players secretly belong to the Mafia; everyone else tries to discover them. "
-            "Your role and private results are visible only to you.\n\n"
-            "No friends online? Use `/mafia solo` and the bots will fill every other seat."
+            "Mafia is a social deduction game. The Mafia secretly eliminates townspeople at night; "
+            "the Town discusses, accuses, puts suspects on trial, and votes Guilty or Not Guilty.\n\n"
+            "No friends online? Use `mafia solo` to play with AI bots."
         ),
     ),
     (
         "\N{CITYSCAPE}\N{VARIATION SELECTOR-16} The Town Team",
         (
-            "Town roles work together to find the Mafia. Villagers use discussion and votes; Detectives investigate, "
-            "Doctors protect, and other special roles may act at night."
+            "Town roles work together to eliminate the Mafia. The Detective can guess Mafia members "
+            "(up to the number of Mafia players); the Doctor saves one player each night (including themselves); "
+            "extra roles like Jailer, Mayor, Lawyer, Vigilante, Informant, Grandma, Cupid, and Peeping-Tom add twists."
         ),
     ),
     (
         "\N{MAN IN BUSINESS SUIT LEVITATING}\N{VARIATION SELECTOR-16} The Mafia Team",
         (
-            "Mafia players know their own team (it is listed on your role panel) and submit a shared night target. "
-            "The Godfather appears Town to the Detective. The Consigliere learns a target's exact role."
+            "Mafia members know their teammates and must reach a **unanimous** choice at night to kill; "
+            "if they disagree, their turn is forfeited. The Godfather appears Town to the Detective, "
+            "and the Consigliere learns a target's exact role."
         ),
     ),
     (
         "\N{CRYSTAL BALL} Neutral Roles",
         (
-            "Neutrals have personal goals. The Jester wants the Town to execute them by vote; the Serial Killer aims to be "
-            "the last non-Survivor; the Survivor wins with the ending faction."
-        ),
-    ),
-    (
-        "\N{FLOWER PLAYING CARDS} Role Assignment",
-        (
-            "When the host starts the lobby, the bot privately assigns a balanced set of roles. If DMs are closed, press "
-            "**My Role** on the game panel or use `mafia role` for a private role panel. No one else can see your role there."
+            "Neutrals have personal goals. The Jester wins if voted Guilty in a public trial; "
+            "the Serial Killer aims to be the last non-Survivor; the Survivor wins with the ending faction."
         ),
     ),
     (
         "\N{CRESCENT MOON} The Night Phase",
         (
-            "Players with a night ability press **Night Action** and privately choose a living target before the timer ends. "
-            "Actions resolve together. A Doctor may prevent an attack; a Bodyguard may intercept one and die instead. "
-            "The night ends early once everybody has acted."
+            "Eligible roles press **Night Action** to submit a private target. Actions resolve together: "
+            "Cupid links two Lovers on Night 1, Jailer blocks a target's action, Doctor saves against attacks, "
+            "Grandma counter-kills visitors, Peeping-Tom learns exact roles (risking Mafia detection), and Detective catches Mafia."
         ),
     ),
     (
-        "\N{BLACK SUN WITH RAYS}\N{VARIATION SELECTOR-16} The Day Phase",
+        "\N{BLACK SUN WITH RAYS}\N{VARIATION SELECTOR-16} Day, Accusation & Trial",
         (
-            "The bot reports who was eliminated, according to the game's role-reveal setting. Discuss the public information, "
-            "share suspicions, and defend yourself. Dead players cannot vote or act. Living players can press **Skip Discussion**; "
-            "once a majority of the living humans agree, voting starts immediately."
+            "At dawn, the Moderator posts a structured report of night events (Doctor saves, Detective catches, "
+            "heartbreak, eliminations). Players discuss, then enter **Accusation**: accuse a suspect and get a **Second**. "
+            "The accuser and accused then make their case in **Defense** before everyone votes **Guilty** or **Not Guilty**."
         ),
     ),
     (
-        "\N{SPEECH BALLOON} Discussion",
+        "\N{BALLOT BOX WITH BALLOT}\N{VARIATION SELECTOR-16} Trial Voting & Acquittal",
         (
-            "Use the game channel to reason together. Private role results are yours to share or keep secret. "
-            "The bot never publishes night choices or investigation results."
-        ),
-    ),
-    (
-        "\N{BALLOT BOX WITH BALLOT}\N{VARIATION SELECTOR-16} Voting",
-        (
-            "Each living player can vote for one living player or abstain. Votes are anonymous by default and can be changed "
-            "until voting closes. A tie means no one is executed."
-        ),
-    ),
-    (
-        "\N{SCALES}\N{VARIATION SELECTOR-16} Elimination",
-        (
-            "A night attack or public execution removes a player from play. Eliminated players cannot vote or use abilities; "
-            "they can watch but should avoid sharing confidential information."
+            "Everyone alive (including the accuser and accused) votes Guilty or Not Guilty. "
+            "A revealed Mayor's vote counts double. If voted Not Guilty, the accused is spared and a new accusation "
+            "round begins (up to the daily trial limit)."
         ),
     ),
     (
         "\N{TROPHY} Win Conditions",
         (
             "Town wins when no Mafia or Serial Killer remains. Mafia wins at parity with all other living players. "
-            "The Serial Killer can win as the last non-Survivor; a publicly executed Jester wins immediately."
-        ),
-    ),
-    (
-        "\N{ROBOT FACE} Playing Solo with Bots",
-        (
-            "Use `mafia solo [players]` to start instantly with bots in every other seat, or press **Start** in a small lobby "
-            "and the host's lobby is topped up to the minimum with bots. The host can also add or remove bots with the "
-            "**+ Bot** / **- Bot** buttons. Bots play every role, follow their team's goals, coordinate (Mafia bots wait for "
-            "a human teammate), vote and debate one another during the day. In solo games, choose a discussion focus from "
-            "the game panel to guide their responses. Browse older announcements with the panel's log buttons. "
-            "Bot names carry a \N{ROBOT FACE}."
-        ),
-    ),
-    (
-        "\N{SCROLL} Important Rules",
-        (
-            "Only use the bot's private role/action controls for secret choices. Actions from dead players, invalid targets, "
-            "and actions submitted in the wrong phase are rejected. Timers resolve missing actions as skips."
+            "The Jester wins immediately if voted Guilty in a trial."
         ),
     ),
 )
@@ -134,15 +98,10 @@ TUTORIAL_PALETTE: Final[tuple[int, ...]] = (
     0x2ECC71,
     0xE74C3C,
     0x9B59B6,
-    0x3498DB,
-    0x34495E,
+    0x2C3E91,
     0xF1C40F,
-    0x1ABC9C,
     0xE67E22,
-    0xE74C3C,
     0xF1C40F,
-    0x00B0F4,
-    0x95A5A6,
 )
 
 ROLE_EMOJI: Final[dict[str, str]] = {
@@ -154,6 +113,13 @@ ROLE_EMOJI: Final[dict[str, str]] = {
     "Doctor": "\N{STETHOSCOPE}",
     "Vigilante": "\N{FACE WITH COWBOY HAT}",
     "Bodyguard": "\N{SHIELD}\N{VARIATION SELECTOR-16}",
+    "Lawyer": "\N{BRIEFCASE}",
+    "Jailer": "\N{LOCK}",
+    "Mayor": "\N{CLASSICAL BUILDING}\N{VARIATION SELECTOR-16}",
+    "Grandma": "\N{OLDER WOMAN}",
+    "Informant": "\N{EYE}\N{VARIATION SELECTOR-16}",
+    "Cupid": "\N{HEART WITH ARROW}",
+    "Peeping-Tom": "\N{EYES}",
     "Jester": "\N{PLAYING CARD BLACK JOKER}",
     "Serial Killer": "\N{HOCHO}",
     "Survivor": "\N{CAMPING}\N{VARIATION SELECTOR-16}",
@@ -171,6 +137,8 @@ PHASE_EMOJI: Final[dict[str, str]] = {
     "Role Assignment": "\N{FLOWER PLAYING CARDS}",
     "Night": "\N{CRESCENT MOON}",
     "Day Discussion": "\N{BLACK SUN WITH RAYS}\N{VARIATION SELECTOR-16}",
+    "Accusation": "\N{WHITE RIGHT POINTING BACKHAND INDEX}",
+    "Defense": "\N{STUDIO MICROPHONE}\N{VARIATION SELECTOR-16}",
     "Voting": "\N{BALLOT BOX WITH BALLOT}\N{VARIATION SELECTOR-16}",
     "Execution": "\N{SCALES}\N{VARIATION SELECTOR-16}",
     "Game Over": "\N{CHEQUERED FLAG}",
@@ -180,8 +148,10 @@ PHASE_COLOURS: Final[dict[str, int]] = {
     "Role Assignment": 0x9B59B6,
     "Night": 0x2C3E91,
     "Day Discussion": 0xF1C40F,
-    "Voting": 0xE67E22,
-    "Execution": 0xE74C3C,
+    "Accusation": 0xE67E22,
+    "Defense": 0xD35400,
+    "Voting": 0xE74C3C,
+    "Execution": 0xC0392B,
     "Game Over": 0xF1C40F,
 }
 
@@ -200,11 +170,15 @@ WINNER_STYLES: Final[dict[str, tuple[str, int]]] = {
 }
 
 ABILITY_TEXT: Final[dict[str, tuple[str, str]]] = {
-    "mafia_attack": ("\N{PISTOL}", "Choose who the Mafia will eliminate tonight"),
+    "mafia_attack": ("\N{PISTOL}", "Choose who the Mafia will eliminate tonight (must be unanimous)"),
     "consigliere_investigate": ("\N{SCROLL}", "Choose a player whose exact role you want to learn"),
-    "investigate": ("\N{LEFT-POINTING MAGNIFYING GLASS}", "Choose a player to investigate"),
-    "protect": ("\N{SYRINGE}", "Choose a player to protect from attacks"),
-    "vigilante_attack": ("\N{FACE WITH COWBOY HAT}", "Choose a player to shoot (one use per game!)"),
+    "investigate": ("\N{LEFT-POINTING MAGNIFYING GLASS}", "Guess a suspected Mafia member"),
+    "protect": ("\N{SYRINGE}", "Choose a player to save from attacks tonight"),
+    "vigilante_attack": ("\N{FACE WITH COWBOY HAT}", "Choose a player to shoot (1 use; shooting non-Mafia kills you of guilt)"),
     "bodyguard": ("\N{SHIELD}\N{VARIATION SELECTOR-16}", "Choose a player to guard - you die in their place if they are attacked"),
+    "lawyer_defend": ("\N{BRIEFCASE}", "Choose a player who cannot be accused or voted out tomorrow"),
+    "jail": ("\N{LOCK}", "Jail a player tonight so they cannot perform their night action (1 use)"),
+    "cupid_link": ("\N{HEART WITH ARROW}", "Choose 2 living players to bind as Lovers (if one dies, the other dies of heartbreak)"),
+    "peep": ("\N{EYES}", "Peek at a player to learn their exact role (peeking on Mafia or their target alerts the Mafia!)"),
     "serial_kill": ("\N{HOCHO}", "Choose a player to kill"),
 }

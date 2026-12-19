@@ -95,10 +95,38 @@ class MafiaStatusView(discord.ui.LayoutView):
             )
             if sum(not player.is_bot for player in game.alive_players) == 1:
                 self.container.add_item(discord.ui.ActionRow(DiscussionFocusSelect(self.cog, game)))
+        elif game.phase == Phase.ACCUSATION:
+            self.container.add_item(
+                discord.ui.ActionRow(
+                    make_button(
+                        "Accuse",
+                        "\N{WHITE RIGHT POINTING BACKHAND INDEX}",
+                        discord.ButtonStyle.primary,
+                        self.accuse,
+                        disabled=game.accused_id is not None,
+                    ),
+                    make_button(
+                        "Second Accusation",
+                        "\N{RAISED HAND}",
+                        discord.ButtonStyle.danger,
+                        self.second_accusation,
+                        disabled=game.accused_id is None,
+                    ),
+                    make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role),
+                )
+            )
+        elif game.phase == Phase.DEFENSE:
+            self.container.add_item(
+                discord.ui.ActionRow(
+                    make_button("Proceed to Vote", "\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", discord.ButtonStyle.primary, self.skip_defense),
+                    make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role),
+                )
+            )
         elif game.phase == Phase.VOTING:
             self.container.add_item(
                 discord.ui.ActionRow(
-                    make_button("Cast Vote", "\N{BALLOT BOX WITH BALLOT}\N{VARIATION SELECTOR-16}", discord.ButtonStyle.primary, self.vote),
+                    make_button("Vote Guilty", "\N{THUMBS UP SIGN}", discord.ButtonStyle.danger, self.vote_guilty),
+                    make_button("Vote Not Guilty", "\N{THUMBS DOWN SIGN}", discord.ButtonStyle.success, self.vote_not_guilty),
                     make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role),
                 )
             )
@@ -126,7 +154,9 @@ class MafiaStatusView(discord.ui.LayoutView):
                 )
             )
         self.container.add_item(discord.ui.Separator())
-        self.container.add_item(discord.ui.TextDisplay("-# `mafia guide` \N{MIDDLE DOT} `mafia tutorial` \N{MIDDLE DOT} `mafia roles`"))
+        self.container.add_item(
+            discord.ui.TextDisplay("-# `mafia guide` \N{MIDDLE DOT} `mafia tutorial` \N{MIDDLE DOT} `mafia roles` \N{MIDDLE DOT} `mafia ai`")
+        )
         self.add_item(self.container)
 
     async def _game(self, interaction: discord.Interaction) -> GameState | None:
@@ -151,7 +181,6 @@ class MafiaStatusView(discord.ui.LayoutView):
     async def leave(self, interaction: discord.Interaction) -> None:
         game = await self._game(interaction)
         if game is None:
-            await self.cog.send_notice(interaction, "You can only leave before the game starts.")
             return
         async with game.lock:
             if game.phase != Phase.LOBBY:
@@ -212,7 +241,7 @@ class MafiaStatusView(discord.ui.LayoutView):
             await self.cog.send_notice(interaction, str(error))
             return
         await self.cog.send_notice(interaction, "The game is starting; your role will be sent privately.")
-        await self.cog.announce(game, "Role assignment has begun. Your role is private; use `mafia role` to reopen it.")
+        await self.cog.announce_role_assignment(game)
         await self.cog.deliver_roles(game)
         await self.cog.update_game_message(game)
 
@@ -234,8 +263,20 @@ class MafiaStatusView(discord.ui.LayoutView):
     async def skip_discussion(self, interaction: discord.Interaction) -> None:
         await self.cog.submit_skip_discussion(interaction, self.game_id)
 
-    async def vote(self, interaction: discord.Interaction) -> None:
-        await self.cog.open_vote_panel(interaction, self.game_id)
+    async def accuse(self, interaction: discord.Interaction) -> None:
+        await self.cog.open_accuse_panel(interaction, self.game_id)
+
+    async def second_accusation(self, interaction: discord.Interaction) -> None:
+        await self.cog.process_second_accusation(interaction, self.game_id)
+
+    async def skip_defense(self, interaction: discord.Interaction) -> None:
+        await self.cog.submit_skip_defense(interaction, self.game_id)
+
+    async def vote_guilty(self, interaction: discord.Interaction) -> None:
+        await self.cog.record_trial_vote(interaction, self.game_id, guilty=True)
+
+    async def vote_not_guilty(self, interaction: discord.Interaction) -> None:
+        await self.cog.record_trial_vote(interaction, self.game_id, guilty=False)
 
     async def role(self, interaction: discord.Interaction) -> None:
         await self.cog.send_role_panel(interaction, self.game_id)
@@ -292,15 +333,18 @@ class NightActionView(discord.ui.LayoutView):
         self.user_id = user_id
         container = discord.ui.Container(accent_colour=discord.Colour(PHASE_COLOURS[Phase.NIGHT.value]))
         container.add_item(discord.ui.TextDisplay(f"## {PHASE_EMOJI[Phase.NIGHT.value]} Night Action\n{ABILITY_TEXT[ability][1]}"))
-        container.add_item(discord.ui.ActionRow(NightTargetSelect(cog, game_id, user_id, targets)))
+        container.add_item(discord.ui.ActionRow(NightTargetSelect(cog, game_id, user_id, ability, targets)))
         container.add_item(discord.ui.TextDisplay("-# Your choice is private and can only be submitted once."))
         self.add_item(container)
 
 
 class NightTargetSelect(discord.ui.Select):
-    def __init__(self, cog: Mafia, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
+    def __init__(self, cog: Mafia, game_id: str, user_id: int, ability: str, targets: list[PlayerState]) -> None:
         options = [discord.SelectOption(label=player.name[:100], value=str(player.user_id)) for player in targets]
-        super().__init__(placeholder="Choose a living player", min_values=1, max_values=1, options=options)
+        is_cupid = ability == "cupid_link"
+        required = 2 if is_cupid else 1
+        placeholder = "Choose 2 living players to bind as Lovers" if is_cupid else "Choose a living player"
+        super().__init__(placeholder=placeholder, min_values=required, max_values=required, options=options)
         self.cog = cog
         self.game_id = game_id
         self.user_id = user_id
@@ -309,39 +353,40 @@ class NightTargetSelect(discord.ui.Select):
         if interaction.user.id != self.user_id:
             await self.cog.send_notice(interaction, "This private action panel belongs to another player.")
             return
-        await self.cog.process_night_action(interaction, self.game_id, int(self.values[0]))
+        primary = int(self.values[0])
+        secondary = int(self.values[1]) if len(self.values) > 1 else None
+        await self.cog.process_night_action(interaction, self.game_id, primary, secondary_target_id=secondary)
 
 
-class VoteView(discord.ui.LayoutView):
-    def __init__(self, cog: Mafia, game_id: str, user_id: int, living: list[PlayerState]) -> None:
+class AccuseView(discord.ui.LayoutView):
+    def __init__(self, cog: Mafia, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
         super().__init__(timeout=120)
         self.cog = cog
-        container = discord.ui.Container(accent_colour=discord.Colour(PHASE_COLOURS[Phase.VOTING.value]))
+        container = discord.ui.Container(accent_colour=discord.Colour(PHASE_COLOURS[Phase.ACCUSATION.value]))
         container.add_item(
             discord.ui.TextDisplay(
-                "## \N{BALLOT BOX WITH BALLOT}\N{VARIATION SELECTOR-16} Cast Your Vote\nYour choice is anonymous; you can change it before voting closes."
+                f"## {PHASE_EMOJI[Phase.ACCUSATION.value]} Accuse a Player\n"
+                "Choose a living player to put on trial. Another player must second your accusation."
             )
         )
-        container.add_item(discord.ui.ActionRow(VoteSelect(cog, game_id, user_id, living)))
-        container.add_item(discord.ui.TextDisplay("-# Choose one player or abstain."))
+        container.add_item(discord.ui.ActionRow(AccuseSelect(cog, game_id, user_id, targets)))
+        container.add_item(discord.ui.TextDisplay("-# Players defended by the Lawyer today cannot be accused."))
         self.add_item(container)
 
 
-class VoteSelect(discord.ui.Select):
-    def __init__(self, cog: Mafia, game_id: str, user_id: int, living: list[PlayerState]) -> None:
-        options = [discord.SelectOption(label="Abstain", value="abstain")]
-        options.extend(discord.SelectOption(label=player.name[:100], value=str(player.user_id)) for player in living if player.user_id != user_id)
-        super().__init__(placeholder="Select a player or abstain", min_values=1, max_values=1, options=options)
+class AccuseSelect(discord.ui.Select):
+    def __init__(self, cog: Mafia, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
+        options = [discord.SelectOption(label=player.name[:100], value=str(player.user_id)) for player in targets]
+        super().__init__(placeholder="Select a suspect to accuse", min_values=1, max_values=1, options=options)
         self.cog = cog
         self.game_id = game_id
         self.user_id = user_id
 
     async def callback(self, interaction: discord.Interaction) -> None:
         if interaction.user.id != self.user_id:
-            await self.cog.send_notice(interaction, "This private vote panel belongs to another player.")
+            await self.cog.send_notice(interaction, "This accusation panel belongs to another player.")
             return
-        target_id = None if self.values[0] == "abstain" else int(self.values[0])
-        await self.cog.record_player_vote(interaction, self.game_id, target_id)
+        await self.cog.process_accusation(interaction, self.game_id, int(self.values[0]))
 
 
 class TutorialView(discord.ui.LayoutView):
@@ -415,5 +460,7 @@ class TutorialView(discord.ui.LayoutView):
         await interaction.response.send_message(view=self.cog.roles_view(), ephemeral=True)
 
     async def commands(self, interaction: discord.Interaction) -> None:
-        command_list = "`mafia create`, `solo`, `join`, `leave`, `start`, `cancel`, `status`, `role`, `guide`, `tutorial`, `rules`, `roles`."
+        command_list = (
+            "`mafia create`, `solo`, `join`, `leave`, `start`, `cancel`, `status`, `role`, `guide`, `tutorial`, `rules`, `roles`, `ai`, `ai ping`."
+        )
         await interaction.response.send_message(view=content_layout("\N{INFORMATION SOURCE} Mafia Commands", command_list, 0x3498DB), ephemeral=True)

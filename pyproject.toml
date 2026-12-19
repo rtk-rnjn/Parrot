@@ -135,5 +135,10 @@ exclude = [
     "**/tests",
 ]
 
+[dependency-groups]
+dev = [
+    "google-re2-stubs>=0.1.1",
+]
+
 [tool.ruff.lint.mccabe]
 max-complexity = 15

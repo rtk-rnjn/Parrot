@@ -6,6 +6,8 @@ import contextvars
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
+import discord
+
 from ..jinja import TemplateActionError
 
 MAX_ROLE_CHANGES = 5
@@ -13,6 +15,19 @@ MAX_MODERATION_ACTIONS = 2
 MAX_REACTIONS = 3
 MAX_DB_WRITES = 10
 MAX_DB_READS = 20
+MAX_MESSAGE_LENGTH = 2000
+MAX_SENT_MESSAGES = 3
+MAX_DMS = 1
+MAX_MESSAGE_DELETES = 1
+MAX_PINS = 1
+MAX_PROFILE_CHANGES = 1
+
+
+def clean_message_text(content: object, *, reserved: int = 0) -> str:
+    """Normalize outgoing text: ``None`` or blank text becomes ``""`` (a no-op) and long text is truncated."""
+    if content is None:
+        return ""
+    return str(content).strip()[: MAX_MESSAGE_LENGTH - reserved]
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +57,12 @@ class ActionQueue:
             "database_delete": MAX_DB_WRITES,
             "kick": MAX_MODERATION_ACTIONS,
             "ban": MAX_MODERATION_ACTIONS,
+            "timeout": MAX_MODERATION_ACTIONS,
+            "send_message": MAX_SENT_MESSAGES,
+            "dm": MAX_DMS,
+            "delete_message": MAX_MESSAGE_DELETES,
+            "pin": MAX_PINS,
+            "nickname": MAX_PROFILE_CHANGES,
         }
         limit = limits.get(action.kind)
         if limit is not None and self._count(action.kind) >= limit:
@@ -58,6 +79,8 @@ class ActionQueue:
                 await action.execute()
             except TemplateActionError as error:
                 errors.append(error)
+            except discord.HTTPException as error:
+                errors.append(TemplateActionError(f"{action.kind}: Discord rejected the action ({error.status})"))
         return errors
 
 

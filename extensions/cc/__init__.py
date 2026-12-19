@@ -10,7 +10,7 @@ import time
 from typing import TYPE_CHECKING, Annotated
 
 import discord
-import re2 as re
+import re2
 from colorama import Fore
 from discord.ext import commands
 
@@ -27,7 +27,10 @@ if TYPE_CHECKING:
 
     from core import Bot
 
-VALID_COMMAND_NAME = re.compile(r"^[a-z0-9_-]{2,32}$", re.IGNORECASE)
+options = re2.Options()
+options.case_sensitive = False
+
+VALID_COMMAND_NAME: re2._Regexp = re2.compile(r"^[a-z0-9_-]{2,32}$", options)
 
 _log = logging.getLogger(__name__)
 DISCORD_MESSAGE_LIMIT = 2000
@@ -43,10 +46,10 @@ REGEX_PREFIX = "re:"
 MAX_REGEX_LENGTH = 64
 MAX_TRIGGER_LENGTH = 64
 # Heuristic ReDoS guard: rejects quantified groups that contain a quantifier or an alternation, e.g. `(a+)+` or `(a|aa)*`.
-_UNSAFE_REGEX = re.compile(r"\((?:[^()\\]|\\.)*[+*|](?:[^()\\]|\\.)*\)[+*{]")
+_UNSAFE_REGEX = re2.compile(r"\((?:[^()\\]|\\.)*[+*|](?:[^()\\]|\\.)*\)[+*{]")
 
 
-def compile_trigger_pattern(pattern: str) -> re.Pattern[str]:
+def compile_trigger_pattern(pattern: str) -> re2._Regexp:
     """Compile a regex command trigger, raising ValueError if it is invalid or unsafe."""
     if len(pattern) > MAX_REGEX_LENGTH:
         msg = f"regex triggers are limited to {MAX_REGEX_LENGTH} characters"
@@ -55,8 +58,8 @@ def compile_trigger_pattern(pattern: str) -> re.Pattern[str]:
         msg = "nested quantifiers and quantified alternations like `(a+)+` or `(a|b)*` are not allowed"
         raise ValueError(msg)
     try:
-        compiled = re.compile(pattern, re.IGNORECASE)
-    except re.error as error:
+        compiled = re2.compile(pattern, options)
+    except re2.error as error:
         msg = f"invalid regex: {error}"
         raise ValueError(msg) from error
     if compiled.fullmatch("") is not None:
@@ -581,10 +584,10 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         self.bot = bot
         self._cooldown_mapping = commands.CooldownMapping.from_cooldown(10, 10.0, commands.BucketType.guild)
         self._user_cooldown_mapping = commands.CooldownMapping.from_cooldown(3, 10.0, commands.BucketType.member)
-        self._command_snapshot: dict[int, tuple[float, set[str], list[tuple[re.Pattern[str], str]]]] = {}
+        self._command_snapshot: dict[int, tuple[float, set[str], list[tuple[re2._Regexp, str]]]] = {}
         _log.debug("Cog loaded: %s", self.__class__.__name__)
 
-    async def _command_triggers(self, guild_id: int) -> tuple[set[str], list[tuple[re.Pattern[str], str]]]:
+    async def _command_triggers(self, guild_id: int) -> tuple[set[str], list[tuple[re2._Regexp, str]]]:
         """Return the runnable plain command names and compiled regex triggers of a guild (cached briefly)."""
         cached = self._command_snapshot.get(guild_id)
         now = time.monotonic()
@@ -592,7 +595,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
             return cached[1], cached[2]
 
         names: set[str] = set()
-        patterns: list[tuple[re.Pattern[str], str]] = []
+        patterns: list[tuple[re2._Regexp, str]] = []
         for command in await self.bot.database.get_custom_commands(guild_id):
             if not command.get("enabled", True) or command.get("forced_disabled", False):
                 continue
@@ -611,8 +614,8 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
     def _resolve_trigger(
         trigger: str,
         names: set[str],
-        patterns: list[tuple[re.Pattern[str], str]],
-    ) -> tuple[str, re.Match[str] | None] | None:
+        patterns: list[tuple[re2._Regexp, str]],
+    ) -> tuple[str, re2._Match | None] | None:
         """Exact names win; otherwise the first regex (sorted by pattern) that matches the whole trigger."""
         if trigger in names:
             return trigger, None
@@ -675,13 +678,13 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         await view.start(ctx)
 
     @staticmethod
-    def _match_variable(match: re.Match[str] | None) -> dict[str, object]:
+    def _match_variable(match: re2._Match | None) -> dict[str, object]:
         """Expose a regex match to templates as plain data: `match.trigger`, `match.groups` and `match.named`."""
         if match is None:
             return {"trigger": "", "groups": [], "named": {}}
         return {"trigger": match.group(0), "groups": list(match.groups(default="")), "named": match.groupdict(default="")}
 
-    def prepare_context(self, ctx: commands.Context[Bot], match: re.Match[str] | None = None) -> dict[str, object]:
+    def prepare_context(self, ctx: commands.Context[Bot], match: re2._Match | None = None) -> dict[str, object]:
         if TYPE_CHECKING:
             assert ctx.guild is not None
             assert isinstance(ctx.author, discord.Member)
@@ -714,7 +717,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
         ctx: commands.Context[Bot],
         response: str,
         name: str,
-        match: re.Match[str] | None = None,
+        match: re2._Match | None = None,
     ) -> tuple[str | None, ActionQueue | None]:
         if TYPE_CHECKING:
             assert ctx.guild is not None

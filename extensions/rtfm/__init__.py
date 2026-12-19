@@ -28,6 +28,7 @@ from discord.ext import commands, tasks
 
 __lazy_modules__ = {"jishaku.codeblocks"}
 
+import re2
 from jishaku.codeblocks import Codeblock
 
 from core.utils import PaginationView, truncate
@@ -69,12 +70,6 @@ if TYPE_CHECKING:
         def __init__(self, bot: Bot) -> None: ...
         async def cog_load(self) -> None: ...
         async def cog_unload(self) -> None: ...
-
-
-try:
-    import re2
-except ImportError:
-    import re as re2
 
 
 _log = logging.getLogger(__name__)

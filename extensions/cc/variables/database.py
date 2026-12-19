@@ -9,7 +9,7 @@ from typing import Protocol
 
 import discord
 
-from ..jinja import TemplateActionError
+from ..jinja import TemplateActionError, to_snowflake
 from .actions import MAX_DB_WRITES, Action, get_action_queue
 
 _DB_KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -59,6 +59,41 @@ class Database(ABC):
         raise NotImplementedError
 
 
+MAX_USER_KEY_LENGTH = 40
+
+
+class UserDatabase:
+    """A per-user view of the server database. Keys are stored as ``u<user id>_<key>``."""
+
+    def __init__(self, parent: ServerDatabase, user_id: int) -> None:
+        self._parent = parent
+        self._user_id = user_id
+
+    def _key(self, key: str) -> str:
+        if not isinstance(key, str) or not 0 < len(key) <= MAX_USER_KEY_LENGTH:
+            msg = f"user database keys must be 1-{MAX_USER_KEY_LENGTH} characters"
+            raise TemplateActionError(msg)
+        return f"u{self._user_id}_{key}"
+
+    async def get(self, key: str, default: str | None = None) -> str | None:
+        return await self._parent.get(self._key(key), default)
+
+    async def get_int(self, key: str, default: int = 0) -> int:
+        return await self._parent.get_int(self._key(key), default)
+
+    async def set(self, key: str, value: str | int | bool) -> None:  # noqa: FBT001
+        await self._parent.set(self._key(key), value)
+
+    async def delete(self, key: str) -> None:
+        await self._parent.delete(self._key(key))
+
+    async def exists(self, key: str) -> bool:
+        return await self._parent.exists(self._key(key))
+
+    async def incr(self, key: str, delta: int = 1) -> str:
+        return await self._parent.incr(self._key(key), delta)
+
+
 class ServerDatabase(Database):
     def __init__(
         self,
@@ -79,6 +114,13 @@ class ServerDatabase(Database):
         self._overlay: dict[str, str | None] = {}
         self._read_count = 0
         self._write_count = 0
+
+    def user(self, user: object) -> UserDatabase:
+        user_id = to_snowflake(user)
+        if user_id is None or user_id.bit_length() > 63:  # noqa: PLR2004
+            msg = "database.user: expected a member or a Discord user ID"
+            raise TemplateActionError(msg)
+        return UserDatabase(self, user_id)
 
     def _track_read(self) -> None:
         self._read_count += 1
@@ -109,6 +151,15 @@ class ServerDatabase(Database):
         except ValueError as error:
             msg = f"database.get: {error}"
             raise TemplateActionError(msg) from error
+
+    async def get_int(self, key: str, default: int = 0) -> int:
+        value = await self.get(key)
+        if value is None:
+            return default
+        try:
+            return int(value)
+        except ValueError:
+            return default
 
     async def set(self, key: str, value: str | int | bool) -> None:  # noqa: FBT001
         self._track_write()

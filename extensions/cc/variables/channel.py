@@ -6,6 +6,9 @@ from dataclasses import dataclass
 
 import discord
 
+from ..jinja import TemplateActionError
+from .actions import Action, clean_message_text, get_action_queue
+
 __all__ = ("Channel",)
 
 
@@ -65,6 +68,38 @@ class Channel(BaseChannel):
     @property
     def topic(self) -> str | None:
         return getattr(self._channel, "topic", None)
+
+    @property
+    def created_at(self) -> float:
+        return self._channel.created_at.timestamp()
+
+    @property
+    def slowmode_delay(self) -> int:
+        return int(getattr(self._channel, "slowmode_delay", 0) or 0)
+
+    async def send(self, content: str) -> None:
+        channel = self._channel
+        guild = getattr(channel, "guild", None)
+        if guild is None or not isinstance(channel, discord.abc.Messageable):
+            msg = "channel.send: this channel cannot receive messages"
+            raise TemplateActionError(msg)
+        permissions = channel.permissions_for(guild.me)
+        can_send = permissions.send_messages_in_threads if isinstance(channel, discord.Thread) else permissions.send_messages
+        if not (permissions.view_channel and can_send):
+            msg = "channel.send: bot lacks permission to send messages in this channel"
+            raise TemplateActionError(msg)
+        text = clean_message_text(content)
+        if not text:
+            return
+
+        async def execute() -> None:
+            await channel.send(text, allowed_mentions=discord.AllowedMentions.none())
+
+        queue = get_action_queue()
+        if queue is None:
+            await execute()
+            return
+        queue.add(Action(kind="send_message", execute=execute, dedupe_key=f"send_message:{self.id}:{text}"))
 
     @property
     def nsfw(self) -> bool:

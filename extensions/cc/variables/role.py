@@ -55,6 +55,11 @@ class Role:
         return self._role.mentionable
 
     @property
+    def created_at(self) -> float:
+        """Get role creation time as a Unix timestamp."""
+        return self._role.created_at.timestamp()
+
+    @property
     def permissions(self) -> dict[str, bool]:
         """Get role permissions."""
         permissions = self._role.permissions

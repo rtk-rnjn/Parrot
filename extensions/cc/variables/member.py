@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import dataclass, field
 
 import discord
 
 from ..jinja import TemplateActionError
-from .actions import Action, get_action_queue
+from .actions import Action, clean_message_text, get_action_queue
 from .role import Role
+
+MAX_TIMEOUT_SECONDS = 28 * 24 * 60 * 60
 
 _DANGEROUS_ROLE_PERMS = (
     "administrator",
@@ -75,6 +78,41 @@ class Member:
     @property
     def top_role(self) -> Role:
         return Role(_role=self._member.top_role)
+
+    @property
+    def bot(self) -> bool:
+        return self._member.bot
+
+    @property
+    def global_name(self) -> str | None:
+        return self._member.global_name
+
+    @property
+    def role_ids(self) -> list[int]:
+        return [role.id for role in self._member.roles if not role.is_default()]
+
+    @property
+    def permissions(self) -> dict[str, bool]:
+        return {name: bool(value) for name, value in self._member.guild_permissions}
+
+    @property
+    def boosting_since(self) -> float | None:
+        since = self._member.premium_since
+        return since.timestamp() if since is not None else None
+
+    @property
+    def timed_out_until(self) -> float | None:
+        until = self._member.timed_out_until
+        return until.timestamp() if until is not None else None
+
+    @property
+    def is_timed_out(self) -> bool:
+        return self._member.is_timed_out()
+
+    def has_permission(self, permission: str) -> bool:
+        if not isinstance(permission, str) or permission not in discord.Permissions.VALID_FLAGS:
+            return False
+        return bool(getattr(self._member.guild_permissions, permission))
 
     def _resolve_role(self, role: Role | discord.Object | int | str) -> discord.Role | None:
         if isinstance(role, (Role, discord.Object)):
@@ -150,6 +188,64 @@ class Member:
             msg = f"author role action: role {target.id} grants dangerous permissions"
             raise TemplateActionError(msg)
         return target
+
+    async def send_dm(self, content: str) -> None:
+        queue = get_action_queue()
+        if queue is not None and queue.trigger_user_id != self.id:
+            msg = "author.send_dm: DMs can only be sent to the member who ran the command"
+            raise TemplateActionError(msg)
+        prefix = f"-# Sent from **{discord.utils.escape_markdown(self._member.guild.name)}**\n"
+        text = clean_message_text(content, reserved=len(prefix))
+        if not text:
+            return
+        message = prefix + text
+        member = self._member
+
+        async def execute() -> None:
+            await member.send(message, allowed_mentions=discord.AllowedMentions.none())
+
+        if queue is None:
+            await execute()
+            return
+        queue.add(Action(kind="dm", execute=execute, dedupe_key=f"dm:{self.id}:{text}"))
+
+    async def set_nick(self, nick: str | None = None, *, reason: str | None = None) -> None:
+        self._can_moderate_member(manage_nicknames=True)
+        new_nick = " ".join(str(nick).split())[:32] if nick else None
+        queue = get_action_queue()
+        if queue is None:
+            await self._member.edit(nick=new_nick or None, reason=self._audit_reason(None, reason))
+            return
+        audit_reason = self._audit_reason(queue.command_name, reason)
+
+        async def execute() -> None:
+            await self._member.edit(nick=new_nick or None, reason=audit_reason)
+
+        queue.add(Action(kind="nickname", execute=execute, dedupe_key=f"nickname:{self.id}"))
+
+    async def _apply_timeout(self, duration: dt.timedelta | None, reason: str | None) -> None:
+        self._can_moderate_member(moderate_members=True)
+        queue = get_action_queue()
+        if queue is None:
+            await self._member.timeout(duration, reason=self._audit_reason(None, reason))
+            return
+        audit_reason = self._audit_reason(queue.command_name, reason)
+
+        async def execute() -> None:
+            await self._member.timeout(duration, reason=audit_reason)
+
+        queue.add(Action(kind="timeout", execute=execute, dedupe_key=f"timeout:{self.id}"))
+
+    async def timeout(self, seconds: int, *, reason: str | None = None) -> None:
+        try:
+            duration = max(1, min(int(seconds), MAX_TIMEOUT_SECONDS))
+        except (TypeError, ValueError, OverflowError) as error:
+            msg = "author.timeout: seconds must be an integer"
+            raise TemplateActionError(msg) from error
+        await self._apply_timeout(dt.timedelta(seconds=duration), reason)
+
+    async def remove_timeout(self, *, reason: str | None = None) -> None:
+        await self._apply_timeout(None, reason)
 
     async def kick(self, *, reason: str | None = None) -> None:
         self._can_moderate_member(kick_members=True)

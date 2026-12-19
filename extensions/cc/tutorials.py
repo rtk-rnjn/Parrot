@@ -170,6 +170,70 @@ CUSTOM_COMMAND_VARIABLES_PAGES = [
         - `{{ message.content.split()[1:] | join(' ') }}`: Everything after the command trigger
         """),
     ),
+    _make_help_embed(
+        "6. Members, Permissions & Lookups",
+        inspect.cleandoc("""
+        More on `author` (and on any member returned by `guild.get_member`).
+
+        **More properties**
+        - `author.bot`: `True` for bot accounts
+        - `author.global_name`: Global display name (`None` if unset)
+        - `author.role_ids`: List of role IDs (excludes `@everyone`)
+        - `author.permissions`: Dict of every permission, e.g. `author.permissions.manage_messages`
+        - `author.boosting_since`: Boost start timestamp (`None` if not boosting)
+        - `author.is_timed_out` / `author.timed_out_until`: Timeout state and end timestamp
+        - `author.has_permission('manage_messages')`: `True` if the member has that permission
+
+        **More actions (use with `{% do ... %}`)**
+        - `{% do author.send_dm('text') %}`: DMs the member who ran the command (the server name is added)
+        - `{% do author.set_nick('New nick') %}`: Changes the nickname (empty text resets it)
+        - `{% do author.timeout(600, reason='...') %}`: Times out for N seconds (max 28 days)
+        - `{% do author.remove_timeout() %}`: Ends a timeout
+
+        **Lookups on `guild` (return `None` if not found; accept IDs and mentions)**
+        - `guild.get_member(id)`, `guild.get_channel(id)`, `guild.get_role(id)`
+        - `guild.roles`, `guild.channels`, `guild.owner`, `guild.verification_level`
+        - `role.created_at`: Role creation timestamp
+
+        *Actions on members other than the author need a permission check in your template, e.g. `author.has_permission('moderate_members')`. Anyone can trigger a command.*
+        """),
+    ),
+    _make_help_embed(
+        "7. Messages & Channels",
+        inspect.cleandoc("""
+        **`message` properties**
+        - `message.args`: Words after the trigger (list); `message.rest`: Text after the trigger
+        - `message.channel_id`, `message.jump_url`, `message.created_at`, `message.pinned`
+        - `message.mentions`: Mentioned members (up to 25); `message.role_mentions`: Mentioned roles
+        - `message.attachment_urls`: Links to attachments
+        - `message.is_reply`, `message.reply_to_id`
+
+        **`message` actions**
+        - `{% do message.delete() %}`: Deletes the triggering message (bot needs Manage Messages)
+        - `{% do message.pin() %}`: Pins it
+
+        **`channel` extras**
+        - `channel.created_at`, `channel.slowmode_delay`
+        - `{% do channel.send('text') %}`: Sends an extra message (max 3 per run, mentions never ping). Also works on channels from `guild.get_channel(id)`.
+        """),
+    ),
+    _make_help_embed(
+        "8. Helper Functions & Database Extras",
+        inspect.cleandoc("""
+        **Helpers**
+        - `random_int(10)`: Random number from 0 to 9; `random_int(5, 10)`: from 5 to 9
+        - `timestamp()`: Current Unix time (int)
+        - `parse_duration('1d2h30m')`: Seconds (units `d`, `h`, `m`, `s`; `0` if invalid)
+        - `{{ 5400 | duration }}`: `1h 30m`
+        - `{{ message.created_at | discord_time('R') }}`: Discord timestamp (styles `t` `T` `d` `D` `f` `F` `R`)
+        - `mention_user(id)`, `mention_role(id)`, `mention_channel(id)`: Mention text (empty if the ID is invalid)
+
+        **Database extras**
+        - `database.get_int('key', 0)`: Value as an integer (default if missing or not a number)
+        - `database.incr('key', 1)`: Atomic increment, returns the new value (runs immediately)
+        - `database.user(author.id)`: Per-user view with `get`, `get_int`, `set`, `delete`, `exists` and `incr` (keys up to 40 characters)
+        """),
+    ),
 ]
 
 CUSTOM_COMMAND_EXAMPLES_PAGES = [
@@ -323,6 +387,38 @@ CUSTOM_COMMAND_EXAMPLES_PAGES = [
         - **Message length**: Responses over 2,000 characters are automatically truncated.
         - **Loop steps**: Loops and macros are capped at 20,000 total steps and a 1.5s timeout.
         - **Sequence & math limits**: Large string repetitions (`'a' * 100000`), power operators (`**`), `%` string formatting, and `import`/`include`/`extends` tags are disabled.
+        """),
+    ),
+    _make_help_embed(
+        "7. Examples: Moderation, DMs & Per-User Data",
+        inspect.cleandoc("""
+        **Timeout command (`mute @user 10m`) with a permission check**
+        ```jinja
+        {% if not author.has_permission('moderate_members') -%}
+          You can't use this.
+        {% else -%}
+          {% set target = guild.get_member(message.args[0] | default('')) -%}
+          {% set seconds = parse_duration(message.args[1] | default('')) -%}
+          {% if not target or not seconds -%}
+            Usage: `mute <@user> <10m>`
+          {% else -%}
+            {% do target.timeout(seconds, reason='Muted via custom command') -%}
+            Muted {{ target.mention }} for {{ seconds | duration }}.
+          {% endif -%}
+        {% endif %}
+        ```
+
+        **Per-user XP counter**
+        ```jinja
+        {% set xp = database.user(author).incr('xp', random_int(5, 11)) | int -%}
+        {{ author.display_name }} now has **{{ xp }}** XP!
+        ```
+
+        **DM + reply**
+        ```jinja
+        {% do author.send_dm('Rules reminder: be kind. Posted ' ~ (timestamp() | discord_time('R'))) -%}
+        Check your DMs, {{ author.mention }}!
+        ```
         """),
     ),
 ]

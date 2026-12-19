@@ -156,6 +156,99 @@ class _Budget:
 _budget: contextvars.ContextVar[_Budget | None] = contextvars.ContextVar("sandbox_budget", default=None)
 
 
+_SNOWFLAKE = re.compile(r"<(?:@[!&]?|#)(\d{1,20})>|(\d{1,20})")
+_DURATION = re.compile(r"(?:\d{1,7}[dhms])+")
+_DURATION_PART = re.compile(r"(\d{1,7})([dhms])")
+_DURATION_UNITS = (("d", 86_400), ("h", 3_600), ("m", 60), ("s", 1))
+MAX_DURATION_SECONDS = 10 * 365 * 86_400
+_TIMESTAMP_STYLES = frozenset("tTdDfFR")
+
+
+def to_snowflake(value: Any) -> int | None:
+    """Best-effort conversion of an int, digit string, mention or object with an ``id`` to a Discord ID."""
+    value = getattr(value, "id", value)
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        match = _SNOWFLAKE.fullmatch(value.strip())
+        if match is None:
+            return None
+        value = int(match.group(1) or match.group(2))
+    if isinstance(value, int) and value > 0:
+        return value
+    return None
+
+
+def _mention(prefix: str, value: Any) -> str:
+    snowflake = to_snowflake(value)
+    return "" if snowflake is None else f"<{prefix}{snowflake}>"
+
+
+def _mention_user(value: Any) -> str:
+    return _mention("@", value)
+
+
+def _mention_role(value: Any) -> str:
+    return _mention("@&", value)
+
+
+def _mention_channel(value: Any) -> str:
+    return _mention("#", value)
+
+
+def _random_int(start: int, stop: int | None = None) -> int:
+    """Random integer in ``[start, stop)``; a single argument means ``[0, start)``."""
+    if stop is None:
+        start, stop = 0, start
+    if any(not isinstance(value, int) or isinstance(value, bool) for value in (start, stop)):
+        msg = "random_int: arguments must be integers"
+        raise TemplateActionError(msg)
+    if stop <= start or max(abs(start), abs(stop)) > 10**18:
+        msg = "random_int: expected start < stop with values below 10**18"
+        raise TemplateActionError(msg)
+    return start + secrets.randbelow(stop - start)
+
+
+def _timestamp() -> int:
+    return int(time.time())
+
+
+def _parse_duration(text: Any) -> int:
+    """Turn text like ``1d2h30m`` into seconds. Invalid text gives 0 so user input can't break a template."""
+    value = "".join(str(text).split()).lower()
+    if len(value) > 64 or _DURATION.fullmatch(value) is None:  # noqa: PLR2004
+        return 0
+    units = dict(_DURATION_UNITS)
+    total = sum(int(amount) * units[unit] for amount, unit in _DURATION_PART.findall(value))
+    return min(total, MAX_DURATION_SECONDS)
+
+
+def _humanize_duration(seconds: Any) -> str:
+    try:
+        total = min(abs(int(seconds)), MAX_DURATION_SECONDS)
+    except TypeError, ValueError, OverflowError:
+        return "0s"
+    parts = []
+    for label, size in _DURATION_UNITS:
+        amount, total = divmod(total, size)
+        if amount:
+            parts.append(f"{amount}{label}")
+    return " ".join(parts) or "0s"
+
+
+def _discord_time(value: Any, style: str = "R") -> str:
+    if style not in _TIMESTAMP_STYLES:
+        msg = "discord_time: style must be one of t, T, d, D, f, F, R"
+        raise TemplateActionError(msg)
+    if value is None:
+        return "unknown"
+    try:
+        seconds = int(value)
+    except TypeError, ValueError, OverflowError:
+        return "unknown"
+    return f"<t:{seconds}:{style}>"
+
+
 class HardenedSandboxedEnvironment(ImmutableSandboxedEnvironment):
     intercepted_binops = frozenset({"*", "**", "+", "%"})
 
@@ -170,6 +263,16 @@ class HardenedSandboxedEnvironment(ImmutableSandboxedEnvironment):
             self.globals.pop(name, None)
         self.filters["replace"] = self._filter_replace
         self.filters["join"] = self._guard_join(self.filters["join"])
+        self.globals.update(
+            random_int=_random_int,
+            timestamp=_timestamp,
+            parse_duration=_parse_duration,
+            mention_user=_mention_user,
+            mention_role=_mention_role,
+            mention_channel=_mention_channel,
+        )
+        self.filters["duration"] = _humanize_duration
+        self.filters["discord_time"] = _discord_time
 
     def _guard_range(self, *args: int) -> range:
         if len(args) not in (1, 2, 3):

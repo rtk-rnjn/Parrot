@@ -124,11 +124,14 @@ class Games(commands.Cog):
     ) -> discord.Member | discord.User:
         """Wait for a player to join the game."""
         view = JoinGameView(ctx, allow_bot=allow_bot)
-        prompt = "Waiting for a player to join... Click **Join** to play."
-        if allow_bot:
-            prompt += " The host can also click **Play vs Bot**."
+        embed = discord.Embed(
+            title="Waiting for a player to join...",
+            description="Click **Join** to play."
+            + (" The host can also click **Play vs Bot**." if allow_bot else ""),
+            color=discord.Color.blurple(),
+        )
 
-        message = await ctx.reply(prompt, view=view)
+        message = await ctx.reply(embed=embed, view=view)
         view.message = message
 
         timed_out = await view.wait()

@@ -1,41 +1,3 @@
-"""Rule definitions for the UNO game.
-
-How the rules fit together
---------------------------
-Several rules touch the same part of the game, so here is exactly what each
-one means and how they combine.
-
-Playing several cards at once ("multi-play")
-    stacking          numbers (same value), +2, Wild and +4
-    reverse_stacking  Reverse cards (an odd number flips the direction)
-    skip_stacking     Skip cards (each one skips one more player)
-    These are three independent switches. Each one only controls whether
-    cards of *that kind* can be played together in a single turn.
-
-Answering a pending draw penalty (after a +2 / +4)
-    progressive       you may answer with another draw card instead of drawing
-    multiple_draw     (needs progressive) only matching draw types stack:
-                      +2 on +2, +4 on +4. When off, any draw card answers any
-                      draw card.
-    no_u              you may answer with a Reverse (it must still match the
-                      colour) and the penalty bounces back to the attacker.
-    With none of these on, the next player simply has to draw.
-
-Drawing voluntarily (no penalty pending)
-    force_play            you can't draw while you hold a playable card
-    draw_until_playable   you keep drawing until you get a playable card
-    Neither rule changes how a draw *penalty* is taken, and force_play never
-    forces you to stack onto a penalty. If both are on, the card you end up
-    drawing must be played.
-
-Other
-    penalty_uno   forgetting to say UNO can be called out for a 2 card penalty
-    jump_in       an identical non-wild card can be played out of turn
-    seven_o       7 swaps hands with a player of your choice, 0 rotates every
-                  hand in the direction of play (neither triggers if the card
-                  was your last one, you just win)
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
@@ -65,7 +27,6 @@ class RuleChoice(NamedTuple):
     description: str = "No description provided."
 
 
-# Discord limits select-option descriptions to 100 characters.
 RULE_CHOICES: dict[str, RuleChoice] = {
     "stacking": RuleChoice(
         "Stacking",

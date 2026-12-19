@@ -23,17 +23,13 @@ _REAL_COLORS = (Color.red, Color.yellow, Color.blue, Color.green)
 
 
 class _Avatar:
+    __slots__ = ("url",)
+
     def __init__(self, url: str) -> None:
         self.url = url
 
 
 class BotPlayer:
-    """A stand-in for a ``discord.Member`` so bots can sit in the normal turn order.
-
-    It only implements what the game touches: ``id``, ``name``, ``mention``,
-    ``display_avatar`` and ``str()``. IDs are negative so they can never collide
-    with a real Discord snowflake.
-    """
 
     def __init__(self, index: int, name: str, difficulty: Difficulty) -> None:
         self.id: int = -(index + 1)

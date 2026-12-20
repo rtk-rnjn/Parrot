@@ -34,6 +34,11 @@ _RESULT_RE = re.compile(r"^(?:Detective|Consigliere|Peeping-Tom) result for (?P<
 _MAX_DAY_CHAT_ENTRIES = 40
 _MAX_AI_NOTES_PER_BOT = 8
 _ROLES_PER_PAGE = 4
+_AI_REPLY_PHASES = frozenset({Phase.DAY, Phase.ACCUSATION, Phase.DEFENSE})
+_ADDRESSED_COOLDOWN_SECONDS = 2.5
+_AMBIENT_ROUNDS = 6
+_LOG_CHAR_BUDGET = 3300
+_BOT_CHAT_RE = re.compile(rf"^{re.escape(BOT_EMOJI)} \*\*(?P<name>.+?):\*\*")
 
 
 def known_results(game: GameState, user_id: int) -> dict[str, str]:
@@ -142,7 +147,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         if game_id is None:
             return
         game = self.games.get(game_id)
-        if game is None or game.phase not in {Phase.DAY, Phase.DEFENSE}:
+        if game is None or game.phase not in _AI_REPLY_PHASES:
             return
         player = game.players.get(message.author.id)
         if player is None or not player.alive or player.is_bot:
@@ -153,44 +158,77 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
 
         token = game.phase_token
         self._record_day_chat(game, player.name, content)
-        if game.phase != Phase.DAY or not self._use_ai(game):
-            return
-        now = time.monotonic()
-        if now - game.last_ai_reply_at < game.config.ai_reply_cooldown_seconds:
+        if not self._use_ai(game):
             return
         living_bots = [candidate for candidate in game.alive_players if candidate.is_bot]
         if not living_bots:
             return
 
+        # Bots always answer when called out by name or when someone replies to one of their messages.
+        addressed = [bot_player for bot_player in living_bots if re.search(rf"\b{re.escape(bot_player.name)}\b", content, re.IGNORECASE)]
+        replied_to = self._replied_bot(message, living_bots)
+        if replied_to is not None and replied_to not in addressed:
+            addressed.insert(0, replied_to)
+        now = time.monotonic()
+        cooldown = _ADDRESSED_COOLDOWN_SECONDS if addressed else game.config.ai_reply_cooldown_seconds
+        if now - game.last_ai_reply_at < cooldown:
+            return
+
         game.last_ai_reply_at = now
-        mentioned = [bot_player for bot_player in living_bots if bot_player.name.casefold() in content.casefold()]
-        responder = mentioned[0] if mentioned else seeded_rng(game, "reply", len(game.day_chat)).choice(living_bots)
-        task = asyncio.create_task(self._ai_react_to_chat(game, token, responder.user_id), name=f"mafia-ai-reply:{game.game_id}")
+        rng = seeded_rng(game, "reply", len(game.day_chat))
+        responders = addressed[:2] or [rng.choice(living_bots)]
+        others = [candidate for candidate in living_bots if candidate not in responders]
+        if others and len(responders) < 2 and rng.random() < 0.4:  # noqa: PLR2004
+            responders.append(rng.choice(others))
+        latest = (player.name, " ".join(content.split())[:240].replace("<", "(").replace(">", ")"))
+        task = asyncio.create_task(
+            self._ai_react_to_chat(game, token, [responder.user_id for responder in responders], latest),
+            name=f"mafia-ai-reply:{game.game_id}",
+        )
         self._reactive_tasks.add(task)
         task.add_done_callback(self._reactive_tasks.discard)
 
-    async def _ai_react_to_chat(self, game: GameState, token: int, bot_id: int) -> None:
+    @staticmethod
+    def _replied_bot(message: discord.Message, living_bots: list[PlayerState]) -> PlayerState | None:
+        """Return the bot whose chat line this message is a Discord reply to, if any."""
+        resolved = message.reference.resolved if message.reference is not None else None
+        if not isinstance(resolved, discord.Message):
+            return None
+        match = _BOT_CHAT_RE.match(resolved.content)
+        if match is None:
+            return None
+        return next((bot_player for bot_player in living_bots if bot_player.name == match["name"]), None)
+
+    async def _ai_react_to_chat(self, game: GameState, token: int, bot_ids: list[int], latest: tuple[str, str] | None) -> None:
+        """Let one or two bots talk. ``latest`` is the human message to answer, or None for an unprompted follow-up."""
         try:
+            snapshots: list[BotViewSnapshot] = []
             async with game.lock:
-                if token != game.phase_token or game.phase != Phase.DAY:
+                if token != game.phase_token or game.phase not in _AI_REPLY_PHASES:
                     return
-                speaker = game.players.get(bot_id)
-                if speaker is None or not speaker.alive or not speaker.is_bot:
-                    return
-                snapshot = build_snapshot(game, speaker)
+                public = build_public_snapshot(game)
                 focus = game.discussion_focus or "evidence"
-            if snapshot is None:
+                for bot_id in bot_ids:
+                    speaker = game.players.get(bot_id)
+                    if speaker is None or not speaker.alive or not speaker.is_bot:
+                        continue
+                    snapshot = build_snapshot(game, speaker, public=public)
+                    if snapshot is not None:
+                        snapshots.append(snapshot)
+            if not snapshots:
                 return
             focus_text = next((description for value, _, description in BOT_DISCUSSION_FOCI if value == focus), "the available clues")
-            reply, note = await self.ai.generate_day_reply(snapshot, focus_text)
-            if not reply:
-                return
-            async with game.lock:
-                if token != game.phase_token or game.phase != Phase.DAY:
-                    return
-                self._record_ai_note(game, bot_id, note)
-                self._record_day_chat(game, snapshot.bot_name, reply)
-            await self.send_bot_chat(game, snapshot.bot_name, reply)
+            kind = "day_reply" if latest is not None else "day_ambient"
+            lines = await self.ai.generate_day_round(snapshots, focus_text, kind=kind, latest=latest)
+            names = {snapshot.bot_id: snapshot.bot_name for snapshot in snapshots}
+            for bot_id, reply, note in lines:
+                async with game.lock:
+                    if token != game.phase_token or game.phase not in _AI_REPLY_PHASES:
+                        return
+                    self._record_ai_note(game, bot_id, note)
+                    self._record_day_chat(game, names[bot_id], reply)
+                await self.send_bot_chat(game, names[bot_id], reply)
+                await asyncio.sleep(game.config.bot_action_delay_seconds)
         except asyncio.CancelledError:
             raise
         except Exception:  # noqa: BLE001
@@ -259,7 +297,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             raise
         game.status_task = asyncio.create_task(self._status_loop(game), name=f"mafia-status:{game.game_id}")
         await self.announce_role_assignment(game)
-        await self.deliver_roles(game)
 
     async def announce_role_assignment(self, game: GameState) -> None:
         await self.announce(game, MafiaModerator.role_assignment_start())
@@ -348,22 +385,12 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         if game is None or player is None or player.role is None:
             await self.send_notice(ctx, "You do not have an assigned role in an active Mafia game.")
             return
+        if ctx.interaction is None:
+            await self.send_notice(ctx, "Roles are never sent by DM. Press **My Role** on the game panel to see yours privately.")
+            return
         avatar_url = ctx.author.display_avatar.url
         view = self.track_view(game.game_id, self.role_view(game, player, avatar_url=avatar_url))
-        if ctx.interaction is not None:
-            await ctx.reply(view=view, ephemeral=True)
-            return
-        try:
-            await ctx.author.send(view=view)
-        except discord.Forbidden:
-            await ctx.reply(
-                view=NoticeLayout.warning(
-                    "I couldn't DM your role panel. Use the private **My Role** button on the game panel.",
-                    title="Role Panel",
-                )
-            )
-        else:
-            await ctx.reply(view=NoticeLayout.success("Your role panel was sent privately.", title="Role Panel"))
+        await ctx.reply(view=view, ephemeral=True)
 
     @mafia.command(name="guide")
     async def guide(self, ctx: commands.Context[Bot]) -> None:
@@ -374,7 +401,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 "Mafia is a team-based social deduction game. The Mafia secretly removes players at night; "
                 "the Town discusses, accuses, puts suspects on trial, and votes Guilty or Not Guilty.\n\n"
                 "**Night:** eligible roles submit private actions. Mafia attackers must agree unanimously.\n"
-                "**Day:** the Moderator posts a structured Dawn report and players debate.\n"
+                "**Day:** the Moderator only reports who died (never roles or causes) and players debate.\n"
                 "**Accusation & Defense:** accuse a suspect, get a second, hear both sides.\n"
                 "**Trial Voting:** everyone alive votes Guilty or Not Guilty. Acquittals start another accusation round.\n\n"
                 "Town wins when Mafia and Serial Killer threats are gone. Mafia wins at parity. The Jester wins if voted Guilty."
@@ -401,9 +428,10 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         body = (
             "**Night & Unanimity**\nAll living Mafia attackers must choose the same target or their kill is forfeited. "
             "The Doctor saves one player (including themselves). The Jailer can roleblock one player once per game.\n\n"
-            "**Detective**\nThe Detective gets guesses equal to the starting Mafia count. A correct guess eliminates the Mafia member directly "
-            "(Godfather appears Town); a wrong guess does nothing.\n\n"
-            "**Accusation, Defense & Trial**\nAfter Day discussion, any living player may accuse a suspect (unless protected by the Lawyer). "
+            "**Detective**\nThe Detective gets investigations equal to the starting Mafia count. Results are private (the Godfather appears Town), "
+            "so the Detective has to convince the Town without proof.\n\n"
+            "**Hard Mode**\nThe Moderator only announces who died. Roles, causes of death, saves and kills stay secret until the game ends.\n\n"
+            "**Accusation, Defense & Trial**\nAfter Day discussion, any living player may accuse a suspect (unless protected that day). "
             "Another player must **Second** it to trigger Defense and a **Guilty / Not Guilty** trial vote. "
             "Everyone alive votes; a revealed Mayor counts double. Not Guilty spares the accused and opens another accusation round.\n\n"
             "**Extra Roles**\n**Vigilante** has 1 shot and dies of guilt if they shoot non-Mafia. **Grandma** cannot be killed at night and "
@@ -606,8 +634,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             if game.phase == Phase.GAME_OVER:
                 await self.present_finished(game)
             elif announcement:
-                if game.phase == Phase.ROLE_ASSIGNMENT:
-                    await self.deliver_roles(game)
                 if game.phase == Phase.VOTING:
                     await self._replace_voting_announcement(game, announcement)
                     await self.repost_game_message(game)
@@ -689,7 +715,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             game.voting_message = None
 
         game.public_history.append(text)
-        game.log_offset = 0
         channel = await self._resolve_channel(game.channel_id)
         if channel is None:
             return
@@ -705,7 +730,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     async def send_bot_chat(self, game: GameState, speaker_name: str, text: str) -> None:
         """Send a bot Day/Defense message as plain text (no embed/container)."""
         game.public_history.append(f"{speaker_name}: {text}")
-        game.log_offset = 0
         channel = await self._resolve_channel(game.channel_id)
         if channel is None:
             return
@@ -715,14 +739,29 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 allowed_mentions=discord.AllowedMentions.none(),
             )
 
-    async def cycle_log(self, interaction: discord.Interaction, game_id: str, offset: int) -> None:
+    async def send_log(self, interaction: discord.Interaction, game_id: str) -> None:
+        """Show the public game log (newest entries that fit) in a private, ephemeral message."""
         game = self.games.get(game_id)
         if game is None or not game.public_history:
-            await self.send_notice(interaction, "There are no game logs to browse.")
+            await self.send_notice(interaction, "There are no game logs yet.")
             return
-        game.log_offset = min(max(0, game.log_offset + offset), len(game.public_history) - 1)
-        await interaction.response.defer()
-        await self.update_game_message(game)
+        budget = _LOG_CHAR_BUDGET
+        chunks: list[str] = []
+        for entry in reversed(game.public_history):
+            if len(entry) > budget:
+                if not chunks:
+                    chunks.append(entry[: budget - 1].rstrip() + "\N{HORIZONTAL ELLIPSIS}")
+                break
+            chunks.append(entry)
+            budget -= len(entry) + 2
+        view = content_layout(
+            "\N{SCROLL} Game Log",
+            "\n\n".join(reversed(chunks)),
+            PHASE_COLOURS[game.phase.value],
+            footer=f"Oldest to newest \N{MIDDLE DOT} showing {len(chunks)}/{len(game.public_history)} entries",
+            timeout=300,
+        )
+        await interaction.response.send_message(view=view, ephemeral=True)
 
     async def present_finished(self, game: GameState) -> None:
         if isinstance(game.voting_message, (discord.Message, discord.PartialMessage)):
@@ -756,17 +795,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             self.tutorial_progress.pop(key, None)
             self.completed_tutorials.discard(key)
 
-    async def deliver_roles(self, game: GameState) -> None:
-        for player in game.players.values():
-            if player.role is None or player.is_bot:
-                continue
-            try:
-                user = self.bot.get_user(player.user_id) or await self.bot.fetch_user(player.user_id)
-                view = self.track_view(game.game_id, self.role_view(game, player, avatar_url=user.display_avatar.url))
-                await user.send(view=view)
-            except discord.Forbidden, discord.HTTPException:
-                _log.info("Could not DM Mafia role to player %s", player.user_id)
-
     async def _send_contextual_dm(self, user_id: int, text: str) -> None:
         with contextlib.suppress(discord.Forbidden, discord.HTTPException):
             user = self.bot.get_user(user_id) or await self.bot.fetch_user(user_id)
@@ -774,7 +802,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
 
     async def announce(self, game: GameState, text: str) -> None:
         game.public_history.append(text)
-        game.log_offset = 0
         channel = await self._resolve_channel(game.channel_id)
         if channel is not None:
             with contextlib.suppress(discord.HTTPException):
@@ -870,13 +897,9 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             and game.immune_from_vote_id in game.players
             and game.players[game.immune_from_vote_id].alive
         ):
-            details.append(f"**Lawyer protected:** {self._player_label(game.players[game.immune_from_vote_id])}")
+            details.append(f"**Protected today:** {self._player_label(game.players[game.immune_from_vote_id])}")
 
-        if game.phase == Phase.NIGHT:
-            eligible = set(MafiaEngine.eligible_night_actions(game)) | set(game.night_actions)
-            submitted = sum(user_id in game.night_actions for user_id in eligible)
-            details.append(f"**Night actions:** {submitted}/{len(eligible)}")
-        elif game.phase == Phase.DAY:
+        if game.phase == Phase.DAY:
             humans = sum(player.alive and not player.is_bot for player in game.players.values())
             required = humans // 2 + 1
             details.append(f"**Skip discussion:** {len(game.skip_discussion_votes)}/{required} human votes")
@@ -900,10 +923,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 details.append(f"**On trial:** {self._player_label(accused)}")
             details.append(f"**Trial votes cast:** {len(game.trial_votes)}/{alive_count}")
 
-        if game.public_history:
-            log_index = max(0, len(game.public_history) - 1 - game.log_offset)
-            log = game.public_history[log_index]
-            details.append(f"\n**Moderator log \N{MIDDLE DOT} {log_index + 1}/{len(game.public_history)}**\n> {log}")
         details.append(f"\n**Living players**\n{roster}")
         return title, "\n".join(details), PHASE_COLOURS[game.phase.value]
 
@@ -1028,10 +1047,15 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         history = []
         for record in game.eliminations:
             line = f"{record.name} \N{MIDDLE DOT} {record.phase.value}"
-            if game.config.reveal_roles and record.role is not None:
+            if record.role is not None:
                 line += f" \N{MIDDLE DOT} {ROLE_EMOJI[record.role.value]} {record.role.value}"
             history.append(line)
         history_text = "\n".join(history) or "No eliminations"
+        final_roles = "\n".join(
+            f"{ROLE_EMOJI[player.role.value]} {self._player_label(player)} \N{MIDDLE DOT} {player.role.value}"
+            for player in game.players.values()
+            if player.role is not None
+        )
         body = (
             f"**Winner:** {game.winner or 'Unknown'}\n"
             f"**Ruling:** {MafiaModerator.victory_reason(game)}\n"
@@ -1040,6 +1064,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             f"**Players:** {len(game.players)} \N{MIDDLE DOT} **Days/Nights:** {game.phase_counts[Phase.DAY]}/{game.phase_counts[Phase.NIGHT]}\n"
             f"**Trial votes:** {game.total_votes_cast} \N{MIDDLE DOT} **Mafia eliminated:** {mafia_eliminated}/{mafia_total}\n"
             f"**Survivors:** {', '.join(survivors) or 'None'}{lovers_line}\n\n"
+            f"**Final roles**\n{final_roles}\n\n"
             f"**Role distribution:** {role_distribution}\n\n"
             f"**Elimination history**\n{history_text}\n\n"
             f"**Phase time**\nLobby {duration_text(game.phase_durations[Phase.LOBBY])} \N{MIDDLE DOT} "
@@ -1500,6 +1525,25 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             previous_speaker = speaker.name
             await asyncio.sleep(game.config.bot_action_delay_seconds)
         await self.update_game_message(game)
+        await self._bot_ambient_chatter(game, token)
+
+    async def _bot_ambient_chatter(self, game: GameState, token: int) -> None:
+        """Keep the table alive: bots keep pressing each other (and the humans) for the rest of the discussion."""
+        if not self._use_ai(game):
+            return
+        for round_number in range(_AMBIENT_ROUNDS):
+            rng = seeded_rng(game, "ambient", round_number)
+            await asyncio.sleep(rng.uniform(18, 30))
+            if token != game.phase_token or game.phase != Phase.DAY:
+                return
+            if time.monotonic() - game.last_ai_reply_at < game.config.ai_reply_cooldown_seconds:
+                continue
+            bots = [player for player in game.alive_players if player.is_bot]
+            if not bots:
+                return
+            speakers = rng.sample(bots, k=min(len(bots), rng.choice((1, 2))))
+            game.last_ai_reply_at = time.monotonic()
+            await self._ai_react_to_chat(game, token, [speaker.user_id for speaker in speakers], None)
 
     async def bot_accusation(self, game: GameState, token: int) -> None:  # noqa: PLR0912, PLR0915
         """Let bots make an accusation if humans do not jump in first, then consider seconding."""

@@ -9,7 +9,7 @@ import discord
 
 from core.utils.views import NoticeLayout
 
-from .constants import ABILITY_TEXT, BOT_DISCUSSION_FOCI, PHASE_COLOURS, PHASE_EMOJI, TUTORIAL_PAGES, TUTORIAL_PALETTE
+from .constants import ABILITY_TEXT, BOT_DISCUSSION_FOCI, PHASE_COLOURS, PHASE_EMOJI, TUTORIAL_CHALLENGES, TUTORIAL_PAGES, TUTORIAL_PALETTE
 from .engine import GameState, Phase, PlayerState
 
 if TYPE_CHECKING:
@@ -134,24 +134,9 @@ class MafiaStatusView(discord.ui.LayoutView):
             self.container.add_item(
                 discord.ui.ActionRow(make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role))
             )
-        if game.phase != Phase.LOBBY and game.public_history:
+        if game.phase != Phase.LOBBY:
             self.container.add_item(
-                discord.ui.ActionRow(
-                    make_button(
-                        "Older Log",
-                        "\N{LEFTWARDS BLACK ARROW}",
-                        discord.ButtonStyle.secondary,
-                        self.older_log,
-                        disabled=game.log_offset >= len(game.public_history) - 1,
-                    ),
-                    make_button(
-                        "Newer Log",
-                        "\N{BLACK RIGHTWARDS ARROW}",
-                        discord.ButtonStyle.secondary,
-                        self.newer_log,
-                        disabled=game.log_offset == 0,
-                    ),
-                )
+                discord.ui.ActionRow(make_button("Game Log", "\N{SCROLL}", discord.ButtonStyle.secondary, self.show_log)),
             )
         self.container.add_item(discord.ui.Separator())
         self.container.add_item(
@@ -240,9 +225,8 @@ class MafiaStatusView(discord.ui.LayoutView):
         except ValueError as error:
             await self.cog.send_notice(interaction, str(error))
             return
-        await self.cog.send_notice(interaction, "The game is starting; your role will be sent privately.")
+        await self.cog.send_notice(interaction, "The game is starting. Press **My Role** on the game panel to see your role.")
         await self.cog.announce_role_assignment(game)
-        await self.cog.deliver_roles(game)
         await self.cog.update_game_message(game)
 
     async def cancel(self, interaction: discord.Interaction) -> None:
@@ -286,11 +270,8 @@ class MafiaStatusView(discord.ui.LayoutView):
         self.cog.track_view(self.game_id, view)
         await interaction.response.send_message(view=view, ephemeral=True)
 
-    async def older_log(self, interaction: discord.Interaction) -> None:
-        await self.cog.cycle_log(interaction, self.game_id, 1)
-
-    async def newer_log(self, interaction: discord.Interaction) -> None:
-        await self.cog.cycle_log(interaction, self.game_id, -1)
+    async def show_log(self, interaction: discord.Interaction) -> None:
+        await self.cog.send_log(interaction, self.game_id)
 
 
 class DiscussionFocusSelect(discord.ui.Select):
@@ -370,7 +351,7 @@ class AccuseView(discord.ui.LayoutView):
             )
         )
         container.add_item(discord.ui.ActionRow(AccuseSelect(cog, game_id, user_id, targets)))
-        container.add_item(discord.ui.TextDisplay("-# Players defended by the Lawyer today cannot be accused."))
+        container.add_item(discord.ui.TextDisplay("-# Players under protection today cannot be accused."))
         self.add_item(container)
 
 
@@ -395,6 +376,9 @@ class TutorialView(discord.ui.LayoutView):
         self.cog = cog
         self.key = key
         self.user_id = user_id
+        self.solved: set[int] = set()
+        self.first_try: dict[int, bool] = {}
+        self.wrong: dict[int, set[int]] = {}
         progress = cog.tutorial_progress.get(key, {0})
         self.index = min(max(progress, default=0), len(TUTORIAL_PAGES) - 1)
         self._record_page()
@@ -408,7 +392,13 @@ class TutorialView(discord.ui.LayoutView):
         self.clear_items()
         container = discord.ui.Container(accent_colour=discord.Colour(TUTORIAL_PALETTE[self.index]))
         container.add_item(discord.ui.TextDisplay(f"## {title}\n{text}"))
-        container.add_item(discord.ui.TextDisplay(f"-# Chapter {self.index + 1}/{len(TUTORIAL_PAGES)}"))
+        self._add_challenge(container)
+        container.add_item(discord.ui.Separator())
+        container.add_item(
+            discord.ui.TextDisplay(
+                f"-# Chapter {self.index + 1}/{len(TUTORIAL_PAGES)} \N{MIDDLE DOT} Quick checks solved: {len(self.solved)}/{self._challenge_count()}"
+            )
+        )
         container.add_item(
             discord.ui.ActionRow(
                 make_button("Previous", "\N{LEFTWARDS BLACK ARROW}", discord.ButtonStyle.secondary, self.previous, disabled=self.index == 0),
@@ -426,6 +416,57 @@ class TutorialView(discord.ui.LayoutView):
             )
         )
         self.add_item(container)
+
+    @staticmethod
+    def _challenge_count() -> int:
+        return sum(challenge is not None for challenge in TUTORIAL_CHALLENGES)
+
+    def _add_challenge(self, container: discord.ui.Container) -> None:
+        challenge = TUTORIAL_CHALLENGES[self.index]
+        if challenge is None:
+            return
+        question, options, correct, explanation = challenge
+        solved = self.index in self.solved
+        wrong = self.wrong.get(self.index, set())
+        lines = [f"\N{BLACK QUESTION MARK ORNAMENT} **Quick check:** {question}"]
+        if solved:
+            lines.append(f"\N{WHITE HEAVY CHECK MARK} **Correct!** {explanation}")
+        elif wrong:
+            lines.append("\N{CROSS MARK} Not quite \N{EM DASH} pick another answer.")
+        container.add_item(discord.ui.Separator())
+        container.add_item(discord.ui.TextDisplay("\n".join(lines)))
+        buttons: list[discord.ui.Button] = []
+        for option_index, label in enumerate(options):
+            if solved:
+                style = discord.ButtonStyle.success if option_index == correct else discord.ButtonStyle.secondary
+            elif option_index in wrong:
+                style = discord.ButtonStyle.danger
+            else:
+                style = discord.ButtonStyle.primary
+            keycap = f"{option_index + 1}\N{VARIATION SELECTOR-16}\N{COMBINING ENCLOSING KEYCAP}"
+            buttons.append(
+                make_button(
+                    label,
+                    keycap,
+                    style,
+                    lambda interaction, chosen=option_index: self.answer(interaction, chosen),
+                    disabled=solved or option_index in wrong,
+                )
+            )
+        container.add_item(discord.ui.ActionRow(*buttons))
+
+    async def answer(self, interaction: discord.Interaction, chosen: int) -> None:
+        challenge = TUTORIAL_CHALLENGES[self.index]
+        if challenge is None or self.index in self.solved:
+            await interaction.response.defer()
+            return
+        if chosen == challenge[2]:
+            self.first_try.setdefault(self.index, not self.wrong.get(self.index))
+            self.solved.add(self.index)
+        else:
+            self.first_try.setdefault(self.index, False)
+            self.wrong.setdefault(self.index, set()).add(chosen)
+        await self._show(interaction)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id == self.user_id:
@@ -453,7 +494,12 @@ class TutorialView(discord.ui.LayoutView):
 
     async def finish(self, interaction: discord.Interaction) -> None:
         self.cog.completed_tutorials.add(self.key)
-        await interaction.response.edit_message(view=NoticeLayout.success("Tutorial complete.", title="Mafia Tutorial"))
+        total = self._challenge_count()
+        score = sum(self.first_try.values())
+        message = f"Tutorial complete. First-try score on the quick checks: **{score}/{total}**."
+        if len(self.solved) < total:
+            message += " Re-open `mafia tutorial` to try the quick checks you skipped."
+        await interaction.response.edit_message(view=NoticeLayout.success(message, title="Mafia Tutorial"))
         self.stop()
 
     async def roles(self, interaction: discord.Interaction) -> None:

@@ -35,7 +35,7 @@ class MafiaModerator:
 
     @classmethod
     def role_assignment_start(cls) -> str:
-        return "Roles have been dealt privately. Press **My Role** or use `mafia role` to inspect your card before Night 1 begins."
+        return "Roles have been dealt. Press **My Role** on the game panel to see your private card before Night 1 begins. Nothing is sent by DM."
 
     @classmethod
     def night_start(cls, game: GameState) -> str:
@@ -45,53 +45,14 @@ class MafiaModerator:
             "- Eligible roles: press **Night Action** to submit your private choice.",
             "- Mafia attackers must reach a **unanimous** target or their kill is forfeited.",
         ]
-        if game.night_number == 1 and any(p.role == Role.CUPID and p.alive for p in game.alive_players):
-            lines.append("- **Cupid** awakens on Night 1 to bind two Lovers.")
         return "\n".join(lines)
 
     @classmethod
-    def dawn_report(cls, game: GameState, outcome: NightOutcome) -> str:  # noqa: PLR0912
-        """Produce a complete, deterministic Dawn summary of Night events."""
+    def dawn_report(cls, game: GameState, outcome: NightOutcome) -> str:
+        """Produce a deliberately vague Dawn summary: who died, never why, how, or (unless enabled) what they were."""
         reveal = game.config.reveal_roles
         header = f"{PHASE_EMOJI[Phase.DAY.value]} **Dawn breaks \N{EM DASH} Day {game.day_number}**"
-        events: list[str] = []
-
-        if outcome.cupid_linked:
-            events.append("\N{HEART WITH ARROW} **Cupid** bound two players in secret love.")
-
-        if not outcome.mafia_unanimous:
-            events.append("\N{WARNING SIGN}\N{VARIATION SELECTOR-16} The **Mafia** failed to reach a unanimous target and forfeited their kill.")
-        elif outcome.doctor_saved_name:
-            events.append(f"\N{STETHOSCOPE} The **Mafia** targeted **{outcome.doctor_saved_name}**, but the **Doctor** intervened and saved them.")
-
-        for guard_name, protected_name in outcome.bodyguard_saves:
-            events.append(f"\N{SHIELD}\N{VARIATION SELECTOR-16} **{guard_name}** (Bodyguard) intercepted an attack on **{protected_name}**.")
-
-        if outcome.detective_caught_name:
-            events.append(
-                f"\N{SLEUTH OR SPY}\N{VARIATION SELECTOR-16} The **Detective** identified **{outcome.detective_caught_name}** as Mafia and eliminated them."
-            )
-        elif outcome.detective_missed:
-            events.append("\N{SLEUTH OR SPY}\N{VARIATION SELECTOR-16} The **Detective** followed a false lead and caught no one.")
-
-        if outcome.grandma_victims:
-            visitors = ", ".join(f"**{name}**" for name in outcome.grandma_victims)
-            events.append(f"\N{OLDER WOMAN} **Grandma** ambushed night visitor(s): {visitors}.")
-
-        if outcome.vigilante_guilt_name:
-            events.append(f"\N{FACE WITH COWBOY HAT} **{outcome.vigilante_guilt_name}** (Vigilante) shot a non-Mafia player and died of guilt.")
-
-        if outcome.heartbreak_victims:
-            broken = ", ".join(f"**{name}**" for name in outcome.heartbreak_victims)
-            events.append(f"\N{BROKEN HEART} Heartbreak claimed: {broken}.")
-
-        if outcome.lawyer_protected_name:
-            events.append(f"\N{BRIEFCASE} The **Lawyer** granted **{outcome.lawyer_protected_name}** immunity from accusation today.")
-
         sections = [header]
-        if events:
-            sections.append("**Night Events**\n" + "\n".join(f"- {line}" for line in events))
-
         if outcome.eliminations:
             casualties = [f"- \N{SKULL} **{record.name}**{cls._role_tag(record.role, reveal_roles=reveal)}" for record in outcome.eliminations]
             sections.append("**Eliminated Overnight**\n" + "\n".join(casualties))
@@ -122,7 +83,7 @@ class MafiaModerator:
         if game.immune_from_vote_id is not None and game.immune_from_vote_id in game.players:
             immune = game.players[game.immune_from_vote_id]
             if immune.alive:
-                lines.append(f"- \N{BRIEFCASE} **{immune.name}** is protected by the Lawyer and cannot be accused today.")
+                lines.append(f"- \N{BRIEFCASE} **{immune.name}** is under protection today and cannot be accused.")
         return "\n".join(lines)
 
     @classmethod

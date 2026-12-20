@@ -40,8 +40,9 @@ TUTORIAL_PAGES: Final[tuple[tuple[str, str], ...]] = (
     (
         "\N{CITYSCAPE}\N{VARIATION SELECTOR-16} The Town Team",
         (
-            "Town roles work together to eliminate the Mafia. The Detective can guess Mafia members "
-            "(up to the number of Mafia players); the Doctor saves one player each night (including themselves); "
+            "Town roles work together to eliminate the Mafia. The Detective investigates one player per night "
+            "(up to the number of starting Mafia) and learns the result **privately**, so they must convince the Town; "
+            "the Doctor saves one player each night (including themselves); "
             "extra roles like Jailer, Mayor, Lawyer, Vigilante, Informant, Grandma, Cupid, and Peeping-Tom add twists."
         ),
     ),
@@ -65,14 +66,15 @@ TUTORIAL_PAGES: Final[tuple[tuple[str, str], ...]] = (
         (
             "Eligible roles press **Night Action** to submit a private target. Actions resolve together: "
             "Cupid links two Lovers on Night 1, Jailer blocks a target's action, Doctor saves against attacks, "
-            "Grandma counter-kills visitors, Peeping-Tom learns exact roles (risking Mafia detection), and Detective catches Mafia."
+            "Grandma counter-kills visitors, Peeping-Tom learns exact roles (risking Mafia detection), and the Detective learns whether a target appears Mafia. "
+            "Nothing is announced about who did what: you only see the results of your own action."
         ),
     ),
     (
         "\N{BLACK SUN WITH RAYS}\N{VARIATION SELECTOR-16} Day, Accusation & Trial",
         (
-            "At dawn, the Moderator posts a structured report of night events (Doctor saves, Detective catches, "
-            "heartbreak, eliminations). Players discuss, then enter **Accusation**: accuse a suspect and get a **Second**. "
+            "At dawn, the Moderator only reports **who died**: never their role, the cause, or any save. "
+            "Players work out what happened from the chat, claims and their own private results, then enter **Accusation**: accuse a suspect and get a **Second**. "
             "The accuser and accused then make their case in **Defense** before everyone votes **Guilty** or **Not Guilty**."
         ),
     ),
@@ -91,6 +93,74 @@ TUTORIAL_PAGES: Final[tuple[tuple[str, str], ...]] = (
             "The Jester wins immediately if voted Guilty in a trial."
         ),
     ),
+    (
+        "\N{JIGSAW PUZZLE PIECE} Practice Case",
+        (
+            "**Day 2.** Pip died overnight. No role or cause was announced, so all you have is the chat:\n\n"
+            "> **Mina:** I'm the Detective. I checked Dex and he's clean.\n"
+            "> **Kit:** Lies. *I'm* the real Detective, and Mina is Mafia.\n"
+            "> **Dex:** Thanks Mina. Rook, you've been awfully quiet.\n\n"
+            "Apply what you learned: how should you read this table?"
+        ),
+    ),
+)
+
+# One optional multiple-choice "quick check" per tutorial page: (question, options, correct option index, explanation).
+TUTORIAL_CHALLENGES: Final[tuple[tuple[str, tuple[str, ...], int, str] | None, ...]] = (
+    (
+        "How does the Town find the Mafia?",
+        ("Night kills", "Talking, accusing and voting", "Secret messages from the bot"),
+        1,
+        "Most Town players have no night kill. Their main weapon is discussion, accusations and Guilty votes.",
+    ),
+    (
+        "The Mafia targets you, and you (the Doctor) save yourself. What happens?",
+        ("You die anyway", "You survive the night", "The Mafia is eliminated"),
+        1,
+        "The Doctor may protect themselves, and a protected player survives that night's attacks.",
+    ),
+    (
+        "Two Mafia attackers pick different targets. What happens?",
+        ("The Godfather decides", "A random target dies", "The kill is forfeited"),
+        2,
+        "Mafia attackers must be unanimous. Any disagreement means nobody dies to the Mafia that night.",
+    ),
+    (
+        "The Jester gets voted Guilty in a trial. What happens?",
+        ("The Town wins", "The Jester wins immediately", "Nothing special"),
+        1,
+        "The Jester wants a public execution. Dying at night or leaving the game does not count.",
+    ),
+    (
+        "You are the Detective and investigate the Godfather. What do you see?",
+        ("Appears Mafia", "Appears not Mafia", "Their exact role"),
+        1,
+        "The Godfather appears Town to the Detective. Only the Consigliere and Peeping-Tom learn exact roles.",
+    ),
+    (
+        "What does the Moderator reveal at dawn?",
+        ("Only who died", "Every role and what it did", "The Mafia's target"),
+        0,
+        "No roles, causes or saves are announced. A quiet night could be a Doctor save, a forfeited kill, or something else.",
+    ),
+    (
+        "The revealed Mayor and 1 other player vote Guilty, and 2 players vote Not Guilty. Result?",
+        ("Acquitted", "Executed", "A tie, nothing happens"),
+        1,
+        "The revealed Mayor's vote counts double, so Guilty wins 3 to 2.",
+    ),
+    (
+        "6 players are alive: 3 Mafia and 3 Town. Who wins?",
+        ("Town", "Mafia", "The game continues"),
+        1,
+        "The Mafia wins at parity, as soon as they equal or outnumber everyone else.",
+    ),
+    (
+        "Two players both claim to be the Detective. What is the best read?",
+        ("Both can be telling the truth", "At least one is lying", "Ignore both claims"),
+        1,
+        "Every game has exactly one Detective, so one claim is false. Press both for details before you vote.",
+    ),
 )
 
 TUTORIAL_PALETTE: Final[tuple[int, ...]] = (
@@ -102,6 +172,7 @@ TUTORIAL_PALETTE: Final[tuple[int, ...]] = (
     0xF1C40F,
     0xE67E22,
     0xF1C40F,
+    0x3498DB,
 )
 
 ROLE_EMOJI: Final[dict[str, str]] = {
@@ -172,7 +243,7 @@ WINNER_STYLES: Final[dict[str, tuple[str, int]]] = {
 ABILITY_TEXT: Final[dict[str, tuple[str, str]]] = {
     "mafia_attack": ("\N{PISTOL}", "Choose who the Mafia will eliminate tonight (must be unanimous)"),
     "consigliere_investigate": ("\N{SCROLL}", "Choose a player whose exact role you want to learn"),
-    "investigate": ("\N{LEFT-POINTING MAGNIFYING GLASS}", "Guess a suspected Mafia member"),
+    "investigate": ("\N{LEFT-POINTING MAGNIFYING GLASS}", "Investigate a player to privately learn whether they appear Mafia"),
     "protect": ("\N{SYRINGE}", "Choose a player to save from attacks tonight"),
     "vigilante_attack": ("\N{FACE WITH COWBOY HAT}", "Choose a player to shoot (1 use; shooting non-Mafia kills you of guilt)"),
     "bodyguard": ("\N{SHIELD}\N{VARIATION SELECTOR-16}", "Choose a player to guard - you die in their place if they are attacked"),

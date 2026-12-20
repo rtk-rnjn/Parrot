@@ -111,8 +111,8 @@ ROLE_DEFINITIONS: Final[dict[Role, RoleDefinition]] = {
         "Find and eliminate the Mafia.",
         "investigate",
         "Night",
-        "Guess a suspected Mafia member (guesses equal to starting Mafia count). Correct guesses eliminate them in standard mode.",
-        "Cannot target yourself; the Godfather appears Town.",
+        "Investigate one player per night (total investigations equal the starting Mafia count). You privately learn whether they appear Mafia.",
+        "Cannot target yourself; the Godfather appears Town. Your results are never confirmed, so you must convince the Town.",
     ),
     Role.DOCTOR: RoleDefinition(
         Team.TOWN,
@@ -243,10 +243,10 @@ class GameConfig:
     bot_action_delay_seconds: float = 1.5
     bot_mafia_wait_seconds: float = 8
     max_trials_per_day: int = 2
-    detective_direct_eliminate: bool = True
+    detective_direct_eliminate: bool = False
     ai_enabled: bool = True
-    ai_reply_cooldown_seconds: float = 12.0
-    reveal_roles: bool = True
+    ai_reply_cooldown_seconds: float = 6.0
+    reveal_roles: bool = False
     public_voting: bool = False
 
     def duration_for(self, phase: Phase) -> float:
@@ -338,7 +338,6 @@ class GameState:
     trials_today: int = 0
     immune_from_vote_id: int | None = None
     revealed_mayor_id: int | None = None
-    log_offset: int = 0
     phase_durations: defaultdict[Phase, float] = field(default_factory=lambda: defaultdict(float))
     phase_counts: Counter[Phase] = field(default_factory=Counter)
     created_at: float = field(default_factory=time.monotonic)
@@ -688,14 +687,6 @@ class MafiaEngine:
         for user_id, lines in private.items():
             game.private_results.setdefault(user_id, []).extend(lines)
 
-        if eliminations:
-            names = ", ".join(record.name for record in eliminations)
-            game.public_history.append(f"Night {game.night_number}: {names} were eliminated.")
-        elif doctor_saved_name:
-            game.public_history.append(f"Night {game.night_number}: the Doctor saved {doctor_saved_name} from the Mafia.")
-        else:
-            game.public_history.append(f"Night {game.night_number}: no one was eliminated.")
-
         return NightOutcome(
             eliminations=eliminations,
             private_results=private,
@@ -745,7 +736,7 @@ class MafiaEngine:
             msg = "An accusation is already on the table; second it or wait."
             raise ValueError(msg)
         if target_id == game.immune_from_vote_id:
-            msg = "That player is defended by the Lawyer today and cannot be accused."
+            msg = "That player is under protection today and cannot be accused."
             raise ValueError(msg)
         target = game.players.get(target_id)
         if target is None or not target.alive or target_id == accuser_id:
@@ -846,8 +837,6 @@ class MafiaEngine:
         # Keep the executed player first in the list so the Moderator reports primary execution then heartbreak.
         ordered_ids = [candidate, *(uid for uid in deaths if uid != candidate)]
         eliminations = cls._eliminate_ordered(game, ordered_ids, Phase.EXECUTION)
-        names = ", ".join(record.name for record in eliminations)
-        game.public_history.append(f"Day {game.day_number}: {names} eliminated via execution.")
         if player.role == Role.JESTER:
             game.winner = "Jester"
             game.winner_ids = {candidate}

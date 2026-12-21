@@ -670,7 +670,7 @@ class CC(commands.Cog, name="Custom Commands", command_attrs={"hidden": True}):
 
         logs = await self.bot.database.get_custom_command_logs(guild_id=ctx.guild.id)
         if not logs:
-            await ctx.send("No custom command logs found.")
+            await ctx.reply("No custom command logs found.")
             return
 
         embeds = [discord.Embed(description="\n".join(chunk), color=discord.Color.blue()) for chunk in discord.utils.as_chunks(logs[::-1], 10)]

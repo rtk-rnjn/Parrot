@@ -117,7 +117,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     async def cog_command_error(self, ctx: commands.Context, error: commands.CommandError) -> None:
         # Only our own period errors are handled here; everything else flows to the bot's handler.
         if isinstance(error, InvalidPeriod):
-            await ctx.send(
+            await ctx.reply(
                 view=notice_view(str(error), title="Invalid period"),
                 allowed_mentions=NO_MENTIONS,
             )
@@ -311,7 +311,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
                 report = await provider.build(tab, period)
         except Exception:
             log.exception("stats command failed")
-            await ctx.send(
+            await ctx.reply(
                 view=notice_view("Bot could not load those statistics right now. Try again shortly."),
                 allowed_mentions=NO_MENTIONS,
             )
@@ -326,7 +326,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
         view.set_report(report)
         file = report.file()
         kwargs: dict[str, Any] = {"file": file} if file else {}
-        view.message = await ctx.send(view=view, allowed_mentions=NO_MENTIONS, **kwargs)
+        view.message = await ctx.reply(view=view, allowed_mentions=NO_MENTIONS, **kwargs)
 
     def _activity(self, ctx: commands.Context[Bot], **kw) -> ActivityProvider:
         assert ctx.guild is not None
@@ -478,7 +478,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
     async def stats_refresh(self, ctx: commands.Context[Bot]) -> None:
         """Flush buffered statistics to the database immediately."""
         if self.pipeline is None:
-            await ctx.send(
+            await ctx.reply(
                 view=notice_view("The statistics pipeline is not running."),
                 allowed_mentions=NO_MENTIONS,
             )
@@ -494,7 +494,7 @@ class Statistics(commands.Cog, command_attrs={"hidden": True}):
             f"- `voice_sessions_tracked`: {len(self.tracker)}",
             f"- `chart_cache`: {self.charts.hits} hits / {self.charts.misses} misses",
         ]
-        await ctx.send(
+        await ctx.reply(
             view=notice_view("\n".join(lines), title="Statistics pipeline"),
             allowed_mentions=NO_MENTIONS,
         )

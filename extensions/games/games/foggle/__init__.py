@@ -611,7 +611,7 @@ class Foggle(Cog, command_attrs={"hidden": True}):
     async def foggle_rules(self, ctx: Context) -> None:
         """Displays information about a given foggle game type."""
         embed = discord.Embed(title="About Foggle:", description=FOGGLE_RULES)
-        await ctx.send(embed=embed)
+        await ctx.reply(embed=embed)
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:

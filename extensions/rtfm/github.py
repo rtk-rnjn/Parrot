@@ -84,7 +84,7 @@ class GitHubError(Exception):
 
 
 @dataclass(frozen=True, slots=True)
-class RepoRef:
+class RepositoryReference:
     owner: str
     name: str
 
@@ -101,14 +101,14 @@ class RepoRef:
         return f"{GITHUB_URL}/{self.full_name}"
 
 
-def parse_repo(raw: str) -> RepoRef | None:
+def parse_repo(raw: str) -> RepositoryReference | None:
     """Accept ``owner/name`` or any github.com URL that starts with it."""
     repo_match = REPO_PATTERN.fullmatch(raw.strip().strip("<>"))
-    return RepoRef(repo_match["owner"], repo_match["name"]) if repo_match else None
+    return RepositoryReference(repo_match["owner"], repo_match["name"]) if repo_match else None
 
 
-class RepoConverter(commands.Converter[RepoRef]):
-    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> RepoRef:
+class RepoConverter(commands.Converter[RepositoryReference]):
+    async def convert(self, _ctx: commands.Context[Bot], argument: str) -> RepositoryReference:
         ref = parse_repo(argument)
         if ref is None:
             msg = "The repository should look like `owner/name` or be a link to one."
@@ -455,7 +455,7 @@ def label_names(data: dict[str, Any]) -> str | None:
 
 
 def title_block(
-    repo: RepoRef,
+    repo: RepositoryReference,
     data: dict[str, Any],
     number: int,
     state: tuple[str, discord.Colour, str],
@@ -469,7 +469,7 @@ def title_block(
     )
 
 
-def issue_items(repo: RepoRef, data: dict[str, Any]) -> list[discord.ui.Item]:
+def issue_items(repo: RepositoryReference, data: dict[str, Any]) -> list[discord.ui.Item]:
     body = clean_markdown(data.get("body"), BODY_LIMIT) or "*No description provided.*"
     assignees = ", ".join(user_link(user) for user in data.get("assignees") or []) or None
     milestone = data.get("milestone")
@@ -526,7 +526,7 @@ def ci_summary(payload: dict[str, Any] | None) -> str | None:
     return DOT.join(parts)
 
 
-def pull_request_items(repo: RepoRef, data: dict[str, Any], checks: dict[str, Any] | None) -> list[discord.ui.Item]:
+def pull_request_items(repo: RepositoryReference, data: dict[str, Any], checks: dict[str, Any] | None) -> list[discord.ui.Item]:
     body = clean_markdown(data.get("body"), BODY_LIMIT) or "*No description provided.*"
     assignees = ", ".join(user_link(user) for user in data.get("assignees") or []) or None
     reviewers = [user_link(user) for user in data.get("requested_reviewers") or []]
@@ -575,7 +575,7 @@ def pull_request_items(repo: RepoRef, data: dict[str, Any], checks: dict[str, An
     )
 
 
-def commits_items(repo: RepoRef, chunk: list[dict[str, Any]], branch: str | None) -> list[discord.ui.Item]:
+def commits_items(repo: RepositoryReference, chunk: list[dict[str, Any]], branch: str | None) -> list[discord.ui.Item]:
     subtitle = repo.full_name + (f"{DOT}{code(branch, 40)}" if branch else "")
     return [
         header("Recent commits", subtitle),
@@ -584,7 +584,7 @@ def commits_items(repo: RepoRef, chunk: list[dict[str, Any]], branch: str | None
     ]
 
 
-def release_items(repo: RepoRef, release: dict[str, Any], *, latest: bool) -> list[discord.ui.Item]:
+def release_items(repo: RepositoryReference, release: dict[str, Any], *, latest: bool) -> list[discord.ui.Item]:
     badges = []
     if latest:
         badges.append("\N{WHITE HEAVY CHECK MARK} Latest")
@@ -638,7 +638,7 @@ FILE_STATUS = {
 }
 
 
-def compare_items(repo: RepoRef, base: str, head: str, data: dict[str, Any]) -> list[discord.ui.Item]:
+def compare_items(repo: RepositoryReference, base: str, head: str, data: dict[str, Any]) -> list[discord.ui.Item]:
     ahead, behind = data.get("ahead_by", 0), data.get("behind_by", 0)
     summary = {
         "identical": "Both refs point to the same code.",
@@ -687,7 +687,7 @@ def compare_items(repo: RepoRef, base: str, head: str, data: dict[str, Any]) -> 
     )
 
 
-def topics_items(repo: RepoRef, data: dict[str, Any]) -> list[discord.ui.Item]:
+def topics_items(repo: RepositoryReference, data: dict[str, Any]) -> list[discord.ui.Item]:
     topics = data.get("topics") or []
     description = safe(data.get("description"), 300) if data.get("description") else ""
     if topics:
@@ -709,7 +709,7 @@ def topics_items(repo: RepoRef, data: dict[str, Any]) -> list[discord.ui.Item]:
     ]
 
 
-def contributors_items(repo: RepoRef, rows: list[dict[str, Any]]) -> list[discord.ui.Item]:
+def contributors_items(repo: RepositoryReference, rows: list[dict[str, Any]]) -> list[discord.ui.Item]:
     shown = rows[:CONTRIBUTORS_SHOWN]
     biggest = max(row["contributions"] for row in shown)
     medals = {
@@ -1006,7 +1006,7 @@ class GitHub(commands.Cog):
     async def github_issue(
         self,
         ctx: commands.Context[Bot],
-        repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
+        repo: Annotated[RepositoryReference, RepoConverter] = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
         ),
@@ -1015,7 +1015,7 @@ class GitHub(commands.Cog):
         """Shows the details of an issue."""
         return await self.__dispatch_github_view(ctx, self.__issue_view(ctx, repo, number))
 
-    async def __issue_view(self, ctx: commands.Context[Bot], repo: RepoRef, number: int) -> GitHubView:
+    async def __issue_view(self, ctx: commands.Context[Bot], repo: RepositoryReference, number: int) -> GitHubView:
         data = await self.__request(
             f"/repos/{repo.path}/issues/{number}",
             missing=f"Issue #{number} was not found in `{repo.full_name}`.",
@@ -1043,7 +1043,7 @@ class GitHub(commands.Cog):
     async def github_pull_request(
         self,
         ctx: commands.Context[Bot],
-        repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
+        repo: Annotated[RepositoryReference, RepoConverter] = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
         ),
@@ -1052,7 +1052,7 @@ class GitHub(commands.Cog):
         """Shows the details of a pull request."""
         return await self.__dispatch_github_view(ctx, self.__pull_request_view(ctx, repo, number))
 
-    async def __pull_request_view(self, ctx: commands.Context[Bot], repo: RepoRef, number: int) -> GitHubView:
+    async def __pull_request_view(self, ctx: commands.Context[Bot], repo: RepositoryReference, number: int) -> GitHubView:
         data = await self.__request(
             f"/repos/{repo.path}/pulls/{number}",
             missing=f"Pull request #{number} was not found in `{repo.full_name}`.",
@@ -1090,7 +1090,7 @@ class GitHub(commands.Cog):
     async def github_commits(
         self,
         ctx: commands.Context[Bot],
-        repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
+        repo: Annotated[RepositoryReference, RepoConverter] = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
         ),
@@ -1102,7 +1102,7 @@ class GitHub(commands.Cog):
         """Displays the most recent commits of a repository."""
         return await self.__dispatch_github_view(ctx, self.__commits_view(ctx, repo, branch))
 
-    async def __commits_view(self, ctx: commands.Context[Bot], repo: RepoRef, branch: str | None) -> GitHubView:
+    async def __commits_view(self, ctx: commands.Context[Bot], repo: RepositoryReference, branch: str | None) -> GitHubView:
         params: dict[str, Any] = {"per_page": COMMITS_PER_PAGE * 4}
         if branch:
             params["sha"] = branch
@@ -1136,7 +1136,7 @@ class GitHub(commands.Cog):
     async def github_releases(
         self,
         ctx: commands.Context[Bot],
-        repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
+        repo: Annotated[RepositoryReference, RepoConverter] = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
         ),
@@ -1144,7 +1144,7 @@ class GitHub(commands.Cog):
         """Shows the most recent releases, with their notes and downloads."""
         return await self.__dispatch_github_view(ctx, self.__releases_view(ctx, repo))
 
-    async def __releases_view(self, ctx: commands.Context[Bot], repo: RepoRef) -> GitHubView:
+    async def __releases_view(self, ctx: commands.Context[Bot], repo: RepositoryReference) -> GitHubView:
         releases = await self.__request(
             f"/repos/{repo.path}/releases",
             params={"per_page": MAX_RELEASES},
@@ -1178,7 +1178,7 @@ class GitHub(commands.Cog):
     async def github_compare(
         self,
         ctx: commands.Context[Bot],
-        repo: Annotated[RepoRef, RepoConverter] = commands.parameter(  # noqa: B008
+        repo: Annotated[RepositoryReference, RepoConverter] = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
         ),
@@ -1188,7 +1188,7 @@ class GitHub(commands.Cog):
         """Compares two branches, tags or commits."""
         return await self.__dispatch_github_view(ctx, self.__compare_view(ctx, repo, base, head))
 
-    async def __compare_view(self, ctx: commands.Context[Bot], repo: RepoRef, base: str, head: str) -> GitHubView:
+    async def __compare_view(self, ctx: commands.Context[Bot], repo: RepositoryReference, base: str, head: str) -> GitHubView:
         data = await self.__request(
             f"/repos/{repo.path}/compare/{quote(base, safe='/:')}...{quote(head, safe='/:')}",
             missing=f"`{repo.full_name}`, {code(base)} or {code(head)} was not found.",
@@ -1217,7 +1217,7 @@ class GitHub(commands.Cog):
     async def github_topics(
         self,
         ctx: commands.Context[Bot],
-        repo: RepoRef = commands.parameter(  # noqa: B008
+        repo: RepositoryReference = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
         ),
@@ -1225,7 +1225,7 @@ class GitHub(commands.Cog):
         """Shows the topics of a repository."""
         return await self.__dispatch_github_view(ctx, self.__topics_view(ctx, repo))
 
-    async def __topics_view(self, ctx: commands.Context[Bot], repo: RepoRef) -> GitHubView:
+    async def __topics_view(self, ctx: commands.Context[Bot], repo: RepositoryReference) -> GitHubView:
         data = await self.__request(
             f"/repos/{repo.path}",
             missing=f"The repository `{repo.full_name}` was not found.",
@@ -1247,7 +1247,7 @@ class GitHub(commands.Cog):
     async def github_contributors(
         self,
         ctx: commands.Context[Bot],
-        repo: RepoRef = commands.parameter(  # noqa: B008
+        repo: RepositoryReference = commands.parameter(  # noqa: B008
             converter=RepoConverter,
             description="The repository, as `owner/name` or a link.",
         ),
@@ -1255,7 +1255,7 @@ class GitHub(commands.Cog):
         """Lists the top contributors of a repository."""
         return await self.__dispatch_github_view(ctx, self.__contributors_view(ctx, repo))
 
-    async def __contributors_view(self, ctx: commands.Context[Bot], repo: RepoRef) -> GitHubView:
+    async def __contributors_view(self, ctx: commands.Context[Bot], repo: RepositoryReference) -> GitHubView:
         rows = await self.__request(
             f"/repos/{repo.path}/contributors",
             params={"per_page": CONTRIBUTORS_SHOWN},

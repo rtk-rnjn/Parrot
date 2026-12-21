@@ -210,8 +210,9 @@ class RunView(discord.ui.View):
 
     async def on_timeout(self) -> None:
         # Link buttons keep working, so only drop the interactive ones
-        self.remove_item(self.rerun)
-        self.remove_item(self.delete)
+        self.rerun.disabled = True
+        self.delete.disabled = True
+
         if self.message:
             with contextlib.suppress(discord.HTTPException):
                 await self.message.edit(view=self)
@@ -302,7 +303,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         ctx: commands.Context[Bot],
         *,
         flags: CodeExecutionFlags = commands.parameter(description="Flags for code execution."),  # noqa: B008
-    ) -> discord.Message:
+    ) -> discord.Message | None:
         """Run code in various languages.
 
         Codeblock with language is supported.
@@ -343,9 +344,12 @@ class Developer(*DEPENDENCIES, commands.Cog):
             output = await execute()
             content, paste = await self._format_codeblock(output, language, bin_it=True)
 
-        view = RunView(self, ctx.author.id, execute, language, paste)
-        view.message = await ctx.reply(content, view=view, allowed_mentions=discord.AllowedMentions.none())
-        return view.message
+        if paste is not None:
+            view = RunView(self, ctx.author.id, execute, language, paste)
+            view.message = await ctx.reply(content, view=view, allowed_mentions=discord.AllowedMentions.none())
+            return view.message
+
+        return None
 
     @commands.command(extras={"examples": ["man printf", "man git-commit"]})
     async def man(
@@ -470,7 +474,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         Only up to 25 characters at a time.
         """
 
-        def to_string(c) -> str:
+        def to_string(c: str) -> str:
             digit = f"{ord(c):x}"
             name = unicodedata.name(c, "Name not found.")
             return f"`\\U{digit:>08}`: {name} - {c} - <http://www.fileformat.info/info/unicode/char/{digit}>"
@@ -766,19 +770,19 @@ class Developer(*DEPENDENCIES, commands.Cog):
         return await ctx.reply(embed=embed)
 
     @overload
-    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: Literal[True]) -> tuple[str, Paste]: ...
+    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: Literal[True]) -> tuple[str, Paste | None]: ...
 
     @overload
     async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: Literal[False]) -> str: ...
 
-    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: bool = False) -> tuple[str, None] | tuple[str, Paste] | str:
+    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: bool = False) -> tuple[str, Paste | None] | str:
         """Return (message text, Paste or None), within Discord's 2000-char limit."""
         opening = f"```{lang}\n"
         closing = "\n```"
         suffix = "\n... [Output Truncated]"
 
         escaped = re.sub(r"`+", lambda m: "`\u200b".join(m.group()), content)
-        limit = 2000 - len(opening) - len(closing)
+        limit = DISCORD_MESSAGE_LIMIT - len(opening) - len(closing)
 
         if len(escaped) <= limit:
             if bin_it:
@@ -864,7 +868,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Encode plain text into Base64."""
         encoded = base64.b64encode(text.encode("utf-8")).decode("utf-8")
-        await ctx.send(await self._format_codeblock(encoded, bin_it=False))
+        await ctx.reply(await self._format_codeblock(encoded, bin_it=False))
 
     @base64_group.command(name="decode", extras={"examples": ["base64 decode aGVsbG8="]})
     async def base64_decode(
@@ -878,9 +882,9 @@ class Developer(*DEPENDENCIES, commands.Cog):
             # Handle missing padding automatically
             padded = text.strip() + "=" * (-len(text.strip()) % 4)
             decoded = base64.b64decode(padded).decode("utf-8")
-            await ctx.send(await self._format_codeblock(decoded, bin_it=False))
+            await ctx.reply(await self._format_codeblock(decoded, bin_it=False))
         except (binascii.Error, UnicodeDecodeError) as e:
-            await ctx.send(f"Failed to decode Base64: `{e}`", ephemeral=True)
+            await ctx.reply(f"Failed to decode Base64: `{e}`", ephemeral=True)
 
     @commands.group(
         name="url",
@@ -901,7 +905,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Percent-encode a string for safe inclusion in URLs."""
         encoded = urllib.parse.quote(text, safe="")
-        await ctx.send(await self._format_codeblock(encoded, bin_it=False))
+        await ctx.reply(await self._format_codeblock(encoded, bin_it=False))
 
     @url_group.command(name="decode", extras={"examples": ["url decode hello%20world"]})
     async def url_decode(
@@ -912,7 +916,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Decode a percent-encoded URL component."""
         decoded = urllib.parse.unquote(text)
-        await ctx.send(await self._format_codeblock(decoded, bin_it=False))
+        await ctx.reply(await self._format_codeblock(decoded, bin_it=False))
 
     @commands.command(
         name="json",
@@ -927,11 +931,11 @@ class Developer(*DEPENDENCIES, commands.Cog):
         """Validate and pretty-print JSON."""
         cleaned = self._clean_json_input(text)
         try:
-            parsed = json.loads(cleaned)
+            parsed = discord.utils._from_json(cleaned)  # noqa: SLF001
             formatted = json.dumps(parsed, indent=2, ensure_ascii=False)
-            await ctx.send(await self._format_codeblock(formatted, "json", bin_it=False))
+            await ctx.reply(await self._format_codeblock(formatted, "json", bin_it=False))
         except json.JSONDecodeError as e:
-            await ctx.send(
+            await ctx.reply(
                 f"**Invalid JSON:** `{e.msg}` at line `{e.lineno}`, column `{e.colno}`.",
                 ephemeral=True,
             )
@@ -979,20 +983,20 @@ class Developer(*DEPENDENCIES, commands.Cog):
             # Run with a strict timeout in a separate thread to mitigate catastrophic backtracking (ReDoS)
             result = await asyncio.wait_for(asyncio.to_thread(_evaluate_regex), timeout=2.0)
         except re.error as e:
-            await ctx.send(f"**Invalid Regex Pattern:** `{e}`", ephemeral=True)
+            await ctx.reply(f"**Invalid Regex Pattern:** `{e}`", ephemeral=True)
             return
         except TimeoutError:
-            await ctx.send(
+            await ctx.reply(
                 "**Timeout:** Regex evaluation took too long (possible catastrophic backtracking).",
                 ephemeral=True,
             )
             return
 
         if result is None:
-            await ctx.send("No matches found.")
+            await ctx.reply("No matches found.")
         else:
             count, output = result
-            await ctx.send(f"Found **{count}** match(es):\n{self._format_codeblock(output, 'python', bin_it=False)}")
+            await ctx.reply(f"Found **{count}** match(es):\n{self._format_codeblock(output, 'python', bin_it=False)}")
 
     @commands.command(name="base", extras={"examples": ["base FF 16 2", "base 1010 2 10"]})
     async def base_cmd(
@@ -1007,9 +1011,9 @@ class Developer(*DEPENDENCIES, commands.Cog):
             clean_num = number.strip().replace("_", "")
             decimal_val = int(clean_num, from_base)
             converted = self._int_to_base(decimal_val, to_base)
-            await ctx.send(f"**Base {from_base}:** `{number}`\n**Base {to_base}:** {self._format_codeblock(converted, bin_it=False)}")
+            await ctx.reply(f"**Base {from_base}:** `{number}`\n**Base {to_base}:** {self._format_codeblock(converted, bin_it=False)}")
         except ValueError:
-            await ctx.send(
+            await ctx.reply(
                 f"`{number}` is not a valid integer in base **{from_base}**.",
                 ephemeral=True,
             )
@@ -1031,14 +1035,14 @@ class Developer(*DEPENDENCIES, commands.Cog):
         html_escaped = html.escape(text, quote=True)
 
         if fmt == "python":
-            await ctx.send(await self._format_codeblock(py_escaped, "py", bin_it=False))
+            await ctx.reply(await self._format_codeblock(py_escaped, "py", bin_it=False))
         elif fmt == "json":
-            await ctx.send(await self._format_codeblock(json_escaped, "json", bin_it=False))
+            await ctx.reply(await self._format_codeblock(json_escaped, "json", bin_it=False))
         elif fmt == "html":
-            await ctx.send(await self._format_codeblock(html_escaped, "html", bin_it=False))
+            await ctx.reply(await self._format_codeblock(html_escaped, "html", bin_it=False))
         else:
             output = f"# Python\n{py_escaped}\n\n# JSON\n{json_escaped}\n\n# HTML\n{html_escaped}"
-            await ctx.send(await self._format_codeblock(output, "py", bin_it=False))
+            await ctx.reply(await self._format_codeblock(output, "py", bin_it=False))
 
     @commands.command(name="unescape", extras={"examples": ["unescape &lt;hello&gt;"]})
     async def unescape_cmd(
@@ -1055,7 +1059,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             try:
                 res = json.loads(raw)
                 if isinstance(res, str):
-                    await ctx.send(await self._format_codeblock(res, bin_it=False))
+                    await ctx.reply(await self._format_codeblock(res, bin_it=False))
                     return
             except json.JSONDecodeError:
                 pass
@@ -1065,7 +1069,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             escaped_quotes = raw.replace('"', '\\"')
             res = json.loads(f'"{escaped_quotes}"')
             if res != raw:
-                await ctx.send(await self._format_codeblock(res, bin_it=False))
+                await ctx.reply(await self._format_codeblock(res, bin_it=False))
                 return
         except json.JSONDecodeError:
             pass
@@ -1076,7 +1080,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             with contextlib.suppress(json.JSONDecodeError):
                 res = raw.encode("utf-8").decode("unicode_escape")
 
-        await ctx.send(await self._format_codeblock(res, bin_it=False))
+        await ctx.reply(await self._format_codeblock(res, bin_it=False))
 
     async def cog_load(self) -> None:
         """Load the cog and start the task."""

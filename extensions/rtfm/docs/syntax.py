@@ -657,10 +657,10 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
         with the section shown in chat. Any other language, or a topic those do not cover, is searched on the web.
         """
         if language is None:
-            await ctx.send("Curated languages: " + ", ".join(f"`{n}`" for n in LANGUAGES) + ". Anything else is searched on the web.")
+            await ctx.reply("Curated languages: " + ", ".join(f"`{n}`" for n in LANGUAGES) + ". Anything else is searched on the web.")
             return
         if topic is None:
-            await ctx.send(f"Bot needs a topic as well, like `{ctx.clean_prefix}syntax {language} for loop`.")
+            await ctx.reply(f"Bot needs a topic as well, like `{ctx.clean_prefix}syntax {language} for loop`.")
             return
 
         name = ALIASES.get(language.lower())
@@ -684,6 +684,6 @@ class Syntax(commands.Cog, command_attrs={"hidden": True}, name="Language Syntax
             else:
                 view = await self.__web_view(name or language.lower(), topic, ctx.author)
         if view is None:
-            await ctx.send("Bot found no documentation for that, in its references or on the web.")
+            await ctx.reply("Bot found no documentation for that, in its references or on the web.")
             return
-        view.message = await ctx.send(view=view)
+        view.message = await ctx.reply(view=view)

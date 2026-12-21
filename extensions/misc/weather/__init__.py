@@ -1552,7 +1552,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
             thumbnail_url=icon_url(weather["icon"]),
             filename=filename,
         )
-        await ctx.send(view=view, file=discord.File(BytesIO(card), filename=filename))
+        await ctx.reply(view=view, file=discord.File(BytesIO(card), filename=filename))
 
     @weather.command(
         name="history",
@@ -1595,7 +1595,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
             timestamp=timestamp,
             fallback_offset=offset,
         )
-        await ctx.send(view=view, file=file)
+        await ctx.reply(view=view, file=file)
 
     @weather.command(
         name="settings",
@@ -1606,4 +1606,4 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
         """Configure your default weather location, measurement units, and language."""
         settings = await self.bot.database.get_weather_settings(ctx.author.id)
         view = SettingsView(self, ctx.author.id, settings)
-        await ctx.send(view=view, ephemeral=True)
+        await ctx.reply(view=view, ephemeral=True)

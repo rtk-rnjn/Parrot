@@ -892,7 +892,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
 
     async def send(self, ctx: commands.Context[Any], view: BaseView) -> None:
         view.render()
-        view.message = await ctx.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+        view.message = await ctx.reply(view=view, allowed_mentions=discord.AllowedMentions.none())
 
     async def cog_command_error(self, ctx: commands.Context[Any], error: commands.CommandError) -> None:
         err = getattr(error, "original", error)
@@ -903,7 +903,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
         else:
             log.error("meme cog error", exc_info=err)
             msg = "\N{CROSS MARK} Something went wrong while talking to Imgflip. Try again later."
-        await ctx.send(msg, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(msg, allowed_mentions=discord.AllowedMentions.none())
 
     async def _request(
         self,
@@ -1248,7 +1248,7 @@ class Meme(commands.Cog, command_attrs={"hidden": True}):
         )
         v = discord.ui.LayoutView(timeout=None)
         v.add_item(c)
-        await ctx.send(view=v, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(view=v, allowed_mentions=discord.AllowedMentions.none())
 
 
 async def setup(bot: Bot) -> None:

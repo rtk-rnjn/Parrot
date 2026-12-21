@@ -1372,7 +1372,7 @@ class Fun(commands.Cog, ColorHandler):
             description="Loading your Madlibs game...",
             color=discord.Colour.random(),
         )
-        original_message: discord.Message = await ctx.send(embed=loading_embed)
+        original_message: discord.Message = await ctx.reply(embed=loading_embed)
 
         user_submitted_words: dict[int, str] = {}
 
@@ -1390,7 +1390,7 @@ class Fun(commands.Cog, ColorHandler):
                     color=discord.Colour.random(),
                 )
 
-                await ctx.send(ctx.author.mention, embed=timeout_embed)
+                await ctx.reply(ctx.author.mention, embed=timeout_embed)
 
                 for message_id, value in user_submitted_words.items():
                     self.madlib_entries.pop(message_id, value)
@@ -1425,7 +1425,7 @@ class Fun(commands.Cog, ColorHandler):
             icon_url=ctx.author.display_avatar.url,
         )
 
-        await ctx.send(embed=story_embed)
+        await ctx.reply(embed=story_embed)
 
     @commands.group(
         name="duckduckduckgoose",
@@ -1437,7 +1437,7 @@ class Fun(commands.Cog, ColorHandler):
     async def duck_start_game(self, ctx: Context) -> None:
         """Start a new Duck Duck Duck Goose game."""
         if ctx.channel.id in self.current_duck_games:
-            await ctx.send("There's already a game running!")
+            await ctx.reply("There's already a game running!")
             return
 
         (minimum_solutions,) = random.choices(range(len(SOLN_DISTR)), weights=SOLN_DISTR)
@@ -1520,7 +1520,7 @@ class Fun(commands.Cog, ColorHandler):
             title="Duck Duck Duck Goose!",
             color=discord.Color.dark_purple(),
         ).set_image(url="attachment://board.png")
-        return await ctx.send(embed=embed, file=file)
+        return await ctx.reply(embed=embed, file=file)
 
     async def send_found_embed(self, ctx: Context) -> discord.Message:
         """Create and send an embed to display claimed answers. This will be edited as the game goes on."""
@@ -1529,7 +1529,7 @@ class Fun(commands.Cog, ColorHandler):
             title="Flights Found",
             color=discord.Color.dark_purple(),
         )
-        return await ctx.send(embed=embed)
+        return await ctx.reply(embed=embed)
 
     async def append_to_found_embed(self, game: DuckGame, text: str) -> None:
         """Append text to the claimed answers embed."""
@@ -1576,7 +1576,7 @@ class Fun(commands.Cog, ColorHandler):
         try:
             game = self.current_duck_games.pop(ctx.channel.id)
         except KeyError:
-            await ctx.send("No game currently running in this channel")
+            await ctx.reply("No game currently running in this channel")
             return
         await self.end_game(ctx.channel, game, end_message="Game canceled.")
 
@@ -1591,7 +1591,7 @@ class Fun(commands.Cog, ColorHandler):
         file = discord.File(HELP_IMAGE_PATH, filename="help.png")
         embed.set_image(url="attachment://help.png")
         embed.set_footer(text="Tip: using Discord's compact message display mode can help keep the board on the screen")
-        return await ctx.send(file=file, embed=embed)
+        return await ctx.reply(file=file, embed=embed)
 
     @commands.command(
         name="truth",

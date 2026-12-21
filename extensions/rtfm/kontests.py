@@ -24,9 +24,9 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 CACHE_TTL = dt.timedelta(minutes=15)
-ERROR_TTL = dt.timedelta(minutes=1)  # retry a site that failed soon, without hammering it
+ERROR_TTL = dt.timedelta(minutes=1)
 VIEW_TIMEOUT = 600
-PER_PAGE = 4  # 4 sections with link buttons keep the message under Discord's 40-component limit
+PER_PAGE = 4
 
 
 @dataclass(frozen=True, slots=True)

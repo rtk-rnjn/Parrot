@@ -1813,7 +1813,7 @@ class Mod(commands.Cog, name="Moderation"):
             spammers = sorted(spammers.items(), key=lambda t: t[1], reverse=True)
             messages.extend(f"- **{author}**: {count}" for author, count in spammers)
 
-        await ctx.send("\n".join(messages), delete_after=10)
+        await ctx.reply("\n".join(messages), delete_after=10)
 
     def _prepare_purge_predicates(self, flags: PurgeFlags) -> list[Callable[[discord.Message], object]]:
         predicates: list[Callable[[discord.Message], object]] = []
@@ -1955,9 +1955,9 @@ class Mod(commands.Cog, name="Moderation"):
         to_send = "\n".join(messages)
 
         if len(to_send) > DISCORD_HARD_LIMIT:
-            await ctx.send(f"Successfully removed {deleted} messages.", delete_after=10)
+            await ctx.reply(f"Successfully removed {deleted} messages.", delete_after=10)
         else:
-            await ctx.send(to_send, delete_after=10)
+            await ctx.reply(to_send, delete_after=10)
         return None
 
     @commands.command(

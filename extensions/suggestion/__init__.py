@@ -391,7 +391,7 @@ class Suggestion(commands.Cog, command_attrs={"hidden": True}):
             f"{ctx.author.mention} your suggestion has been posted.\n> {message.jump_url}",
         )
         if not notified:
-            await ctx.send(
+            await ctx.reply(
                 f"{ctx.author.mention} your suggestion has been posted: {message.jump_url}",
                 delete_after=LONG_TTL,
             )

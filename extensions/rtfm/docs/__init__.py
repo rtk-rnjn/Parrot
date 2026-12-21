@@ -89,7 +89,7 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
     ) -> None:
         """Search documentation and open details in chat."""
         if site is None:
-            await ctx.send("Available docs: " + ", ".join(f"`{n}`" for n in SITES))
+            await ctx.reply("Available docs: " + ", ".join(f"`{n}`" for n in SITES))
             return
 
         name = ALIASES.get(site.lower())
@@ -98,18 +98,18 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
             name, query = "discord", f"{site} {query or ''}".strip()
 
         if not query:
-            await ctx.send(SITES[name].url)
+            await ctx.reply(SITES[name].url)
             return
 
         async with ctx.typing():
             index = await self.__load_site(name)
             if index is None:
-                await ctx.send("Bot could not load those docs right now. Try again later.")
+                await ctx.reply("Bot could not load those docs right now. Try again later.")
                 return
             matches = await index.search_async(self.normalize(name, query))
 
         if not matches:
-            await ctx.send("No match found.")
+            await ctx.reply("No match found.")
             return
 
         footer = f"Requested by {ctx.author} \N{MIDDLE DOT} {index.describe()}"
@@ -120,4 +120,4 @@ class Docs(commands.Cog, command_attrs={"hidden": True}, name="Documentation"):
             footer,
             fetch_details_callback=self.__fetch_entry_detail,
         )
-        view.message = await ctx.send(view=view)
+        view.message = await ctx.reply(view=view)

@@ -104,7 +104,7 @@ async def _reporting(ctx: commands.Context):
     try:
         yield
     except LookupFailed as exc:
-        await ctx.send(str(exc), allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(str(exc), allowed_mentions=discord.AllowedMentions.none())
 
 
 def _now() -> datetime:
@@ -421,7 +421,7 @@ class CodingStats(commands.Cog):
         """Show today's LeetCode daily challenge."""
         async with _reporting(ctx), ctx.typing():
             daily = await self.__leetcode_daily()
-            await ctx.send(embed=__leetcode_daily_embed(daily))
+            await ctx.reply(embed=__leetcode_daily_embed(daily))
 
     @leetcode.command(
         name="user",
@@ -437,7 +437,7 @@ class CodingStats(commands.Cog):
         """Show a LeetCode user's solved counts, streak and contest rating."""
         async with _reporting(ctx), ctx.typing():
             data = await self.__leetcode_user(username)
-            await ctx.send(
+            await ctx.reply(
                 embed=__leetcode_user_embed(data),
                 allowed_mentions=discord.AllowedMentions.none(),
             )
@@ -527,7 +527,7 @@ class CodingStats(commands.Cog):
         """Show a Codeforces profile: rating, rank, peak and activity."""
         async with _reporting(ctx), ctx.typing():
             user = await self.__cf_user(handle)
-            await ctx.send(
+            await ctx.reply(
                 embed=cf_profile_embed(user),
                 allowed_mentions=discord.AllowedMentions.none(),
             )
@@ -551,10 +551,10 @@ class CodingStats(commands.Cog):
                 png = await asyncio.to_thread(render_rating_graph, history)
             except Exception:  # noqa: BLE001
                 _log.exception("Rating graph failed for %s", handle)
-                await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+                await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
                 return
             embed.set_image(url="attachment://rating.png")
-            await ctx.send(
+            await ctx.reply(
                 embed=embed,
                 file=discord.File(io.BytesIO(png), "rating.png"),
                 allowed_mentions=discord.AllowedMentions.none(),

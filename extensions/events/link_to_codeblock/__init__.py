@@ -854,7 +854,7 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
 
         normalized = cve_id.strip().upper()
         if not CVE_ID_RE.fullmatch(normalized):
-            await ctx.send(
+            await ctx.reply(
                 f"Invalid CVE format `{cve_id}`. Expected `CVE-YYYY-NNNNN` (e.g., `CVE-2024-0204`).",
                 ephemeral=True,
             )
@@ -862,14 +862,14 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
 
         record = await self._fetch_enriched_cve(normalized)
         if record is None:
-            await ctx.send(
+            await ctx.reply(
                 f"Could not find `{normalized}` across Shodan CVEDB, MITRE CVE Services, NIST NVD, or CIRCL.",
                 ephemeral=True,
             )
             return
 
         view = CVEPublicLayoutView([record], author_id=ctx.author.id)
-        await ctx.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(view=view, allowed_mentions=discord.AllowedMentions.none())
 
     @cve_group.command(name="search")
     async def cve_search(  # noqa: PLR0912
@@ -945,14 +945,14 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
                         if parsed:
                             records.append(parsed)
         except ClientResponseError as exc:
-            await ctx.send(
+            await ctx.reply(
                 f"Upstream `{source.upper()}` API returned HTTP `{exc.status}` while searching for `{cleaned_query}`.",
                 ephemeral=True,
             )
             return
 
         if not records:
-            await ctx.send(
+            await ctx.reply(
                 f"No CVEs matched `{cleaned_query}` on **{source.upper()}** (try switching `source` between `shodan`, `nvd`, and `circl`).",
                 ephemeral=True,
             )
@@ -962,7 +962,7 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
             f"-# **CVE Search:** `{cleaned_query}` via **{source.upper()}** | Showing top {min(len(records), MAX_EMBEDS)} of `{len(records)}` results"
         )
         view = CVEPublicLayoutView(records, author_id=ctx.author.id, heading=heading)
-        await ctx.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(view=view, allowed_mentions=discord.AllowedMentions.none())
 
     @cve_group.command(name="latest")
     async def cve_latest(
@@ -1015,19 +1015,19 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
                 vulns.reverse()
                 records.extend(self._parse_nvd_cve(vuln) for vuln in vulns[:25])
         except ClientResponseError as exc:
-            await ctx.send(
+            await ctx.reply(
                 f"Failed to fetch `{feed}` feed (HTTP `{exc.status}`).",
                 ephemeral=True,
             )
             return
 
         if not records:
-            await ctx.send(f"No recent CVE records returned from `{feed}`.", ephemeral=True)
+            await ctx.reply(f"No recent CVE records returned from `{feed}`.", ephemeral=True)
             return
 
         heading = f"-# **{feed_title}** | Loaded `{len(records)}` CVEs (use **Inspect & Page All** to browse)"
         view = CVEPublicLayoutView(records, author_id=ctx.author.id, heading=heading)
-        await ctx.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(view=view, allowed_mentions=discord.AllowedMentions.none())
 
     @cve_group.command(name="news")
     async def cve_news(
@@ -1077,7 +1077,7 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
 
         if not items:
             filter_note = f" matching `{keyword}`" if keyword else ""
-            await ctx.send(
+            await ctx.reply(
                 f"No security news or KEV alerts found{filter_note}.",
                 ephemeral=True,
             )
@@ -1086,4 +1086,4 @@ class LinkToCodeblock(commands.Cog, command_attrs={"hidden": True}):
         filter_tag = f" | Filter: `{keyword}`" if keyword else ""
         heading = f"-# **Cybersecurity & Zero-Day Vulnerability News** ({source.upper()}){filter_tag} | `{len(items)}` items available"
         view = NewsPublicLayoutView(items[:25], author_id=ctx.author.id, heading=heading)
-        await ctx.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(view=view, allowed_mentions=discord.AllowedMentions.none())

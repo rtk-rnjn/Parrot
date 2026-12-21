@@ -206,7 +206,7 @@ class ImageCogBase:
         embed.set_image(url=f"attachment://{filename}")
         kind = f"{enc.frame_count} frames" if enc.frame_count > 1 else enc.format
         embed.set_footer(text=f"{enc.width}\N{MULTIPLICATION SIGN}{enc.height} \N{BULLET} {kind}")
-        await ctx.send(
+        await ctx.reply(
             embed=embed,
             file=file,
             allowed_mentions=discord.AllowedMentions.none(),
@@ -464,7 +464,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             invert_ramp=bool(invert),
             max_chars=ASCII_MAX_CHARS,
         )
-        await ctx.send(
+        await ctx.reply(
             f"```\n{text}\n```",
             allowed_mentions=discord.AllowedMentions.none(),
         )
@@ -1715,7 +1715,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         text = await asyncio.to_thread(colored_ascii_from_bytes, data, columns)
-        await ctx.send(
+        await ctx.reply(
             f"```ansi\n{text}\n```",
             allowed_mentions=discord.AllowedMentions.none(),
         )
@@ -1740,7 +1740,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             invert_dots=invert,
             max_chars=ASCII_MAX_CHARS,
         )
-        await ctx.send(f"```\n{text}\n```", allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(f"```\n{text}\n```", allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="emojimosaic")
     @commands.max_concurrency(1, per=commands.BucketType.user)
@@ -1755,7 +1755,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         await ctx.typing()
         data, _ = await self._load_source(member or ctx.author, animated=False, ctx=ctx)
         text = await asyncio.to_thread(emoji_mosaic_from_bytes, data, columns)
-        await ctx.send(text[:2000], allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(text[:2000], allowed_mentions=discord.AllowedMentions.none())
 
     async def _run_anim(
         self,
@@ -2570,7 +2570,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
                 inline=True,
             )
         )
-        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="banner")
     async def banner_cmd(
@@ -2583,7 +2583,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         target = member or ctx.author
         fetched = await self.bot.fetch_user(target.id)
         if not fetched.banner:
-            await ctx.send(
+            await ctx.reply(
                 "That user does not have a profile banner set.",
                 allowed_mentions=discord.AllowedMentions.none(),
             )
@@ -2593,27 +2593,27 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
             colour=discord.Colour.blurple(),
         )
         embed.set_image(url=fetched.banner.with_size(1024).url)
-        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="serverpfp", aliases=["servericon"])
     async def serverpfp_cmd(self, ctx: commands.Context) -> None:
         """Fetch this server's full-resolution icon."""
         if not ctx.guild or not ctx.guild.icon:
-            await ctx.send(
+            await ctx.reply(
                 "This server does not have an icon.",
                 allowed_mentions=discord.AllowedMentions.none(),
             )
             return
         embed = discord.Embed(title=f"{ctx.guild.name} Icon", colour=discord.Colour.blurple())
         embed.set_image(url=ctx.guild.icon.with_size(1024).url)
-        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="enlargeemoji", aliases=["jumbo"])
     async def enlargeemoji_cmd(self, ctx: commands.Context[Bot], emoji: discord.PartialEmoji) -> None:
         """Enlarge a custom Discord emoji to full resolution."""
         embed = discord.Embed(title=f"Emoji: {emoji.name}", colour=discord.Colour.blurple())
         embed.set_image(url=emoji.url)
-        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await ctx.reply(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(name="emojify")
     @commands.max_concurrency(1, per=commands.BucketType.user)

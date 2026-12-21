@@ -119,12 +119,12 @@ class AgendaPanel(BaseLayoutView):
         local = as_utc(when).astimezone(self.tz)
         self.entries[local.date()].append(AgendaEntry(when=local, icon=icon, text=clip(text, 70)))
 
-    async def refresh(self, interaction: discord.Interaction) -> None:
+    async def refresh(self, interaction: discord.Interaction[Bot]) -> None:
         await self.reload()
         self.render()
         await interaction.response.edit_message(view=self)
 
-    async def redraw(self, interaction: discord.Interaction) -> None:
+    async def redraw(self, interaction: discord.Interaction[Bot]) -> None:
         self.render()
         await interaction.response.edit_message(view=self)
 
@@ -203,30 +203,30 @@ class AgendaPanel(BaseLayoutView):
         date = self.selected_date
         return f"{date:%Y-%m-%d} 09:00" if date > self.today else ""
 
-    async def _on_day(self, interaction: discord.Interaction, values: list[str]) -> None:
+    async def _on_day(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         self.day = int(values[0])
         await self.redraw(interaction)
 
-    async def _shift(self, delta: int, interaction: discord.Interaction) -> None:
+    async def _shift(self, delta: int, interaction: discord.Interaction[Bot]) -> None:
         index = self.year * 12 + (self.month - 1) + delta
         self.year, self.month = divmod(index, 12)
         self.month += 1
         self.day = self.default_day()
         await self.redraw(interaction)
 
-    async def _go_today(self, interaction: discord.Interaction) -> None:
+    async def _go_today(self, interaction: discord.Interaction[Bot]) -> None:
         today = self.today
         self.year, self.month, self.day = today.year, today.month, today.day
         await self.refresh(interaction)
 
-    async def _new_task(self, interaction: discord.Interaction) -> None:
+    async def _new_task(self, interaction: discord.Interaction[Bot]) -> None:
         todo: Todo | None = self.cog.bot.get_cog("Todo")  # pyright: ignore[reportAssignmentType]
         if todo is None:
             await interaction.response.send_message("The to-do module isn't loaded.", ephemeral=True)
             return
         await todo.prompt_new_task(interaction, due_text=self._prefill(), refresh=self.refresh)
 
-    async def _new_reminder(self, interaction: discord.Interaction) -> None:
+    async def _new_reminder(self, interaction: discord.Interaction[Bot]) -> None:
         reminder = self.cog.bot.reminder
         if reminder is None:
             await interaction.response.send_message("The reminder module isn't loaded.", ephemeral=True)

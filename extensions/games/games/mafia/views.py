@@ -13,6 +13,8 @@ from .constants import ABILITY_TEXT, BOT_DISCUSSION_FOCI, PHASE_COLOURS, PHASE_E
 from .engine import GameState, Phase, PlayerState
 
 if TYPE_CHECKING:
+    from core import Bot
+
     from . import Mafia
 
 
@@ -144,13 +146,13 @@ class MafiaStatusView(discord.ui.LayoutView):
         )
         self.add_item(self.container)
 
-    async def _game(self, interaction: discord.Interaction) -> GameState | None:
+    async def _game(self, interaction: discord.Interaction[Bot]) -> GameState | None:
         game = self.cog.games.get(self.game_id)
         if game is None:
             await self.cog.send_notice(interaction, "This game has ended.")
         return game
 
-    async def join(self, interaction: discord.Interaction) -> None:
+    async def join(self, interaction: discord.Interaction[Bot]) -> None:
         game = await self._game(interaction)
         if game is None:
             return
@@ -163,7 +165,7 @@ class MafiaStatusView(discord.ui.LayoutView):
         await self.cog.send_notice(interaction, "You joined the Mafia lobby.")
         await self.cog.update_game_message(game)
 
-    async def leave(self, interaction: discord.Interaction) -> None:
+    async def leave(self, interaction: discord.Interaction[Bot]) -> None:
         game = await self._game(interaction)
         if game is None:
             return
@@ -178,7 +180,7 @@ class MafiaStatusView(discord.ui.LayoutView):
         await self.cog.send_notice(interaction, "You left the Mafia lobby.")
         await self.cog.update_game_message(game)
 
-    async def add_bot(self, interaction: discord.Interaction) -> None:
+    async def add_bot(self, interaction: discord.Interaction[Bot]) -> None:
         game = await self._game(interaction)
         if game is None:
             return
@@ -197,7 +199,7 @@ class MafiaStatusView(discord.ui.LayoutView):
         await self.cog.send_notice(interaction, "A bot joined the lobby.")
         await self.cog.update_game_message(game)
 
-    async def remove_bot(self, interaction: discord.Interaction) -> None:
+    async def remove_bot(self, interaction: discord.Interaction[Bot]) -> None:
         game = await self._game(interaction)
         if game is None:
             return
@@ -216,7 +218,7 @@ class MafiaStatusView(discord.ui.LayoutView):
         await self.cog.send_notice(interaction, f"\N{ROBOT FACE} {bot_player.name} left the lobby.")
         await self.cog.update_game_message(game)
 
-    async def start(self, interaction: discord.Interaction) -> None:
+    async def start(self, interaction: discord.Interaction[Bot]) -> None:
         game = await self._game(interaction)
         if game is None:
             return
@@ -229,7 +231,7 @@ class MafiaStatusView(discord.ui.LayoutView):
         await self.cog.announce_role_assignment(game)
         await self.cog.update_game_message(game)
 
-    async def cancel(self, interaction: discord.Interaction) -> None:
+    async def cancel(self, interaction: discord.Interaction[Bot]) -> None:
         game = await self._game(interaction)
         if game is None:
             return
@@ -241,36 +243,36 @@ class MafiaStatusView(discord.ui.LayoutView):
         await self.cog.send_notice(interaction, "The game was cancelled.")
         await self.cog.present_finished(game)
 
-    async def night_action(self, interaction: discord.Interaction) -> None:
+    async def night_action(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.open_night_action(interaction, self.game_id, interaction.user.id)
 
-    async def skip_discussion(self, interaction: discord.Interaction) -> None:
+    async def skip_discussion(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.submit_skip_discussion(interaction, self.game_id)
 
-    async def accuse(self, interaction: discord.Interaction) -> None:
+    async def accuse(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.open_accuse_panel(interaction, self.game_id)
 
-    async def second_accusation(self, interaction: discord.Interaction) -> None:
+    async def second_accusation(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.process_second_accusation(interaction, self.game_id)
 
-    async def skip_defense(self, interaction: discord.Interaction) -> None:
+    async def skip_defense(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.submit_skip_defense(interaction, self.game_id)
 
-    async def vote_guilty(self, interaction: discord.Interaction) -> None:
+    async def vote_guilty(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.record_trial_vote(interaction, self.game_id, guilty=True)
 
-    async def vote_not_guilty(self, interaction: discord.Interaction) -> None:
+    async def vote_not_guilty(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.record_trial_vote(interaction, self.game_id, guilty=False)
 
-    async def role(self, interaction: discord.Interaction) -> None:
+    async def role(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.send_role_panel(interaction, self.game_id)
 
-    async def tutorial(self, interaction: discord.Interaction) -> None:
+    async def tutorial(self, interaction: discord.Interaction[Bot]) -> None:
         view = TutorialView(self.cog, (self.game_id, interaction.user.id), interaction.user.id)
         self.cog.track_view(self.game_id, view)
         await interaction.response.send_message(view=view, ephemeral=True)
 
-    async def show_log(self, interaction: discord.Interaction) -> None:
+    async def show_log(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.send_log(interaction, self.game_id)
 
 
@@ -284,7 +286,7 @@ class DiscussionFocusSelect(discord.ui.Select):
         self.cog = cog
         self.game_id = game.game_id
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         game = self.cog.games.get(self.game_id)
         if game is None or game.phase != Phase.DAY:
             await self.cog.send_notice(interaction, "The discussion has ended.")
@@ -330,7 +332,7 @@ class NightTargetSelect(discord.ui.Select):
         self.game_id = game_id
         self.user_id = user_id
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         if interaction.user.id != self.user_id:
             await self.cog.send_notice(interaction, "This private action panel belongs to another player.")
             return
@@ -363,7 +365,7 @@ class AccuseSelect(discord.ui.Select):
         self.game_id = game_id
         self.user_id = user_id
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         if interaction.user.id != self.user_id:
             await self.cog.send_notice(interaction, "This accusation panel belongs to another player.")
             return
@@ -455,7 +457,7 @@ class TutorialView(discord.ui.LayoutView):
             )
         container.add_item(discord.ui.ActionRow(*buttons))
 
-    async def answer(self, interaction: discord.Interaction, chosen: int) -> None:
+    async def answer(self, interaction: discord.Interaction[Bot], chosen: int) -> None:
         challenge = TUTORIAL_CHALLENGES[self.index]
         if challenge is None or self.index in self.solved:
             await interaction.response.defer()
@@ -468,31 +470,31 @@ class TutorialView(discord.ui.LayoutView):
             self.wrong.setdefault(self.index, set()).add(chosen)
         await self._show(interaction)
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id == self.user_id:
             return True
         await self.cog.send_notice(interaction, "This tutorial panel belongs to another player.")
         return False
 
-    async def _show(self, interaction: discord.Interaction) -> None:
+    async def _show(self, interaction: discord.Interaction[Bot]) -> None:
         self._record_page()
         self._render()
         await interaction.response.edit_message(view=self)
 
-    async def previous(self, interaction: discord.Interaction) -> None:
+    async def previous(self, interaction: discord.Interaction[Bot]) -> None:
         self.index = max(0, self.index - 1)
         await self._show(interaction)
 
-    async def next(self, interaction: discord.Interaction) -> None:
+    async def next(self, interaction: discord.Interaction[Bot]) -> None:
         self.index = min(len(TUTORIAL_PAGES) - 1, self.index + 1)
         await self._show(interaction)
 
-    async def skip(self, interaction: discord.Interaction) -> None:
+    async def skip(self, interaction: discord.Interaction[Bot]) -> None:
         self.cog.completed_tutorials.add(self.key)
         await interaction.response.edit_message(view=NoticeLayout.warning("Tutorial skipped.", title="Mafia Tutorial"))
         self.stop()
 
-    async def finish(self, interaction: discord.Interaction) -> None:
+    async def finish(self, interaction: discord.Interaction[Bot]) -> None:
         self.cog.completed_tutorials.add(self.key)
         total = self._challenge_count()
         score = sum(self.first_try.values())
@@ -502,11 +504,11 @@ class TutorialView(discord.ui.LayoutView):
         await interaction.response.edit_message(view=NoticeLayout.success(message, title="Mafia Tutorial"))
         self.stop()
 
-    async def roles(self, interaction: discord.Interaction) -> None:
+    async def roles(self, interaction: discord.Interaction[Bot]) -> None:
         view = self.cog.roles_view(interaction.user, hide_quit_button=True)
         await interaction.response.send_message(view=view, ephemeral=True)
 
-    async def commands(self, interaction: discord.Interaction) -> None:
+    async def commands(self, interaction: discord.Interaction[Bot]) -> None:
         command_list = (
             "`mafia create`, `solo`, `join`, `leave`, `start`, `cancel`, `status`, `role`, `guide`, `tutorial`, `rules`, `roles`, `ai`, `ai ping`."
         )

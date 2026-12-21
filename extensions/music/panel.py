@@ -19,8 +19,6 @@ from core.utils import format_clock_duration, plural, truncate
 from .models import PRESETS, LoopMode, Song
 from .ui import describe_song, format_progress
 
-MIN_SELF_PLAYER_QUEUE_COUNT = 2
-
 if TYPE_CHECKING:
     from discord.ext.commands import Context
 
@@ -32,6 +30,7 @@ __all__ = ("MusicPanel", "SearchView", "Tab")
 
 _log = logging.getLogger(__name__)
 
+MIN_SELF_PLAYER_QUEUE_COUNT = 2
 QUEUE_PAGE_SIZE = 5
 SETTLE_SECONDS = 1.5  # a skip is ignored this soon after a track change: it was aimed at the previous track
 TICK_SECONDS = 15  # how often the progress bar is refreshed while playing
@@ -164,7 +163,7 @@ class MusicPanel(discord.ui.LayoutView):
             if self.tab is Tab.player and player.song is not None and not player.paused and not player.lock.locked():
                 await self.refresh()
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         player = self.player
         user = interaction.user
         if isinstance(user, discord.Member) and user.voice is not None and user.voice.channel == player.channel:
@@ -236,7 +235,7 @@ class MusicPanel(discord.ui.LayoutView):
             disabled=disabled,
         )
 
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             await self.run(interaction, handler)
 
         button.callback = callback
@@ -285,7 +284,7 @@ class MusicPanel(discord.ui.LayoutView):
         return discord.ui.ActionRow(*buttons)
 
     def _tab_callback(self, tab: Tab) -> Callable[[discord.Interaction], Awaitable[None]]:
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             self.tab, self.page = tab, 0
             self._build()
             await interaction.response.edit_message(view=self)
@@ -399,7 +398,7 @@ class MusicPanel(discord.ui.LayoutView):
                 ],
             )
 
-            async def on_remove(interaction: discord.Interaction) -> None:
+            async def on_remove(interaction: discord.Interaction[Bot]) -> None:
                 uid = int(select.values[0])
                 await self.run(interaction, lambda member: self._remove(member, uid))
 
@@ -441,7 +440,7 @@ class MusicPanel(discord.ui.LayoutView):
         return children
 
     def _page_callback(self, step: int) -> Callable[[discord.Interaction], Awaitable[None]]:
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             self.page = max(0, self.page + step)
             self._build()
             await interaction.response.edit_message(view=self)
@@ -478,7 +477,7 @@ class MusicPanel(discord.ui.LayoutView):
             options=options,
         )
 
-        async def on_pick(interaction: discord.Interaction) -> None:
+        async def on_pick(interaction: discord.Interaction[Bot]) -> None:
             value = select.values[0]
             await self.run(interaction, lambda member: self._set_filter(member, value))
 
@@ -516,7 +515,7 @@ class MusicPanel(discord.ui.LayoutView):
             ],
         )
 
-        async def on_loop(interaction: discord.Interaction) -> None:
+        async def on_loop(interaction: discord.Interaction[Bot]) -> None:
             value = loop_select.values[0]
             await self.run(
                 interaction,
@@ -694,7 +693,7 @@ class SearchView(discord.ui.LayoutView):
             )
         )
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id == self.ctx.author.id:
             return True
         await interaction.response.send_message(
@@ -703,7 +702,7 @@ class SearchView(discord.ui.LayoutView):
         )
         return False
 
-    async def _picked(self, interaction: discord.Interaction) -> None:
+    async def _picked(self, interaction: discord.Interaction[Bot]) -> None:
         chosen = [self.songs[int(value)] for value in self.select.values]
         self.stop()
         await interaction.response.edit_message(view=Notice.success(f"Queued {plural(len(chosen)):track}."))

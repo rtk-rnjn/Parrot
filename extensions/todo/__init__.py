@@ -145,7 +145,7 @@ class TaskModal(discord.ui.Modal):
         self,
         *,
         heading: str,
-        on_save: Callable[[discord.Interaction, TaskDraft], Awaitable[None]],
+        on_save: Callable[[discord.Interaction[Bot], TaskDraft], Awaitable[None]],
         item: TodoItem | None = None,
         tz: dt.tzinfo = dt.UTC,
         due_text: str = "",
@@ -264,11 +264,11 @@ class TodoPanel(BaseLayoutView):
         self.tz = await get_user_tz(self.cog.bot, self.author.id)
         self.render()
 
-    async def refresh(self, interaction: discord.Interaction) -> None:
+    async def refresh(self, interaction: discord.Interaction[Bot]) -> None:
         await self.reload()
         await interaction.response.edit_message(view=self)
 
-    async def redraw(self, interaction: discord.Interaction) -> None:
+    async def redraw(self, interaction: discord.Interaction[Bot]) -> None:
         self.render()
         await interaction.response.edit_message(view=self)
 
@@ -457,31 +457,31 @@ class TodoPanel(BaseLayoutView):
             ]
         return discord.ui.Container(*children, accent_colour=PRIORITY_COLOURS[priority])
 
-    async def _noop(self, interaction: discord.Interaction) -> None:
+    async def _noop(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.defer()
 
-    async def _prev(self, interaction: discord.Interaction) -> None:
+    async def _prev(self, interaction: discord.Interaction[Bot]) -> None:
         self.page -= 1
         await self.redraw(interaction)
 
-    async def _next(self, interaction: discord.Interaction) -> None:
+    async def _next(self, interaction: discord.Interaction[Bot]) -> None:
         self.page += 1
         await self.redraw(interaction)
 
-    async def _on_filter(self, interaction: discord.Interaction, values: list[str]) -> None:
+    async def _on_filter(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         self.filter = TodoFilter(values[0])
         self.page = 0
         await self.redraw(interaction)
 
-    async def _on_open(self, interaction: discord.Interaction, values: list[str]) -> None:
+    async def _on_open(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         self.selected_id = ObjectId(values[0])
         await self.redraw(interaction)
 
-    async def _back(self, interaction: discord.Interaction) -> None:
+    async def _back(self, interaction: discord.Interaction[Bot]) -> None:
         self.selected_id = None
         await self.redraw(interaction)
 
-    async def _toggle(self, item: TodoItem, interaction: discord.Interaction) -> None:
+    async def _toggle(self, item: TodoItem, interaction: discord.Interaction[Bot]) -> None:
         done = item["status"] == TodoStatus.COMPLETED
         await self.cog.update_task(
             self.author.id,
@@ -490,7 +490,7 @@ class TodoPanel(BaseLayoutView):
         )
         await self.refresh(interaction)
 
-    async def _on_status(self, interaction: discord.Interaction, values: list[str]) -> None:
+    async def _on_status(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         if self.selected:
             await self.cog.update_task(
                 self.author.id,
@@ -499,7 +499,7 @@ class TodoPanel(BaseLayoutView):
             )
         await self.refresh(interaction)
 
-    async def _on_priority(self, interaction: discord.Interaction, values: list[str]) -> None:
+    async def _on_priority(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         if self.selected:
             await self.cog.update_task(
                 self.author.id,
@@ -508,7 +508,7 @@ class TodoPanel(BaseLayoutView):
             )
         await self.refresh(interaction)
 
-    async def _on_due(self, interaction: discord.Interaction, values: list[str]) -> None:
+    async def _on_due(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         item = self.selected
         if item is None:
             await self.refresh(interaction)
@@ -519,15 +519,15 @@ class TodoPanel(BaseLayoutView):
         await self.cog.update_task(self.author.id, item["id"], due=preset_due(values[0], self.tz))
         await self.refresh(interaction)
 
-    async def _apply_due(self, interaction: discord.Interaction, due: dt.datetime) -> None:
+    async def _apply_due(self, interaction: discord.Interaction[Bot], due: dt.datetime) -> None:
         if self.selected_id is not None:
             await self.cog.update_task(self.author.id, self.selected_id, due=due)
         await self.refresh(interaction)
 
-    async def _new(self, interaction: discord.Interaction) -> None:
+    async def _new(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.prompt_new_task(interaction, refresh=self.refresh)
 
-    async def _edit(self, interaction: discord.Interaction) -> None:
+    async def _edit(self, interaction: discord.Interaction[Bot]) -> None:
         item = self.selected
         if item is None:
             await self.refresh(interaction)
@@ -541,7 +541,7 @@ class TodoPanel(BaseLayoutView):
             )
         )
 
-    async def _apply_edit(self, interaction: discord.Interaction, draft: TaskDraft) -> None:
+    async def _apply_edit(self, interaction: discord.Interaction[Bot], draft: TaskDraft) -> None:
         if self.selected_id is not None:
             await self.cog.update_task(
                 self.author.id,
@@ -553,22 +553,22 @@ class TodoPanel(BaseLayoutView):
             )
         await self.refresh(interaction)
 
-    async def _ask_delete(self, interaction: discord.Interaction) -> None:
+    async def _ask_delete(self, interaction: discord.Interaction[Bot]) -> None:
         self.confirming_delete = True
         await self.redraw(interaction)
 
-    async def _cancel_delete(self, interaction: discord.Interaction) -> None:
+    async def _cancel_delete(self, interaction: discord.Interaction[Bot]) -> None:
         self.confirming_delete = False
         await self.redraw(interaction)
 
-    async def _confirm_delete(self, interaction: discord.Interaction) -> None:
+    async def _confirm_delete(self, interaction: discord.Interaction[Bot]) -> None:
         if self.selected:
             await self.cog.delete_task(self.author.id, self.selected)
         self.selected_id = None
         self.confirming_delete = False
         await self.refresh(interaction)
 
-    async def _clear_done(self, interaction: discord.Interaction) -> None:
+    async def _clear_done(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.clear_completed(self.author.id)
         await self.refresh(interaction)
 
@@ -611,12 +611,12 @@ class TodoDueLayout(BaseLayoutView):
         ]
         self.add_item(discord.ui.Container(*children, accent_colour=PRIORITY_COLOURS[item["priority"]]))
 
-    async def _complete(self, interaction: discord.Interaction) -> None:
+    async def _complete(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.update_task(self.user.id, self.item["id"], status=TodoStatus.COMPLETED)
         text = f"\N{WHITE HEAVY CHECK MARK} Marked **{clip(self.item['title'], 100)}** as done."
         await interaction.response.edit_message(view=NoticeLayout(text))
 
-    async def _snooze(self, delta: dt.timedelta, interaction: discord.Interaction) -> None:
+    async def _snooze(self, delta: dt.timedelta, interaction: discord.Interaction[Bot]) -> None:
         due = discord.utils.utcnow() + delta
         await self.cog.update_task(self.user.id, self.item["id"], due=due)
         text = f"\N{SLEEPING FACE} **{clip(self.item['title'], 100)}** snoozed until {discord.utils.format_dt(due, 'f')}."
@@ -681,14 +681,14 @@ class Todo(commands.Cog):
 
     async def prompt_new_task(
         self,
-        interaction: discord.Interaction,
+        interaction: discord.Interaction[Bot],
         *,
         due_text: str = "",
-        refresh: Callable[[discord.Interaction], Awaitable[None]] | None = None,
+        refresh: Callable[[discord.Interaction[Bot]], Awaitable[None]] | None = None,
     ) -> None:
         """Open the new-task modal. ``refresh`` re-renders the caller's message after saving."""
 
-        async def save(modal_interaction: discord.Interaction, draft: TaskDraft) -> None:
+        async def save(modal_interaction: discord.Interaction[Bot], draft: TaskDraft) -> None:
             item = await self.create_task(modal_interaction.user.id, draft)
             if refresh is not None:
                 await refresh(modal_interaction)

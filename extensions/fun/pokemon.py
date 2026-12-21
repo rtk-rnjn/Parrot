@@ -1187,7 +1187,7 @@ class PokedexLayoutView(BaseLayoutView):
             options=options[:25],
         )
 
-        async def _on_select(interaction: discord.Interaction) -> None:
+        async def _on_select(interaction: discord.Interaction[Bot]) -> None:
             target_slug = select.values[0]
             await interaction.response.defer()
             new_entry = await self.service.get_pokemon(target_slug)
@@ -1253,7 +1253,7 @@ class PokedexLayoutView(BaseLayoutView):
             disabled=(e.species_id >= CURRENT_POKEDEX_LIMIT),
         )
 
-        async def _go_prev(interaction: discord.Interaction) -> None:
+        async def _go_prev(interaction: discord.Interaction[Bot]) -> None:
             await interaction.response.defer()
             target = await self.service.get_pokemon(max(1, self.entry.species_id - 1))
             if target:
@@ -1261,12 +1261,12 @@ class PokedexLayoutView(BaseLayoutView):
                 self.rebuild_layout()
                 await self.update_message()
 
-        async def _toggle_shiny(interaction: discord.Interaction) -> None:
+        async def _toggle_shiny(interaction: discord.Interaction[Bot]) -> None:
             self.shiny = not self.shiny
             self.rebuild_layout()
             await interaction.response.edit_message(view=self)
 
-        async def _go_random(interaction: discord.Interaction) -> None:
+        async def _go_random(interaction: discord.Interaction[Bot]) -> None:
             await interaction.response.defer()
             target = await self.service.get_random_pokemon()
             if target:
@@ -1274,7 +1274,7 @@ class PokedexLayoutView(BaseLayoutView):
                 self.rebuild_layout()
                 await self.update_message()
 
-        async def _go_next(interaction: discord.Interaction) -> None:
+        async def _go_next(interaction: discord.Interaction[Bot]) -> None:
             await interaction.response.defer()
             target = await self.service.get_pokemon(self.entry.species_id + 1)
             if target:
@@ -1408,7 +1408,7 @@ class WhosThatPokemonLayoutView(BaseLayoutView):
         self.rebuild_active_layout()
 
     @override
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         # Anyone in the channel can request a hint or open the Pokédex after reveal;
         # only the command author (or Manage Messages) can force-skip before timeout.
         return True
@@ -1459,7 +1459,7 @@ class WhosThatPokemonLayoutView(BaseLayoutView):
             style=discord.ButtonStyle.danger,
         )
 
-        async def _on_hint(interaction: discord.Interaction) -> None:
+        async def _on_hint(interaction: discord.Interaction[Bot]) -> None:
             if self.settled:
                 await interaction.response.defer()
                 return
@@ -1468,7 +1468,7 @@ class WhosThatPokemonLayoutView(BaseLayoutView):
             self.rebuild_active_layout()
             await interaction.response.edit_message(view=self)
 
-        async def _on_give_up(interaction: discord.Interaction) -> None:
+        async def _on_give_up(interaction: discord.Interaction[Bot]) -> None:
             if interaction.user.id != self.author.id:
                 await interaction.response.send_message(
                     f"Only {self.author.mention} can end this round early.",
@@ -1528,7 +1528,7 @@ class WhosThatPokemonLayoutView(BaseLayoutView):
             style=discord.ButtonStyle.secondary,
         )
 
-        async def _open_pokedex(interaction: discord.Interaction) -> None:
+        async def _open_pokedex(interaction: discord.Interaction[Bot]) -> None:
             dex_view = PokedexLayoutView(interaction.user, self.service, self.entry)
             await interaction.response.send_message(view=dex_view)
             dex_view.message = await interaction.original_response()

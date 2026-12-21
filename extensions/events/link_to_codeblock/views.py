@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import contextlib
+from typing import TYPE_CHECKING
 
 import discord
 
 from .models import CodeSnippet, CVERecord, IssueOrCommitData, SecurityNewsItem
 from .utils import BLUE, DARK_RED, DISCORD_MESSAGE_LIMIT, ISSUE_PAGE_CHAR_LIMIT, MAX_EMBEDS, VIEW_TIMEOUT, _cvss_appearance, _paginate_markdown, _trim
+
+if TYPE_CHECKING:
+    from core import Bot
 
 
 class EphemeralCodePaginator(discord.ui.View):
@@ -97,7 +101,7 @@ class EphemeralCodePaginator(discord.ui.View):
         prefix = " | ".join(header_parts)
         return f"-# {prefix}\n{self.pages[self.page_index]}"
 
-    async def _on_select_snippet(self, interaction: discord.Interaction) -> None:
+    async def _on_select_snippet(self, interaction: discord.Interaction[Bot]) -> None:
         if self._SelectComponent and self._SelectComponent.values:
             self.snippet_index = int(self._SelectComponent.values[0])
             self.page_index = 0
@@ -387,27 +391,27 @@ class EphemeralIssuePaginator(discord.ui.LayoutView):
 
         self.add_item(container)
 
-    async def _on_first(self, interaction: discord.Interaction) -> None:
+    async def _on_first(self, interaction: discord.Interaction[Bot]) -> None:
         self.page_index = 0
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_prev(self, interaction: discord.Interaction) -> None:
+    async def _on_prev(self, interaction: discord.Interaction[Bot]) -> None:
         self.page_index = max(0, self.page_index - 1)
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_next(self, interaction: discord.Interaction) -> None:
+    async def _on_next(self, interaction: discord.Interaction[Bot]) -> None:
         self.page_index = min(len(self.body_pages) - 1, self.page_index + 1)
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_last(self, interaction: discord.Interaction) -> None:
+    async def _on_last(self, interaction: discord.Interaction[Bot]) -> None:
         self.page_index = len(self.body_pages) - 1
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_select_item(self, interaction: discord.Interaction) -> None:
+    async def _on_select_item(self, interaction: discord.Interaction[Bot]) -> None:
         values = interaction.data.get("values") if interaction.data else None
         if values:
             self.item_index = int(values[0])
@@ -470,13 +474,13 @@ class IssuePublicLayoutView(discord.ui.LayoutView):
             self.add_item(container)
 
     def _make_open_ephemeral_callback(self, index: int):
-        async def _callback(interaction: discord.Interaction) -> None:
+        async def _callback(interaction: discord.Interaction[Bot]) -> None:
             paginator = EphemeralIssuePaginator(self.items, initial_item_index=index)
             await interaction.response.send_message(view=paginator, ephemeral=True)
 
         return _callback
 
-    async def _on_delete(self, interaction: discord.Interaction) -> None:
+    async def _on_delete(self, interaction: discord.Interaction[Bot]) -> None:
         is_author = interaction.user.id == self.author_id
         can_manage = (
             isinstance(interaction.user, discord.Member)
@@ -663,27 +667,27 @@ class EphemeralCVEPaginator(discord.ui.LayoutView):
 
         self.add_item(container)
 
-    async def _on_first(self, interaction: discord.Interaction) -> None:
+    async def _on_first(self, interaction: discord.Interaction[Bot]) -> None:
         self.page_index = 0
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_prev(self, interaction: discord.Interaction) -> None:
+    async def _on_prev(self, interaction: discord.Interaction[Bot]) -> None:
         self.page_index = max(0, self.page_index - 1)
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_next(self, interaction: discord.Interaction) -> None:
+    async def _on_next(self, interaction: discord.Interaction[Bot]) -> None:
         self.page_index = min(len(self.detail_pages) - 1, self.page_index + 1)
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_last(self, interaction: discord.Interaction) -> None:
+    async def _on_last(self, interaction: discord.Interaction[Bot]) -> None:
         self.page_index = len(self.detail_pages) - 1
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_select_cve(self, interaction: discord.Interaction) -> None:
+    async def _on_select_cve(self, interaction: discord.Interaction[Bot]) -> None:
         values = interaction.data.get("values") if interaction.data else None
         if values:
             self.record_index = int(values[0])
@@ -752,13 +756,13 @@ class CVEPublicLayoutView(discord.ui.LayoutView):
             self.add_item(container)
 
     def _make_inspect_callback(self, index: int):
-        async def _callback(interaction: discord.Interaction) -> None:
+        async def _callback(interaction: discord.Interaction[Bot]) -> None:
             paginator = EphemeralCVEPaginator(self.records, initial_index=index)
             await interaction.response.send_message(view=paginator, ephemeral=True)
 
         return _callback
 
-    async def _on_delete(self, interaction: discord.Interaction) -> None:
+    async def _on_delete(self, interaction: discord.Interaction[Bot]) -> None:
         is_author = interaction.user.id == self.author_id
         can_manage = (
             isinstance(interaction.user, discord.Member)
@@ -906,27 +910,27 @@ class EphemeralNewsPaginator(discord.ui.LayoutView):
 
         self.add_item(container)
 
-    async def _on_first(self, interaction: discord.Interaction) -> None:
+    async def _on_first(self, interaction: discord.Interaction[Bot]) -> None:
         self.index = 0
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_prev(self, interaction: discord.Interaction) -> None:
+    async def _on_prev(self, interaction: discord.Interaction[Bot]) -> None:
         self.index = max(0, self.index - 1)
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_next(self, interaction: discord.Interaction) -> None:
+    async def _on_next(self, interaction: discord.Interaction[Bot]) -> None:
         self.index = min(len(self.items) - 1, self.index + 1)
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_last(self, interaction: discord.Interaction) -> None:
+    async def _on_last(self, interaction: discord.Interaction[Bot]) -> None:
         self.index = len(self.items) - 1
         self._rebuild_layout()
         await interaction.response.edit_message(view=self)
 
-    async def _on_select(self, interaction: discord.Interaction) -> None:
+    async def _on_select(self, interaction: discord.Interaction[Bot]) -> None:
         values = interaction.data.get("values") if interaction.data else None
         if values:
             self.index = int(values[0])
@@ -976,13 +980,13 @@ class NewsPublicLayoutView(discord.ui.LayoutView):
             self.add_item(container)
 
     def _make_browse_callback(self, index: int):
-        async def _callback(interaction: discord.Interaction) -> None:
+        async def _callback(interaction: discord.Interaction[Bot]) -> None:
             paginator = EphemeralNewsPaginator(self.items, initial_index=index)
             await interaction.response.send_message(view=paginator, ephemeral=True)
 
         return _callback
 
-    async def _on_delete(self, interaction: discord.Interaction) -> None:
+    async def _on_delete(self, interaction: discord.Interaction[Bot]) -> None:
         is_author = interaction.user.id == self.author_id
         can_manage = (
             isinstance(interaction.user, discord.Member)

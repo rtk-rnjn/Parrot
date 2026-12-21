@@ -524,10 +524,10 @@ class Lobby(discord.ui.LayoutView):
         )
         self.add_item(container)
 
-    def _is_host(self, interaction: discord.Interaction) -> bool:
+    def _is_host(self, interaction: discord.Interaction[Bot]) -> bool:
         return interaction.user.id == self.ctx.author.id
 
-    async def _join(self, interaction: discord.Interaction) -> None:
+    async def _join(self, interaction: discord.Interaction[Bot]) -> None:
         if any(seat.user and seat.user.id == interaction.user.id for seat in self.seats):
             await interaction.response.send_message("You're already in this game.", ephemeral=True)
         elif len(self.seats) >= self.game_cls.max_players:
@@ -542,7 +542,7 @@ class Lobby(discord.ui.LayoutView):
             self._render()
             await interaction.response.edit_message(view=self)
 
-    async def _leave(self, interaction: discord.Interaction) -> None:
+    async def _leave(self, interaction: discord.Interaction[Bot]) -> None:
         if self._is_host(interaction):
             await interaction.response.send_message("The host can't leave - press Cancel instead.", ephemeral=True)
             return
@@ -557,7 +557,7 @@ class Lobby(discord.ui.LayoutView):
         self._render()
         await interaction.response.edit_message(view=self)
 
-    async def _add_bot(self, interaction: discord.Interaction) -> None:
+    async def _add_bot(self, interaction: discord.Interaction[Bot]) -> None:
         if not self._is_host(interaction):
             await interaction.response.send_message("Only the host can add bots.", ephemeral=True)
         elif len(self.seats) >= self.game_cls.max_players:
@@ -567,7 +567,7 @@ class Lobby(discord.ui.LayoutView):
             self._render()
             await interaction.response.edit_message(view=self)
 
-    async def _start(self, interaction: discord.Interaction) -> None:
+    async def _start(self, interaction: discord.Interaction[Bot]) -> None:
         if not self._is_host(interaction):
             await interaction.response.send_message("Only the host can start the game.", ephemeral=True)
             return
@@ -581,7 +581,7 @@ class Lobby(discord.ui.LayoutView):
         await interaction.response.edit_message(view=NoticeLayout.info("Dealing the cards\N{HORIZONTAL ELLIPSIS}", title=game.title))
         self.stop()
 
-    async def _cancel(self, interaction: discord.Interaction) -> None:
+    async def _cancel(self, interaction: discord.Interaction[Bot]) -> None:
         if not self._is_host(interaction):
             await interaction.response.send_message("Only the host can cancel.", ephemeral=True)
             return
@@ -623,13 +623,13 @@ class TableLayout(discord.ui.LayoutView):
 
         if not game.finished:
 
-            async def rules(interaction: discord.Interaction) -> None:
+            async def rules(interaction: discord.Interaction[Bot]) -> None:
                 await interaction.response.send_message(
                     view=NoticeLayout.info(game.rules, title=game.title),
                     ephemeral=True,
                 )
 
-            async def end(interaction: discord.Interaction) -> None:
+            async def end(interaction: discord.Interaction[Bot]) -> None:
                 if interaction.user.id != game.host.id:
                     await interaction.response.send_message("Only the host can end the game.", ephemeral=True)
                     return
@@ -761,7 +761,7 @@ class HandPanel(discord.ui.LayoutView):
             container.add_item(discord.ui.ActionRow(*chunk))
 
     def _on_select(self, menu: discord.ui.Select, on_page: set[int]):
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             values = tuple(int(v) for v in menu.values)
             if self.spec is not None and self.spec.select is not None and self.spec.select.maximum == 1:
                 await self._submit(interaction, ("select", values))
@@ -773,18 +773,18 @@ class HandPanel(discord.ui.LayoutView):
         return callback
 
     def _on_page(self, step: int):
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             self.page += step
             files = await self.build()
             await interaction.response.edit_message(view=self, attachments=files)
 
         return callback
 
-    async def _on_confirm(self, interaction: discord.Interaction) -> None:
+    async def _on_confirm(self, interaction: discord.Interaction[Bot]) -> None:
         await self._submit(interaction, ("select", tuple(self.selected)))
 
     def _on_button(self, button_id: str):
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             if self.spec is not None and button_id in self.spec.local:
                 self.spec.local[button_id]()
                 files = await self.build()
@@ -937,7 +937,7 @@ class CardGame:
         pending.future.set_result(action)
         return None
 
-    async def open_hand(self, interaction: discord.Interaction) -> None:
+    async def open_hand(self, interaction: discord.Interaction[Bot]) -> None:
         seat = self.seat_of(interaction.user)
         if seat is None:
             await interaction.response.send_message("You're not playing in this game.", ephemeral=True)

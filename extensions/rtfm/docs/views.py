@@ -35,11 +35,13 @@ from .sites import SITES, DocSite
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
+    from core import Bot
+
 
 log = logging.getLogger(__name__)
 
 try:
-    _MISSING: Any = sentinel("MISSING")
+    _MISSING: Any = sentinel("MISSING")  # pyright: ignore[reportUndefinedVariable]
 except NameError:
     _MISSING = discord.utils.MISSING
 
@@ -607,7 +609,7 @@ class OwnedView(discord.ui.LayoutView):
         self.message: discord.Message | None = None
         self._live: list[discord.ui.Item] = []
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id == self.author_id:
             return True
         await interaction.response.send_message("This menu belongs to someone else.", ephemeral=True)
@@ -677,7 +679,7 @@ class ResultsView(OwnedView):
         container.add_item(discord.ui.TextDisplay(f"-# {self.footer}"))
         self.add_item(container)
 
-    async def show_details(self, entry: Entry, interaction: discord.Interaction) -> None:
+    async def show_details(self, entry: Entry, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.defer()
         info = await self.fetch_details_callback(self.site, entry)
         if info is None:
@@ -770,23 +772,23 @@ class DocView(OwnedView):
         container.add_item(nav)
         self.add_item(container)
 
-    async def refresh(self, interaction: discord.Interaction) -> None:
+    async def refresh(self, interaction: discord.Interaction[Bot]) -> None:
         self.render()
         await interaction.response.edit_message(view=self)
 
-    async def on_select(self, select: discord.ui.Select, interaction: discord.Interaction) -> None:
+    async def on_select(self, select: discord.ui.Select, interaction: discord.Interaction[Bot]) -> None:
         self.section, self.page = select.values[0], 0
         await self.refresh(interaction)
 
-    async def on_prev(self, interaction: discord.Interaction) -> None:
+    async def on_prev(self, interaction: discord.Interaction[Bot]) -> None:
         self.page -= 1
         await self.refresh(interaction)
 
-    async def on_next(self, interaction: discord.Interaction) -> None:
+    async def on_next(self, interaction: discord.Interaction[Bot]) -> None:
         self.page += 1
         await self.refresh(interaction)
 
-    async def on_back(self, interaction: discord.Interaction) -> None:
+    async def on_back(self, interaction: discord.Interaction[Bot]) -> None:
         view = self.parent.rebuild()
         view.message = interaction.message
         self.stop()

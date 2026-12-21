@@ -142,7 +142,7 @@ class ReminderModal(discord.ui.Modal):
         self,
         *,
         heading: str,
-        on_save: Callable[[discord.Interaction, ReminderDraft], Awaitable[None]],
+        on_save: Callable[[discord.Interaction[Bot], ReminderDraft], Awaitable[None]],
         text: str = "",
         when_text: str = "",
         repeat: str = "none",
@@ -215,11 +215,11 @@ class ReminderPanel(BaseLayoutView):
         self.tz = await get_user_tz(self.cog.bot, self.author.id)
         self.render()
 
-    async def refresh(self, interaction: discord.Interaction) -> None:
+    async def refresh(self, interaction: discord.Interaction[Bot]) -> None:
         await self.reload()
         await interaction.response.edit_message(view=self)
 
-    async def redraw(self, interaction: discord.Interaction) -> None:
+    async def redraw(self, interaction: discord.Interaction[Bot]) -> None:
         self.render()
         await interaction.response.edit_message(view=self)
 
@@ -303,21 +303,21 @@ class ReminderPanel(BaseLayoutView):
             ),
         )
 
-    async def _noop(self, interaction: discord.Interaction) -> None:
+    async def _noop(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.defer()
 
-    async def _prev(self, interaction: discord.Interaction) -> None:
+    async def _prev(self, interaction: discord.Interaction[Bot]) -> None:
         self.page -= 1
         await self.redraw(interaction)
 
-    async def _next(self, interaction: discord.Interaction) -> None:
+    async def _next(self, interaction: discord.Interaction[Bot]) -> None:
         self.page += 1
         await self.redraw(interaction)
 
-    async def _new(self, interaction: discord.Interaction) -> None:
+    async def _new(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.prompt_new_reminder(interaction, refresh=self.refresh)
 
-    async def _delete(self, interaction: discord.Interaction, values: list[str]) -> None:
+    async def _delete(self, interaction: discord.Interaction[Bot], values: list[str]) -> None:
         owned = {str(timer["_id"]) for timer in self.timers}
         for value in values:
             if value in owned:
@@ -345,7 +345,7 @@ class ReminderPanel(BaseLayoutView):
     async def _apply_edit(
         self,
         timer: TimerData[ReminderMetadata],
-        interaction: discord.Interaction,
+        interaction: discord.Interaction[Bot],
         draft: ReminderDraft,
     ) -> None:
         metadata = with_repeat(timer["metadata"], draft.repeat)
@@ -402,7 +402,7 @@ class ReminderCreatedView(BaseView):
         )
         await interaction.response.send_message(message, ephemeral=True)
 
-    async def _cancel(self, interaction: discord.Interaction) -> None:
+    async def _cancel(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.bot.event_scheduler.delete_by_id(self.scheduled.timer_id)
         await interaction.response.edit_message(
             content="\N{WASTEBASKET}\N{VARIATION SELECTOR-16} Reminder cancelled.",
@@ -440,7 +440,7 @@ class ReminderView(BaseView):
         _, delta = SNOOZE_OPTIONS[values[0]]
         await self._snooze_until(interaction, discord.utils.utcnow() + delta)
 
-    async def _custom_snooze(self, interaction: discord.Interaction) -> None:
+    async def _custom_snooze(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.send_modal(WhenModal(heading="Snooze until", on_pick=self._snooze_until))
 
 
@@ -477,7 +477,7 @@ class TimezoneView(BaseView):
             make_select(
                 "Choose your timezone\N{HORIZONTAL ELLIPSIS}",
                 options,
-                self._pick,  # pyright: ignore[reportArgumentType]
+                self._pick,
             )
         )
 
@@ -596,14 +596,14 @@ class Reminder(commands.Cog):
 
     async def prompt_new_reminder(
         self,
-        interaction: discord.Interaction,
+        interaction: discord.Interaction[Bot],
         *,
         when_text: str = "",
-        refresh: Callable[[discord.Interaction], Awaitable[None]] | None = None,
+        refresh: Callable[[discord.Interaction[Bot]], Awaitable[None]] | None = None,
     ) -> None:
         """Open the new-reminder modal. ``refresh`` re-renders the caller's message after saving."""
 
-        async def save(modal_interaction: discord.Interaction, draft: ReminderDraft) -> None:
+        async def save(modal_interaction: discord.Interaction[Bot], draft: ReminderDraft) -> None:
             message = modal_interaction.message
             metadata = ReminderMetadata(
                 user_id=modal_interaction.user.id,

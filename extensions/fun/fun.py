@@ -858,7 +858,7 @@ class Fun(commands.Cog, ColorHandler):
 
         This command sends a short animated text sequence to the channel.
         """
-        # Thanks `CutieRei#5211`(830248412904947753)
+        # Thanks `cutierei` - previously known as `CutieRei#5211` (830248412904947753)
         d, sq = "\N{DEGREE SIGN}", "\N{WHITE SQUARE}"
         up = "\N{BOX DRAWINGS LIGHT ARC UP AND LEFT}"
         top = "\N{HANGUL LETTER YU}"

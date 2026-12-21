@@ -28,8 +28,8 @@ __all__ = (
     "preset_due",
 )
 
-Handler = Callable[[discord.Interaction], Awaitable[None]]
-ValuesHandler = Callable[[discord.Interaction, list[str]], Awaitable[None]]
+Handler = Callable[[discord.Interaction[Bot]], Awaitable[None]]
+ValuesHandler = Callable[[discord.Interaction[Bot], list[str]], Awaitable[None]]
 
 DUE_PRESETS: dict[str, str] = {
     "today": "Today evening",
@@ -136,7 +136,7 @@ def make_select(
 ) -> discord.ui.Select:
     select = discord.ui.Select(placeholder=placeholder, options=list(options), max_values=max_values)
 
-    async def callback(interaction: discord.Interaction) -> None:
+    async def callback(interaction: discord.Interaction[Bot]) -> None:
         await handler(interaction, list(select.values))
 
     select.callback = callback
@@ -150,7 +150,7 @@ class WhenModal(discord.ui.Modal):
         self,
         *,
         heading: str,
-        on_pick: Callable[[discord.Interaction, dt.datetime], Awaitable[None]],
+        on_pick: Callable[[discord.Interaction[Bot], dt.datetime], Awaitable[None]],
         default: str = "",
     ) -> None:
         super().__init__(title=heading)

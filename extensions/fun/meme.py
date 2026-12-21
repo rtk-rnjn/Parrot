@@ -140,7 +140,7 @@ def select(
 ) -> discord.ui.Select:
     sel = discord.ui.Select(placeholder=clip(placeholder, 150), options=options[:25])
 
-    async def cb(interaction: discord.Interaction) -> None:
+    async def cb(interaction: discord.Interaction[Bot]) -> None:
         await on_select(interaction, sel.values[0])
 
     sel.callback = cb
@@ -217,7 +217,7 @@ class QueryModal(discord.ui.Modal):
         self.add_item(discord.ui.Label(text=clip(label, 45), component=self.field))
         self._on_query = on_query
 
-    async def on_submit(self, interaction: discord.Interaction) -> None:
+    async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         await self._on_query(interaction, self.field.value.strip())
 
 
@@ -251,7 +251,7 @@ class UploadTemplateModal(discord.ui.Modal):
         self.add_item(discord.ui.Label(text="Alternate Names", component=self.alt_input))
         self._on_upload = on_upload
 
-    async def on_submit(self, interaction: discord.Interaction) -> None:
+    async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         await self._on_upload(
             interaction,
             self.name_input.value.strip(),
@@ -304,7 +304,7 @@ class CaptionModal(discord.ui.Modal):
             self.inputs.append((idx, text_input_field))
             self.add_item(text_input_field)
 
-    async def on_submit(self, interaction: discord.Interaction) -> None:
+    async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         updated = list(self.current_boxes)
         while len(updated) < self.template.box_count:
             updated.append("")
@@ -324,7 +324,7 @@ class BaseView(discord.ui.LayoutView):
     def render(self) -> None:
         raise NotImplementedError
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id == self.user_id:
             return True
         await interaction.response.send_message(
@@ -360,7 +360,7 @@ class BaseView(discord.ui.LayoutView):
         style: discord.ButtonStyle = discord.ButtonStyle.secondary,
         **modal_kw: Any,
     ) -> discord.ui.Button:
-        async def click(interaction: discord.Interaction) -> None:
+        async def click(interaction: discord.Interaction[Bot]) -> None:
             await interaction.response.send_modal(QueryModal(**modal_kw))
 
         return button(label, click, emoji=emoji, style=style)
@@ -548,7 +548,7 @@ class MemeStudioView(BaseView):
         await self.run(interaction, do_upload)
 
     def _open_caption_modal(self, start_index: int = 0) -> Callable[[discord.Interaction], Awaitable[None]]:
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             modal = CaptionModal(
                 template=self.template,
                 current_boxes=self.boxes,
@@ -563,7 +563,7 @@ class MemeStudioView(BaseView):
     def _open_upload_modal(
         self,
     ) -> Callable[[discord.Interaction], Awaitable[None]]:
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             await interaction.response.send_modal(UploadTemplateModal(on_upload=self._on_template_uploaded))
 
         return callback

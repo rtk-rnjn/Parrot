@@ -125,7 +125,7 @@ class OwnedView(BaseLayoutView):
         self.author_id = author_id
         self.message: discord.Message | None = None
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id != self.author_id:
             await interaction.response.send_message("You can not interact with this view.", ephemeral=True)
             return False
@@ -227,13 +227,13 @@ class PageView(OwnedView):
 
         self.add_item(discord.ui.Container(*children, accent_colour=ACCENT))
 
-    async def on_select(self, interaction: discord.Interaction) -> None:
+    async def on_select(self, interaction: discord.Interaction[Bot]) -> None:
         value = interaction.data["values"][0]  # type: ignore[index]
         self.section_index = None if value == "summary" else int(value)
         self.build()
         await interaction.response.edit_message(view=self)
 
-    async def on_back(self, interaction: discord.Interaction) -> None:
+    async def on_back(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.parent is not None
         self.parent.message = interaction.message
         self.stop()
@@ -273,8 +273,8 @@ class SearchView(OwnedView):
 
         self.add_item(discord.ui.Container(*children, accent_colour=ACCENT))
 
-    def _make_open(self, title: str) -> Callable[[discord.Interaction], Awaitable[None]]:
-        async def callback(interaction: discord.Interaction) -> None:
+    def _make_open(self, title: str) -> Callable[[discord.Interaction[Bot]], Awaitable[None]]:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             await interaction.response.defer()
             try:
                 page = await self.client.get_page(self.lang, title)

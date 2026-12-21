@@ -438,7 +438,7 @@ class HelpView(BaseLayoutView):
         start = self.sub_page * COMMANDS_PER_PAGE
         return children[start : start + COMMANDS_PER_PAGE], len(children), pages
 
-    async def edit(self, interaction: discord.Interaction) -> None:
+    async def edit(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.edit_message(view=self)
 
     def render(self) -> None:
@@ -464,7 +464,7 @@ class HelpView(BaseLayoutView):
         return button
 
     def home_button(self) -> discord.ui.Button:
-        async def go_home(interaction: discord.Interaction) -> None:
+        async def go_home(interaction: discord.Interaction[Bot]) -> None:
             await self.show_home()
             await self.edit(interaction)
 
@@ -499,7 +499,7 @@ class HelpView(BaseLayoutView):
             select = discord.ui.Select(placeholder=placeholder, options=options)
 
             async def pick(
-                interaction: discord.Interaction,
+                interaction: discord.Interaction[Bot],
                 select: discord.ui.Select = select,
             ) -> None:
                 chosen = next(
@@ -566,18 +566,18 @@ class HelpView(BaseLayoutView):
         ]
         select = discord.ui.Select(placeholder="Pick a command for details", options=options)
 
-        async def pick(interaction: discord.Interaction) -> None:
+        async def pick(interaction: discord.Interaction[Bot]) -> None:
             await self.show_command(shown[int(select.values[0])])
             await self.edit(interaction)
 
         select.callback = pick
         self.container.add_item(discord.ui.ActionRow(select))
 
-        async def previous(interaction: discord.Interaction) -> None:
+        async def previous(interaction: discord.Interaction[Bot]) -> None:
             await self.show_category(category, page=self.page - 1)
             await self.edit(interaction)
 
-        async def following(interaction: discord.Interaction) -> None:
+        async def following(interaction: discord.Interaction[Bot]) -> None:
             await self.show_category(category, page=self.page + 1)
             await self.edit(interaction)
 
@@ -655,7 +655,7 @@ class HelpView(BaseLayoutView):
             ]
             select = discord.ui.Select(placeholder="Open a subcommand", options=options)
 
-            async def pick(interaction: discord.Interaction) -> None:
+            async def pick(interaction: discord.Interaction[Bot]) -> None:
                 await self.show_command(shown[int(select.values[0])])
                 await self.edit(interaction)
 
@@ -664,15 +664,15 @@ class HelpView(BaseLayoutView):
 
             if pages > 1:
 
-                async def turn(interaction: discord.Interaction, step: int) -> None:
+                async def turn(interaction: discord.Interaction[Bot], step: int) -> None:
                     self.sub_page += step
                     await asyncio.to_thread(self.render)
                     await self.edit(interaction)
 
-                async def previous(interaction: discord.Interaction) -> None:
+                async def previous(interaction: discord.Interaction[Bot]) -> None:
                     await turn(interaction, -1)
 
-                async def following(interaction: discord.Interaction) -> None:
+                async def following(interaction: discord.Interaction[Bot]) -> None:
                     await turn(interaction, 1)
 
                 self.container.add_item(
@@ -697,7 +697,7 @@ class HelpView(BaseLayoutView):
                     )
                 )
 
-        async def back(interaction: discord.Interaction) -> None:
+        async def back(interaction: discord.Interaction[Bot]) -> None:
             if command.parent is not None:
                 siblings = subcommands_of(command.parent, include_hidden=self.include_hidden)  # type: ignore[arg-type]
                 index = siblings.index(command) if command in siblings else 0
@@ -750,7 +750,7 @@ class HiddenNoticeView(BaseLayoutView):
             )
         )
 
-    async def reveal(self, interaction: discord.Interaction) -> None:
+    async def reveal(self, interaction: discord.Interaction[Bot]) -> None:
         """Swap in the full help for the hidden target only; menus and the front page stay visible-only."""
         view = await self.help_command.view(include_hidden=True)
         if self.cog is not None:

@@ -260,7 +260,7 @@ class LintCode:
 
             pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
 
-            # Thanks `AAA3A#1157` (829612600059887649)
+            # Thanks `aaa3a` - previously known as `AAA3A#1157` (829612600059887649)
             try:
                 ruff_version = pkg_resources.version("ruff")
             except pkg_resources.PackageNotFoundError:

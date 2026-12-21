@@ -886,7 +886,7 @@ class GitHub(commands.Cog):
         name="github",
         aliases=["gh"],
         extras={"examples": ["github user torvalds", "github repo python/cpython"]},
-    )  # Thanks `will.#0021` (211756205721255947)
+    )  # Thanks `willdn` - previously known as `will.#0021` (211756205721255947)
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def github_group(self, ctx: commands.Context[Bot]) -> discord.Message | None:
         """Commands for finding information related to GitHub."""
@@ -898,7 +898,7 @@ class GitHub(commands.Cog):
         name="user",
         aliases=["userinfo", "u"],
         extras={"examples": ["github user torvalds"]},
-    )  # Thanks `will.#0021`
+    )  # Thanks `willdn` - previously known as `will.#0021` (211756205721255947)
     async def github_user_info(
         self,
         ctx: commands.Context[Bot],

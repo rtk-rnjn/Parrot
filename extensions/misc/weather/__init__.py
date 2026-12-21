@@ -226,7 +226,7 @@ class LocationModal(ui.Modal, title="Change Weather Location"):
         if default:
             self.query.default = default[:100]
 
-    async def on_submit(self, interaction: discord.Interaction) -> None:
+    async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.defer()
         try:
             places = await self.client.resolve(self.query.value, lang=self.lang, limit=5)
@@ -262,7 +262,7 @@ class HistoryModal(ui.Modal, title="Date & Time Weather Lookup"):
         default_date = local_today + timedelta(days=1) if dashboard.data.get("_source") == "standard" else local_today - timedelta(days=1)
         self.date_input.default = default_date.isoformat()
 
-    async def on_submit(self, interaction: discord.Interaction) -> None:
+    async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.defer()
         offset = self.dashboard.data.get("timezone_offset", 0)
         try:
@@ -309,7 +309,7 @@ class _PageSelect(ui.Select["WeatherDashboard"]):
             options=options,
         )
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.view is not None
         chosen = self.values[0]
         self.view.page = chosen  # type: ignore[assignment]
@@ -352,7 +352,7 @@ class _DaySelect(ui.Select["WeatherDashboard"]):
             options=options,
         )
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.view is not None
         choice = self.values[0]
         if choice == "all":
@@ -381,7 +381,7 @@ class _LayerSelect(ui.Select["WeatherDashboard"]):
             options=options,
         )
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.view is not None
         self.view.map_layer = self.values[0]
         await self.view.refresh_message(interaction)
@@ -405,7 +405,7 @@ class _AlertSelect(ui.Select["WeatherDashboard"]):
             options=options,
         )
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.view is not None
         self.view.alert_index = int(self.values[0])
         await self.view.refresh_message(interaction)
@@ -428,7 +428,7 @@ class _PlaceSelect(ui.Select["WeatherDashboard"]):
             options=options,
         )
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.view is not None
         chosen = self.view.candidates[int(self.values[0])]
         self.view.candidates = []
@@ -474,7 +474,7 @@ class WeatherDashboard(ui.LayoutView):
         self._card_cache: dict[tuple[Any, ...], bytes] = {}
         self.message: discord.Message | None = None
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id != self.author_id:
             await interaction.response.send_message(
                 "Only the user who opened this weather dashboard can control it. Run `/weather` to open your own!",
@@ -622,7 +622,7 @@ class WeatherDashboard(ui.LayoutView):
 
         self.add_item(container)
 
-    async def _on_refresh(self, interaction: discord.Interaction) -> None:
+    async def _on_refresh(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.defer()
         self._card_cache.clear()
         self.data = await self.client.bundle(self.place, self.units, self.lang, fresh=True)
@@ -631,19 +631,19 @@ class WeatherDashboard(ui.LayoutView):
                 self._air_data = await self.client.air(self.place, fresh=True)
         await self.refresh_message(interaction, deferred=True)
 
-    async def _on_toggle_animate(self, interaction: discord.Interaction) -> None:
+    async def _on_toggle_animate(self, interaction: discord.Interaction[Bot]) -> None:
         self.animated = not self.animated
         await self.refresh_message(interaction)
 
-    async def _on_zoom_out(self, interaction: discord.Interaction) -> None:
+    async def _on_zoom_out(self, interaction: discord.Interaction[Bot]) -> None:
         self.zoom = max(2, self.zoom - 1)
         await self.refresh_message(interaction)
 
-    async def _on_zoom_in(self, interaction: discord.Interaction) -> None:
+    async def _on_zoom_in(self, interaction: discord.Interaction[Bot]) -> None:
         self.zoom = min(10, self.zoom + 1)
         await self.refresh_message(interaction)
 
-    async def _on_location_modal(self, interaction: discord.Interaction) -> None:
+    async def _on_location_modal(self, interaction: discord.Interaction[Bot]) -> None:
         modal = LocationModal(
             self.client,
             self.lang,
@@ -680,7 +680,7 @@ class WeatherDashboard(ui.LayoutView):
             self.day_index = None
         await self.refresh_message(interaction, deferred=True)
 
-    async def _on_overview(self, interaction: discord.Interaction) -> None:
+    async def _on_overview(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.defer(ephemeral=True)
         try:
             air = await self._ensure_air()
@@ -707,10 +707,10 @@ class WeatherDashboard(ui.LayoutView):
         )
         await interaction.followup.send(view=view, ephemeral=True)
 
-    async def _on_history(self, interaction: discord.Interaction) -> None:
+    async def _on_history(self, interaction: discord.Interaction[Bot]) -> None:
         await interaction.response.send_modal(HistoryModal(self))
 
-    async def _on_save_default(self, interaction: discord.Interaction) -> None:
+    async def _on_save_default(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.bot.database.update_weather_settings(
             interaction.user.id,
             location=self.place.to_dict(),
@@ -722,7 +722,7 @@ class WeatherDashboard(ui.LayoutView):
             ephemeral=True,
         )
 
-    async def _on_jump_alerts(self, interaction: discord.Interaction) -> None:
+    async def _on_jump_alerts(self, interaction: discord.Interaction[Bot]) -> None:
         self.page = "alerts"
         await self.refresh_message(interaction)
 
@@ -1086,7 +1086,7 @@ class _UnitsSelect(ui.Select["SettingsView"]):
             options=options,
         )
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.view is not None
         chosen = self.values[0]
         self.view.settings["units"] = chosen
@@ -1110,7 +1110,7 @@ class _LanguageSelect(ui.Select["SettingsView"]):
             options=options,
         )
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.view is not None
         chosen = self.values[0]
         self.view.settings["lang"] = chosen
@@ -1135,7 +1135,7 @@ class _SettingsPlaceSelect(ui.Select["SettingsView"]):
         )
         self.candidates = candidates
 
-    async def callback(self, interaction: discord.Interaction) -> None:
+    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.view is not None
         place = self.candidates[int(self.values[0])]
         self.view.candidates = []
@@ -1155,7 +1155,7 @@ class SettingsView(ui.LayoutView):
         self.candidates: list[Place] = []
         self._rebuild()
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id != self.user_id:
             await interaction.response.send_message("These weather settings belong to another user.", ephemeral=True)
             return False
@@ -1217,7 +1217,7 @@ class SettingsView(ui.LayoutView):
 
         self.add_item(container)
 
-    async def _on_set_location(self, interaction: discord.Interaction) -> None:
+    async def _on_set_location(self, interaction: discord.Interaction[Bot]) -> None:
         current_loc = self.settings.get("location")
         default_text = Place.from_dict(current_loc).title if current_loc else ""
         lang = self.settings.get("lang", "en")
@@ -1232,7 +1232,7 @@ class SettingsView(ui.LayoutView):
             self.candidates = places
         await self.refresh(interaction, deferred=True)
 
-    async def _on_clear_location(self, interaction: discord.Interaction) -> None:
+    async def _on_clear_location(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.bot.database.remove_weather_location(interaction.user.id)
         self.settings.pop("location", None)
         self.candidates = []

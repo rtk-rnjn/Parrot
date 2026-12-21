@@ -135,7 +135,7 @@ def gallery(*urls: str | None) -> discord.ui.MediaGallery | None:
 
 def button(
     label: str | None,
-    on_click: Callable[[discord.Interaction], Awaitable[None]] | None = None,
+    on_click: Callable[[discord.Interaction[Bot]], Awaitable[None]] | None = None,
     *,
     url: str | None = None,
     emoji: str | None = None,
@@ -162,7 +162,7 @@ def select(
 ) -> discord.ui.Select:
     sel = discord.ui.Select(placeholder=clip(placeholder, 150), options=options[:25])
 
-    async def cb(interaction: discord.Interaction) -> None:
+    async def cb(interaction: discord.Interaction[Bot]) -> None:
         await on_select(interaction, sel.values[0])
 
     sel.callback = cb
@@ -208,7 +208,7 @@ class QueryModal(discord.ui.Modal):
         self.add_item(discord.ui.Label(text=clip(label, 45), component=self.field))
         self._on_query = on_query
 
-    async def on_submit(self, interaction: discord.Interaction) -> None:
+    async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         await self._on_query(interaction, self.field.value.strip())
 
 
@@ -223,7 +223,7 @@ class BaseView(discord.ui.LayoutView):
     def render(self) -> None:
         raise NotImplementedError
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id == self.user_id:
             return True
         await interaction.response.send_message(
@@ -251,7 +251,7 @@ class BaseView(discord.ui.LayoutView):
         await interaction.edit_original_response(view=self)
 
     def modal_button(self, label: str, emoji: str, /, **modal_kw: Any) -> discord.ui.Button:
-        async def click(interaction: discord.Interaction) -> None:
+        async def click(interaction: discord.Interaction[Bot]) -> None:
             await interaction.response.send_modal(QueryModal(**modal_kw))
 
         return button(label, click, emoji=emoji)
@@ -994,7 +994,7 @@ class DataView(BaseView):
         )
         self.add_item(ui_container)
 
-    async def _open_wiki(self, interaction: discord.Interaction) -> None:
+    async def _open_wiki(self, interaction: discord.Interaction[Bot]) -> None:
         assert self.d
         await interaction.response.defer()
         try:

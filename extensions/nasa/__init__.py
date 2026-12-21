@@ -413,7 +413,7 @@ class PromptModal(discord.ui.Modal):
         self,
         title: str,
         fields: list[Field],
-        submit: Callable[[discord.Interaction, list[str]], Awaitable[None]],
+        submit: Callable[[discord.Interaction[Bot], list[str]], Awaitable[None]],
     ) -> None:
         super().__init__(title=title[:45], timeout=300)
         self.submit = submit
@@ -430,7 +430,7 @@ class PromptModal(discord.ui.Modal):
         for item in self.inputs:
             self.add_item(item)
 
-    async def on_submit(self, interaction: discord.Interaction) -> None:
+    async def on_submit(self, interaction: discord.Interaction[Bot]) -> None:
         await self.submit(interaction, [item.value.strip() for item in self.inputs])
 
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
@@ -496,7 +496,7 @@ class NasaLayout(BaseLayoutView):
         except commands.BadArgument as exc:
             raise NasaError(str(exc)) from None
 
-    async def _ack(self, interaction: discord.Interaction) -> bool:
+    async def _ack(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.response.is_done():
             return True
         try:
@@ -534,7 +534,7 @@ class NasaLayout(BaseLayoutView):
 
     async def run(
         self,
-        interaction: discord.Interaction,
+        interaction: discord.Interaction[Bot],
         action: Callable[[], Awaitable[None]],
     ) -> None:
         now = time.monotonic()
@@ -574,7 +574,7 @@ class NasaLayout(BaseLayoutView):
     ) -> discord.ui.Button:
         button = discord.ui.Button(label=label, emoji=emoji, style=style, disabled=disabled)
 
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             await self.run(interaction, action)
 
         button.callback = callback
@@ -588,7 +588,7 @@ class NasaLayout(BaseLayoutView):
     ) -> discord.ui.Select:
         select = discord.ui.Select(placeholder=placeholder, options=options)
 
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             await self.run(interaction, lambda: handler(select.values[0]))
 
         select.callback = callback
@@ -605,10 +605,10 @@ class NasaLayout(BaseLayoutView):
     ) -> discord.ui.Button:
         button = discord.ui.Button(label=label, emoji=emoji, style=discord.ButtonStyle.secondary)
 
-        async def submitted(interaction: discord.Interaction, values: list[str]) -> None:
+        async def submitted(interaction: discord.Interaction[Bot], values: list[str]) -> None:
             await self.run(interaction, lambda: handler(values))
 
-        async def callback(interaction: discord.Interaction) -> None:
+        async def callback(interaction: discord.Interaction[Bot]) -> None:
             if interaction.message is not None and self.message is None:
                 self.message = interaction.message
             with contextlib.suppress(discord.HTTPException):

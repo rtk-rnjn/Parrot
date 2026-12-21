@@ -125,23 +125,19 @@ class CodeExecutionFlags(commands.FlagConverter, prefix="--", delimiter=" ", cas
 
 
 class RunView(discord.ui.View):
-    """Rerun / open / delete buttons under a `run` result."""
-
-    def __init__(self, cog: Developer, author_id: int, execute: functools.partial[CoroutineType[Any, Any, str]], language: str, paste: Paste) -> None:
+    def __init__(self, cog: Developer, author_id: int, command_message: discord.Message, paste: Paste | None) -> None:
         super().__init__(timeout=600)
         self.cog = cog
         self.author_id = author_id
-        self.execute = execute
-        self.language = language
+        self.command_message = command_message
         self.message: discord.Message | None = None
         self.paste: Paste | None = None
         self.link: discord.ui.Button | None = None
         self.lock = asyncio.Lock()
-        self.cooldown = commands.Cooldown(1, 5)  # one rerun per 5s
+        self.cooldown = commands.Cooldown(1, 5)
         self.set_paste(paste)
 
     def set_paste(self, paste: Paste | None) -> None:
-        """Show the paste buttons only when there is a paste."""
         self.paste = paste
         if self.link:
             self.remove_item(self.link)
@@ -171,8 +167,16 @@ class RunView(discord.ui.View):
 
         async with self.lock:
             await interaction.response.defer()
-            output = await self.execute()
-            content, paste = await self.cog._format_codeblock(output, self.language, bin_it=True)  # noqa: SLF001
+            try:
+                output, language = await self.cog._rerun_from_message(self.command_message)  # noqa: SLF001
+            except discord.NotFound:
+                await interaction.followup.send("The original command message was deleted.", ephemeral=True)
+                return
+            except commands.CommandError as exc:
+                await interaction.followup.send(f"\N{WARNING SIGN} {exc}", ephemeral=True)
+                return
+
+            content, paste = await self.cog._format_codeblock(output, language, bin_it=True)  # noqa: SLF001
             self.set_paste(paste)
             await interaction.edit_original_response(
                 content=content,
@@ -209,7 +213,6 @@ class RunView(discord.ui.View):
         await send("Something went wrong.", ephemeral=True)
 
     async def on_timeout(self) -> None:
-        # Link buttons keep working, so only drop the interactive ones
         self.rerun.disabled = True
         self.delete.disabled = True
 
@@ -290,6 +293,41 @@ class Developer(*DEPENDENCIES, commands.Cog):
 
         return re.sub(r" +", " ", content)
 
+    def _prepare_run(self, flags: CodeExecutionFlags) -> tuple[functools.partial[CoroutineType[Any, Any, str]], str]:
+        codeblock = flags.codeblock
+        language = flags.language or codeblock.language
+
+        if language is None:
+            raise commands.MissingRequiredArgument(commands.Parameter(name="language", kind=inspect.Parameter.POSITIONAL_ONLY))
+
+        execute = functools.partial(
+            execute_run,
+            self.bot.http_session,
+            language=language,
+            code=codeblock.content,
+            inputs=flags.inputs or "",
+            compiler_flags=flags.compiler_flags.split(" ") if flags.compiler_flags else [],
+            command_line_options=flags.command_line_options.split(" ") if flags.command_line_options else [],
+            args=flags.args.split(" ") if flags.args else [],
+            show_stats=flags.show_stats,
+        )
+        return execute, language
+
+    async def _rerun_from_message(self, message: discord.Message) -> tuple[str, str]:
+        fresh = await message.channel.fetch_message(message.id)
+
+        ctx = await self.bot.get_context(fresh)
+        if ctx.command is None or ctx.command.qualified_name != self.run.qualified_name:
+            msg = "The edited message no longer runs this command."
+            raise commands.CommandError(msg)
+
+        await ctx.command.can_run(ctx)
+
+        ctx.view.skip_ws()
+        flags = await CodeExecutionFlags.convert(ctx, ctx.view.read_rest())
+        execute, language = self._prepare_run(flags)
+        return await execute(), language
+
     @commands.command(
         extras={
             "examples": [
@@ -304,48 +342,18 @@ class Developer(*DEPENDENCIES, commands.Cog):
         *,
         flags: CodeExecutionFlags = commands.parameter(description="Flags for code execution."),  # noqa: B008
     ) -> discord.Message | None:
-        """Run code in various languages.
-
-        Codeblock with language is supported.
-
-        Ex.
-        ```py
-        for i in range(10):
-            print(i)
-        ```
-        """
-        codeblock = flags.codeblock
-
-        codeblock_language = codeblock.language
-        flag_language = flags.language
-
-        if flag_language and codeblock_language and flag_language != codeblock_language:
+        """Runs code in a code block with the specified language and flags."""
+        if flags.language and flags.codeblock.language and flags.language != flags.codeblock.language:
             await ctx.reply("\N{WARNING SIGN} The language specified in the code block does not match the language flag. Using the language flag.")
 
-        language = flag_language or codeblock_language
-
-        if language is None:
-            raise commands.MissingRequiredArgument(commands.Parameter(name="language", kind=inspect.Parameter.POSITIONAL_ONLY))
-
-        # Bundle the arguments so the Rerun button can repeat the exact same run
-        execute: functools.partial[CoroutineType[Any, Any, str]] = functools.partial(
-            execute_run,
-            self.bot.http_session,
-            language=language,
-            code=codeblock.content,
-            inputs=flags.inputs or "",
-            compiler_flags=flags.compiler_flags.split(" ") if flags.compiler_flags else [],
-            command_line_options=flags.command_line_options.split(" ") if flags.command_line_options else [],
-            args=flags.args.split(" ") if flags.args else [],
-            show_stats=flags.show_stats,
-        )
+        execute, language = self._prepare_run(flags)
 
         async with ctx.typing():
             output = await execute()
             content, paste = await self._format_codeblock(output, language, bin_it=True)
 
         if paste is not None:
-            view = RunView(self, ctx.author.id, execute, language, paste)
+            view = RunView(self, ctx.author.id, ctx.message, paste)
             view.message = await ctx.reply(content, view=view, allowed_mentions=discord.AllowedMentions.none())
             return view.message
 

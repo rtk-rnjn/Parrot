@@ -16,12 +16,10 @@ DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
 class PerModuleFileHandler(logging.Handler):
-    """Route each log record to `logs/<module>/<module>.log` with rotation."""
-
     def __init__(
         self,
         base_dir: Path,
-        max_bytes: int = 10 * 1024 * 1024,  # 10 MiB per file
+        max_bytes: int = 10 * 1024 * 1024,
         backup_count: int = 5,
     ) -> None:
         super().__init__(level=logging.DEBUG)
@@ -34,7 +32,7 @@ class PerModuleFileHandler(logging.Handler):
         if not logger_name or logger_name == "root":
             return "root"
         top_level = logger_name.split(".", 1)[0].strip()
-        # Sanitize directory and file names.
+
         safe = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in top_level)
         return safe or "root"
 
@@ -103,7 +101,6 @@ def setup_logging(
         console_formatter = file_formatter
     console_handler.setFormatter(console_formatter)
 
-    # Keep disk and stream I/O off the asyncio event loop.
     log_queue: queue.SimpleQueue[logging.LogRecord] = queue.SimpleQueue()
     queue_handler = logging.handlers.QueueHandler(log_queue)
     listener = logging.handlers.QueueListener(
@@ -118,7 +115,6 @@ def setup_logging(
     root_logger.handlers.clear()
     root_logger.addHandler(queue_handler)
 
-    # Let key libraries emit DEBUG records and propagate them to the root queue handler.
     for logger_name in (
         "core",
         "server",

@@ -24,7 +24,7 @@ from rapidfuzz.process import extract, extractOne
 
 from core.utils import BaseLayoutView, NoticeLayout, code, dated, safe, truncate, when
 
-from ..language_utils import collect, facts, header, pack, text, valid_url
+from ..language_utils import collect, facts, header, pack, valid_url
 from .knowledge import (
     COMPLEXITY_DB,
     EDITIONS_DB,
@@ -1141,7 +1141,7 @@ def tutorial_items(name: str, content: str, score: float | None = None) -> list[
     return collect(
         header(f"Tutorial: `{name}`", subtitle),
         discord.ui.Separator(),
-        text(truncate(content, BODY_LIMIT)),
+        discord.ui.TextDisplay(truncate(content, BODY_LIMIT)),
     )
 
 
@@ -1151,8 +1151,8 @@ def tutorial_list_items(names: Sequence[str], chunk: Sequence[str], total: int) 
     return collect(
         header("Available Rust Tutorials", subtitle),
         discord.ui.Separator(),
-        text(listing or "*No tutorials loaded.*"),
-        text(f"-# Quick lookup: {pack(names, 400)}"),
+        discord.ui.TextDisplay(listing or "*No tutorials loaded.*"),
+        discord.ui.TextDisplay(f"-# Quick lookup: {pack(names, 400)}"),
     )
 
 
@@ -1160,7 +1160,7 @@ def concept_items(concept: RustConcept) -> list[discord.ui.Item]:
     return collect(
         header(concept.title, "Rust Concept", concept.summary),
         discord.ui.Separator(),
-        text(f"```rust\n{concept.example}\n```"),
+        discord.ui.TextDisplay(f"```rust\n{concept.example}\n```"),
     )
 
 
@@ -1169,7 +1169,7 @@ def topic_list_items(title: str, command: str, entries: Sequence[tuple[str, str]
     return collect(
         header(title, f"{len(entries)} topics{DOT}use `{command} <topic>`"),
         discord.ui.Separator(),
-        text(listing),
+        discord.ui.TextDisplay(listing),
     )
 
 
@@ -1184,7 +1184,7 @@ def books_list_items(
             f"{len(listed_books)} books{DOT}search with `rust book <query>` or scope with `rust book cargo <query>`",
         ),
         discord.ui.Separator(),
-        text(listing),
+        discord.ui.TextDisplay(listing),
     )
 
 
@@ -1196,17 +1196,17 @@ def book_items(entry: TocEntry, page: BookPage | None, related: Sequence[TocEntr
         if page and page.paragraphs
         else "*No preview available. Open the chapter to read it.*"
     )
-    snippet = text(f"**Example**\n```rust\n{page.snippet}\n```") if page and page.snippet else None
+    snippet = discord.ui.TextDisplay(f"**Example**\n```rust\n{page.snippet}\n```") if page and page.snippet else None
     outline = "\n".join(f"\N{BULLET} {safe(h, 70)}" for h in page.headings[:8]) if page and page.headings else ""
     related_lines = [f"\N{BULLET} [{safe(r.title, 70)}]({r.url}) \N{EM DASH} *{BOOKS[r.book].title}*" for r in related if r.url != entry.url]
     return collect(
         top,
         discord.ui.Separator(),
-        text(body),
+        discord.ui.TextDisplay(body),
         snippet,
-        text(f"**In this chapter**\n{outline}") if outline else None,
+        discord.ui.TextDisplay(f"**In this chapter**\n{outline}") if outline else None,
         discord.ui.Separator() if related_lines else None,
-        text("**Related Chapters**\n" + "\n".join(related_lines[:5])) if related_lines else None,
+        discord.ui.TextDisplay("**Related Chapters**\n" + "\n".join(related_lines[:5])) if related_lines else None,
     )
 
 
@@ -1217,7 +1217,7 @@ def rfc_items(number: int, name: str, url: str, doc: RfcDoc | None) -> list[disc
     return collect(
         top,
         discord.ui.Separator(),
-        text(summary),
+        discord.ui.TextDisplay(summary),
         discord.ui.Separator() if details else None,
         details,
     )
@@ -1232,17 +1232,17 @@ def doc_items(source: DocSource, lookup: DocLookup, info: RustdocInfo | None, ur
 
     description = info.description if info and info.description else "*No documentation preview available. Open the docs to read more.*"
     missing = (
-        text(f"*No documented member named `{lookup.member}` was found, so this is `{item.path}` itself.*")
+        discord.ui.TextDisplay(f"*No documented member named `{lookup.member}` was found, so this is `{item.path}` itself.*")
         if lookup.member and not found_member
         else None
     )
-    fuzzy = text("*No exact match, so this is the closest one.*") if not lookup.exact else None
-    notes = text("\n".join(f"\N{WARNING SIGN} {note}" for note in info.notes)) if info and info.notes else None
-    signature = text(f"```rust\n{info.signature}\n```") if info and info.signature else None
-    example = text(f"**Example**\n```rust\n{truncate(info.example, 500)}\n```") if info and info.example else None
-    groups = text("\n".join(f"**{label}**\n{pack(list(names), 280)}" for label, names in info.groups[:4])) if info and info.groups else None
+    fuzzy = discord.ui.TextDisplay("*No exact match, so this is the closest one.*") if not lookup.exact else None
+    notes = discord.ui.TextDisplay("\n".join(f"\N{WARNING SIGN} {note}" for note in info.notes)) if info and info.notes else None
+    signature = discord.ui.TextDisplay(f"```rust\n{info.signature}\n```") if info and info.signature else None
+    example = discord.ui.TextDisplay(f"**Example**\n```rust\n{truncate(info.example, 500)}\n```") if info and info.example else None
+    groups = discord.ui.TextDisplay("\n".join(f"**{label}**\n{pack(list(names), 280)}" for label, names in info.groups[:4])) if info and info.groups else None
     related_lines = [f"\N{BULLET} [`{r.path}`]({r.url}) \N{EM DASH} *{r.kind}*" for r in lookup.related[:4]]
-    related = text("**Also matches**\n" + "\n".join(related_lines)) if related_lines else None
+    related = discord.ui.TextDisplay("**Also matches**\n" + "\n".join(related_lines)) if related_lines else None
     return collect(
         top,
         discord.ui.Separator(),
@@ -1250,7 +1250,7 @@ def doc_items(source: DocSource, lookup: DocLookup, info: RustdocInfo | None, ur
         missing,
         notes,
         signature,
-        text(description),
+        discord.ui.TextDisplay(description),
         example,
         discord.ui.Separator() if groups or related else None,
         groups,
@@ -1276,8 +1276,8 @@ def since_items(_source: DocSource, lookup: DocLookup, info: RustdocInfo | None,
             f"Stability & Version History{DOT}{item.kind}",
         ),
         discord.ui.Separator(),
-        text(body),
-        text("\n".join(f"\N{WARNING SIGN} {note}" for note in info.notes)) if info and info.notes else None,
+        discord.ui.TextDisplay(body),
+        discord.ui.TextDisplay("\n".join(f"\N{WARNING SIGN} {note}" for note in info.notes)) if info and info.notes else None,
         facts(
             (
                 "Signature",
@@ -1295,13 +1295,13 @@ def source_items(info: SourceInfo) -> list[discord.ui.Item]:
             safe(info.doc, 260),
         ),
         discord.ui.Separator(),
-        text(f"```rust\n{info.signature}\n```") if info.signature else None,
+        discord.ui.TextDisplay(f"```rust\n{info.signature}\n```") if info.signature else None,
         facts(
             ("File", f"`{info.relative_path}`"),
             ("Lines", f"`{info.start}\N{EN DASH}{info.end}`"),
             ("Git ref", f"`{info.ref}`"),
         ),
-        text(f"**Preview**\n```rust\n{info.preview}\n```") if info.preview else None,
+        discord.ui.TextDisplay(f"**Preview**\n```rust\n{info.preview}\n```") if info.preview else None,
     )
 
 
@@ -1318,8 +1318,8 @@ def keyword_items(
     return collect(
         header(f"[`{name}`]({doc_url})", f"Rust {kind}"),
         discord.ui.Separator(),
-        text(description),
-        text(f"**Example**\n```rust\n{truncate(info.example, 600)}\n```") if info and info.example else None,
+        discord.ui.TextDisplay(description),
+        discord.ui.TextDisplay(f"**Example**\n```rust\n{truncate(info.example, 600)}\n```") if info and info.example else None,
         facts(
             ("Category", kind),
             ("Edition", edition),
@@ -1341,7 +1341,7 @@ def syntax_items(info: SyntaxInfo, doc_url: str) -> list[discord.ui.Item]:
             ("Aliases", ", ".join(f"`{a}`" for a in info.aliases[:6]) or None),
         ),
         discord.ui.Separator(),
-        text(f"**Example**\n```rust\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Example**\n```rust\n{info.example}\n```"),
     )
 
 
@@ -1349,10 +1349,10 @@ def error_code_items(code_id: str, url: str, info: ErrorCode) -> list[discord.ui
     return collect(
         header(f"[`{code_id}`]({url})", "Rust Compiler Error", info.summary),
         discord.ui.Separator(),
-        text("\N{WARNING SIGN} *This error code is no longer emitted by the compiler.*") if info.retired else None,
-        text(info.description) if info.description else None,
-        text(f"**\N{CROSS MARK} Erroneous code**\n```rust\n{info.bad}\n```") if info.bad else None,
-        text(f"**\N{WHITE HEAVY CHECK MARK} Fixed**\n```rust\n{info.good}\n```") if info.good else None,
+        discord.ui.TextDisplay("\N{WARNING SIGN} *This error code is no longer emitted by the compiler.*") if info.retired else None,
+        discord.ui.TextDisplay(info.description) if info.description else None,
+        discord.ui.TextDisplay(f"**\N{CROSS MARK} Erroneous code**\n```rust\n{info.bad}\n```") if info.bad else None,
+        discord.ui.TextDisplay(f"**\N{WHITE HEAVY CHECK MARK} Fixed**\n```rust\n{info.good}\n```") if info.good else None,
         facts(("Explain locally", f"`rustc --explain {code_id}`")),
     )
 
@@ -1370,10 +1370,10 @@ def lint_items(lint: ClippyLint) -> list[discord.ui.Item]:
             first_sentence(what, 220) if what else "",
         ),
         discord.ui.Separator(),
-        text(f"**What it does**\n{trim_markdown(what, 450)}") if what else None,
-        text(f"**Why is this bad?**\n{trim_markdown(why, 350)}") if why else None,
-        text(f"**Example**\n{trim_markdown(example, 650)}") if example else None,
-        text(f"**Known problems**\n{trim_markdown(known, 300)}") if known else None,
+        discord.ui.TextDisplay(f"**What it does**\n{trim_markdown(what, 450)}") if what else None,
+        discord.ui.TextDisplay(f"**Why is this bad?**\n{trim_markdown(why, 350)}") if why else None,
+        discord.ui.TextDisplay(f"**Example**\n{trim_markdown(example, 650)}") if example else None,
+        discord.ui.TextDisplay(f"**Known problems**\n{trim_markdown(known, 300)}") if known else None,
         facts(
             ("Group", f"`{lint.group}`"),
             ("Default level", f"`{lint.level}`"),
@@ -1414,7 +1414,7 @@ def crate_items(data: dict[str, Any], ver: dict[str, Any], deps: list[dict[str, 
             safe(crate.get("description"), 220),
         ),
         discord.ui.Separator(),
-        text("\n".join(warnings)) if warnings else None,
+        discord.ui.TextDisplay("\n".join(warnings)) if warnings else None,
         facts(
             ("Version", f"`{version}`"),
             ("Published", dated(ver.get("created_at"))),
@@ -1447,7 +1447,7 @@ def crate_items(data: dict[str, Any], ver: dict[str, Any], deps: list[dict[str, 
             ("Keywords", pack(keywords, 150) if keywords else None),
         ),
         discord.ui.Separator(),
-        text(f'**Install**\n```sh\ncargo add {name}\n```\n```toml\n{name} = "{spec}"\n```'),
+        discord.ui.TextDisplay(f'**Install**\n```sh\ncargo add {name}\n```\n```toml\n{name} = "{spec}"\n```'),
     )
 
 
@@ -1474,8 +1474,8 @@ def channel_items(
             f"Latest edition: `{edition.key}`{DOT}new stable every 6 weeks",
         ),
         discord.ui.Separator(),
-        text("\n\n".join(lines)),
-        text("-# Rust has no LTS: only the latest stable receives fixes. Upgrade with `rustup update`. Versions follow the fixed 6-week train."),
+        discord.ui.TextDisplay("\n\n".join(lines)),
+        discord.ui.TextDisplay("-# Rust has no LTS: only the latest stable receives fixes. Upgrade with `rustup update`. Versions follow the fixed 6-week train."),
     )
 
 
@@ -1489,13 +1489,13 @@ def recent_releases_items(rows: Sequence[tuple[str, str]], *, estimated: bool) -
     return collect(
         header("Recent Rust Releases", f"{len(rows)} releases"),
         discord.ui.Separator(),
-        text(lines or "*No releases found.*"),
-        text(note),
+        discord.ui.TextDisplay(lines or "*No releases found.*"),
+        discord.ui.TextDisplay(note),
     )
 
 
 def whatsnew_items(version: str, iso: str, chunk: Sequence[tuple[str, list[str]]], url: str) -> list[discord.ui.Item]:
-    blocks = [text(f"**{safe(name, 60)}**\n" + "\n".join(f"\N{BULLET} {bullet}" for bullet in bullets[:4])) for name, bullets in chunk]
+    blocks = [discord.ui.TextDisplay(f"**{safe(name, 60)}**\n" + "\n".join(f"\N{BULLET} {bullet}" for bullet in bullets[:4])) for name, bullets in chunk]
     return collect(
         header(f"[Rust {version}]({url})", f"Release Notes{DOT}{dated(iso)}"),
         discord.ui.Separator(),
@@ -1519,9 +1519,9 @@ def download_items(version: str, latest: str, found: Sequence[str], notes_url: s
             ),
             ("Latest stable", f"`{latest}`"),
         ),
-        text(note),
-        text(f"**Install with rustup**\n```sh\nrustup toolchain install {version}\nrustup default {version}\n```"),
-        text(f"-# Or run `rustup update` for the newest stable{DOT}`rustup toolchain install nightly` for nightly."),
+        discord.ui.TextDisplay(note),
+        discord.ui.TextDisplay(f"**Install with rustup**\n```sh\nrustup toolchain install {version}\nrustup default {version}\n```"),
+        discord.ui.TextDisplay(f"-# Or run `rustup update` for the newest stable{DOT}`rustup toolchain install nightly` for nightly."),
     )
 
 
@@ -1539,11 +1539,11 @@ def countdown_items(released: Sequence[tuple[str, date]], upcoming: Sequence[tup
             f"{days} day{'' if days == 1 else 's'} until Rust {next_v}",
         ),
         discord.ui.Separator(),
-        text(f"**Next stable**: Rust `{next_v}` {stamp(next_d)}"),
-        text(f"**Current stable**: Rust `{stable_v}` released {stamp(stable_d)}"),
+        discord.ui.TextDisplay(f"**Next stable**: Rust `{next_v}` {stamp(next_d)}"),
+        discord.ui.TextDisplay(f"**Current stable**: Rust `{stable_v}` released {stamp(stable_d)}"),
         discord.ui.Separator() if lines else None,
-        text(f"**Coming up**\n{lines}") if lines else None,
-        text("-# Beta branches off and the next stable ships every 6 weeks, on a Thursday."),
+        discord.ui.TextDisplay(f"**Coming up**\n{lines}") if lines else None,
+        discord.ui.TextDisplay("-# Beta branches off and the next stable ships every 6 weeks, on a Thursday."),
     )
 
 
@@ -1560,7 +1560,7 @@ def cve_items(
         return collect(
             header(f"Security: {label}", subtitle),
             discord.ui.Separator(),
-            text("*No advisories are listed for this query.* That means none are recorded there, not that none exist."),
+            discord.ui.TextDisplay("*No advisories are listed for this query.* That means none are recorded there, not that none exist."),
         )
     lines = []
     for record in chunk:
@@ -1575,8 +1575,8 @@ def cve_items(
     return collect(
         header(f"Security: {label}", subtitle),
         discord.ui.Separator(),
-        text("\n\n".join(lines)),
-        text(f"-# Source: {source}. Newest first. Rust toolchain advisories: https://www.rust-lang.org/policies/security"),
+        discord.ui.TextDisplay("\n\n".join(lines)),
+        discord.ui.TextDisplay(f"-# Source: {source}. Newest first. Rust toolchain advisories: https://www.rust-lang.org/policies/security"),
     )
 
 
@@ -1584,8 +1584,8 @@ def gotcha_items(info: GotchaInfo) -> list[discord.ui.Item]:
     return collect(
         header(info.title, "Rust Gotcha", info.summary),
         discord.ui.Separator(),
-        text(f"**\N{CROSS MARK} The trap**\n```rust\n{info.bad}\n```"),
-        text(f"**\N{WHITE HEAVY CHECK MARK} The fix**\n```rust\n{info.good}\n```"),
+        discord.ui.TextDisplay(f"**\N{CROSS MARK} The trap**\n```rust\n{info.bad}\n```"),
+        discord.ui.TextDisplay(f"**\N{WHITE HEAVY CHECK MARK} The fix**\n```rust\n{info.good}\n```"),
         facts(("Why", info.why)),
     )
 
@@ -1598,7 +1598,7 @@ def idiom_items(info: IdiomInfo) -> list[discord.ui.Item]:
             info.summary,
         ),
         discord.ui.Separator(),
-        text(f"```rust\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"```rust\n{info.example}\n```"),
         facts(("Note", info.notes)),
     )
 
@@ -1609,8 +1609,8 @@ def complexity_items(info: ComplexityInfo) -> list[discord.ui.Item]:
         discord.ui.Separator(),
         facts(*info.rows),
         discord.ui.Separator(),
-        text("**Notes**\n" + "\n".join(f"\N{BULLET} {note}" for note in info.notes)),
-        text(f"**Example**\n```rust\n{info.example}\n```"),
+        discord.ui.TextDisplay("**Notes**\n" + "\n".join(f"\N{BULLET} {note}" for note in info.notes)),
+        discord.ui.TextDisplay(f"**Example**\n```rust\n{info.example}\n```"),
     )
 
 
@@ -1623,7 +1623,7 @@ def edition_items(info: EditionInfo, doc_url: str) -> list[discord.ui.Item]:
             info.summary,
         ),
         discord.ui.Separator(),
-        text(f"**Highlights**\n{highlights}"),
+        discord.ui.TextDisplay(f"**Highlights**\n{highlights}"),
         facts(
             ("Released", dated(info.released)),
             ("Opt in", f'`edition = "{info.key}"` in `Cargo.toml`'),

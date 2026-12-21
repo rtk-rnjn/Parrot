@@ -19,7 +19,7 @@ from rapidfuzz.process import extractOne
 
 from core.utils import BaseLayoutView, NoticeLayout, code, dated, safe, truncate, when
 
-from ..language_utils import collect, facts, header, pack, text, valid_url
+from ..language_utils import collect, facts, header, pack, valid_url
 from .constants import (
     CURATED_ES_HIGHLIGHTS,
     FALLBACK_NODE_CYCLES,
@@ -600,7 +600,7 @@ def tutorial_items(name: str, content: str, score: float | None = None) -> list[
     return collect(
         header(f"Tutorial: `{name}`", subtitle),
         discord.ui.Separator(),
-        text(truncate(content, BODY_LIMIT)),
+        discord.ui.TextDisplay(truncate(content, BODY_LIMIT)),
     )
 
 
@@ -610,8 +610,8 @@ def tutorial_list_items(names: Sequence[str], chunk: Sequence[str], total: int) 
     return collect(
         header("Available JavaScript Tutorials", subtitle),
         discord.ui.Separator(),
-        text(listing or "*No tutorials loaded.*"),
-        text(f"-# Quick lookup: {pack(names, 400)}"),
+        discord.ui.TextDisplay(listing or "*No tutorials loaded.*"),
+        discord.ui.TextDisplay(f"-# Quick lookup: {pack(names, 400)}"),
     )
 
 
@@ -652,7 +652,7 @@ def tc39_items(proposal: dict[str, Any], abstract: str | None) -> list[discord.u
         ),
         ("Test262 Suite", "`Available`" if proposal.get("tests") else None),
     )
-    return collect(top, discord.ui.Separator(), text(body), discord.ui.Separator(), details)
+    return collect(top, discord.ui.Separator(), discord.ui.TextDisplay(body), discord.ui.Separator(), details)
 
 
 def mdn_doc_items(
@@ -666,17 +666,17 @@ def mdn_doc_items(
         f"[`{entry.title}`]({entry.url})",
         f"MDN Web Docs{DOT}{entry.role_label}",
     )
-    sig_block = text(f"```js\n{signature}\n```") if signature else None
-    member_block = text(f"**Documented Methods & Properties**\n{pack(members, 600)}") if members else None
+    sig_block = discord.ui.TextDisplay(f"```js\n{signature}\n```") if signature else None
+    member_block = discord.ui.TextDisplay(f"**Documented Methods & Properties**\n{pack(members, 600)}") if members else None
 
     related_lines = [f"\N{BULLET} [`{rel.title}`]({rel.url}) \N{EM DASH} *{rel.role_label}*" for rel in related[:5] if rel.url != entry.url]
-    related_block = text("**Related MDN Entries**\n" + "\n".join(related_lines)) if related_lines else None
+    related_block = discord.ui.TextDisplay("**Related MDN Entries**\n" + "\n".join(related_lines)) if related_lines else None
 
     return collect(
         top,
         discord.ui.Separator(),
         sig_block,
-        text(description),
+        discord.ui.TextDisplay(description),
         discord.ui.Separator() if (member_block or related_block) else None,
         member_block,
         related_block,
@@ -700,8 +700,8 @@ def stdlib_items(
     )
 
     highlights = list(curated.highlights) if curated and curated.highlights else exports[:18]
-    highlights_block = text(f"**Key Exports & Symbols**\n{pack(highlights, 700)}") if highlights else None
-    example_block = text(f"**Example**\n```js\n{curated.example}\n```") if curated and curated.example else None
+    highlights_block = discord.ui.TextDisplay(f"**Key Exports & Symbols**\n{pack(highlights, 700)}") if highlights else None
+    example_block = discord.ui.TextDisplay(f"**Example**\n```js\n{curated.example}\n```") if curated and curated.example else None
 
     source_label = curated.source_path if curated and curated.source_path else f"lib/{name}.js"
     details = facts(
@@ -756,8 +756,8 @@ def generate_node_release_info(cycles: list[dict[str, Any]], *, active_view: boo
     return collect(
         header(heading, subtitle),
         discord.ui.Separator(),
-        text("\n\n".join(lines) if lines else "*No release cycles found.*"),
-        text(
+        discord.ui.TextDisplay("\n\n".join(lines) if lines else "*No release cycles found.*"),
+        discord.ui.TextDisplay(
             "-# Even-numbered Node.js majors enter Active LTS every October for 12 months, followed by 18 months of Maintenance LTS (30 months total)."
         ),
     )
@@ -777,9 +777,9 @@ def error_items(info: ErrorInfo, proto_chain: str, doc_url: str) -> list[discord
     return collect(
         top,
         discord.ui.Separator(),
-        text(f"**Common Causes**\n{causes}"),
+        discord.ui.TextDisplay(f"**Common Causes**\n{causes}"),
         details,
-        text(f"**Example**\n```js\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Example**\n```js\n{info.example}\n```"),
     )
 
 
@@ -806,7 +806,7 @@ def operator_items(info: OperatorInfo, doc_url: str) -> list[discord.ui.Item]:
         discord.ui.Separator(),
         details,
         discord.ui.Separator(),
-        text(f"**Examples**\n```js\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Examples**\n```js\n{info.example}\n```"),
     )
 
 
@@ -822,13 +822,13 @@ def builtin_items(
         f"[`{name}`]({doc_url})",
         f"JavaScript Built-in{DOT}{kind}",
     )
-    sig_block = text(f"```js\n{signature_str}\n```") if signature_str else None
-    methods_block = text(f"**Static & Prototype Methods / Properties**\n{pack(methods, 650)}") if methods else None
+    sig_block = discord.ui.TextDisplay(f"```js\n{signature_str}\n```") if signature_str else None
+    methods_block = discord.ui.TextDisplay(f"**Static & Prototype Methods / Properties**\n{pack(methods, 650)}") if methods else None
     return collect(
         top,
         discord.ui.Separator(),
         sig_block,
-        text(doc_summary),
+        discord.ui.TextDisplay(doc_summary),
         discord.ui.Separator() if methods_block else None,
         methods_block,
     )
@@ -846,8 +846,8 @@ def complexity_items(info: ComplexityInfo) -> list[discord.ui.Item]:
         ("Worst Time", f"`{info.worst}`"),
         ("Space Complexity", f"`{info.space}`"),
     )
-    notes_block = text("**Operation Breakdown & V8 Engine Notes**\n" + "\n".join(f"\N{BULLET} {n}" for n in info.notes))
-    example_block = text(f"**Idiomatic JavaScript**\n```js\n{info.example}\n```")
+    notes_block = discord.ui.TextDisplay("**Operation Breakdown & V8 Engine Notes**\n" + "\n".join(f"\N{BULLET} {n}" for n in info.notes))
+    example_block = discord.ui.TextDisplay(f"**Idiomatic JavaScript**\n```js\n{info.example}\n```")
     return collect(
         top,
         discord.ui.Separator(),
@@ -889,7 +889,7 @@ def glossary_items(entry: GlossaryTerm) -> list[discord.ui.Item]:
     return collect(
         header(f"[{safe(entry.term, 80)}]({entry.url})", "MDN Web Docs Glossary"),
         discord.ui.Separator(),
-        text(entry.definition),
+        discord.ui.TextDisplay(entry.definition),
         facts(("Related terms", related or None)),
     )
 
@@ -899,7 +899,7 @@ def keyword_items(name: str, info: KeywordInfo, *, contextual: bool, doc_url: st
     return collect(
         header(f"[`{name}`]({doc_url})", kind_label, info.summary),
         discord.ui.Separator(),
-        text(f"**Example**\n```js\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Example**\n```js\n{info.example}\n```"),
         facts(
             (
                 "Introduced",
@@ -928,7 +928,7 @@ def symbol_items(info: SymbolInfo, doc_url: str, see_also: str | None) -> list[d
             ("See also", see_also),
         ),
         discord.ui.Separator(),
-        text(f"**Example**\n```js\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Example**\n```js\n{info.example}\n```"),
     )
 
 
@@ -940,7 +940,7 @@ def whatsnew_highlight_items(wn: WhatsNew, url: str) -> list[discord.ui.Item]:
             f"ECMAScript Release Highlights{DOT}{wn.edition}",
         ),
         discord.ui.Separator(),
-        text(listing),
+        discord.ui.TextDisplay(listing),
         facts(
             ("Standard", "`ECMA-262`"),
             ("Ratification Year", f"`{wn.year}`"),
@@ -960,7 +960,7 @@ def whatsnew_detail_items(wn: WhatsNew, _url: str) -> list[discord.ui.Item]:
             f"TC39 Proposals included in {wn.edition}",
         ),
         discord.ui.Separator(),
-        text("\n".join(lines) if lines else "*No individual proposal records listed for this edition.*"),
+        discord.ui.TextDisplay("\n".join(lines) if lines else "*No individual proposal records listed for this edition.*"),
     )
 
 
@@ -975,7 +975,7 @@ def since_items(title: str, subtitle: str, url: str, notes: list[tuple[str, str]
             f"Compatibility & Version History{DOT}{subtitle}",
         ),
         discord.ui.Separator(),
-        text(lines),
+        discord.ui.TextDisplay(lines),
     )
 
 
@@ -1065,7 +1065,7 @@ def npm_items(data: dict[str, Any], version: str) -> list[discord.ui.Item]:
             safe(ver_data.get("description") or data.get("description"), 220),
         ),
         discord.ui.Separator(),
-        text("\n".join(warnings)) if warnings else None,
+        discord.ui.TextDisplay("\n".join(warnings)) if warnings else None,
         facts(
             ("Version", f"`{safe(version, 40)}`"),
             ("Published", dated(released)),
@@ -1084,7 +1084,7 @@ def npm_items(data: dict[str, Any], version: str) -> list[discord.ui.Item]:
             ),
         ),
         discord.ui.Separator(),
-        text(f"**Install**\n```sh\nnpm install {name}\npnpm add {name}\nbun add {name}\n```"),
+        discord.ui.TextDisplay(f"**Install**\n```sh\nnpm install {name}\npnpm add {name}\nbun add {name}\n```"),
     )
 
 
@@ -1094,7 +1094,7 @@ def cve_items(label: str, chunk: Sequence[CveRecord], number: int, pages: int, t
         return collect(
             header(f"Security: {label}", subtitle),
             discord.ui.Separator(),
-            text("*NVD lists no CVEs for this query.* That means none are recorded there, not that none exist."),
+            discord.ui.TextDisplay("*NVD lists no CVEs for this query.* That means none are recorded there, not that none exist."),
         )
     lines = []
     for record in chunk:
@@ -1106,8 +1106,8 @@ def cve_items(label: str, chunk: Sequence[CveRecord], number: int, pages: int, t
     return collect(
         header(f"Security: {label}", subtitle),
         discord.ui.Separator(),
-        text("\n\n".join(lines)),
-        text("-# Source: National Vulnerability Database. Newest first. Check nodejs.org/en/blog/vulnerability for security releases."),
+        discord.ui.TextDisplay("\n\n".join(lines)),
+        discord.ui.TextDisplay("-# Source: National Vulnerability Database. Newest first. Check nodejs.org/en/blog/vulnerability for security releases."),
     )
 
 
@@ -1148,8 +1148,8 @@ def download_items(
                 ", ".join(found) if found else "see the distribution directory",
             ),
         ),
-        text(notes.get(phase, "")) if notes.get(phase) else None,
-        text(f"-# Version managers: `fnm use {version}`{DOT}`nvm install {version}`{DOT}`volta install node@{version}`"),
+        discord.ui.TextDisplay(notes.get(phase, "")) if notes.get(phase) else None,
+        discord.ui.TextDisplay(f"-# Version managers: `fnm use {version}`{DOT}`nvm install {version}`{DOT}`volta install node@{version}`"),
     )
 
 
@@ -1173,10 +1173,10 @@ def countdown_items(
             "Node.js Release WG & TC39 Annual Schedule",
         ),
         discord.ui.Separator(),
-        text(nxt),
+        discord.ui.TextDisplay(nxt),
         discord.ui.Separator() if len(upcoming) > 1 else None,
-        text("**Coming up**\n" + "\n".join(line(*m) for m in upcoming[1:8])) if len(upcoming) > 1 else None,
-        text("-# TC39 ratifies a new ECMAScript standard every June; Node.js cuts a new major release every April and October."),
+        discord.ui.TextDisplay("**Coming up**\n" + "\n".join(line(*m) for m in upcoming[1:8])) if len(upcoming) > 1 else None,
+        discord.ui.TextDisplay("-# TC39 ratifies a new ECMAScript standard every June; Node.js cuts a new major release every April and October."),
     )
 
 
@@ -1188,7 +1188,7 @@ def source_items(info: SourceInfo) -> list[discord.ui.Item]:
             safe(info.doc, 260),
         ),
         discord.ui.Separator(),
-        text(f"```js\n{info.signature}\n```") if info.signature else None,
+        discord.ui.TextDisplay(f"```js\n{info.signature}\n```") if info.signature else None,
         facts(
             ("File", f"`{info.relative_path}`"),
             (
@@ -1197,7 +1197,7 @@ def source_items(info: SourceInfo) -> list[discord.ui.Item]:
             ),
             ("Repository", "`nodejs/node` (`main`)"),
         ),
-        text(f"**Preview**\n```js\n{info.preview}\n```"),
+        discord.ui.TextDisplay(f"**Preview**\n```js\n{info.preview}\n```"),
     )
 
 
@@ -1205,8 +1205,8 @@ def gotcha_items(info: GotchaInfo) -> list[discord.ui.Item]:
     return collect(
         header(info.title, "JavaScript Gotcha", info.summary),
         discord.ui.Separator(),
-        text(f"**\N{CROSS MARK} The trap**\n```js\n{info.bad}\n```"),
-        text(f"**\N{WHITE HEAVY CHECK MARK} The fix**\n```js\n{info.good}\n```"),
+        discord.ui.TextDisplay(f"**\N{CROSS MARK} The trap**\n```js\n{info.bad}\n```"),
+        discord.ui.TextDisplay(f"**\N{WHITE HEAVY CHECK MARK} The fix**\n```js\n{info.good}\n```"),
         facts(("Why", info.why)),
     )
 
@@ -1219,7 +1219,7 @@ def idiom_items(info: IdiomInfo) -> list[discord.ui.Item]:
             info.summary,
         ),
         discord.ui.Separator(),
-        text(f"```js\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"```js\n{info.example}\n```"),
         facts(("Note", info.notes or None)),
     )
 
@@ -1232,7 +1232,7 @@ def typing_items(info: TypingInfo, doc_url: str) -> list[discord.ui.Item]:
             info.summary,
         ),
         discord.ui.Separator(),
-        text(f"```ts\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"```ts\n{info.example}\n```"),
     )
 
 
@@ -1241,7 +1241,7 @@ def topic_list_items(title: str, command: str, entries: Sequence[tuple[str, str]
     return collect(
         header(title, f"{len(entries)} topics{DOT}use `{command} <topic>`"),
         discord.ui.Separator(),
-        text(listing),
+        discord.ui.TextDisplay(listing),
     )
 
 
@@ -1253,7 +1253,7 @@ def zen_items() -> list[discord.ui.Item]:
             f"{len(JS_LAWS_LINES)} aphorisms{DOT}TC39, Brendan Eich & Atwood's Law",
         ),
         discord.ui.Separator(),
-        text(lines),
+        discord.ui.TextDisplay(lines),
     )
 
 

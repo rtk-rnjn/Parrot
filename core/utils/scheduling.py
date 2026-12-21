@@ -13,6 +13,8 @@ from .time import FutureTime
 
 if TYPE_CHECKING:
     from core import Bot
+else:
+    Bot = discord.Client  # type: ignore[assignment]
 
 __all__ = (
     "DUE_PRESETS",

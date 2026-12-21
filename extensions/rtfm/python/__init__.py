@@ -31,7 +31,7 @@ from rapidfuzz.process import extractOne
 
 from core.utils import BaseLayoutView, NoticeLayout, code, dated, safe, truncate, when
 
-from ..language_utils import collect, facts, header, pack, text, valid_url
+from ..language_utils import collect, facts, header, pack, valid_url
 from ..utils import SphinxEntry, parse_sphinx_inventory
 from .knowledge import (
     COMPLEXITY_DB,
@@ -412,7 +412,7 @@ def tutorial_items(name: str, content: str, score: float | None = None) -> list[
     return collect(
         header(f"Tutorial: `{name}`", subtitle),
         discord.ui.Separator(),
-        text(truncate(content, BODY_LIMIT)),
+        discord.ui.TextDisplay(truncate(content, BODY_LIMIT)),
     )
 
 
@@ -422,8 +422,8 @@ def tutorial_list_items(names: Sequence[str], chunk: Sequence[str], total: int) 
     return collect(
         header("Available Python Tutorials", subtitle),
         discord.ui.Separator(),
-        text(listing or "*No tutorials loaded.*"),
-        text(f"-# Quick lookup: {pack(names, 400)}"),
+        discord.ui.TextDisplay(listing or "*No tutorials loaded.*"),
+        discord.ui.TextDisplay(f"-# Quick lookup: {pack(names, 400)}"),
     )
 
 
@@ -458,7 +458,7 @@ def pep_items(pep: dict[str, Any], abstract: str | None) -> list[discord.ui.Item
             f"PEP {pep['superseded_by']}" if pep.get("superseded_by") else None,
         ),
     )
-    return collect(top, discord.ui.Separator(), text(body), discord.ui.Separator(), details)
+    return collect(top, discord.ui.Separator(), discord.ui.TextDisplay(body), discord.ui.Separator(), details)
 
 
 def pydoc_items(
@@ -472,17 +472,17 @@ def pydoc_items(
         f"[`{entry.name}`]({entry.url})",
         f"Python 3 Documentation{DOT}{entry.role_label}",
     )
-    sig_block = text(f"```py\n{signature}\n```") if signature else None
-    member_block = text(f"**Documented Symbols**\n{pack(members, 600)}") if members else None
+    sig_block = discord.ui.TextDisplay(f"```py\n{signature}\n```") if signature else None
+    member_block = discord.ui.TextDisplay(f"**Documented Symbols**\n{pack(members, 600)}") if members else None
 
     related_lines = [f"\N{BULLET} [`{rel.name}`]({rel.url}) \N{EM DASH} *{rel.role_label}*" for rel in related[:5] if rel.url != entry.url]
-    related_block = text("**Related Entries**\n" + "\n".join(related_lines)) if related_lines else None
+    related_block = discord.ui.TextDisplay("**Related Entries**\n" + "\n".join(related_lines)) if related_lines else None
 
     return collect(
         top,
         discord.ui.Separator(),
         sig_block,
-        text(description),
+        discord.ui.TextDisplay(description),
         discord.ui.Separator() if (member_block or related_block) else None,
         member_block,
         related_block,
@@ -507,8 +507,8 @@ def stdlib_items(
     )
 
     highlights = list(curated.highlights) if curated and curated.highlights else exports[:18]
-    highlights_block = text(f"**Key Exports & Symbols**\n{pack(highlights, 700)}") if highlights else None
-    example_block = text(f"**Example**\n```py\n{curated.example}\n```") if curated and curated.example else None
+    highlights_block = discord.ui.TextDisplay(f"**Key Exports & Symbols**\n{pack(highlights, 700)}") if highlights else None
+    example_block = discord.ui.TextDisplay(f"**Example**\n```py\n{curated.example}\n```") if curated and curated.example else None
 
     details = facts(
         ("Import", f"`import {name}`"),
@@ -560,8 +560,8 @@ def generate_python_release_info(cycles: list[dict[str, Any]], *, active_view: b
     return collect(
         header(heading, subtitle),
         discord.ui.Separator(),
-        text("\n\n".join(lines) if lines else "*No release cycles found.*"),
-        text(
+        discord.ui.TextDisplay("\n\n".join(lines) if lines else "*No release cycles found.*"),
+        discord.ui.TextDisplay(
             "-# Each Python minor release receives ~2 years of full bugfix support followed by ~3 years of security fixes (5 years total, PEP 602)."
         ),
     )
@@ -581,9 +581,9 @@ def exception_items(info: ExceptionInfo, mro_chain: str, doc_url: str) -> list[d
     return collect(
         top,
         discord.ui.Separator(),
-        text(f"**Common Causes**\n{causes}"),
+        discord.ui.TextDisplay(f"**Common Causes**\n{causes}"),
         details,
-        text(f"**Example**\n```py\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Example**\n```py\n{info.example}\n```"),
     )
 
 
@@ -608,7 +608,7 @@ def operator_items(info: OperatorInfo, doc_url: str) -> list[discord.ui.Item]:
         discord.ui.Separator(),
         details,
         discord.ui.Separator(),
-        text(f"**Examples**\n```py\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Examples**\n```py\n{info.example}\n```"),
     )
 
 
@@ -624,13 +624,13 @@ def builtin_items(
         f"[`{name}`]({doc_url})",
         f"Python Built-in{DOT}{kind}",
     )
-    sig_block = text(f"```py\n{signature_str}\n```") if signature_str else None
-    methods_block = text(f"**Public Attributes & Methods**\n{pack(methods, 650)}") if methods else None
+    sig_block = discord.ui.TextDisplay(f"```py\n{signature_str}\n```") if signature_str else None
+    methods_block = discord.ui.TextDisplay(f"**Public Attributes & Methods**\n{pack(methods, 650)}") if methods else None
     return collect(
         top,
         discord.ui.Separator(),
         sig_block,
-        text(doc_summary),
+        discord.ui.TextDisplay(doc_summary),
         discord.ui.Separator() if methods_block else None,
         methods_block,
     )
@@ -648,8 +648,8 @@ def complexity_items(info: ComplexityInfo) -> list[discord.ui.Item]:
         ("Worst Time", f"`{info.worst}`"),
         ("Space Complexity", f"`{info.space}`"),
     )
-    notes_block = text("**Operation Breakdown & CPython Notes**\n" + "\n".join(f"\N{BULLET} {n}" for n in info.notes))
-    example_block = text(f"**Idiomatic Python**\n```py\n{info.example}\n```")
+    notes_block = discord.ui.TextDisplay("**Operation Breakdown & CPython Notes**\n" + "\n".join(f"\N{BULLET} {n}" for n in info.notes))
+    example_block = discord.ui.TextDisplay(f"**Idiomatic Python**\n```py\n{info.example}\n```")
     return collect(
         top,
         discord.ui.Separator(),
@@ -987,7 +987,7 @@ def glossary_items(entry: GlossaryTerm) -> list[discord.ui.Item]:
     return collect(
         header(f"[{safe(entry.term, 80)}]({entry.url})", "Python Glossary"),
         discord.ui.Separator(),
-        text(entry.definition),
+        discord.ui.TextDisplay(entry.definition),
         facts(("Also known as", aliases or None)),
     )
 
@@ -1001,7 +1001,7 @@ def keyword_items(name: str, info: KeywordInfo, *, soft: bool, doc_url: str) -> 
             info.summary,
         ),
         discord.ui.Separator(),
-        text(f"**Example**\n```py\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Example**\n```py\n{info.example}\n```"),
         facts(
             ("Introduced", f"Python {info.since}" if info.since else None),
             ("Runtime check", f"`{check}`"),
@@ -1028,7 +1028,7 @@ def dunder_items(info: DunderInfo, doc_url: str, see_also: str | None) -> list[d
             ("See also", see_also),
         ),
         discord.ui.Separator(),
-        text(f"**Example**\n```py\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"**Example**\n```py\n{info.example}\n```"),
     )
 
 
@@ -1042,7 +1042,7 @@ def whatsnew_highlight_items(series: str, wn: WhatsNew, cycle: dict[str, Any] | 
             f"Release Highlights{DOT}Python {series}",
         ),
         discord.ui.Separator(),
-        text(listing),
+        discord.ui.TextDisplay(listing),
         facts(("Released", released), ("Status", f"`{phase}`" if phase else None)),
     )
 
@@ -1056,8 +1056,8 @@ def whatsnew_detail_items(series: str, wn: WhatsNew, url: str) -> list[discord.u
             f"Sections of the What's New page{DOT}{len(wn.features)} headline features",
         ),
         discord.ui.Separator(),
-        text(f"**Headline Features**\n{features}") if features else None,
-        text(f"**Jump To**\n{sections}") if sections else None,
+        discord.ui.TextDisplay(f"**Headline Features**\n{features}") if features else None,
+        discord.ui.TextDisplay(f"**Jump To**\n{sections}") if sections else None,
     )
 
 
@@ -1083,7 +1083,7 @@ def since_items(entry: SphinxEntry, notes: list[tuple[str, str]]) -> list[discor
             ("Bot runtime", f"Python `{platform.python_version()}`"),
         ),
         discord.ui.Separator(),
-        text(lines),
+        discord.ui.TextDisplay(lines),
     )
 
 
@@ -1175,7 +1175,7 @@ def pypi_items(data: dict[str, Any]) -> list[discord.ui.Item]:
             safe(info.get("summary"), 220),
         ),
         discord.ui.Separator(),
-        text("\n".join(warnings)) if warnings else None,
+        discord.ui.TextDisplay("\n".join(warnings)) if warnings else None,
         facts(
             ("Version", f"`{version}`"),
             ("Released", dated(released)),
@@ -1193,7 +1193,7 @@ def pypi_items(data: dict[str, Any]) -> list[discord.ui.Item]:
             ),
         ),
         discord.ui.Separator(),
-        text(f"**Install**\n```sh\npip install {name}\nuv add {name}\n```"),
+        discord.ui.TextDisplay(f"**Install**\n```sh\npip install {name}\nuv add {name}\n```"),
     )
 
 
@@ -1203,7 +1203,7 @@ def cve_items(label: str, chunk: Sequence[CveRecord], number: int, pages: int, t
         return collect(
             header(f"Security: {label}", subtitle),
             discord.ui.Separator(),
-            text("*NVD lists no CVEs for this query.* That means none are recorded there, not that none exist."),
+            discord.ui.TextDisplay("*NVD lists no CVEs for this query.* That means none are recorded there, not that none exist."),
         )
     lines = []
     for record in chunk:
@@ -1215,8 +1215,8 @@ def cve_items(label: str, chunk: Sequence[CveRecord], number: int, pages: int, t
     return collect(
         header(f"Security: {label}", subtitle),
         discord.ui.Separator(),
-        text("\n\n".join(lines)),
-        text("-# Source: National Vulnerability Database. Newest first. Check python.org/downloads for which patch release fixes what."),
+        discord.ui.TextDisplay("\n\n".join(lines)),
+        discord.ui.TextDisplay("-# Source: National Vulnerability Database. Newest first. Check python.org/downloads for which patch release fixes what."),
     )
 
 
@@ -1251,8 +1251,8 @@ def download_items(
                 ", ".join(found) if found else "see the release page",
             ),
         ),
-        text(notes.get(phase, "")) if notes.get(phase) else None,
-        text(f"-# Version managers: `uv python install {version}`{DOT}`pyenv install {version}`"),
+        discord.ui.TextDisplay(notes.get(phase, "")) if notes.get(phase) else None,
+        discord.ui.TextDisplay(f"-# Version managers: `uv python install {version}`{DOT}`pyenv install {version}`"),
     )
 
 
@@ -1290,11 +1290,11 @@ def countdown_items(series: str, pep_number: int, milestones: Sequence[tuple[str
     return collect(
         header(f"Python {series} Countdown", f"PEP {pep_number} Release Schedule"),
         discord.ui.Separator(),
-        text(nxt),
-        text(final_line) if final_line else None,
+        discord.ui.TextDisplay(nxt),
+        discord.ui.TextDisplay(final_line) if final_line else None,
         discord.ui.Separator() if len(upcoming) > 1 else None,
-        text("**Coming up**\n" + "\n".join(line(*m) for m in upcoming[1:7])) if len(upcoming) > 1 else None,
-        text("-# Dates are scheduled and release managers can move them."),
+        discord.ui.TextDisplay("**Coming up**\n" + "\n".join(line(*m) for m in upcoming[1:7])) if len(upcoming) > 1 else None,
+        discord.ui.TextDisplay("-# Dates are scheduled and release managers can move them."),
     )
 
 
@@ -1306,7 +1306,7 @@ def source_items(info: SourceInfo) -> list[discord.ui.Item]:
             safe(info.doc, 260),
         ),
         discord.ui.Separator(),
-        text(f"```py\n{info.signature}\n```") if info.signature else None,
+        discord.ui.TextDisplay(f"```py\n{info.signature}\n```") if info.signature else None,
         facts(
             ("File", f"`Lib/{info.relative_path}`"),
             (
@@ -1318,7 +1318,7 @@ def source_items(info: SourceInfo) -> list[discord.ui.Item]:
                 f"`{cpython_ref()}` (the bot's own Python {platform.python_version()})",
             ),
         ),
-        text(f"**Preview**\n```py\n{info.preview}\n```"),
+        discord.ui.TextDisplay(f"**Preview**\n```py\n{info.preview}\n```"),
     )
 
 
@@ -1326,8 +1326,8 @@ def gotcha_items(info: GotchaInfo) -> list[discord.ui.Item]:
     return collect(
         header(info.title, "Python Gotcha", info.summary),
         discord.ui.Separator(),
-        text(f"**\N{CROSS MARK} The trap**\n```py\n{info.bad}\n```"),
-        text(f"**\N{WHITE HEAVY CHECK MARK} The fix**\n```py\n{info.good}\n```"),
+        discord.ui.TextDisplay(f"**\N{CROSS MARK} The trap**\n```py\n{info.bad}\n```"),
+        discord.ui.TextDisplay(f"**\N{WHITE HEAVY CHECK MARK} The fix**\n```py\n{info.good}\n```"),
         facts(("Why", info.why)),
     )
 
@@ -1340,7 +1340,7 @@ def idiom_items(info: IdiomInfo) -> list[discord.ui.Item]:
             info.summary,
         ),
         discord.ui.Separator(),
-        text(f"```py\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"```py\n{info.example}\n```"),
         facts(("Note", info.notes or None)),
     )
 
@@ -1353,7 +1353,7 @@ def typing_items(info: TypingInfo, doc_url: str) -> list[discord.ui.Item]:
             info.summary,
         ),
         discord.ui.Separator(),
-        text(f"```py\n{info.example}\n```"),
+        discord.ui.TextDisplay(f"```py\n{info.example}\n```"),
     )
 
 
@@ -1362,7 +1362,7 @@ def topic_list_items(title: str, command: str, entries: Sequence[tuple[str, str]
     return collect(
         header(title, f"{len(entries)} topics{DOT}use `{command} <topic>`"),
         discord.ui.Separator(),
-        text(listing),
+        discord.ui.TextDisplay(listing),
     )
 
 
@@ -1371,7 +1371,7 @@ def zen_items() -> list[discord.ui.Item]:
     return collect(
         header("The Zen of Python", f"{len(ZEN_LINES)} aphorisms"),
         discord.ui.Separator(),
-        text(lines),
+        discord.ui.TextDisplay(lines),
     )
 
 

@@ -781,6 +781,9 @@ class Developer(*DEPENDENCIES, commands.Cog):
         limit = 2000 - len(opening) - len(closing)
 
         if len(escaped) <= limit:
+            if bin_it:
+                return f"{opening}{escaped}{closing}", None
+
             return f"{opening}{escaped}{closing}"
 
         paste = None

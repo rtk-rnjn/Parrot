@@ -341,7 +341,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         ctx: commands.Context[Bot],
         *,
         flags: CodeExecutionFlags = commands.parameter(description="Flags for code execution."),  # noqa: B008
-    ) -> discord.Message | None:
+    ) -> discord.Message:
         """Runs code in a code block with the specified language and flags."""
         if flags.language and flags.codeblock.language and flags.language != flags.codeblock.language:
             await ctx.reply("\N{WARNING SIGN} The language specified in the code block does not match the language flag. Using the language flag.")
@@ -352,12 +352,9 @@ class Developer(*DEPENDENCIES, commands.Cog):
             output = await execute()
             content, paste = await self._format_codeblock(output, language, bin_it=True)
 
-        if paste is not None:
-            view = RunView(self, ctx.author.id, ctx.message, paste)
-            view.message = await ctx.reply(content, view=view, allowed_mentions=discord.AllowedMentions.none())
-            return view.message
-
-        return None
+        view = RunView(self, ctx.author.id, ctx.message, paste)
+        view.message = await ctx.reply(content, view=view, allowed_mentions=discord.AllowedMentions.none())
+        return view.message
 
     @commands.command(extras={"examples": ["man printf", "man git-commit"]})
     async def man(

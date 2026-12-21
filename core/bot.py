@@ -448,7 +448,7 @@ class Bot(commands.Bot):
     def pastebin_client(self) -> PastebinClient | None:
         """Return the PastebinClient instance used by the bot."""
         if self._pastebin_client is None and PASTEBIN_API_KEY is not None:
-            self._pastebin_client = PastebinClient(dev_key=PASTEBIN_API_KEY)
+            self._pastebin_client = PastebinClient(dev_key=PASTEBIN_API_KEY, session=self.http_session)
 
         return self._pastebin_client
 

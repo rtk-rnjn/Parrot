@@ -249,7 +249,7 @@ class QuotaTracker:
 _API_ERROR_MARKERS = ("bad api request", "post limit", "ip blocked")
 
 try:
-    MISSING: Any = sentinel("MISSING")
+    MISSING: Any = sentinel("MISSING")  # pyright: ignore[reportUndefinedVariable]
 except NameError:
 
     class _Missing:

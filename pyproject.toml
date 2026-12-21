@@ -138,6 +138,8 @@ exclude = [
 [dependency-groups]
 dev = [
     "google-re2-stubs>=0.1.1",
+    "memray>=1.21.0",
+    "scalene>=2.4.0",
 ]
 
 [tool.ruff.lint.mccabe]

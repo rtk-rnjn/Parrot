@@ -32,6 +32,7 @@ import re2
 from jishaku.codeblocks import Codeblock
 
 from core.utils import PaginationView, truncate
+from core.utils.pastebin_client import PastebinError
 
 from .arch import Arch
 from .cheat_sh import CheatSheet
@@ -250,7 +251,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
                 show_stats=flags.show_stats,
             )
 
-            codeblock_output = self._format_codeblock(output, language)
+            codeblock_output = await self._format_codeblock(output, language, bin_it=True)
             return await ctx.reply(codeblock_output, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.command(extras={"examples": ["man printf", "man git-commit"]})
@@ -671,20 +672,51 @@ class Developer(*DEPENDENCIES, commands.Cog):
         )
         return await ctx.reply(embed=embed)
 
-    def _format_codeblock(self, content: str, lang: str = "") -> str:
-        """Safely wraps output in a Discord codeblock within the 2000-char limit."""
-        content = re.sub(r"`+", lambda m: "`\u200b".join(m.group()), content)
+    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: bool = False) -> str:
+        """Wrap output in a codeblock within Discord's 2000-char limit.
 
+        If the output must be truncated and ``bin_it`` is True, the full output
+        is uploaded to Pastebin and linked below the codeblock.
+        """
         opening = f"```{lang}\n"
         closing = "\n```"
         suffix = "\n... [Output Truncated]"
 
+        # Keep `content` untouched so the paste doesn't get zero-width spaces
+        escaped = re.sub(r"`+", lambda m: "`\u200b".join(m.group()), content)
         limit = 2000 - len(opening) - len(closing)
 
-        if len(content) > limit:
-            content = content[: limit - len(suffix)] + suffix
+        if len(escaped) <= limit:
+            return f"{opening}{escaped}{closing}"
 
-        return f"{opening}{content}{closing}"
+        paste_syntax = {
+            "py": "python",
+            "sh": "bash",
+            "js": "javascript",
+            "yml": "yaml",
+        }
+
+        footer = ""
+        pastebin_client = self.bot.pastebin_client
+        if bin_it and pastebin_client:
+            try:
+                # Don't let retries or rate limiting stall the command
+                async with asyncio.timeout(10):
+                    paste = await pastebin_client.create_paste(
+                        content,
+                        title="Command output",
+                        syntax=paste_syntax.get(lang.lower(), lang.lower()),
+                    )
+            except PastebinError, TimeoutError:
+                _log.warning("Could not upload output to Pastebin", exc_info=True)
+                footer = "\n-# Couldn't upload the full output."
+            else:
+                # <...> stops Discord from generating a link preview
+                footer = f"\nFull output: <{paste.url}>"
+
+        # Reserve room for the footer so the whole message stays within 2000
+        body = escaped[: limit - len(footer) - len(suffix)] + suffix
+        return f"{opening}{body}{closing}{footer}"
 
     @staticmethod
     def _int_to_base(n: int, base: int) -> str:
@@ -737,7 +769,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Encode plain text into Base64."""
         encoded = base64.b64encode(text.encode("utf-8")).decode("utf-8")
-        await ctx.send(self._format_codeblock(encoded))
+        await ctx.send(await self._format_codeblock(encoded))
 
     @base64_group.command(name="decode", extras={"examples": ["base64 decode aGVsbG8="]})
     async def base64_decode(
@@ -751,7 +783,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             # Handle missing padding automatically
             padded = text.strip() + "=" * (-len(text.strip()) % 4)
             decoded = base64.b64decode(padded).decode("utf-8")
-            await ctx.send(self._format_codeblock(decoded))
+            await ctx.send(await self._format_codeblock(decoded))
         except (binascii.Error, UnicodeDecodeError) as e:
             await ctx.send(f"Failed to decode Base64: `{e}`", ephemeral=True)
 
@@ -774,7 +806,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Percent-encode a string for safe inclusion in URLs."""
         encoded = urllib.parse.quote(text, safe="")
-        await ctx.send(self._format_codeblock(encoded))
+        await ctx.send(await self._format_codeblock(encoded))
 
     @url_group.command(name="decode", extras={"examples": ["url decode hello%20world"]})
     async def url_decode(
@@ -785,7 +817,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Decode a percent-encoded URL component."""
         decoded = urllib.parse.unquote(text)
-        await ctx.send(self._format_codeblock(decoded))
+        await ctx.send(await self._format_codeblock(decoded))
 
     @commands.command(
         name="json",
@@ -802,7 +834,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         try:
             parsed = json.loads(cleaned)
             formatted = json.dumps(parsed, indent=2, ensure_ascii=False)
-            await ctx.send(self._format_codeblock(formatted, "json"))
+            await ctx.send(await self._format_codeblock(formatted, "json"))
         except json.JSONDecodeError as e:
             await ctx.send(
                 f"**Invalid JSON:** `{e.msg}` at line `{e.lineno}`, column `{e.colno}`.",
@@ -904,14 +936,14 @@ class Developer(*DEPENDENCIES, commands.Cog):
         html_escaped = html.escape(text, quote=True)
 
         if fmt == "python":
-            await ctx.send(self._format_codeblock(py_escaped, "py"))
+            await ctx.send(await self._format_codeblock(py_escaped, "py"))
         elif fmt == "json":
-            await ctx.send(self._format_codeblock(json_escaped, "json"))
+            await ctx.send(await self._format_codeblock(json_escaped, "json"))
         elif fmt == "html":
-            await ctx.send(self._format_codeblock(html_escaped, "html"))
+            await ctx.send(await self._format_codeblock(html_escaped, "html"))
         else:
             output = f"# Python\n{py_escaped}\n\n# JSON\n{json_escaped}\n\n# HTML\n{html_escaped}"
-            await ctx.send(self._format_codeblock(output, "py"))
+            await ctx.send(await self._format_codeblock(output, "py"))
 
     @commands.command(name="unescape", extras={"examples": ["unescape &lt;hello&gt;"]})
     async def unescape_cmd(
@@ -928,7 +960,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             try:
                 res = json.loads(raw)
                 if isinstance(res, str):
-                    await ctx.send(self._format_codeblock(res))
+                    await ctx.send(await self._format_codeblock(res))
                     return
             except json.JSONDecodeError:
                 pass
@@ -938,7 +970,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             escaped_quotes = raw.replace('"', '\\"')
             res = json.loads(f'"{escaped_quotes}"')
             if res != raw:
-                await ctx.send(self._format_codeblock(res))
+                await ctx.send(await self._format_codeblock(res))
                 return
         except json.JSONDecodeError:
             pass
@@ -949,7 +981,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             with contextlib.suppress(json.JSONDecodeError):
                 res = raw.encode("utf-8").decode("unicode_escape")
 
-        await ctx.send(self._format_codeblock(res))
+        await ctx.send(await self._format_codeblock(res))
 
     async def cog_load(self) -> None:
         """Load the cog and start the task."""

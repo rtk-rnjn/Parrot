@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -74,10 +75,8 @@ async def execute_run(
     args: list[str] | None = None,
     show_stats: bool = True,
 ) -> str:
-    try:
+    with contextlib.suppress(KeyError):
         language = resolve_language(language)
-    except KeyError:
-        return language_error(language)
 
     if language not in languages:
         return language_error(language)
@@ -94,7 +93,7 @@ async def execute_run(
     result = await tio.send()
 
     if result is None:
-        return "```\n```"
+        return ""
 
     if not show_stats:
         try:

@@ -6,6 +6,7 @@ import asyncio
 import base64
 import binascii
 import contextlib
+import functools
 import hashlib
 import html
 import inspect
@@ -16,7 +17,8 @@ import re
 import unicodedata
 import urllib.parse
 from html import unescape
-from typing import TYPE_CHECKING, Annotated, Literal
+from types import CoroutineType
+from typing import TYPE_CHECKING, Annotated, Any, Literal, overload
 from urllib.parse import quote_plus, urljoin
 
 import aiohttp
@@ -32,7 +34,7 @@ import re2
 from jishaku.codeblocks import Codeblock
 
 from core.utils import PaginationView, truncate
-from core.utils.pastebin_client import PastebinError
+from core.utils.pastebin_client import Paste, PastebinError
 
 from .arch import Arch
 from .cheat_sh import CheatSheet
@@ -120,6 +122,99 @@ class CodeExecutionFlags(commands.FlagConverter, prefix="--", delimiter=" ", cas
         default=True,
         aliases=["stats", "stat", "show_stat"],
     )
+
+
+class RunView(discord.ui.View):
+    """Rerun / open / delete buttons under a `run` result."""
+
+    def __init__(self, cog: Developer, author_id: int, execute: functools.partial[CoroutineType[Any, Any, str]], language: str, paste: Paste) -> None:
+        super().__init__(timeout=600)
+        self.cog = cog
+        self.author_id = author_id
+        self.execute = execute
+        self.language = language
+        self.message: discord.Message | None = None
+        self.paste: Paste | None = None
+        self.link: discord.ui.Button | None = None
+        self.lock = asyncio.Lock()
+        self.cooldown = commands.Cooldown(1, 5)  # one rerun per 5s
+        self.set_paste(paste)
+
+    def set_paste(self, paste: Paste | None) -> None:
+        """Show the paste buttons only when there is a paste."""
+        self.paste = paste
+        if self.link:
+            self.remove_item(self.link)
+            self.link = None
+        self.remove_item(self.delete)
+
+        if paste is not None:
+            self.link = discord.ui.Button(label="Open full output", url=paste.url)
+            self.add_item(self.link)
+            if self.cog.bot.pastebin_client and self.cog.bot.pastebin_client.can_delete:
+                self.add_item(self.delete)
+
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
+        if interaction.user.id == self.author_id:
+            return True
+        await interaction.response.send_message("Only the person who ran this can use these buttons.", ephemeral=True)
+        return False
+
+    @discord.ui.button(label="Rerun", emoji="\N{CLOCKWISE RIGHTWARDS AND LEFTWARDS OPEN CIRCLE ARROWS}", style=discord.ButtonStyle.secondary)
+    async def rerun(self, interaction: discord.Interaction[Bot], _: discord.ui.Button) -> None:
+        if self.lock.locked():
+            await interaction.response.send_message("Still busy, one moment.", ephemeral=True)
+            return
+        if retry_after := self.cooldown.update_rate_limit():
+            await interaction.response.send_message(f"Try again in {retry_after:.0f}s.", ephemeral=True)
+            return
+
+        async with self.lock:
+            await interaction.response.defer()
+            output = await self.execute()
+            content, paste = await self.cog._format_codeblock(output, self.language, bin_it=True)  # noqa: SLF001
+            self.set_paste(paste)
+            await interaction.edit_original_response(
+                content=content,
+                view=self,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+
+    @discord.ui.button(label="Delete paste", emoji="\N{WASTEBASKET}\N{VARIATION SELECTOR-16}", style=discord.ButtonStyle.danger)
+    async def delete(self, interaction: discord.Interaction[Bot], _: discord.ui.Button) -> None:
+        if self.lock.locked():
+            await interaction.response.send_message("Still busy, one moment.", ephemeral=True)
+            return
+
+        async with self.lock:
+            await interaction.response.defer()
+            try:
+                async with asyncio.timeout(10):
+                    if interaction.client.pastebin_client is not None and self.paste is not None:
+                        await interaction.client.pastebin_client.delete_paste(self.paste)
+            except PastebinError, TimeoutError:
+                _log.warning("Could not delete paste", exc_info=True)
+                await interaction.followup.send("Couldn't delete the paste, try again.", ephemeral=True)
+                return
+
+            self.set_paste(None)
+
+            if interaction.message is not None:
+                body = interaction.message.content.rsplit("\n-# ", 1)[0]
+                await interaction.edit_original_response(content=f"{body}\n-# Paste deleted.", view=self)
+
+    async def on_error(self, interaction: discord.Interaction, error: Exception, _: discord.ui.Item) -> None:
+        _log.error("Run button failed", exc_info=error)
+        send = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
+        await send("Something went wrong.", ephemeral=True)
+
+    async def on_timeout(self) -> None:
+        # Link buttons keep working, so only drop the interactive ones
+        self.remove_item(self.rerun)
+        self.remove_item(self.delete)
+        if self.message:
+            with contextlib.suppress(discord.HTTPException):
+                await self.message.edit(view=self)
 
 
 class Developer(*DEPENDENCIES, commands.Cog):
@@ -231,28 +326,26 @@ class Developer(*DEPENDENCIES, commands.Cog):
         if language is None:
             raise commands.MissingRequiredArgument(commands.Parameter(name="language", kind=inspect.Parameter.POSITIONAL_ONLY))
 
-        inputs = flags.inputs or ""
-        compiler_flags = flags.compiler_flags.split(" ") if flags.compiler_flags else []
-        command_line_options = flags.command_line_options.split(" ") if flags.command_line_options else []
-        args = flags.args.split(" ") if flags.args else []
-
-        if language is None:
-            raise commands.MissingRequiredArgument(commands.Parameter(name="language", kind=inspect.Parameter.POSITIONAL_ONLY))
+        # Bundle the arguments so the Rerun button can repeat the exact same run
+        execute: functools.partial[CoroutineType[Any, Any, str]] = functools.partial(
+            execute_run,
+            self.bot.http_session,
+            language=language,
+            code=codeblock.content,
+            inputs=flags.inputs or "",
+            compiler_flags=flags.compiler_flags.split(" ") if flags.compiler_flags else [],
+            command_line_options=flags.command_line_options.split(" ") if flags.command_line_options else [],
+            args=flags.args.split(" ") if flags.args else [],
+            show_stats=flags.show_stats,
+        )
 
         async with ctx.typing():
-            output = await execute_run(
-                self.bot.http_session,
-                language=language,
-                code=codeblock.content,
-                inputs=inputs,
-                compiler_flags=compiler_flags,
-                command_line_options=command_line_options,
-                args=args,
-                show_stats=flags.show_stats,
-            )
+            output = await execute()
+            content, paste = await self._format_codeblock(output, language, bin_it=True)
 
-            codeblock_output = await self._format_codeblock(output, language, bin_it=True)
-            return await ctx.reply(codeblock_output, allowed_mentions=discord.AllowedMentions.none())
+        view = RunView(self, ctx.author.id, execute, language, paste)
+        view.message = await ctx.reply(content, view=view, allowed_mentions=discord.AllowedMentions.none())
+        return view.message
 
     @commands.command(extras={"examples": ["man printf", "man git-commit"]})
     async def man(
@@ -672,51 +765,50 @@ class Developer(*DEPENDENCIES, commands.Cog):
         )
         return await ctx.reply(embed=embed)
 
-    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: bool = False) -> str:
-        """Wrap output in a codeblock within Discord's 2000-char limit.
+    @overload
+    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: Literal[True]) -> tuple[str, Paste]: ...
 
-        If the output must be truncated and ``bin_it`` is True, the full output
-        is uploaded to Pastebin and linked below the codeblock.
-        """
+    @overload
+    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: Literal[False]) -> str: ...
+
+    async def _format_codeblock(self, content: str, lang: str = "", *, bin_it: bool = False) -> tuple[str, None] | tuple[str, Paste] | str:
+        """Return (message text, Paste or None), within Discord's 2000-char limit."""
         opening = f"```{lang}\n"
         closing = "\n```"
         suffix = "\n... [Output Truncated]"
 
-        # Keep `content` untouched so the paste doesn't get zero-width spaces
         escaped = re.sub(r"`+", lambda m: "`\u200b".join(m.group()), content)
         limit = 2000 - len(opening) - len(closing)
 
         if len(escaped) <= limit:
             return f"{opening}{escaped}{closing}"
 
-        paste_syntax = {
-            "py": "python",
-            "sh": "bash",
-            "js": "javascript",
-            "yml": "yaml",
-        }
-
+        paste = None
         footer = ""
         pastebin_client = self.bot.pastebin_client
         if bin_it and pastebin_client:
             try:
-                # Don't let retries or rate limiting stall the command
                 async with asyncio.timeout(10):
                     paste = await pastebin_client.create_paste(
                         content,
                         title="Command output",
-                        syntax=paste_syntax.get(lang.lower(), lang.lower()),
+                        syntax="text",
                     )
             except PastebinError, TimeoutError:
                 _log.warning("Could not upload output to Pastebin", exc_info=True)
                 footer = "\n-# Couldn't upload the full output."
             else:
-                # <...> stops Discord from generating a link preview
-                footer = f"\nFull output: <{paste.url}>"
+                if paste.expires_at:
+                    when = discord.utils.format_dt(paste.expires_at, "R")
+                    footer = f"\n-# Full output expires {when}"
+                else:
+                    footer = "\n-# Full output never expires"
 
-        # Reserve room for the footer so the whole message stays within 2000
         body = escaped[: limit - len(footer) - len(suffix)] + suffix
-        return f"{opening}{body}{closing}{footer}"
+        codeblock = f"{opening}{body}{closing}{footer}"
+        if bin_it and pastebin_client and paste:
+            return codeblock, paste
+        return codeblock
 
     @staticmethod
     def _int_to_base(n: int, base: int) -> str:
@@ -769,7 +861,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Encode plain text into Base64."""
         encoded = base64.b64encode(text.encode("utf-8")).decode("utf-8")
-        await ctx.send(await self._format_codeblock(encoded))
+        await ctx.send(await self._format_codeblock(encoded, bin_it=False))
 
     @base64_group.command(name="decode", extras={"examples": ["base64 decode aGVsbG8="]})
     async def base64_decode(
@@ -783,7 +875,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             # Handle missing padding automatically
             padded = text.strip() + "=" * (-len(text.strip()) % 4)
             decoded = base64.b64decode(padded).decode("utf-8")
-            await ctx.send(await self._format_codeblock(decoded))
+            await ctx.send(await self._format_codeblock(decoded, bin_it=False))
         except (binascii.Error, UnicodeDecodeError) as e:
             await ctx.send(f"Failed to decode Base64: `{e}`", ephemeral=True)
 
@@ -806,7 +898,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Percent-encode a string for safe inclusion in URLs."""
         encoded = urllib.parse.quote(text, safe="")
-        await ctx.send(await self._format_codeblock(encoded))
+        await ctx.send(await self._format_codeblock(encoded, bin_it=False))
 
     @url_group.command(name="decode", extras={"examples": ["url decode hello%20world"]})
     async def url_decode(
@@ -817,7 +909,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
     ) -> None:
         """Decode a percent-encoded URL component."""
         decoded = urllib.parse.unquote(text)
-        await ctx.send(await self._format_codeblock(decoded))
+        await ctx.send(await self._format_codeblock(decoded, bin_it=False))
 
     @commands.command(
         name="json",
@@ -834,7 +926,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
         try:
             parsed = json.loads(cleaned)
             formatted = json.dumps(parsed, indent=2, ensure_ascii=False)
-            await ctx.send(await self._format_codeblock(formatted, "json"))
+            await ctx.send(await self._format_codeblock(formatted, "json", bin_it=False))
         except json.JSONDecodeError as e:
             await ctx.send(
                 f"**Invalid JSON:** `{e.msg}` at line `{e.lineno}`, column `{e.colno}`.",
@@ -897,7 +989,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             await ctx.send("No matches found.")
         else:
             count, output = result
-            await ctx.send(f"Found **{count}** match(es):\n{self._format_codeblock(output, 'py')}")
+            await ctx.send(f"Found **{count}** match(es):\n{self._format_codeblock(output, 'python', bin_it=False)}")
 
     @commands.command(name="base", extras={"examples": ["base FF 16 2", "base 1010 2 10"]})
     async def base_cmd(
@@ -912,7 +1004,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             clean_num = number.strip().replace("_", "")
             decimal_val = int(clean_num, from_base)
             converted = self._int_to_base(decimal_val, to_base)
-            await ctx.send(f"**Base {from_base}:** `{number}`\n**Base {to_base}:** {self._format_codeblock(converted)}")
+            await ctx.send(f"**Base {from_base}:** `{number}`\n**Base {to_base}:** {self._format_codeblock(converted, bin_it=False)}")
         except ValueError:
             await ctx.send(
                 f"`{number}` is not a valid integer in base **{from_base}**.",
@@ -936,14 +1028,14 @@ class Developer(*DEPENDENCIES, commands.Cog):
         html_escaped = html.escape(text, quote=True)
 
         if fmt == "python":
-            await ctx.send(await self._format_codeblock(py_escaped, "py"))
+            await ctx.send(await self._format_codeblock(py_escaped, "py", bin_it=False))
         elif fmt == "json":
-            await ctx.send(await self._format_codeblock(json_escaped, "json"))
+            await ctx.send(await self._format_codeblock(json_escaped, "json", bin_it=False))
         elif fmt == "html":
-            await ctx.send(await self._format_codeblock(html_escaped, "html"))
+            await ctx.send(await self._format_codeblock(html_escaped, "html", bin_it=False))
         else:
             output = f"# Python\n{py_escaped}\n\n# JSON\n{json_escaped}\n\n# HTML\n{html_escaped}"
-            await ctx.send(await self._format_codeblock(output, "py"))
+            await ctx.send(await self._format_codeblock(output, "py", bin_it=False))
 
     @commands.command(name="unescape", extras={"examples": ["unescape &lt;hello&gt;"]})
     async def unescape_cmd(
@@ -960,7 +1052,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             try:
                 res = json.loads(raw)
                 if isinstance(res, str):
-                    await ctx.send(await self._format_codeblock(res))
+                    await ctx.send(await self._format_codeblock(res, bin_it=False))
                     return
             except json.JSONDecodeError:
                 pass
@@ -970,7 +1062,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             escaped_quotes = raw.replace('"', '\\"')
             res = json.loads(f'"{escaped_quotes}"')
             if res != raw:
-                await ctx.send(await self._format_codeblock(res))
+                await ctx.send(await self._format_codeblock(res, bin_it=False))
                 return
         except json.JSONDecodeError:
             pass
@@ -981,7 +1073,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             with contextlib.suppress(json.JSONDecodeError):
                 res = raw.encode("utf-8").decode("unicode_escape")
 
-        await ctx.send(await self._format_codeblock(res))
+        await ctx.send(await self._format_codeblock(res, bin_it=False))
 
     async def cog_load(self) -> None:
         """Load the cog and start the task."""

@@ -395,6 +395,10 @@ class PastebinClient:
         """Pastes you can still create locally in the current 24h window."""
         return self._quota.remaining
 
+    @property
+    def can_delete(self) -> bool:
+        return bool(self._user_key or self._username)
+
     def _get_session(self) -> aiohttp.ClientSession:
         if self._closed:
             msg = "Client is closed"

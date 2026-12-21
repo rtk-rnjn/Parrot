@@ -1107,7 +1107,9 @@ def cve_items(label: str, chunk: Sequence[CveRecord], number: int, pages: int, t
         header(f"Security: {label}", subtitle),
         discord.ui.Separator(),
         discord.ui.TextDisplay("\n\n".join(lines)),
-        discord.ui.TextDisplay("-# Source: National Vulnerability Database. Newest first. Check nodejs.org/en/blog/vulnerability for security releases."),
+        discord.ui.TextDisplay(
+            "-# Source: National Vulnerability Database. Newest first. Check nodejs.org/en/blog/vulnerability for security releases."
+        ),
     )
 
 

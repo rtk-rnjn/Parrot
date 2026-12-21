@@ -1240,7 +1240,11 @@ def doc_items(source: DocSource, lookup: DocLookup, info: RustdocInfo | None, ur
     notes = discord.ui.TextDisplay("\n".join(f"\N{WARNING SIGN} {note}" for note in info.notes)) if info and info.notes else None
     signature = discord.ui.TextDisplay(f"```rust\n{info.signature}\n```") if info and info.signature else None
     example = discord.ui.TextDisplay(f"**Example**\n```rust\n{truncate(info.example, 500)}\n```") if info and info.example else None
-    groups = discord.ui.TextDisplay("\n".join(f"**{label}**\n{pack(list(names), 280)}" for label, names in info.groups[:4])) if info and info.groups else None
+    groups = (
+        discord.ui.TextDisplay("\n".join(f"**{label}**\n{pack(list(names), 280)}" for label, names in info.groups[:4]))
+        if info and info.groups
+        else None
+    )
     related_lines = [f"\N{BULLET} [`{r.path}`]({r.url}) \N{EM DASH} *{r.kind}*" for r in lookup.related[:4]]
     related = discord.ui.TextDisplay("**Also matches**\n" + "\n".join(related_lines)) if related_lines else None
     return collect(
@@ -1475,7 +1479,9 @@ def channel_items(
         ),
         discord.ui.Separator(),
         discord.ui.TextDisplay("\n\n".join(lines)),
-        discord.ui.TextDisplay("-# Rust has no LTS: only the latest stable receives fixes. Upgrade with `rustup update`. Versions follow the fixed 6-week train."),
+        discord.ui.TextDisplay(
+            "-# Rust has no LTS: only the latest stable receives fixes. Upgrade with `rustup update`. Versions follow the fixed 6-week train."
+        ),
     )
 
 
@@ -1495,7 +1501,9 @@ def recent_releases_items(rows: Sequence[tuple[str, str]], *, estimated: bool) -
 
 
 def whatsnew_items(version: str, iso: str, chunk: Sequence[tuple[str, list[str]]], url: str) -> list[discord.ui.Item]:
-    blocks = [discord.ui.TextDisplay(f"**{safe(name, 60)}**\n" + "\n".join(f"\N{BULLET} {bullet}" for bullet in bullets[:4])) for name, bullets in chunk]
+    blocks = [
+        discord.ui.TextDisplay(f"**{safe(name, 60)}**\n" + "\n".join(f"\N{BULLET} {bullet}" for bullet in bullets[:4])) for name, bullets in chunk
+    ]
     return collect(
         header(f"[Rust {version}]({url})", f"Release Notes{DOT}{dated(iso)}"),
         discord.ui.Separator(),

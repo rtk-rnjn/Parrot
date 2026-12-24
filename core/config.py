@@ -24,6 +24,11 @@ RESTRICTED_MODE = os.getenv("RESTRICTED_MODE", "False").lower() in (
 )
 LAVALINK_PASSWORD = os.getenv("LAVALINK_SERVER_PASSWORD", "youshallnotpass")
 OWNER_ID = os.getenv("OWNER_ID")
+ENABLE_DATABASE_LISTENERS = os.getenv("ENABLE_DATABASE_LISTENERS", "False").lower() in (
+    "true",
+    "1",
+    "yes",
+)
 
 os.environ["JISHAKU_HIDE"] = "True"
 os.environ["JISHAKU_NO_UNDERSCORE"] = "True"

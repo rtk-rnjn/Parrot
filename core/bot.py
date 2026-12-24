@@ -33,6 +33,7 @@ from version_manager import version_manager
 
 from .config import (
     DISCORD_BOT_TOKEN,
+    ENABLE_DATABASE_LISTENERS,
     LAVALINK_PASSWORD,
     LIMITED_MEMORY,
     LOADABLE_COGS,
@@ -657,6 +658,10 @@ class Bot(commands.Bot):
             )
 
     def _start_database_listeners(self) -> None:
+        if not ENABLE_DATABASE_LISTENERS:
+            _log.info("Database listeners are disabled.")
+            return
+
         self._database_listener_tasks = [
             self.loop.create_task(
                 self.__start_mongodb_listener(),

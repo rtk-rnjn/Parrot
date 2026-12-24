@@ -37,10 +37,6 @@ class AgendaEntry:
 
 
 def month_grid(year: int, month: int, *, today: dt.date, marked_days: set[int]) -> str:
-    """Render a Sunday-first month as a code block.
-
-    Today is wrapped in brackets and days with tasks or reminders carry a dot.
-    """
     title = f"{calendar.month_name[month]} {year}".center(len(WEEKDAYS) * 4).rstrip()
     header = "".join(f" {name} " for name in WEEKDAYS)
 
@@ -56,8 +52,6 @@ def month_grid(year: int, month: int, *, today: dt.date, marked_days: set[int]) 
 
 
 class AgendaPanel(BaseLayoutView):
-    """Month calendar combining to-do due dates and reminders, with a day agenda."""
-
     def __init__(self, *, cog: Agenda, author: discord.User | discord.Member) -> None:
         super().__init__(author=author)
         self.cog = cog

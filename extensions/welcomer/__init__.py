@@ -46,7 +46,6 @@ def _font(path: Path, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont
     try:
         return ImageFont.truetype(str(path), size)
     except OSError:
-        # Pillow >= 10.1 can scale its built-in font.
         return ImageFont.load_default(size=size)
 
 
@@ -58,7 +57,6 @@ def _fit_text(
     start: int,
     minimum: int = 30,
 ) -> tuple[ImageFont.FreeTypeFont | ImageFont.ImageFont, str]:
-    """Shrink the font until `text` fits, then fall back to truncation."""
     for size in range(start, minimum - 1, -2):
         font = _font(path, size)
         if draw.textlength(text, font=font) <= max_width:
@@ -78,7 +76,6 @@ def _tracked_text(
     fill: tuple[int, ...],
     tracking: int = 6,
 ) -> None:
-    """Draw text with letter spacing (for the small caps label)."""
     x, y = xy
     for char in text:
         draw.text((x, y), char, font=font, fill=fill, anchor="ls")
@@ -86,7 +83,6 @@ def _tracked_text(
 
 
 def _circle_crop(image: Image.Image, size: int) -> Image.Image:
-    """Square-fit and crop to an anti-aliased circle."""
     image = ImageOps.fit(image.convert("RGBA"), (size, size), Image.Resampling.LANCZOS)
     mask = Image.new("L", (size * 4, size * 4), 0)
     ImageDraw.Draw(mask).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
@@ -131,7 +127,6 @@ def _make_background(accent: tuple[int, int, int], background: bytes | None) -> 
         mask,
     ).convert("RGBA")
 
-    # Soft glow behind the avatar.
     glow = Image.new("RGBA", CARD_SIZE, (0, 0, 0, 0))
     cx, cy = 190, height // 2
     ImageDraw.Draw(glow).ellipse((cx - 170, cy - 170, cx + 170, cy + 170), fill=(*accent, 150))
@@ -149,14 +144,12 @@ def render_card(
     avatar: bytes,
     background: bytes | None = None,
 ) -> io.BytesIO:
-    """Render the welcome / goodbye banner and return it as a PNG buffer."""
     width, height = CARD_SIZE
     accent_rgb = _rgb(accent)
     light_accent = tuple(min(255, int(c + (255 - c) * 0.45)) for c in accent_rgb)
 
     canvas = _make_background(accent_rgb, background)
 
-    # Glass panel
     margin = 28
     canvas = _translucent_rounded(
         canvas,
@@ -167,7 +160,6 @@ def render_card(
         width=2,
     )
 
-    # Avatar with accent ring
     avatar_size, ring = 210, 10
     ring_size = avatar_size + ring * 2
     ax = 75
@@ -182,7 +174,6 @@ def render_card(
     with Image.open(io.BytesIO(avatar)) as raw:
         canvas.alpha_composite(_circle_crop(raw, avatar_size), (ax + ring, ay + ring))
 
-    # Text block
     draw = ImageDraw.Draw(canvas)
     tx = ax + ring_size + 50
     max_text_width = width - tx - margin - 30
@@ -215,7 +206,6 @@ def render_card(
         anchor="ls",
     )
 
-    # Member-count pill
     pill_font = _font(FONT_BOLD, 22)
     pill_w = int(draw.textlength(pill, font=pill_font)) + 44
     pill_box = (tx, 258, tx + pill_w, 302)
@@ -325,7 +315,6 @@ class Welcomer(commands.Cog):
 
         text = self._format_message(message, member)
 
-        # Degrade gracefully if the bot lacks permissions for the chosen style.
         style = style or "card"
         if style == "card" and not (perms.attach_files and perms.embed_links):
             style = "embed"

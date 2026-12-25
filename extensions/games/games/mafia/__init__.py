@@ -72,8 +72,8 @@ def phase_context(phase: Phase) -> str:
         Phase.ROLE_ASSIGNMENT: "Your role has been assigned privately.",
         Phase.NIGHT: "It is nighttime. Eligible roles submit private actions; Mafia attackers must agree unanimously.",
         Phase.DAY: "Discuss what happened during the night. Share suspicions, defend yourself, and compare leads.",
-        Phase.ACCUSATION: "Press **Accuse** to put a suspect on trial. Another living player must **Second** the accusation.",
-        Phase.DEFENSE: "The accuser makes their case and the accused defends themselves in chat before the trial vote.",
+        Phase.ACCUSATION: "Every living player presses **Accuse** and names two suspects. The most-named goes on trial.",
+        Phase.DEFENSE: "The lead accuser makes their case and the accused defends themselves in chat before the trial vote.",
         Phase.VOTING: "Vote **Guilty** or **Not Guilty** on the accused player. Everyone alive votes; a revealed Mayor counts double.",
         Phase.EXECUTION: "The verdict is being carried out. Please wait for the outcome.",
         Phase.GAME_OVER: "The game has ended.",
@@ -402,8 +402,8 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 "the Town discusses, accuses, puts suspects on trial, and votes Guilty or Not Guilty.\n\n"
                 "**Night:** eligible roles submit private actions. Mafia attackers must agree unanimously.\n"
                 "**Day:** the Moderator only reports who died (never roles or causes) and players debate.\n"
-                "**Accusation & Defense:** accuse a suspect, get a second, hear both sides.\n"
-                "**Trial Voting:** everyone alive votes Guilty or Not Guilty. Acquittals start another accusation round.\n\n"
+                "**Accusation & Defense:** everyone names two suspects, then the most-named stands trial.\n"
+                "**Trial Voting:** everyone alive votes Guilty or Not Guilty. After an acquittal the runner-up stands trial.\n\n"
                 "Town wins when Mafia and Serial Killer threats are gone. Mafia wins at parity. The Jester wins if voted Guilty."
             ),
             PHASE_COLOURS[Phase.DAY.value],
@@ -431,9 +431,9 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             "**Detective**\nThe Detective gets investigations equal to the starting Mafia count. Results are private (the Godfather appears Town), "
             "so the Detective has to convince the Town without proof.\n\n"
             "**Hard Mode**\nThe Moderator only announces who died. Roles, causes of death, saves and kills stay secret until the game ends.\n\n"
-            "**Accusation, Defense & Trial**\nAfter Day discussion, any living player may accuse a suspect (unless protected that day). "
-            "Another player must **Second** it to trigger Defense and a **Guilty / Not Guilty** trial vote. "
-            "Everyone alive votes; a revealed Mayor counts double. Not Guilty spares the accused and opens another accusation round.\n\n"
+            "**Accusation, Defense & Trial**\nAfter Day discussion, every living player names two suspects (protected players excluded). "
+            "The most-named goes to Defense and a **Guilty / Not Guilty** trial vote. "
+            "Everyone alive votes; a revealed Mayor counts double. Not Guilty spares the accused and puts the second most-named on trial.\n\n"
             "**Extra Roles**\n**Vigilante** has 1 shot and dies of guilt if they shoot non-Mafia. **Grandma** cannot be killed at night and "
             "counter-kills any night visitor. **Informant** privately knows who the Mafia are. **Cupid** binds 2 Lovers on Night 1 (if one dies, "
             "the other dies of heartbreak). **Peeping-Tom** learns exact roles at night, but peeking on Mafia or their target alerts the Mafia. "
@@ -508,7 +508,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             game.night_number += 1
             game.accuser_id = None
             game.accused_id = None
-            game.seconder_id = None
             game.trials_today = 0
         elif phase == Phase.DAY:
             game.day_number += 1
@@ -520,7 +519,8 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         elif phase == Phase.ACCUSATION:
             game.accuser_id = None
             game.accused_id = None
-            game.seconder_id = None
+            game.accusation_ballots.clear()
+            game.trial_queue.clear()
             if previous_phase == Phase.DAY:
                 game.trials_today = 0
         elif phase == Phase.DEFENSE:
@@ -576,12 +576,12 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                     self.change_phase_locked(game, Phase.ACCUSATION)
                     announcement = MafiaModerator.accusation_open(game)
                 elif game.phase == Phase.ACCUSATION:
-                    accused = game.players.get(game.accused_id) if game.accused_id is not None else None
-                    accuser = game.players.get(game.accuser_id) if game.accuser_id is not None else None
-                    seconder = game.players.get(game.seconder_id) if game.seconder_id is not None else None
-                    if accused is not None and accused.alive and accuser is not None and seconder is not None:
+                    summary = MafiaModerator.accusation_tally(game)
+                    MafiaEngine.build_trial_queue(game)
+                    if MafiaEngine.next_trial(game):
                         self.change_phase_locked(game, Phase.DEFENSE)
-                        announcement = MafiaModerator.defense_open(accuser, accused, seconder)
+                        accuser, accused = game.players[game.accuser_id], game.players[game.accused_id]
+                        announcement = f"{summary}\n\n{MafiaModerator.defense_open(accuser, accused)}"
                     else:
                         announcement = MafiaModerator.accusation_lapsed(game)
                         self.change_phase_locked(game, Phase.NIGHT)
@@ -610,12 +610,13 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                         announcement = verdict_text
                     else:
                         game.trials_today += 1
-                        if game.trials_today < game.config.max_trials_per_day:
-                            self.change_phase_locked(game, Phase.ACCUSATION)
-                            announcement = MafiaModerator.accusation_open(game, after_acquittal=True, verdict_summary=verdict_text)
+                        if game.trials_today < game.config.max_trials_per_day and MafiaEngine.next_trial(game):
+                            self.change_phase_locked(game, Phase.DEFENSE)
+                            accuser, accused = game.players[game.accuser_id], game.players[game.accused_id]
+                            announcement = f"{verdict_text}\n\n{MafiaModerator.defense_open(accuser, accused)}"
                         else:
                             self.change_phase_locked(game, Phase.NIGHT)
-                            announcement = f"{verdict_text}\nThe daily trial limit has been reached.\n\n{MafiaModerator.night_start(game)}"
+                            announcement = f"{verdict_text}\nNo more suspects to try today.\n\n{MafiaModerator.night_start(game)}"
                 elif game.phase == Phase.EXECUTION:
                     eliminations, _ = MafiaEngine.execute_pending(game)
                     eliminated_players = eliminations
@@ -861,7 +862,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     def status_view(self, game: GameState) -> discord.ui.LayoutView:
         return MafiaStatusView(self, game)
 
-    def status_content(self, game: GameState) -> tuple[str, str, int]:  # noqa: PLR0912
+    def status_content(self, game: GameState) -> tuple[str, str, int]:
         alive_count = sum(player.alive for player in game.players.values())
         roster = "\n".join(
             f"{'\N{LARGE GREEN CIRCLE}' if player.alive else '\N{SKULL}'} {self._player_label(player)}" for player in game.players.values()
@@ -904,19 +905,12 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             required = humans // 2 + 1
             details.append(f"**Skip discussion:** {len(game.skip_discussion_votes)}/{required} human votes")
         elif game.phase == Phase.ACCUSATION:
-            accused = game.players.get(game.accused_id) if game.accused_id is not None else None
-            accuser = game.players.get(game.accuser_id) if game.accuser_id is not None else None
-            if accused and accuser:
-                details.append(f"**Pending accusation:** {self._player_label(accuser)} accused {self._player_label(accused)} (awaiting a second)")
-            else:
-                details.append(f"**Trial round:** {game.trials_today + 1}/{game.config.max_trials_per_day} \N{MIDDLE DOT} No accusation yet")
+            details.append(f"**Accusations submitted:** {len(game.accusation_ballots)}/{alive_count}")
         elif game.phase == Phase.DEFENSE:
             accused = game.players.get(game.accused_id) if game.accused_id is not None else None
             accuser = game.players.get(game.accuser_id) if game.accuser_id is not None else None
-            seconder = game.players.get(game.seconder_id) if game.seconder_id is not None else None
             if accused and accuser:
-                sec_text = f", seconded by {self._player_label(seconder)}" if seconder else ""
-                details.append(f"**On trial:** {self._player_label(accused)} (accused by {self._player_label(accuser)}{sec_text})")
+                details.append(f"**On trial:** {self._player_label(accused)} (lead accuser: {self._player_label(accuser)})")
         elif game.phase == Phase.VOTING:
             accused = game.players.get(game.accused_id) if game.accused_id is not None else None
             if accused:
@@ -1102,9 +1096,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         if game is None or game.phase != Phase.ACCUSATION or player is None or not player.alive or player.is_bot:
             await self.send_notice(interaction, "Only living human players can make an accusation right now.")
             return
-        if game.accused_id is not None:
-            await self.send_notice(interaction, "An accusation is already on the table; second it or wait.")
-            return
         targets = MafiaEngine.valid_accuse_targets(game, player.user_id)
         if not targets:
             await self.send_notice(interaction, "There are no valid players to accuse right now.")
@@ -1112,46 +1103,20 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         view = self.track_view(game_id, AccuseView(self, game_id, player.user_id, targets))
         await interaction.response.send_message(view=view, ephemeral=True)
 
-    async def process_accusation(self, interaction: discord.Interaction, game_id: str, target_id: int) -> None:
+    async def process_accusation(self, interaction: discord.Interaction, game_id: str, target_ids: list[int]) -> None:
         game = self.games.get(game_id)
         if game is None:
             await self.send_notice(interaction, "This game has ended.")
             return
         try:
             async with game.lock:
-                MafiaEngine.accuse(game, interaction.user.id, target_id)
-                accuser = game.players[interaction.user.id]
-                accused = game.players[target_id]
-                token = game.phase_token
-                has_bots = any(p.is_bot and p.alive and p.user_id not in {accuser.user_id, accused.user_id} for p in game.alive_players)
-        except ValueError as error:
-            await self.send_notice(interaction, str(error))
-            return
-        await self.send_notice(interaction, f"You accused **{accused.name}**. Waiting for another player to second it.")
-        await self.announce(game, MafiaModerator.accusation_filed(accuser, accused))
-        await self.update_game_message(game)
-        if has_bots:
-            task = asyncio.create_task(self._bot_consider_second(game, token), name=f"mafia-bot-second:{game.game_id}")
-            self._reactive_tasks.add(task)
-            task.add_done_callback(self._reactive_tasks.discard)
-
-    async def process_second_accusation(self, interaction: discord.Interaction, game_id: str) -> None:
-        game = self.games.get(game_id)
-        if game is None:
-            await self.send_notice(interaction, "This game has ended.")
-            return
-        try:
-            async with game.lock:
-                MafiaEngine.second_accusation(game, interaction.user.id)
-                seconder = game.players[interaction.user.id]
-                accused = game.players[game.accused_id] if game.accused_id is not None else None
+                MafiaEngine.accuse(game, interaction.user.id, target_ids)
+                names = " and ".join(f"**{game.players[target_id].name}**" for target_id in target_ids)
                 self.signal_phase_if_ready(game)
         except ValueError as error:
             await self.send_notice(interaction, str(error))
             return
-        if accused is not None:
-            await self.send_notice(interaction, f"You seconded the accusation against **{accused.name}**.")
-            await self.announce(game, MafiaModerator.accusation_seconded(seconder, accused))
+        await self.send_notice(interaction, f"You accused {names}. You can change this until accusations close.")
         await self.update_game_message(game)
 
     async def submit_skip_defense(self, interaction: discord.Interaction, game_id: str) -> None:
@@ -1263,7 +1228,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             if all(user_id in game.night_actions or user_id in game.night_passed for user_id in eligible):
                 game.phase_event.set()
         elif game.phase == Phase.ACCUSATION:
-            if game.accused_id is not None and game.seconder_id is not None:
+            if all(player.user_id in game.accusation_ballots for player in game.alive_players):
                 game.phase_event.set()
         elif game.phase == Phase.VOTING and all(player.user_id in game.trial_votes for player in game.alive_players):
             game.phase_event.set()
@@ -1545,131 +1510,61 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             game.last_ai_reply_at = time.monotonic()
             await self._ai_react_to_chat(game, token, [speaker.user_id for speaker in speakers], None)
 
-    async def bot_accusation(self, game: GameState, token: int) -> None:  # noqa: PLR0912, PLR0915
-        """Let bots make an accusation if humans do not jump in first, then consider seconding."""
+    async def bot_accusation(self, game: GameState, token: int) -> None:
+        """Have every living bot name two suspects."""
         await asyncio.sleep(min(6.0, game.config.accusation_seconds / 4))
         candidates: list[tuple[BotViewSnapshot, list[PlayerState]]] = []
-        fallback_bots: list[PlayerState] = []
+        pools: dict[int, list[PlayerState]] = {}
         async with game.lock:
             if token != game.phase_token or game.phase != Phase.ACCUSATION:
-                return
-            if game.accused_id is not None:
                 return
             public = build_public_snapshot(game) if self._use_ai(game) else None
             for player in game.alive_players:
                 if not player.is_bot:
                     continue
                 targets = MafiaEngine.valid_accuse_targets(game, player.user_id)
+                required = min(2, len(targets))
                 if player.role in MAFIA_ROLES:
-                    targets = [t for t in targets if t.role not in MAFIA_ROLES] or targets
+                    preferred_targets = [t for t in targets if t.role not in MAFIA_ROLES]
+                    targets = preferred_targets if len(preferred_targets) >= required else targets
                 if game.lovers is not None and player.user_id in game.lovers:
                     partner_id = game.lovers[1] if game.lovers[0] == player.user_id else game.lovers[0]
-                    targets = [t for t in targets if t.user_id != partner_id] or targets
+                    preferred_targets = [t for t in targets if t.user_id != partner_id]
+                    targets = preferred_targets if len(preferred_targets) >= required else targets
                 if not targets:
                     continue
-                fallback_bots.append(player)
+                pools[player.user_id] = targets
                 if public is not None and (snap := build_snapshot(game, player, public=public)) is not None:
                     candidates.append((snap, targets))
 
-        ai_pick = await self.ai.choose_accusation(candidates) if candidates else None
+        ai_picks = await self.ai.choose_accusations(candidates) if candidates else {}
 
-        accuser_player: PlayerState | None = None
-        accused_player: PlayerState | None = None
-        async with game.lock:
-            if token != game.phase_token or game.phase != Phase.ACCUSATION or game.accused_id is not None:
-                return
-            accuser_id: int | None = None
-            target_id: int | None = None
-            if ai_pick is not None:
-                bot_id, ai_target, note = ai_pick
-                self._record_ai_note(game, bot_id, note)
-                valid_ids = {t.user_id for t in MafiaEngine.valid_accuse_targets(game, bot_id)}
-                if ai_target.user_id in valid_ids:
-                    accuser_id = bot_id
-                    target_id = ai_target.user_id
-
-            if accuser_id is None and fallback_bots:
-                rng = seeded_rng(game, "accuse")
-                accuser = rng.choice(fallback_bots)
-                valid = MafiaEngine.valid_accuse_targets(game, accuser.user_id)
-                preferred = self.bot_discussion_target(game, accuser, game.discussion_focus or "evidence")
-                chosen = preferred if preferred in valid else (rng.choice(valid) if valid else None)
-                if chosen is not None:
-                    accuser_id = accuser.user_id
-                    target_id = chosen.user_id
-
-            if accuser_id is not None and target_id is not None:
-                MafiaEngine.accuse(game, accuser_id, target_id)
-                accuser_player = game.players[accuser_id]
-                accused_player = game.players[target_id]
-
-        if accuser_player is not None and accused_player is not None:
-            await self.announce(game, MafiaModerator.accusation_filed(accuser_player, accused_player))
-            await self.update_game_message(game)
-            await self._bot_consider_second(game, token)
-
-    async def _bot_consider_second(self, game: GameState, token: int) -> None:  # noqa: PLR0912
-        """Let an eligible living bot second a pending accusation after a brief human window."""
-        await asyncio.sleep(min(4.0, game.config.accusation_seconds / 5))
-        candidates: list[BotViewSnapshot] = []
-        fallback_bots: list[PlayerState] = []
-        accuser_name = ""
-        accused_name = ""
-        accused_id: int | None = None
-        accused_is_mafia = False
         async with game.lock:
             if token != game.phase_token or game.phase != Phase.ACCUSATION:
                 return
-            if game.accused_id is None or game.accuser_id is None or game.seconder_id is not None:
-                return
-            accuser = game.players.get(game.accuser_id)
-            accused = game.players.get(game.accused_id)
-            if accuser is None or accused is None or not accused.alive:
-                return
-            accuser_name = accuser.name
-            accused_name = accused.name
-            accused_id = accused.user_id
-            accused_is_mafia = accused.role in MAFIA_ROLES
-            public = build_public_snapshot(game) if self._use_ai(game) else None
-            for player in game.alive_players:
-                if not player.is_bot or player.user_id in {game.accuser_id, game.accused_id}:
+            for bot_id, pool in pools.items():
+                bot_player = game.players[bot_id]
+                if not bot_player.alive:
                     continue
-                fallback_bots.append(player)
-                if public is not None and (snap := build_snapshot(game, player, public=public)) is not None:
-                    candidates.append(snap)
-
-        if not fallback_bots:
-            return
-
-        ai_second = await self.ai.decide_second(candidates, accuser_name=accuser_name, accused_name=accused_name) if candidates else None
-
-        seconder_player: PlayerState | None = None
-        accused_player: PlayerState | None = None
-        async with game.lock:
-            if token != game.phase_token or game.phase != Phase.ACCUSATION:
-                return
-            if game.accused_id is None or game.seconder_id is not None:
-                return
-            seconder_id: int | None = None
-            if ai_second is not None:
-                bot_id, note = ai_second
+                required = MafiaEngine.accusations_required(game, bot_id)
+                valid_ids = {t.user_id for t in MafiaEngine.valid_accuse_targets(game, bot_id)}
+                ai_targets, note = ai_picks.get(bot_id, ([], None))
                 self._record_ai_note(game, bot_id, note)
-                if bot_id in game.players and game.players[bot_id].alive and bot_id not in {game.accuser_id, game.accused_id}:
-                    seconder_id = bot_id
-            if seconder_id is None:
-                non_lovers = [
-                    b for b in fallback_bots if not (game.lovers is not None and b.user_id in game.lovers and accused_id in game.lovers)
-                ] or fallback_bots
-                preferred = [b for b in non_lovers if not (accused_is_mafia and b.role in MAFIA_ROLES)] or non_lovers
-                seconder_id = seeded_rng(game, "second").choice(preferred).user_id
-            MafiaEngine.second_accusation(game, seconder_id)
-            seconder_player = game.players[seconder_id]
-            accused_player = game.players.get(game.accused_id)
+                chosen = [t.user_id for t in ai_targets if t.user_id in valid_ids]
+                if len(chosen) != required:
+                    rng = seeded_rng(game, "accuse", bot_id)
+                    options = [t.user_id for t in pool if t.user_id in valid_ids]
+                    rng.shuffle(options)
+                    preferred = self.bot_discussion_target(game, bot_player, game.discussion_focus or "evidence")
+                    if preferred is not None and preferred.user_id in options:
+                        options.remove(preferred.user_id)
+                        options.insert(0, preferred.user_id)
+                    options += sorted(valid_ids.difference(options))
+                    chosen = options[:required]
+                MafiaEngine.accuse(game, bot_id, chosen)
             self.signal_phase_if_ready(game)
 
-        if seconder_player is not None and accused_player is not None:
-            await self.announce(game, MafiaModerator.accusation_seconded(seconder_player, accused_player))
-            await self.update_game_message(game)
+        await self.update_game_message(game)
 
     async def bot_defense_speeches(self, game: GameState, token: int) -> None:
         """Deliver AI prosecution/defense statements when the accuser or accused is a bot."""
@@ -1774,11 +1669,9 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                     results = known_results(game, player.user_id)
                     if player.user_id == accused.user_id:
                         guilty = player.role == Role.JESTER
-                    elif player.user_id == game.accuser_id:
-                        guilty = True
                     elif player.role in MAFIA_ROLES and accused.role in MAFIA_ROLES:
                         guilty = False
-                    elif (player.role == Role.INFORMANT and accused.role in MAFIA_ROLES) or results.get(accused.name) in _MAFIA_RESULTS:
+                    elif accused.user_id in game.accusation_ballots.get(player.user_id, ()) or (player.role == Role.INFORMANT and accused.role in MAFIA_ROLES) or results.get(accused.name) in _MAFIA_RESULTS:
                         guilty = True
                     else:
                         guilty = seeded_rng(game, "trial_vote", player.user_id).random() < 0.55  # noqa: PLR2004

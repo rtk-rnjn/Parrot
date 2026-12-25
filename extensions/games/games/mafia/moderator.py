@@ -79,7 +79,7 @@ class MafiaModerator:
             lines.append(f"**Acquittal:** The accused walks free. Opening accusation round **{trial_num}/{max_trials}**.")
         else:
             lines.append(f"**Discussion has closed.** Opening accusation round **{trial_num}/{max_trials}**.")
-        lines.append("- Press **Accuse** to put a suspect on trial. Another living player must press **Second Accusation**.")
+        lines.append("- Every living player presses **Accuse** and names **two** suspects. The most-named goes on trial.")
         if game.immune_from_vote_id is not None and game.immune_from_vote_id in game.players:
             immune = game.players[game.immune_from_vote_id]
             if immune.alive:
@@ -87,26 +87,23 @@ class MafiaModerator:
         return "\n".join(lines)
 
     @classmethod
-    def accusation_filed(cls, accuser: PlayerState, accused: PlayerState) -> str:
-        return (
-            f"\N{WHITE RIGHT POINTING BACKHAND INDEX} {cls._name(accuser)} formally accused {cls._name(accused)}.\n"
-            "Another living player must press **Second Accusation** to send them to trial."
-        )
-
-    @classmethod
-    def accusation_seconded(cls, seconder: PlayerState, accused: PlayerState) -> str:
-        return f"\N{RAISED HAND} {cls._name(seconder)} seconded the accusation against {cls._name(accused)}."
+    def accusation_tally(cls, game: GameState) -> str:
+        lines = ["**Accusations**"]
+        for voter_id, targets in game.accusation_ballots.items():
+            names = " and ".join(cls._name(game.players[target_id]) for target_id in targets)
+            lines.append(f"- {cls._name(game.players[voter_id])} accused {names}")
+        return "\n".join(lines)
 
     @classmethod
     def accusation_lapsed(cls, game: GameState) -> str:
-        return f"No accusation was seconded before the docket closed. Proceeding directly to **Night {game.night_number + 1}**."
+        return f"Nobody was accused before the docket closed. Proceeding directly to **Night {game.night_number + 1}**."
 
     @classmethod
-    def defense_open(cls, accuser: PlayerState, accused: PlayerState, seconder: PlayerState) -> str:
+    def defense_open(cls, accuser: PlayerState, accused: PlayerState) -> str:
         return (
             f"\N{SCALES}\N{VARIATION SELECTOR-16} **Court is in session.**\n"
             f"- **On Trial:** {cls._name(accused)}\n"
-            f"- **Accuser:** {cls._name(accuser)} (seconded by {cls._name(seconder)})\n"
+            f"- **Lead accuser:** {cls._name(accuser)}\n"
             "- Make your prosecution and defense statements in chat, then press **Proceed to Vote** or wait for the timer."
         )
 

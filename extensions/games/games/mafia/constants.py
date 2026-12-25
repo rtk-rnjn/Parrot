@@ -74,16 +74,16 @@ TUTORIAL_PAGES: Final[tuple[tuple[str, str], ...]] = (
         "\N{BLACK SUN WITH RAYS}\N{VARIATION SELECTOR-16} Day, Accusation & Trial",
         (
             "At dawn, the Moderator only reports **who died**: never their role, the cause, or any save. "
-            "Players work out what happened from the chat, claims and their own private results, then enter **Accusation**: accuse a suspect and get a **Second**. "
-            "The accuser and accused then make their case in **Defense** before everyone votes **Guilty** or **Not Guilty**."
+            "Players work out what happened from the chat, claims and their own private results, then enter **Accusation**: everyone names two suspects. "
+            "The lead accuser and the most-named player then make their case in **Defense** before everyone votes **Guilty** or **Not Guilty**."
         ),
     ),
     (
         "\N{BALLOT BOX WITH BALLOT}\N{VARIATION SELECTOR-16} Trial Voting & Acquittal",
         (
             "Everyone alive (including the accuser and accused) votes Guilty or Not Guilty. "
-            "A revealed Mayor's vote counts double. If voted Not Guilty, the accused is spared and a new accusation "
-            "round begins (up to the daily trial limit)."
+            "A revealed Mayor's vote counts double. If voted Not Guilty, the accused is spared and the second "
+            "most-named player stands trial."
         ),
     ),
     (

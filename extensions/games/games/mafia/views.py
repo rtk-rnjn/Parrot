@@ -105,14 +105,6 @@ class MafiaStatusView(discord.ui.LayoutView):
                         "\N{WHITE RIGHT POINTING BACKHAND INDEX}",
                         discord.ButtonStyle.primary,
                         self.accuse,
-                        disabled=game.accused_id is not None,
-                    ),
-                    make_button(
-                        "Second Accusation",
-                        "\N{RAISED HAND}",
-                        discord.ButtonStyle.danger,
-                        self.second_accusation,
-                        disabled=game.accused_id is None,
                     ),
                     make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role),
                 )
@@ -252,9 +244,6 @@ class MafiaStatusView(discord.ui.LayoutView):
     async def accuse(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.open_accuse_panel(interaction, self.game_id)
 
-    async def second_accusation(self, interaction: discord.Interaction[Bot]) -> None:
-        await self.cog.process_second_accusation(interaction, self.game_id)
-
     async def skip_defense(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.submit_skip_defense(interaction, self.game_id)
 
@@ -349,7 +338,7 @@ class AccuseView(discord.ui.LayoutView):
         container.add_item(
             discord.ui.TextDisplay(
                 f"## {PHASE_EMOJI[Phase.ACCUSATION.value]} Accuse a Player\n"
-                "Choose a living player to put on trial. Another player must second your accusation."
+                "Choose two living players you suspect. The most-named player goes on trial."
             )
         )
         container.add_item(discord.ui.ActionRow(AccuseSelect(cog, game_id, user_id, targets)))
@@ -360,7 +349,8 @@ class AccuseView(discord.ui.LayoutView):
 class AccuseSelect(discord.ui.Select):
     def __init__(self, cog: Mafia, game_id: str, user_id: int, targets: list[PlayerState]) -> None:
         options = [discord.SelectOption(label=player.name[:100], value=str(player.user_id)) for player in targets]
-        super().__init__(placeholder="Select a suspect to accuse", min_values=1, max_values=1, options=options)
+        required = min(2, len(options))
+        super().__init__(placeholder="Select your suspects", min_values=required, max_values=required, options=options)
         self.cog = cog
         self.game_id = game_id
         self.user_id = user_id
@@ -369,7 +359,7 @@ class AccuseSelect(discord.ui.Select):
         if interaction.user.id != self.user_id:
             await self.cog.send_notice(interaction, "This accusation panel belongs to another player.")
             return
-        await self.cog.process_accusation(interaction, self.game_id, int(self.values[0]))
+        await self.cog.process_accusation(interaction, self.game_id, [int(value) for value in self.values])
 
 
 class TutorialView(discord.ui.LayoutView):

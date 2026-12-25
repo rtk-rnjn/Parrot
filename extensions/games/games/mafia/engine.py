@@ -334,7 +334,8 @@ class GameState:
     discussion_focus: str | None = None
     accuser_id: int | None = None
     accused_id: int | None = None
-    seconder_id: int | None = None
+    accusation_ballots: dict[int, tuple[int, ...]] = field(default_factory=dict)
+    trial_queue: list[int] = field(default_factory=list)
     trials_today: int = 0
     immune_from_vote_id: int | None = None
     revealed_mayor_id: int | None = None
@@ -724,7 +725,11 @@ class MafiaEngine:
         return [player for player in game.alive_players if player.user_id not in (accuser_id, game.immune_from_vote_id)]
 
     @classmethod
-    def accuse(cls, game: GameState, accuser_id: int, target_id: int) -> None:
+    def accusations_required(cls, game: GameState, accuser_id: int) -> int:
+        return min(2, len(cls.valid_accuse_targets(game, accuser_id)))
+
+    @classmethod
+    def accuse(cls, game: GameState, accuser_id: int, target_ids: list[int]) -> None:
         if game.phase != Phase.ACCUSATION:
             msg = "Accusations can only be made during the Accusation phase."
             raise ValueError(msg)
@@ -732,36 +737,47 @@ class MafiaEngine:
         if accuser is None or not accuser.alive:
             msg = "Only living players can make an accusation."
             raise ValueError(msg)
-        if game.accused_id is not None:
-            msg = "An accusation is already on the table; second it or wait."
+        required = cls.accusations_required(game, accuser_id)
+        valid_ids = {player.user_id for player in cls.valid_accuse_targets(game, accuser_id)}
+        if len(target_ids) != required or len(set(target_ids)) != required or not valid_ids.issuperset(target_ids):
+            msg = f"Choose {required} different players who can be accused."
             raise ValueError(msg)
-        if target_id == game.immune_from_vote_id:
-            msg = "That player is under protection today and cannot be accused."
-            raise ValueError(msg)
-        target = game.players.get(target_id)
-        if target is None or not target.alive or target_id == accuser_id:
-            msg = "That is not a valid player to accuse."
-            raise ValueError(msg)
-        game.accuser_id = accuser_id
-        game.accused_id = target_id
-        game.seconder_id = None
+        game.accusation_ballots[accuser_id] = tuple(target_ids)
 
     @classmethod
-    def second_accusation(cls, game: GameState, seconder_id: int) -> None:
-        if game.phase != Phase.ACCUSATION:
-            msg = "Accusations can only be seconded during the Accusation phase."
-            raise ValueError(msg)
-        if game.accused_id is None or game.accuser_id is None:
-            msg = "There is no accusation to second yet."
-            raise ValueError(msg)
-        seconder = game.players.get(seconder_id)
-        if seconder is None or not seconder.alive:
-            msg = "Only living players can second an accusation."
-            raise ValueError(msg)
-        if seconder_id in {game.accuser_id, game.accused_id}:
-            msg = "Another player must second the accusation."
-            raise ValueError(msg)
-        game.seconder_id = seconder_id
+    def accusation_counts(cls, game: GameState) -> Counter[int]:
+        """Count how many living players named each living, unprotected suspect."""
+        alive = {player.user_id for player in game.alive_players}
+        return Counter(
+            target_id
+            for voter_id, targets in game.accusation_ballots.items()
+            if voter_id in alive
+            for target_id in targets
+            if target_id in alive and target_id != game.immune_from_vote_id
+        )
+
+    @classmethod
+    def build_trial_queue(cls, game: GameState) -> None:
+        """Queue the most-named suspects for trial, breaking ties randomly."""
+        counts = cls.accusation_counts(game)
+        ranked = sorted(counts)
+        random.Random(f"{game.game_id}:{game.day_number}").shuffle(ranked)
+        ranked.sort(key=lambda user_id: counts[user_id], reverse=True)
+        game.trial_queue = ranked[: game.config.max_trials_per_day]
+
+    @classmethod
+    def next_trial(cls, game: GameState) -> bool:
+        """Put the next queued suspect on trial. Returns False if there is none."""
+        while game.trial_queue:
+            accused_id = game.trial_queue.pop(0)
+            accused = game.players.get(accused_id)
+            accusers = [voter_id for voter_id, targets in game.accusation_ballots.items() if accused_id in targets and game.players[voter_id].alive]
+            if accused is None or not accused.alive or not accusers:
+                continue
+            game.accused_id = accused_id
+            game.accuser_id = random.Random(f"{game.game_id}:{game.day_number}:{accused_id}").choice(accusers)
+            return True
+        return False
 
     @classmethod
     def reveal_mayor(cls, game: GameState, user_id: int) -> None:
@@ -880,12 +896,12 @@ class MafiaEngine:
         for uid in deaths:
             game.night_actions.pop(uid, None)
             game.trial_votes.pop(uid, None)
+            game.accusation_ballots.pop(uid, None)
             if game.pending_execution == uid:
                 game.pending_execution = None
             if game.accused_id == uid:
                 game.accused_id = None
                 game.accuser_id = None
-                game.seconder_id = None
         return eliminations
 
     @staticmethod

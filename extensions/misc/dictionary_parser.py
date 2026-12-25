@@ -556,74 +556,80 @@ def _extract_trailing_derivatives(
     return remaining, derivatives
 
 
-def _parse_senses(body: str) -> list[SenseItem]:  # noqa: PLR0912
-    """Splits a POS block body into numbered senses (1, 2, 3...) and lettered
-    sub-senses (a, B, C... \N{EM DASH} noting uppercase B/C after periods in the dataset).
-    """
-    text = body.strip()
-    if not text:
-        return []
-
-    num_matches = list(re.finditer(r"(?:^|(?<=\s))(\d{1,2})\s+(?=[a-zA-Z\(])", text))
-
-    valid_matches: list[re.Match] = []
+def __find_numbered_matches(text: str) -> list[re.Match[str]]:
+    num_matches = re.finditer(r"(?:^|(?<=\s))(\d{1,2})\s+(?=[a-zA-Z\(])", text)
+    valid_matches: list[re.Match[str]] = []
     expected_num = 1
     for m in num_matches:
         num_val = int(m.group(1))
         if num_val == expected_num or (expected_num == 1 and num_val in (1, 2)):
             valid_matches.append(m)
             expected_num = num_val + 1
+    return valid_matches
 
-    raw_senses: list[tuple[str | None, str]] = []
+
+def __split_raw_senses(text: str) -> list[tuple[str | None, str]]:
+    valid_matches = __find_numbered_matches(text)
     if not valid_matches:
-        raw_senses.append((None, text))
-    else:
-        prefix = text[: valid_matches[0].start()].strip()
-        for idx, m in enumerate(valid_matches):
-            sense_num = m.group(1)
-            start_pos = m.end()
-            end_pos = valid_matches[idx + 1].start() if idx + 1 < len(valid_matches) else len(text)
-            chunk = text[start_pos:end_pos].strip()
-            if idx == 0 and prefix:
-                chunk = f"{prefix} {chunk}"
-            raw_senses.append((sense_num, chunk))
+        return [(None, text)]
 
-    parsed_senses: list[SenseItem] = []
-    for sense_num, chunk in raw_senses:
-        sub_matches = list(re.finditer(r"(?:^|\s+)([a-zA-Z])\s+(?=[A-Z\(a-z])", chunk))
-        valid_subs: list[re.Match] = []
-        expected_ord = ord("a")
-        for sm in sub_matches:
-            letter = sm.group(1).lower()
-            if ord(letter) == expected_ord:
-                valid_subs.append(sm)
-                expected_ord += 1
+    prefix = text[: valid_matches[0].start()].strip()
+    raw_senses: list[tuple[str | None, str]] = []
+    for idx, m in enumerate(valid_matches):
+        sense_num = m.group(1)
+        start_pos = m.end()
+        end_pos = valid_matches[idx + 1].start() if idx + 1 < len(valid_matches) else len(text)
+        chunk = text[start_pos:end_pos].strip()
+        if idx == 0 and prefix:
+            chunk = f"{prefix} {chunk}"
+        raw_senses.append((sense_num, chunk))
+    return raw_senses
 
-        if len(valid_subs) >= MAX_VALID_SUBS_COUNT:
-            lead_in = chunk[: valid_subs[0].start()].strip()
-            subs: list[tuple[str, str]] = []
-            for s_idx, sm in enumerate(valid_subs):
-                sub_letter = sm.group(1).lower()
-                s_start = sm.end()
-                s_end = valid_subs[s_idx + 1].start() if s_idx + 1 < len(valid_subs) else len(chunk)
-                sub_text = expand_inline_abbreviations(chunk[s_start:s_end].strip())
-                subs.append((sub_letter, sub_text))
-            parsed_senses.append(
-                SenseItem(
-                    number=sense_num,
-                    main_text=expand_inline_abbreviations(lead_in),
-                    subsenses=subs,
-                )
-            )
-        else:
-            parsed_senses.append(
-                SenseItem(
-                    number=sense_num,
-                    main_text=expand_inline_abbreviations(chunk),
-                )
-            )
 
-    return parsed_senses
+def __find_subsense_matches(chunk: str) -> list[re.Match[str]]:
+    sub_matches = re.finditer(r"(?:^|\s+)([a-zA-Z])\s+(?=[A-Z\(a-z])", chunk)
+    valid_subs: list[re.Match[str]] = []
+    expected_ord = ord("a")
+    for sm in sub_matches:
+        letter = sm.group(1).lower()
+        if ord(letter) == expected_ord:
+            valid_subs.append(sm)
+            expected_ord += 1
+    return valid_subs
+
+
+def __parse_sense_chunk(sense_num: str | None, chunk: str) -> SenseItem:
+    valid_subs = __find_subsense_matches(chunk)
+    if len(valid_subs) < MAX_VALID_SUBS_COUNT:
+        return SenseItem(
+            number=sense_num,
+            main_text=expand_inline_abbreviations(chunk),
+        )
+
+    lead_in = chunk[: valid_subs[0].start()].strip()
+    subs: list[tuple[str, str]] = []
+    for s_idx, sm in enumerate(valid_subs):
+        sub_letter = sm.group(1).lower()
+        s_start = sm.end()
+        s_end = valid_subs[s_idx + 1].start() if s_idx + 1 < len(valid_subs) else len(chunk)
+        sub_text = expand_inline_abbreviations(chunk[s_start:s_end].strip())
+        subs.append((sub_letter, sub_text))
+
+    return SenseItem(
+        number=sense_num,
+        main_text=expand_inline_abbreviations(lead_in),
+        subsenses=subs,
+    )
+
+
+def _parse_senses(body: str) -> list[SenseItem]:
+    """Splits a POS block body into numbered senses (1, 2, 3...) and lettered
+    sub-senses (a, B, C... \N{EM DASH} noting uppercase B/C after periods in the dataset).
+    """
+    text = body.strip()
+    if not text:
+        return []
+    return [__parse_sense_chunk(sense_num, chunk) for sense_num, chunk in __split_raw_senses(text)]
 
 
 def parse_dictionary_entry(raw_key: str, raw_value: str) -> ParsedDictionaryEntry:

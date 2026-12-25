@@ -31,6 +31,9 @@ MAX_BOTS = 5
 MAX_VOLUNTARY_DRAWS = 40
 BOT_DELAY: tuple[float, float] = (1.5, 3.0)
 
+_TWO_PLAYER_COUNT = 2
+_SWAP_HAND_VALUE = 7
+
 COLORS = {
     Color.red: (255, 69, 69),
     Color.yellow: (255, 199, 69),
@@ -1141,7 +1144,73 @@ class UNO:
         if not interaction.response.is_done():
             await interaction.response.defer()
 
-    async def apply_play(  # noqa: PLR0912
+    def __apply_wild_color(self, card: Card, color: Color | None, notes: list[str]) -> None:
+        if card.is_wild():
+            assert color is not None
+            self.wild_card_color_store = color
+            notes.append(f"Color is now {COLOR_EMOJI[color]}!")
+        else:
+            self.wild_card_color_store = None
+
+    def __apply_reverse(self, amount: int, notes: list[str]) -> int:
+        if self.draw_queue > 0:
+            notes.append("**No U!** The penalty bounces back.")
+
+        if amount % 2 == 0:
+            return 0
+
+        self.direction *= -1
+        notes.append("Direction is now reversed.")
+        # With two players a Reverse acts like a Skip (unless it is bouncing a penalty).
+        if len(self.active_hands) == _TWO_PLAYER_COUNT and self.draw_queue == 0:
+            return 1
+        return 0
+
+    def __apply_seven_o(
+        self,
+        hand: Hand,
+        cards: list[Card],
+        swap_with: Hand | None,
+        notes: list[str],
+    ) -> None:
+        value = cards[0].value
+        if value == _SWAP_HAND_VALUE and swap_with is not None and swap_with is not hand and swap_with.player not in self.always_skip:
+            hand.swap_with(swap_with)
+            notes.append(f"{hand.player.name} swaps hands with {swap_with.player.name}!")
+        elif value == 0:
+            for _ in range(len(cards)):
+                self._rotate_hands()
+            notes.append("Everyone passes their hand along!")
+
+    def __apply_card_effect(
+        self,
+        hand: Hand,
+        cards: list[Card],
+        swap_with: Hand | None,
+        notes: list[str],
+    ) -> int:
+        first = cards[0]
+        amount = len(cards)
+
+        if first.type in DRAW_AMOUNT:
+            self.draw_queue += DRAW_AMOUNT[first.type] * amount
+            self.draw_type = first.type
+            notes.append(f"Draw {self.draw_queue}!")
+            return 0
+
+        if first.type is CardType.reverse:
+            return self.__apply_reverse(amount, notes)
+
+        if first.type is CardType.skip:
+            notes.append("Skipped!")
+            return amount
+
+        if self.rule_set.seven_o and len(hand) > 0 and first.type is CardType.number:
+            self.__apply_seven_o(hand, cards, swap_with, notes)
+
+        return 0
+
+    async def apply_play(
         self,
         hand: Hand,
         cards: list[Card],
@@ -1161,49 +1230,12 @@ class UNO:
         if jumped_in:
             self._turn = self.hands.index(hand)
 
-        first = cards[0]
-        amount = len(cards)
-        steps = 1
         notes: list[str] = []
-
         played = _emojis(cards)
         content = f"{player.name} jumps in with {played}." if jumped_in else f"{player.name} plays {played}."
 
-        if first.is_wild():
-            assert color is not None
-            self.wild_card_color_store = color
-            notes.append(f"Color is now {COLOR_EMOJI[color]}!")
-        else:
-            self.wild_card_color_store = None
-
-        if first.type in DRAW_AMOUNT:
-            self.draw_queue += DRAW_AMOUNT[first.type] * amount
-            self.draw_type = first.type
-            notes.append(f"Draw {self.draw_queue}!")
-
-        elif first.type is CardType.reverse:
-            if self.draw_queue > 0:
-                notes.append("**No U!** The penalty bounces back.")
-
-            if amount % 2 == 1:
-                self.direction *= -1
-                notes.append("Direction is now reversed.")
-                # With two players a Reverse acts like a Skip (unless it is bouncing a penalty).
-                if len(self.active_hands) == 2 and self.draw_queue == 0:  # noqa: PLR2004
-                    steps += 1
-
-        elif first.type is CardType.skip:
-            steps += amount
-            notes.append("Skipped!")
-
-        elif self.rule_set.seven_o and len(hand) > 0 and first.type is CardType.number:
-            if first.value == 7 and swap_with is not None and swap_with is not hand and swap_with.player not in self.always_skip:  # noqa: PLR2004
-                hand.swap_with(swap_with)
-                notes.append(f"{player.name} swaps hands with {swap_with.player.name}!")
-            elif first.value == 0:
-                for _ in range(amount):
-                    self._rotate_hands()
-                notes.append("Everyone passes their hand along!")
+        self.__apply_wild_color(cards[0], color, notes)
+        steps = 1 + self.__apply_card_effect(hand, cards, swap_with, notes)
 
         if say_uno and len(hand) == 1:
             self.uno_safe.add(player)

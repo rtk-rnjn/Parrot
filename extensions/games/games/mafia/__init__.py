@@ -194,10 +194,10 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         resolved = message.reference.resolved if message.reference is not None else None
         if not isinstance(resolved, discord.Message):
             return None
-        match = _BOT_CHAT_RE.match(resolved.content)
-        if match is None:
+        chat_message_match = _BOT_CHAT_RE.match(resolved.content)
+        if chat_message_match is None:
             return None
-        return next((bot_player for bot_player in living_bots if bot_player.name == match["name"]), None)
+        return next((bot_player for bot_player in living_bots if bot_player.name == chat_message_match["name"]), None)
 
     async def _ai_react_to_chat(self, game: GameState, token: int, bot_ids: list[int], latest: tuple[str, str] | None) -> None:
         """Let one or two bots talk. ``latest`` is the human message to answer, or None for an unprompted follow-up."""

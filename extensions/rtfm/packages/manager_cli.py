@@ -132,10 +132,22 @@ _MUTATING_BINARIES: dict[str, frozenset[str]] = {
     "pkgsrc": frozenset({"pkg_add", "pkg_delete"}),
 }
 _GLOBAL_FLAGS = frozenset({"-y", "--yes", "--assumeyes", "-q", "--quiet", "--non-interactive"})
+_MUTATING_FLAGS = frozenset(
+    {
+        "--install",
+        "--remove",
+        "--purge",
+        "--upgrade",
+        "--update",
+        "--configure",
+        "--reinstall",
+        "--autoremove",
+    }
+)
+_LOCAL_DB_OPTIONS = frozenset({"-qs", "-qi", "-q", "--installed", "--upgradable"})
 
 
-def parse_manager_command(manager: str, raw_command: str) -> tuple[str, str]:  # noqa: PLR0912
-    """Translate common read-only manager CLI forms into a catalog operation."""
+def _tokenize_command(manager: str, raw_command: str) -> list[str]:
     try:
         parts = shlex.split(raw_command)
     except ValueError as error:
@@ -153,49 +165,47 @@ def parse_manager_command(manager: str, raw_command: str) -> tuple[str, str]:  #
     if not parts:
         msg = "Add a search or info operation and package name, for example `pm exec apt search ripgrep`."
         raise RegistryError(msg)
+    return parts
 
-    operation_token = parts.pop(0).casefold()
-    if operation_token in _MUTATING_OPERATIONS or operation_token in {
-        "--install",
-        "--remove",
-        "--purge",
-        "--upgrade",
-        "--update",
-        "--configure",
-        "--reinstall",
-        "--autoremove",
-    }:
+
+def _pacman_mutation_action(operation_token: str) -> str | None:
+    if not operation_token.startswith(("-s", "-r", "-u")) or operation_token in {"-ss", "-si"}:
+        return None
+    if "u" in operation_token:
+        return "upgrade"
+    if "y" in operation_token:
+        return "update"
+    if operation_token.startswith("-r"):
+        return "remove"
+    return "install"
+
+
+def _resolve_operation(manager: str, operation_token: str) -> str:
+    if operation_token in _MUTATING_OPERATIONS or operation_token in _MUTATING_FLAGS:
         raise MutationAttempt(operation_token.removeprefix("--"))
-    if manager == "pacman" and operation_token.startswith(("-s", "-r", "-u")) and operation_token not in {"-ss", "-si"}:
-        action = (
-            "upgrade"
-            if "u" in operation_token
-            else "update"
-            if "y" in operation_token
-            else "remove"
-            if operation_token.startswith("-r")
-            else "install"
-        )
+    if manager == "pacman" and (action := _pacman_mutation_action(operation_token)):
         raise MutationAttempt(action)
     if operation_token in _SEARCH or operation_token in _SEARCH_FLAGS.get(manager, frozenset()):
-        operation = "search"
-    elif operation_token in _INFO or operation_token in _INFO_FLAGS.get(manager, frozenset()):
-        operation = "info"
-    elif operation_token in {"-qs", "-qi", "-q", "--installed", "--upgradable"}:
+        return "search"
+    if operation_token in _INFO or operation_token in _INFO_FLAGS.get(manager, frozenset()):
+        return "info"
+    if operation_token in _LOCAL_DB_OPTIONS:
         msg = "That option reads a local package database. `pm exec` searches remote catalogs and cannot inspect an installed system."
         raise RegistryError(msg)
-    else:
-        msg = f"`{operation_token}` is not emulated. Use a manager's `search` or `info` command."
-        raise RegistryError(msg)
+    msg = f"`{operation_token}` is not emulated. Use a manager's `search` or `info` command."
+    raise RegistryError(msg)
 
+
+def _extract_query(manager: str, parts: list[str]) -> str:
     # Some managers wrap the operation in a binary name (for example
     # `xbps-query -Rs ripgrep`); after dropping that prefix, the flag above is
     # the operation and the remaining arguments are the package query.
     query_parts = [part for part in parts if not part.startswith("-")]
-    if manager == "nix" and query_parts and query_parts[0] == "nixpkgs":
-        query_parts.pop(0)
-    if manager == "nix" and query_parts and query_parts[0].startswith("nixpkgs#"):
-        query_parts[0] = query_parts[0].removeprefix("nixpkgs#")
+    if manager == "nix":
+        if query_parts and query_parts[0] == "nixpkgs":
+            query_parts.pop(0)
+        if query_parts and query_parts[0].startswith("nixpkgs#"):
+            query_parts[0] = query_parts[0].removeprefix("nixpkgs#")
     query = " ".join(query_parts).strip()
     if not query:
         msg = "Add a package name to search for, for example `pm exec apt search ripgrep`."
@@ -203,4 +213,12 @@ def parse_manager_command(manager: str, raw_command: str) -> tuple[str, str]:  #
     if len(query) > MAX_PACKAGE_NAME_LENGTH:
         msg = f"The package name must be between 1 and {MAX_PACKAGE_NAME_LENGTH} characters."
         raise RegistryError(msg)
+    return query
+
+
+def parse_manager_command(manager: str, raw_command: str) -> tuple[str, str]:
+    """Translate common read-only manager CLI forms into a catalog operation."""
+    parts = _tokenize_command(manager, raw_command)
+    operation = _resolve_operation(manager, parts.pop(0).casefold())
+    query = _extract_query(manager, parts)
     return operation, query

@@ -170,10 +170,10 @@ def to_snowflake(value: Any) -> int | None:
     if isinstance(value, bool):
         return None
     if isinstance(value, str):
-        match = _SNOWFLAKE.fullmatch(value.strip())
-        if match is None:
+        matched_pattern = _SNOWFLAKE.fullmatch(value.strip())
+        if matched_pattern is None:
             return None
-        value = int(match.group(1) or match.group(2))
+        value = int(matched_pattern.group(1) or matched_pattern.group(2))
     if isinstance(value, int) and value > 0:
         return value
     return None

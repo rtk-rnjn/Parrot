@@ -61,6 +61,7 @@ class MafiaModerator:
 
         alive_count = len(game.alive_players)
         sections.append(f"**Day Discussion is open.** ({alive_count} players remain \N{MIDDLE DOT} discuss leads or press **Skip Discussion**.)")
+        sections.append("Night roles: press **My Role** to read your private results.")
         return "\n\n".join(sections)
 
     @classmethod
@@ -179,5 +180,5 @@ class MafiaModerator:
         if winner == "Serial Killer":
             return "The Serial Killer is the last non-Survivor standing."
         if winner == "Cancelled":
-            return "The host cancelled the lobby."
+            return "The game was cancelled."
         return f"Game concluded: {winner}."

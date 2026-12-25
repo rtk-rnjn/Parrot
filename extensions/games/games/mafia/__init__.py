@@ -426,7 +426,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
         body = (
             "**Night & Unanimity**\nAll living Mafia attackers must choose the same target or their kill is forfeited. "
             "The Doctor saves one player (including themselves). The Jailer can roleblock one player once per game.\n\n"
-            "**Detective**\nThe Detective gets investigations equal to the starting Mafia count. Results are private (the Godfather appears Town), "
+            "**Detective**\nThe Detective investigates one player every night. Results are private (the Godfather appears Town), "
             "so the Detective has to convince the Town without proof.\n\n"
             "**Hard Mode**\nThe Moderator only announces who died. Roles, causes of death, saves and kills stay secret until the game ends.\n\n"
             "**Accusation, Defense & Trial**\nAfter Day discussion, every living player names two suspects (protected players excluded). "
@@ -443,6 +443,21 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
     async def roles(self, ctx: commands.Context[Bot]) -> None:
         """View the public role encyclopedia."""
         await self.roles_view(ctx.author).start(ctx)
+
+    @mafia.command(name="cancel")
+    async def cancel(self, ctx: commands.Context[Bot]) -> None:
+        """Cancel the Mafia game in this channel (host or a moderator)."""
+        game = self._game_in_channel(ctx)
+        if game is None or game.phase == Phase.GAME_OVER:
+            await self.send_notice(ctx, "There is no active Mafia game here.")
+            return
+        if ctx.author.id != game.host_id and not ctx.channel.permissions_for(ctx.author).manage_messages:  # pyright: ignore[reportArgumentType]
+            await self.send_notice(ctx, "Only the host or a moderator can cancel this game.")
+            return
+        async with game.lock:
+            self.finish_locked(game, "Cancelled", set())
+        await self.present_finished(game)
+        await self.send_notice(ctx, "The Mafia game was cancelled.")
 
     def join(self, game: GameState, user: discord.User | discord.Member) -> None:
         if game.phase != Phase.LOBBY:
@@ -636,7 +651,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                     await self.repost_game_message(game)
                 else:
                     await self.announce(game, announcement)
-                    await self.update_game_message(game)
+                    await self.repost_game_message(game)
         except asyncio.CancelledError:
             raise
         except Exception:  # noqa: BLE001
@@ -683,7 +698,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
 
     async def update_game_message(self, game: GameState) -> None:
         message = game.status_message
-        if isinstance(message, (discord.Message, discord.PartialMessage)):
+        if game.phase != Phase.GAME_OVER and isinstance(message, (discord.Message, discord.PartialMessage)):
             with contextlib.suppress(discord.NotFound, discord.Forbidden):
                 await message.edit(view=self.status_view(game))
 
@@ -941,7 +956,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             f"**Ability \N{MIDDLE DOT} {definition.when}:** {ability}",
             f"**Restrictions:** {definition.restrictions}",
         ]
-        max_uses = MafiaEngine.max_uses_for(game, player)
+        max_uses = MafiaEngine.max_uses_for(player)
         if max_uses is not None:
             remaining = max(0, max_uses - player.ability_uses)
             lines.append(f"**Remaining uses:** {remaining}/{max_uses}")

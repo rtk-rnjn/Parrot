@@ -111,7 +111,7 @@ ROLE_DEFINITIONS: Final[dict[Role, RoleDefinition]] = {
         "Find and eliminate the Mafia.",
         "investigate",
         "Night",
-        "Investigate one player per night (total investigations equal the starting Mafia count). You privately learn whether they appear Mafia.",
+        "Investigate one player per night. You privately learn whether they appear Mafia.",
         "Cannot target yourself; the Godfather appears Town. Your results are never confirmed, so you must convince the Town.",
     ),
     Role.DOCTOR: RoleDefinition(
@@ -320,7 +320,6 @@ class GameState:
     config: GameConfig = field(default_factory=GameConfig)
     phase: Phase = Phase.LOBBY
     players: dict[int, PlayerState] = field(default_factory=dict)
-    initial_mafia_count: int = 0
     lovers: tuple[int, int] | None = None
     night_actions: dict[int, NightAction] = field(default_factory=dict)
     trial_votes: dict[int, bool] = field(default_factory=dict)
@@ -458,7 +457,6 @@ class MafiaEngine:
         (rng or random).shuffle(roles)
         for player, role in zip(game.players.values(), roles, strict=True):
             player.role = role
-        game.initial_mafia_count = sum(player.role in MAFIA_ROLES for player in game.players.values())
 
     @staticmethod
     def definition(player: PlayerState) -> RoleDefinition:
@@ -467,12 +465,10 @@ class MafiaEngine:
             raise ValueError(msg)
         return ROLE_DEFINITIONS[player.role]
 
-    @classmethod
-    def max_uses_for(cls, game: GameState, player: PlayerState) -> int | None:
+    @staticmethod
+    def max_uses_for(player: PlayerState) -> int | None:
         if player.role is None:
             return None
-        if player.role == Role.DETECTIVE:
-            return max(1, game.initial_mafia_count)
         return ROLE_DEFINITIONS[player.role].max_uses
 
     @classmethod
@@ -482,7 +478,7 @@ class MafiaEngine:
             if player.role is None:
                 continue
             definition = ROLE_DEFINITIONS[player.role]
-            max_uses = cls.max_uses_for(game, player)
+            max_uses = cls.max_uses_for(player)
             if definition.ability is None or (max_uses is not None and player.ability_uses >= max_uses):
                 continue
             if definition.ability == "cupid_link" and game.night_number != 1:
@@ -596,11 +592,13 @@ class MafiaEngine:
         # 5. Mafia unanimous decision check
         living_attackers = [p for p in game.alive_players if p.role in {Role.MAFIA, Role.GODFATHER}]
         mafia_votes = [action.target_id for action in actions if action.ability == "mafia_attack"]
+        # Bots lock in early and cannot change their pick, so a human attacker's choice decides.
+        human_votes = [a.target_id for a in actions if a.ability == "mafia_attack" and not game.players[a.actor_id].is_bot]
         mafia_target: int | None = None
         mafia_unanimous = True
         if living_attackers:
-            if len(mafia_votes) == len(living_attackers) and len(set(mafia_votes)) == 1:
-                mafia_target = mafia_votes[0]
+            if len(mafia_votes) == len(living_attackers) and len(set(human_votes or mafia_votes)) == 1:
+                mafia_target = (human_votes or mafia_votes)[0]
             else:
                 mafia_unanimous = False
 
@@ -648,6 +646,7 @@ class MafiaEngine:
         bodyguard_saves: list[tuple[str, str]] = []
         vigilante_guilt_name: str | None = None
         intercepted_guards: set[int] = set()
+        saved_ids: set[int] = set()
 
         def _apply_attack(target_id: int, *, is_mafia_attack: bool = False) -> bool:
             nonlocal doctor_saved_name
@@ -661,6 +660,7 @@ class MafiaEngine:
                 bodyguard_saves.append((game.players[bodyguard_id].name, target.name))
                 return False
             if target_id in protected:
+                saved_ids.add(target_id)
                 if is_mafia_attack:
                     doctor_saved_name = target.name
                 return False
@@ -679,6 +679,11 @@ class MafiaEngine:
                 if killed and target is not None and target.role not in MAFIA_ROLES:
                     deaths.add(action.actor_id)
                     vigilante_guilt_name = game.players[action.actor_id].name
+
+        for action in actions:
+            if action.ability == "protect":
+                result = "your protection stopped an attack" if action.target_id in saved_ids else "your protection was not needed"
+                private.setdefault(action.actor_id, []).append(f"Doctor report for {game.players[action.target_id].name}: {result}.")
 
         heartbreak_victims = cls._apply_heartbreak(game, deaths)
         eliminations = cls._eliminate(game, deaths, Phase.NIGHT)

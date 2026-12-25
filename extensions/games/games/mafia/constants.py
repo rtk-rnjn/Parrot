@@ -35,7 +35,7 @@ TUTORIAL_PAGES: Final[tuple[tuple[str, str], ...]] = (
         "\N{CITYSCAPE}\N{VARIATION SELECTOR-16} The Town Team",
         (
             "Town roles work together to eliminate the Mafia. The Detective investigates one player per night "
-            "(up to the number of starting Mafia) and learns the result **privately**, so they must convince the Town; "
+            "and learns the result **privately**, so they must convince the Town; "
             "the Doctor saves one player each night (including themselves); "
             "extra roles like Jailer, Mayor, Lawyer, Vigilante, Informant, Grandma, Cupid, and Peeping-Tom add twists."
         ),

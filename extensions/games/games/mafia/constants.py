@@ -4,12 +4,6 @@ from __future__ import annotations
 
 from typing import Final
 
-BOT_DISCUSSION_FOCI: Final[tuple[tuple[str, str, str], ...]] = (
-    ("evidence", "Follow the night evidence", "the clues left by the night"),
-    ("votes", "Revisit voting patterns", "the pattern of yesterday's votes"),
-    ("quiet", "Question the quiet players", "who has said the least so far"),
-)
-
 BOT_NAMES: Final[tuple[str, ...]] = (
     "Mina",
     "Dex",

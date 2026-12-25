@@ -19,7 +19,7 @@ from core.utils.paginator import PaginationLayout
 from core.utils.views import NoticeLayout
 
 from .ai import BotViewSnapshot, MafiaAI, build_public_snapshot, build_snapshot
-from .constants import BOT_DISCUSSION_FOCI, BOT_EMOJI, BOT_NAMES, PHASE_COLOURS, PHASE_EMOJI, ROLE_EMOJI, TEAM_COLOURS, TEAM_EMOJI, WINNER_STYLES
+from .constants import BOT_EMOJI, BOT_NAMES, PHASE_COLOURS, PHASE_EMOJI, ROLE_EMOJI, TEAM_COLOURS, TEAM_EMOJI, WINNER_STYLES
 from .engine import MAFIA_ROLES, ROLE_DEFINITIONS, Elimination, GameConfig, GameState, MafiaEngine, Phase, PlayerState, Role, Team
 from .moderator import MafiaModerator
 from .views import AccuseView, MafiaStatusView, NightActionView, TutorialView, content_layout, make_button
@@ -207,7 +207,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 if token != game.phase_token or game.phase not in _AI_REPLY_PHASES:
                     return
                 public = build_public_snapshot(game)
-                focus = game.discussion_focus or "evidence"
                 for bot_id in bot_ids:
                     speaker = game.players.get(bot_id)
                     if speaker is None or not speaker.alive or not speaker.is_bot:
@@ -217,9 +216,8 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                         snapshots.append(snapshot)
             if not snapshots:
                 return
-            focus_text = next((description for value, _, description in BOT_DISCUSSION_FOCI if value == focus), "the available clues")
             kind = "day_reply" if latest is not None else "day_ambient"
-            lines = await self.ai.generate_day_round(snapshots, focus_text, kind=kind, latest=latest)
+            lines = await self.ai.generate_day_round(snapshots, kind=kind, latest=latest)
             names = {snapshot.bot_id: snapshot.bot_name for snapshot in snapshots}
             for bot_id, reply, note in lines:
                 async with game.lock:
@@ -511,8 +509,6 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             game.trials_today = 0
         elif phase == Phase.DAY:
             game.day_number += 1
-            game.discussion_focus = None
-            game.discussion_event = asyncio.Event()
             game.skip_discussion_votes.clear()
             game.last_ai_reply_at = 0.0
             game.trials_today = 0
@@ -762,7 +758,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             footer=f"Oldest to newest \N{MIDDLE DOT} showing {len(chunks)}/{len(game.public_history)} entries",
             timeout=300,
         )
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await self.send_private(interaction, view)
 
     async def present_finished(self, game: GameState) -> None:
         if isinstance(game.voting_message, (discord.Message, discord.PartialMessage)):
@@ -821,6 +817,13 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 await ctx.response.send_message(view=view, ephemeral=True)
         else:
             await ctx.reply(view=view, ephemeral=True)
+
+    async def send_private(self, interaction: discord.Interaction, view: discord.ui.View | discord.ui.LayoutView) -> None:
+        """Send an ephemeral panel, whether or not the interaction was already deferred."""
+        if interaction.response.is_done():
+            await interaction.followup.send(view=view, ephemeral=True)
+        else:
+            await interaction.response.send_message(view=view, ephemeral=True)
 
     def track_view[ViewT: discord.ui.View | discord.ui.LayoutView](self, game_id: str, view: ViewT) -> ViewT:
         if game_id in self.games:
@@ -1088,7 +1091,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             await self.send_notice(interaction, "You have no available night action.")
             return
         view = self.track_view(game_id, NightActionView(self, game_id, user_id, ability, targets))
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await self.send_private(interaction, view)
 
     async def open_accuse_panel(self, interaction: discord.Interaction, game_id: str) -> None:
         game = self.games.get(game_id)
@@ -1101,7 +1104,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             await self.send_notice(interaction, "There are no valid players to accuse right now.")
             return
         view = self.track_view(game_id, AccuseView(self, game_id, player.user_id, targets))
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await self.send_private(interaction, view)
 
     async def process_accusation(self, interaction: discord.Interaction, game_id: str, target_ids: list[int]) -> None:
         game = self.games.get(game_id)
@@ -1177,7 +1180,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             await self.send_notice(interaction, "You do not have a role in this game.")
             return
         view = self.track_view(game_id, self.role_view(game, player, avatar_url=interaction.user.display_avatar.url))
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await self.send_private(interaction, view)
 
     async def process_night_action(
         self,
@@ -1394,7 +1397,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             return None
         return rng.choice(pool)
 
-    def bot_discussion_target(self, game: GameState, speaker: PlayerState, focus: str) -> PlayerState | None:
+    def bot_discussion_target(self, game: GameState, speaker: PlayerState) -> PlayerState | None:
         lover_partner_id = None
         if game.lovers is not None and speaker.user_id in game.lovers:
             lover_partner_id = game.lovers[1] if game.lovers[0] == speaker.user_id else game.lovers[0]
@@ -1421,35 +1424,14 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
             cleared = {name for name, result in results.items() if result not in _MAFIA_RESULTS}
             targets = [player for player in targets if player.name not in cleared] or targets
 
-        rng = seeded_rng(game, "discuss", focus, speaker.user_id)
-        if focus == "votes":
-            counts = game.last_vote_counts
-            top = max((counts.get(player.user_id, 0) for player in targets), default=0)
-            if top:
-                return rng.choice([player for player in targets if counts.get(player.user_id, 0) == top])
-        elif focus == "quiet":
-            mentions = {player.user_id: sum(player.name.casefold() in entry.casefold() for entry in game.public_history) for player in targets}
-            fewest = min(mentions.values())
-            return rng.choice([player for player in targets if mentions[player.user_id] == fewest])
-        return rng.choice(targets)
+        return seeded_rng(game, "discuss", speaker.user_id).choice(targets)
 
-    async def _bot_day_chatter(self, game: GameState, token: int) -> None:  # noqa: PLR0912
-        if token != game.phase_token or game.phase != Phase.DAY:
-            return
-        humans = [player for player in game.alive_players if not player.is_bot]
-        if len(humans) == 1:
-            with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(
-                    game.discussion_event.wait(),
-                    timeout=min(20, game.config.discussion_seconds / 4),
-                )
+    async def _bot_day_chatter(self, game: GameState, token: int) -> None:
         if token != game.phase_token or game.phase != Phase.DAY:
             return
         bots = [player for player in game.alive_players if player.is_bot]
         if not bots:
             return
-        focus = game.discussion_focus or "evidence"
-        focus_text = next((description for value, _, description in BOT_DISCUSSION_FOCI if value == focus), "the available clues")
         offset = (game.day_number - 1) % len(bots)
         speakers = (bots[offset:] + bots[:offset])[:3]
 
@@ -1461,7 +1443,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 public = build_public_snapshot(game)
                 snapshots = [snap for speaker in speakers if (snap := build_snapshot(game, speaker, public=public)) is not None]
             if snapshots:
-                generated = await self.ai.generate_day_round(snapshots, focus_text)
+                generated = await self.ai.generate_day_round(snapshots)
                 ai_lines = {bot_id: (msg, note) for bot_id, msg, note in generated}
 
         previous_speaker: str | None = None
@@ -1475,12 +1457,12 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                 self._record_day_chat(game, speaker.name, ai_line)
                 await self.send_bot_chat(game, speaker.name, ai_line)
             else:
-                target = self.bot_discussion_target(game, speaker, focus)
+                target = self.bot_discussion_target(game, speaker)
                 target_name = target.name if target else "anyone"
                 if previous_speaker is None:
-                    message = f"Looking at {focus_text}, I think we should ask **{target_name}** to explain."
+                    message = f"I think we should ask **{target_name}** to explain."
                 else:
-                    message = f"I hear {previous_speaker}, but **{target_name}** still needs to answer about {focus_text}."
+                    message = f"I hear {previous_speaker}, but **{target_name}** still has questions to answer."
                     if previous_target and previous_target != target_name:
                         message += f" I don't think {previous_target} is our only lead."
                 self._record_day_chat(game, speaker.name, message)
@@ -1555,7 +1537,7 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                     rng = seeded_rng(game, "accuse", bot_id)
                     options = [t.user_id for t in pool if t.user_id in valid_ids]
                     rng.shuffle(options)
-                    preferred = self.bot_discussion_target(game, bot_player, game.discussion_focus or "evidence")
+                    preferred = self.bot_discussion_target(game, bot_player)
                     if preferred is not None and preferred.user_id in options:
                         options.remove(preferred.user_id)
                         options.insert(0, preferred.user_id)
@@ -1671,7 +1653,11 @@ class Mafia(commands.Cog, command_attrs={"hidden": True}):
                         guilty = player.role == Role.JESTER
                     elif player.role in MAFIA_ROLES and accused.role in MAFIA_ROLES:
                         guilty = False
-                    elif accused.user_id in game.accusation_ballots.get(player.user_id, ()) or (player.role == Role.INFORMANT and accused.role in MAFIA_ROLES) or results.get(accused.name) in _MAFIA_RESULTS:
+                    elif (
+                        accused.user_id in game.accusation_ballots.get(player.user_id, ())
+                        or (player.role == Role.INFORMANT and accused.role in MAFIA_ROLES)
+                        or results.get(accused.name) in _MAFIA_RESULTS
+                    ):
                         guilty = True
                     else:
                         guilty = seeded_rng(game, "trial_vote", player.user_id).random() < 0.55  # noqa: PLR2004

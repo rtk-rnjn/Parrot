@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
@@ -9,13 +10,15 @@ import discord
 
 from core.utils.views import NoticeLayout
 
-from .constants import ABILITY_TEXT, BOT_DISCUSSION_FOCI, PHASE_COLOURS, PHASE_EMOJI, TUTORIAL_CHALLENGES, TUTORIAL_PAGES, TUTORIAL_PALETTE
+from .constants import ABILITY_TEXT, PHASE_COLOURS, PHASE_EMOJI, TUTORIAL_CHALLENGES, TUTORIAL_PAGES, TUTORIAL_PALETTE
 from .engine import GameState, Phase, PlayerState
 
 if TYPE_CHECKING:
     from core import Bot
 
     from . import Mafia
+
+_log = logging.getLogger(__name__)
 
 
 def make_button(
@@ -95,8 +98,6 @@ class MafiaStatusView(discord.ui.LayoutView):
                     make_button("My Role", "\N{FLOWER PLAYING CARDS}", discord.ButtonStyle.secondary, self.role),
                 )
             )
-            if sum(not player.is_bot for player in game.alive_players) == 1:
-                self.container.add_item(discord.ui.ActionRow(DiscussionFocusSelect(self.cog, game)))
         elif game.phase == Phase.ACCUSATION:
             self.container.add_item(
                 discord.ui.ActionRow(
@@ -137,6 +138,16 @@ class MafiaStatusView(discord.ui.LayoutView):
             discord.ui.TextDisplay("-# `mafia guide` \N{MIDDLE DOT} `mafia tutorial` \N{MIDDLE DOT} `mafia roles` \N{MIDDLE DOT} `mafia ai`")
         )
         self.add_item(self.container)
+
+    async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
+        """Acknowledge every panel button at once; Discord expires interactions after 3 seconds."""
+        try:
+            await interaction.response.defer(ephemeral=True, thinking=True)
+        except discord.NotFound:
+            age = (discord.utils.utcnow() - interaction.created_at).total_seconds()
+            _log.warning("Mafia interaction expired before it could be acknowledged (%.1fs old)", age)
+            return False
+        return True
 
     async def _game(self, interaction: discord.Interaction[Bot]) -> GameState | None:
         game = self.cog.games.get(self.game_id)
@@ -259,42 +270,10 @@ class MafiaStatusView(discord.ui.LayoutView):
     async def tutorial(self, interaction: discord.Interaction[Bot]) -> None:
         view = TutorialView(self.cog, (self.game_id, interaction.user.id), interaction.user.id)
         self.cog.track_view(self.game_id, view)
-        await interaction.response.send_message(view=view, ephemeral=True)
+        await self.cog.send_private(interaction, view)
 
     async def show_log(self, interaction: discord.Interaction[Bot]) -> None:
         await self.cog.send_log(interaction, self.game_id)
-
-
-class DiscussionFocusSelect(discord.ui.Select):
-    def __init__(self, cog: Mafia, game: GameState) -> None:
-        options = [
-            discord.SelectOption(label=label, value=value, description=f"Ask the bots to discuss {description}.")
-            for value, label, description in BOT_DISCUSSION_FOCI
-        ]
-        super().__init__(placeholder="Choose what the bots should discuss", min_values=1, max_values=1, options=options)
-        self.cog = cog
-        self.game_id = game.game_id
-
-    async def callback(self, interaction: discord.Interaction[Bot]) -> None:
-        game = self.cog.games.get(self.game_id)
-        if game is None or game.phase != Phase.DAY:
-            await self.cog.send_notice(interaction, "The discussion has ended.")
-            return
-        humans = [player for player in game.alive_players if not player.is_bot]
-        if len(humans) != 1 or humans[0].user_id != interaction.user.id:
-            await self.cog.send_notice(interaction, "Only the solo human player can choose the discussion focus.")
-            return
-        focus = self.values[0]
-        async with game.lock:
-            if game.phase != Phase.DAY:
-                await self.cog.send_notice(interaction, "The discussion has ended.")
-                return
-            game.discussion_focus = focus
-            game.discussion_event.set()
-        label = next(label for value, label, _ in BOT_DISCUSSION_FOCI if value == focus)
-        await interaction.response.defer()
-        await self.cog.announce(game, f"Discussion focus set to: **{label.lower()}**.")
-        await self.cog.update_game_message(game)
 
 
 class NightActionView(discord.ui.LayoutView):

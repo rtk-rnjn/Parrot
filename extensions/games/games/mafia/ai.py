@@ -105,7 +105,6 @@ class PublicStateSnapshot:
     public_history: tuple[str, ...]
     day_chat: tuple[str, ...]
     last_vote_summary: tuple[str, ...]
-    discussion_focus: str | None
     immune_from_vote_name: str | None = None
     revealed_mayor_name: str | None = None
 
@@ -156,7 +155,6 @@ def build_public_snapshot(game: GameState) -> PublicStateSnapshot:
         public_history=tuple(game.public_history[-12:]),
         day_chat=tuple(game.day_chat[-20:]),
         last_vote_summary=tuple(vote_summary),
-        discussion_focus=game.discussion_focus,
         immune_from_vote_name=immune_player.name if immune_player and immune_player.alive else None,
         revealed_mayor_name=mayor_player.name if mayor_player and mayor_player.alive else None,
     )
@@ -596,7 +594,6 @@ class MafiaAI:
     async def generate_day_round(
         self,
         speakers: Sequence[BotViewSnapshot],
-        focus_text: str,
         *,
         kind: str = "day_round",
         latest: tuple[str, str] | None = None,
@@ -629,11 +626,7 @@ class MafiaAI:
             """
         )
         bot_blocks = [self._bot_profile_block(snapshot) for snapshot in speakers]
-        user_prompt = (
-            f"{self._public_block(public)}\n\n"
-            f"Discussion focus: {focus_text}\n"
-            f"Generate one punchy message each, in order, for these speakers:\n" + "\n".join(bot_blocks)
-        )
+        user_prompt = f"{self._public_block(public)}\n\nGenerate one punchy message each, in order, for these speakers:\n" + "\n".join(bot_blocks)
         if latest is not None:
             author, text = latest
             user_prompt += (

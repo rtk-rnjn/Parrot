@@ -331,7 +331,6 @@ class GameState:
     day_chat: list[str] = field(default_factory=list)
     ai_notes: dict[int, list[str]] = field(default_factory=dict)
     last_ai_reply_at: float = 0.0
-    discussion_focus: str | None = None
     accuser_id: int | None = None
     accused_id: int | None = None
     accusation_ballots: dict[int, tuple[int, ...]] = field(default_factory=dict)
@@ -360,7 +359,6 @@ class GameState:
     status_task: asyncio.Task[None] | None = None
     bot_task: asyncio.Task[None] | None = None
     phase_event: asyncio.Event = field(default_factory=asyncio.Event)
-    discussion_event: asyncio.Event = field(default_factory=asyncio.Event)
     status_message: discord.PartialMessage | None = None
     voting_message: discord.PartialMessage | None = None
     night_passed: set[int] = field(default_factory=set)

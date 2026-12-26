@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
 
 from dotenv import load_dotenv
 from pymongo.asynchronous.collection import AsyncCollection
@@ -37,7 +38,7 @@ REDIS_PASSWORD = os.getenv("REDIS_PASSWORD")
 CACHE_TTL_SECONDS = 3600
 
 
-class _DatabaseInfraMixin(DatabaseMixin):
+class _DatabaseInfraMixin[DocumentT: Mapping[str, Any]](DatabaseMixin[DocumentT]):
     """Shared database connections, lifecycle operations, and base lookups."""
 
     async def invalidate_redis(self) -> None:
@@ -56,8 +57,8 @@ class _DatabaseInfraMixin(DatabaseMixin):
         return await self.users_collection.find_one({"_id": user_id})
 
 
-class DatabaseManager(
-    _DatabaseInfraMixin,
+class DatabaseManager[DocumentT: Mapping[str, Any]](
+    _DatabaseInfraMixin[DocumentT],
     _GuildMixin,
     _UserMixin,
     _ScamLinksMixin,

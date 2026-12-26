@@ -18,7 +18,7 @@ class Version(typing.TypedDict):
 
 
 class VersionManager:
-    VALID_STAGES: typing.ClassVar[set] = {"alpha", "beta", "rc", None}
+    VALID_STAGES: typing.ClassVar[set[str | None]] = {"alpha", "beta", "rc", None}
 
     def __init__(self, file_path: str | Path | None = None) -> None:
         self.file_path = Path(file_path) if file_path is not None else Path(__file__).with_name("version.json")
@@ -46,7 +46,7 @@ class VersionManager:
 
         temp_file.replace(self.file_path)
 
-    def _validate(self, data: typing.Any) -> None:
+    def _validate(self, data: Version) -> None:
         required = {
             "version_name",
             "major",
@@ -56,10 +56,6 @@ class VersionManager:
             "stage_number",
             "build",
         }
-
-        if not isinstance(data, dict):
-            msg = "Version data must be a JSON object"
-            raise ValueError(msg)
 
         if not required.issubset(data):
             msg = "Missing version fields"
@@ -72,12 +68,8 @@ class VersionManager:
                 msg = f"{field} must be a non-negative integer"
                 raise ValueError(msg)
 
-        if not isinstance(data["version_name"], str):
-            msg = "version_name must be a string"
-            raise ValueError(msg)
-
         stage = data["stage"]
-        if stage is not None and not isinstance(stage, str):
+        if stage is not None:
             msg = "stage must be a string or null"
             raise ValueError(msg)
 
@@ -194,11 +186,7 @@ class VersionManager:
                 raise ValueError(msg)
 
     def set_version_name(self, version_name: str) -> None:
-        if not isinstance(version_name, str):
-            msg = "version_name must be a string"
-            raise ValueError(msg)
-
-        self.data["version_name"] = version_name
+        self.data["version_name"] = str(version_name)
         self.write()
 
 

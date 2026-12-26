@@ -7,9 +7,11 @@ import inspect
 import itertools
 import os
 import urllib.parse
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, Protocol, get_args, get_origin
+from typing import TYPE_CHECKING, Any, Literal, Protocol, get_args, get_origin, override
 
 import arrow
 import discord
@@ -22,10 +24,9 @@ from yarl import URL
 from .utils import BaseLayoutView, NoticeLayout, human_join, truncate
 
 if TYPE_CHECKING:
-    from core import Bot
 
-    class ButtonHandler(Protocol):
-        async def __call__(self, interaction: discord.Interaction[Bot]) -> None: ...
+    class ButtonHandler[BotT: commands.Bot | commands.AutoShardedBot](Protocol):
+        async def __call__(self, interaction: discord.Interaction[BotT]) -> None: ...
 
 
 load_dotenv(verbose=True)
@@ -372,7 +373,7 @@ def subcommands_of(command: commands.Command, *, include_hidden: bool = False) -
     )
 
 
-class HelpView(BaseLayoutView):
+class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
     """The interactive help menu: a home page, one page per category and one per command."""
 
     def __init__(
@@ -383,8 +384,8 @@ class HelpView(BaseLayoutView):
         include_hidden: bool = False,
     ) -> None:
         super().__init__(help_command.context.author, timeout=180)
-        self.help_command = help_command
-        self.ctx = help_command.context
+        self.help_command: Help[BotT] = help_command
+        self.ctx: commands.Context[BotT] = help_command.context
         self.categories = categories
         self.include_hidden = include_hidden
         self.revealed: Category | None = None
@@ -438,7 +439,7 @@ class HelpView(BaseLayoutView):
         start = self.sub_page * COMMANDS_PER_PAGE
         return children[start : start + COMMANDS_PER_PAGE], len(children), pages
 
-    async def edit(self, interaction: discord.Interaction[Bot]) -> None:
+    async def edit(self, interaction: discord.Interaction[BotT]) -> None:
         await interaction.response.edit_message(view=self)
 
     def render(self) -> None:
@@ -464,7 +465,7 @@ class HelpView(BaseLayoutView):
         return button
 
     def home_button(self) -> discord.ui.Button:
-        async def go_home(interaction: discord.Interaction[Bot]) -> None:
+        async def go_home(interaction: discord.Interaction[BotT]) -> None:
             await self.show_home()
             await self.edit(interaction)
 
@@ -499,7 +500,7 @@ class HelpView(BaseLayoutView):
             select = discord.ui.Select(placeholder=placeholder, options=options)
 
             async def pick(
-                interaction: discord.Interaction[Bot],
+                interaction: discord.Interaction[BotT],
                 select: discord.ui.Select = select,
             ) -> None:
                 chosen = next(
@@ -531,7 +532,11 @@ class HelpView(BaseLayoutView):
         self.container.add_item(discord.ui.TextDisplay(f"### Reading usage\n{USAGE_LEGEND}"))
 
         footer = [f"Made by <@{BOT_OWNER_ID}>"]
-        footer.append(f"online since {discord.utils.format_dt(self.ctx.bot.started_at, 'R')}")
+        started_at: datetime | None = None
+        if hasattr(self.ctx.bot, "started_at"):
+            started_at = self.ctx.bot.started_at  # pyright: ignore[reportAttributeAccessIssue]
+        if started_at:
+            footer.append(f"online since {discord.utils.format_dt(started_at, 'R')}")
 
         self.container.add_item(discord.ui.TextDisplay("-# " + DOT.join(footer)))
         commits = self.help_command.recent_commits(seperator="\n")
@@ -566,18 +571,18 @@ class HelpView(BaseLayoutView):
         ]
         select = discord.ui.Select(placeholder="Pick a command for details", options=options)
 
-        async def pick(interaction: discord.Interaction[Bot]) -> None:
+        async def pick(interaction: discord.Interaction[BotT]) -> None:
             await self.show_command(shown[int(select.values[0])])
             await self.edit(interaction)
 
         select.callback = pick
         self.container.add_item(discord.ui.ActionRow(select))
 
-        async def previous(interaction: discord.Interaction[Bot]) -> None:
+        async def previous(interaction: discord.Interaction[BotT]) -> None:
             await self.show_category(category, page=self.page - 1)
             await self.edit(interaction)
 
-        async def following(interaction: discord.Interaction[Bot]) -> None:
+        async def following(interaction: discord.Interaction[BotT]) -> None:
             await self.show_category(category, page=self.page + 1)
             await self.edit(interaction)
 
@@ -655,7 +660,7 @@ class HelpView(BaseLayoutView):
             ]
             select = discord.ui.Select(placeholder="Open a subcommand", options=options)
 
-            async def pick(interaction: discord.Interaction[Bot]) -> None:
+            async def pick(interaction: discord.Interaction[BotT]) -> None:
                 await self.show_command(shown[int(select.values[0])])
                 await self.edit(interaction)
 
@@ -664,15 +669,15 @@ class HelpView(BaseLayoutView):
 
             if pages > 1:
 
-                async def turn(interaction: discord.Interaction[Bot], step: int) -> None:
+                async def turn(interaction: discord.Interaction[BotT], step: int) -> None:
                     self.sub_page += step
                     await asyncio.to_thread(self.render)
                     await self.edit(interaction)
 
-                async def previous(interaction: discord.Interaction[Bot]) -> None:
+                async def previous(interaction: discord.Interaction[BotT]) -> None:
                     await turn(interaction, -1)
 
-                async def following(interaction: discord.Interaction[Bot]) -> None:
+                async def following(interaction: discord.Interaction[BotT]) -> None:
                     await turn(interaction, 1)
 
                 self.container.add_item(
@@ -697,7 +702,7 @@ class HelpView(BaseLayoutView):
                     )
                 )
 
-        async def back(interaction: discord.Interaction[Bot]) -> None:
+        async def back(interaction: discord.Interaction[BotT]) -> None:
             if command.parent is not None:
                 siblings = subcommands_of(command.parent, include_hidden=self.include_hidden)  # type: ignore[arg-type]
                 index = siblings.index(command) if command in siblings else 0
@@ -719,12 +724,12 @@ class HelpView(BaseLayoutView):
         )
 
 
-class HiddenNoticeView(BaseLayoutView):
+class HiddenNoticeView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
     """Tells the invoker that something hidden exists, with a button that reveals its help after all."""
 
     def __init__(
         self,
-        help_command: Help,
+        help_command: Help[BotT],
         *,
         body: str,
         title: str,
@@ -750,7 +755,7 @@ class HiddenNoticeView(BaseLayoutView):
             )
         )
 
-    async def reveal(self, interaction: discord.Interaction[Bot]) -> None:
+    async def reveal(self, interaction: discord.Interaction[BotT]) -> None:
         """Swap in the full help for the hidden target only; menus and the front page stay visible-only."""
         view = await self.help_command.view(include_hidden=True)
         if self.cog is not None:
@@ -768,8 +773,8 @@ class HiddenNoticeView(BaseLayoutView):
         await interaction.response.edit_message(view=view)
 
 
-class Help(commands.HelpCommand):
-    context: commands.Context[Bot]
+class Help[BotT: commands.Bot | commands.AutoShardedBot](commands.HelpCommand):
+    context: commands.Context[BotT]
 
     def __init__(self) -> None:
         super().__init__(
@@ -815,14 +820,15 @@ class Help(commands.HelpCommand):
         categories = build_categories({cog: cog_commands})
         return categories[0] if categories else None
 
-    async def view(self, *, include_hidden: bool = False) -> HelpView:
+    async def view(self, *, include_hidden: bool = False) -> HelpView[BotT]:
         """The menus always list visible categories only; ``include_hidden`` only affects subcommand listings."""
         return HelpView(self, await self.categories(), include_hidden=include_hidden)
 
     async def reply(self, view: HelpView) -> None:
         view.message = await self.context.reply(view=view)
 
-    async def command_callback(self, ctx: commands.Context[Bot], /, *, command: str | None = None) -> None:
+    @override
+    async def command_callback(self, ctx: commands.Context[BotT], /, *, command: str | None = None) -> None:
         if command is not None:
             view = await self.view()
             wanted = command.casefold()
@@ -836,7 +842,8 @@ class Help(commands.HelpCommand):
                 return
         await super().command_callback(ctx, command=command)
 
-    async def send_bot_help(self, _mapping: dict[commands.Cog | None, list[commands.Command]]) -> None:
+    @override
+    async def send_bot_help(self, _mapping: Mapping[commands.Cog | None, list[commands.Command]]) -> None:
         view = await self.view()
         await view.show_home()
         await self.reply(view)
@@ -912,10 +919,12 @@ class Help(commands.HelpCommand):
         prefix = self.context.clean_prefix
         return "\nDid you mean " + human_join([f"`{prefix}help {name}`" for name, _score, _idx in matches]) + "?"
 
-    async def command_not_found(self, string: str) -> str:
+    @override
+    def command_not_found(self, string: str, /) -> str:
         return f"No command or category called **{discord.utils.escape_markdown(string)}**.{self.suggestions(string)}"
 
-    async def subcommand_not_found(self, command: commands.Command, string: str) -> str:
+    @override
+    def subcommand_not_found(self, command: commands.Command[Any, ..., Any], string: str, /) -> str:
         if isinstance(command, commands.Group) and command.commands:
             return f"**{command.qualified_name}** has no subcommand called **{discord.utils.escape_markdown(string)}**.{self.suggestions(f'{command.qualified_name} {string}')}"
         return f"**{command.qualified_name}** has no subcommands."

@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Self, override
 
 import cachetools
 import discord
@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 from pomice.exceptions import NodeConnectionFailure
 from pymongo.errors import PyMongoError
 from redis.exceptions import RedisError
-from watchfiles import awatch
+from watchfiles.main import awatch
 
 __lazy_modules__ = {"aiohttp", "pomice"}
 
@@ -76,11 +76,9 @@ class SpamSeverity(Enum):
 
 class Bot(commands.Bot):
     DEFAULT_PREFIX = os.getenv("DEFAULT_PREFIX", "?")
+    VERSION = version_manager.get_full_version()
 
-    if TYPE_CHECKING:
-        user: discord.ClientUser
-
-    def __init__(self, **kwargs) -> None:
+    def __init__(self) -> None:
         intents = discord.Intents.default()
         intents.message_content = True
         intents.members = True
@@ -88,6 +86,8 @@ class Bot(commands.Bot):
 
         if LIMITED_MEMORY:
             intents.presences = False
+
+        help_command = Help[Self]()
 
         super().__init__(
             command_prefix=Bot.get_prefix,
@@ -103,8 +103,7 @@ class Bot(commands.Bot):
             max_messages=2**9 if LIMITED_MEMORY else 2**11,
             owner_ids={int(OWNER_ID)} if OWNER_ID else None,
             enable_debug_events=not LIMITED_MEMORY,
-            help_command=Help(),
-            **kwargs,
+            help_command=help_command,
         )
         self._BotBase__cogs = commands.core._CaseInsensitiveDict()  # noqa: SLF001
 
@@ -124,7 +123,7 @@ class Bot(commands.Bot):
 
         self.message_cache: cachetools.LRUCache[int, discord.Message] = cachetools.LRUCache(maxsize=2**11 if LIMITED_MEMORY else 2**13)
         self._cog_autoreload_task: asyncio.Task[None] | None = None
-        self._background_tasks: set[asyncio.Task] = set()
+        self._background_tasks: set[asyncio.Task[list[discord.Member] | None]] = set()
         self._chunking: set[int] = set()
 
         self.socket_stats = Counter[str]()
@@ -142,12 +141,9 @@ class Bot(commands.Bot):
 
         self._pastebin_client: PastebinClient | None = None
 
-        self.VERSION: str = ""
-
     @override
     async def setup_hook(self) -> None:
         self._http_session, self.http_stats = create_session()
-        self.VERSION = version_manager.get_full_version()
 
         _log.debug("Initializing database connections (Redis & MongoDB)\N{HORIZONTAL ELLIPSIS}")
         await self.database.invalidate_redis()
@@ -243,6 +239,9 @@ class Bot(commands.Bot):
                     _log.info("Autoreloaded cog extension: %s", extension)
 
     async def on_ready(self) -> None:
+        if TYPE_CHECKING:
+            assert self.user is not None
+
         _log.info("Logged in as %s (ID: %s)", self.user, self.user.id)
         if self._started_at is not None:
             return
@@ -250,12 +249,14 @@ class Bot(commands.Bot):
         self._started_at = discord.utils.utcnow()
 
     async def __create_lavalink_node(self) -> None:
+        identifier = "MAIN"
+
         node = await self.lavalink_node_pool.create_node(
             bot=self,
             host="localhost",
             port=2333,
             password=LAVALINK_PASSWORD,
-            identifier="MAIN",
+            identifier=identifier,
             loop=self.loop,
             spotify_client_id=SPOTIFY_CLIENT_ID,
             spotify_client_secret=SPOTIFY_CLIENT_SECRET,
@@ -263,7 +264,7 @@ class Bot(commands.Bot):
         )
 
         self.default_lavalink_node = node
-        _log.info("Connected to Lavalink node with identifier %s", node._identifier)  # noqa: SLF001
+        _log.info("Connected to Lavalink node with identifier %s", identifier)
 
     @override
     async def get_prefix(self, message: discord.Message, /) -> list[str]:
@@ -293,7 +294,7 @@ class Bot(commands.Bot):
 
         await self.process_commands(message)
 
-    async def check_message_spam(self, ctx: commands.Context[Bot], /) -> bool:
+    async def check_message_spam(self, ctx: commands.Context[Self], /) -> bool:
         message = ctx.message
 
         if ctx.author.id in self.temporary_ban_list:
@@ -313,7 +314,7 @@ class Bot(commands.Bot):
             case SpamSeverity.MEDIUM:
                 if (
                     message.guild is not None
-                    and isinstance(message.guild.me, discord.Member)
+                    # and isinstance(message.guild.me, discord.Member)
                     and not message.channel.permissions_for(message.guild.me).add_reactions
                 ):
                     return True
@@ -330,7 +331,7 @@ class Bot(commands.Bot):
                 return False
 
     @override
-    async def can_run(self, ctx: commands.Context[Bot], /, *, call_once: bool = False) -> bool:
+    async def can_run(self, ctx: commands.Context[Self], /, *, call_once: bool = False) -> bool:
         if call_once and await self.is_command_disabled(ctx):
             raise commands.DisabledCommand()
 
@@ -371,7 +372,7 @@ class Bot(commands.Bot):
         if before.content != after.content and await self.is_owner(after.author):
             await self.process_commands(after)
 
-    async def __before_invoke(self, ctx: commands.Context[Bot]) -> None:
+    async def __before_invoke(self, ctx: commands.Context[Self]) -> None:
         if ctx.guild is not None and not ctx.guild.chunked:
             await ctx.bot.wait_until_ready()
             guild_id = ctx.guild.id
@@ -410,7 +411,7 @@ class Bot(commands.Bot):
 
     async def confirm(
         self,
-        ctx: commands.Context[Bot],
+        ctx: commands.Context[Self],
         prompt: str = "Are you sure?",
         *,
         timeout: float = 30,
@@ -455,7 +456,7 @@ class Bot(commands.Bot):
 
     async def disambiguate[T](
         self,
-        context: commands.Context[Bot],
+        context: commands.Context[Self],
         /,
         *,
         matches: list[T],
@@ -522,14 +523,14 @@ class Bot(commands.Bot):
         except Exception:  # noqa: BLE001
             _log.warning("Error while shutting down %s", name, exc_info=True)
 
-    async def __check_once(self, ctx: commands.Context[Bot]) -> bool:
+    async def __check_once(self, ctx: commands.Context[Self]) -> bool:
         if RESTRICTED_MODE:
             return await self.is_owner(ctx.author)
 
         return True
 
     @override
-    async def invoke(self, ctx: commands.Context[Bot], /) -> None:
+    async def invoke(self, ctx: commands.Context[Self], /) -> None:
         if ctx.command is not None and await self.check_message_spam(ctx):
             return
 
@@ -694,7 +695,7 @@ class Bot(commands.Bot):
             await pub_sub_client.punsubscribe("*")
             await pub_sub_client.aclose()
 
-    async def is_command_disabled(self, ctx: commands.Context[Bot]) -> bool:
+    async def is_command_disabled(self, ctx: commands.Context[Self]) -> bool:
         if not ctx.guild or not ctx.command:
             return False
 

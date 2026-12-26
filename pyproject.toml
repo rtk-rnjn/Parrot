@@ -118,7 +118,7 @@ docstring-code-format = true
 
 [tool.pyright]
 include = ["core", "extensions"]
-typeCheckingMode = "basic"
+typeCheckingMode = "standard"
 pythonVersion = "3.14"
 venvPath = "."
 venv = ".venv"

@@ -2324,7 +2324,7 @@ class Image(ImageCogBase, commands.Cog, command_attrs={"hidden": True}):
         *,
         subtitle: str = commands.parameter(
             description="Custom caption or reward text",
-            default="DEAD OR ALIVE • $1,000,000,000",
+            default="DEAD OR ALIVE \N{BULLET} $1,000,000,000",
         ),
     ) -> None:
         """Place an avatar into a Wanted poster, ID card, Trading card, Polaroid, or Magazine cover."""

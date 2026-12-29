@@ -830,6 +830,9 @@ class Meta(commands.Cog):
         the necessary permissions. The response includes a clickable link that
         opens the Discord authorization page for the bot.
         """
+        if TYPE_CHECKING:
+            assert self.bot.user is not None
+
         invite_url = discord.utils.oauth_url(self.bot.user.id, scopes=("bot", "applications.commands"))
         return await ctx.reply(f"Invite Bot to your server: [Click Here](<{invite_url}>)")
 
@@ -1047,6 +1050,54 @@ class Meta(commands.Cog):
             )
             for message in messages
         ]
+        view = PaginationView(author=ctx.author, items=embeds, timeout=300)
+        await view.start(ctx)
+
+    @commands.command(name="newmembers", aliases=["new-members", "new_members"])
+    @commands.guild_only()
+    async def new_users(self, ctx: commands.Context[Bot]) -> None:
+        """Show the most recent users who joined the server."""
+        assert ctx.guild is not None  # guaranteed by guild_only
+
+        now = discord.utils.utcnow()
+        members = sorted(ctx.guild.members, key=lambda m: m.joined_at or now, reverse=True)
+
+        if not members:
+            await ctx.reply("There are no new users.")
+            return
+
+        embeds: list[discord.Embed] = []
+
+        for start, chunk in enumerate(discord.utils.as_chunks(members, 10)):
+            lines: list[str] = []
+
+            for position, member in enumerate(chunk, start=start * 10 + 1):
+                name = discord.utils.escape_markdown(member.display_name)
+                username = discord.utils.escape_markdown(str(member))
+                joined = discord.utils.format_dt(member.joined_at, "R") if member.joined_at else "Unknown"
+                created = discord.utils.format_dt(member.created_at, "R")
+                bot_tag = " \N{ROBOT FACE}" if member.bot else ""
+
+                lines.append(
+                    f"**{position}. {name}**{bot_tag} \N{BULLET} {member.mention}\n"
+                    f"\N{BUST IN SILHOUETTE} {username} (`{member.id}`)\n"
+                    f"\N{INBOX TRAY} Joined {joined} \N{BULLET} \N{BIRTHDAY CAKE} Created {created}"
+                )
+
+            embed = discord.Embed(
+                title="\N{WAVING HAND SIGN} Newest Members",
+                description="\n\n".join(lines),
+                color=discord.Color.blurple(),
+                timestamp=now,
+            )
+            if ctx.guild.icon:
+                embed.set_thumbnail(url=ctx.guild.icon.url)
+            embeds.append(embed)
+
+        total_pages = len(embeds)
+        for page, embed in enumerate(embeds, start=1):
+            embed.set_footer(text=f"Page {page}/{total_pages} \N{BULLET} {len(members):,} members")
+
         view = PaginationView(author=ctx.author, items=embeds, timeout=300)
         await view.start(ctx)
 

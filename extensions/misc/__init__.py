@@ -1804,7 +1804,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             snippet = text[offset : offset + length]
             reps = [r["value"] for r in match.get("replacements", [])[:3]]
             rep_str = f" \N{RIGHTWARDS ARROW} `{', '.join(reps)}`" if reps else ""
-            lines.append(f"• `{snippet}`: {msg}{rep_str}")
+            lines.append(f"\N{BULLET} `{snippet}`: {msg}{rep_str}")
 
         embed = discord.Embed(
             title=f"Grammar Check ({len(matches)} issue{'s' if len(matches) != 1 else ''})",
@@ -2547,7 +2547,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
             pages = ev.get("pages") or []
             url = ((pages[0].get("content_urls") or {}).get("desktop") or {}).get("page") if pages else None
             year_label = f"[**{year}**]({url})" if url else f"**{year}**"
-            lines.append(f"• {year_label}: {text}")
+            lines.append(f"\N{BULLET} {year_label}: {text}")
 
         embed = discord.Embed(
             title=f"\N{SCROLL} On This Day in History ({m:02d}/{d:02d})",

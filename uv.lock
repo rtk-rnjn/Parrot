@@ -2019,9 +2019,9 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "google-re2-stubs", specifier = ">=0.1.1" },
-    { name = "memray", specifier = ">=1.21.0" },
-    { name = "scalene", specifier = ">=2.4.0" },
+    { name = "google-re2-stubs" },
+    { name = "memray" },
+    { name = "scalene" },
 ]
 
 [[package]]

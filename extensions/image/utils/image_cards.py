@@ -223,7 +223,7 @@ def render_card_template(  # noqa: PLR0915
     avatar_data: bytes,
     style: str = "wanted",
     title: str = "WANTED",
-    subtitle: str = "DEAD OR ALIVE • $1,000,000,000",
+    subtitle: str = "DEAD OR ALIVE \N{BULLET} $1,000,000,000",
 ) -> EncodedImage:
     """Render an avatar inside a themed card (`wanted`, `idcard`, `trading`, `polaroid`, `magazine`)."""
     style = validate_choice(style, CARD_STYLES, "style")
@@ -359,7 +359,7 @@ def render_card_template(  # noqa: PLR0915
     draw.rectangle((0, h - 150, w, h), fill=(0, 0, 0, 145))
     draw.text(
         (w // 2, 65),
-        "VOGUE • DISCORD",
+        "VOGUE \N{BULLET} DISCORD",
         fill=(255, 255, 255, 245),
         font=load_font(44, bold=True),
         anchor="mm",

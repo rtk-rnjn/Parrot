@@ -344,7 +344,7 @@ class WikiParser:
         lines: list[str] = []
         for n, li in enumerate(tag.find_all("li", recursive=False), 1):
             text = self.clean_text(self.inline_md(li))
-            bullet = f"{n}." if tag.name == "ol" else "•"
+            bullet = f"{n}." if tag.name == "ol" else "\N{BULLET}"
             if text:
                 lines.append(f"{'  ' * depth}{bullet} {text}")
             for sub in li.find_all(["ul", "ol"], recursive=False):

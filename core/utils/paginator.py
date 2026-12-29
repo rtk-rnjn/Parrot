@@ -169,10 +169,10 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
     async def quit_pagination_callback(self, interaction: discord.Interaction[Bot]) -> None:
         assert isinstance(self, discord.ui.View | discord.ui.LayoutView), "PaginationMixin must be used with a View or LayoutView."
 
-        self.stop()
         await interaction.response.defer()
         if interaction.message is not None:
             await interaction.message.delete(delay=0)
+        self.stop()
 
     async def update_page(self, interaction: discord.Interaction[Bot]) -> None:
         raise NotImplementedError

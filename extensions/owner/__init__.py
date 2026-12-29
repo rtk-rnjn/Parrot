@@ -699,9 +699,14 @@ class OwnerFeature(Feature):
             await ctx.reply("Provide a Redis command, for example `jsk redis GET some:key`.")
             return
 
+        result = None
+
         async with ReplResponseReactor(ctx.message):
             with self.submit(ctx):
                 result = await ctx.bot.database.redis_client.execute_command(*redis_args)
+
+        if result is None:
+            await ctx.reply("`(nil)`")
 
         await self._send_inline_result(ctx, repr(result), filename="redis-result.txt", language="text")
 

@@ -93,11 +93,11 @@ class PaginationControls[Bot: commands.Bot | commands.AutoShardedBot]:
         if self.skip_button is not None:
             self.skip_button.disabled = total_pages <= 1
 
-    def add_to(self, view: discord.ui.View | discord.ui.LayoutView) -> None:
+    def add_to(self, view: discord.ui.View | discord.ui.LayoutView | discord.ui.Container) -> None:
         buttons = (self.first_button, self.previous_button, self.current_button, self.next_button, self.last_button)
         additional = [button for button in (self.skip_button, self.quit_button) if button is not None]
 
-        if isinstance(view, discord.ui.LayoutView):
+        if isinstance(view, discord.ui.LayoutView | discord.ui.Container):
             view.add_item(discord.ui.ActionRow(*buttons))
             if additional:
                 view.add_item(discord.ui.ActionRow(*additional))

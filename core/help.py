@@ -8,7 +8,7 @@ import inspect
 import itertools
 import os
 import urllib.parse
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -22,7 +22,8 @@ from dotenv import load_dotenv
 from rapidfuzz import fuzz, process
 from yarl import URL
 
-from .utils import BaseLayoutView, NoticeLayout, human_join, truncate
+from .utils import BaseLayoutView, NoticeLayout, PaginationControls, human_join, truncate
+from .utils.paginator import GotoPageModal
 
 if TYPE_CHECKING:
 
@@ -443,6 +444,73 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
     async def edit(self, interaction: discord.Interaction[BotT]) -> None:
         await interaction.response.edit_message(view=self)
 
+    async def close_help(self, interaction: discord.Interaction[BotT]) -> None:
+        self.stop()
+        if self.message is not None:
+            with contextlib.suppress(discord.HTTPException):
+                await self.message.delete(delay=0)
+        elif interaction.response.is_done():
+            with contextlib.suppress(discord.HTTPException):
+                await interaction.delete_original_response()
+
+    def page_controls(
+        self,
+        current_index: int,
+        total_pages: int,
+        change_page: Callable[[int], Awaitable[None]],
+        *,
+        quit_button: discord.ui.Button | None = None,
+    ) -> PaginationControls:
+        async def change(interaction: discord.Interaction[BotT], index: int) -> None:
+            await change_page(index)
+            await self.edit(interaction)
+
+        async def first(interaction: discord.Interaction[BotT]) -> None:
+            await change(interaction, 0)
+
+        async def previous(interaction: discord.Interaction[BotT]) -> None:
+            await change(interaction, current_index - 1)
+
+        async def following(interaction: discord.Interaction[BotT]) -> None:
+            await change(interaction, current_index + 1)
+
+        async def last(interaction: discord.Interaction[BotT]) -> None:
+            await change(interaction, total_pages - 1)
+
+        async def goto(interaction: discord.Interaction[BotT]) -> None:
+            modal = GotoPageModal(max_page=total_pages, current_page=current_index + 1)
+
+            async def on_submit(interaction: discord.Interaction[BotT]) -> None:
+                value = modal.page_input.value
+                if value is None:
+                    return
+                try:
+                    page_number = int(value.strip())
+                except ValueError:
+                    await interaction.response.send_message("Invalid page number. Please enter a valid integer.", ephemeral=True)
+                    return
+                if not 1 <= page_number <= total_pages:
+                    await interaction.response.send_message(f"Page number must be between 1 and {total_pages}.", ephemeral=True)
+                    return
+                await change(interaction, page_number - 1)
+
+            modal.on_submit = on_submit
+            await interaction.response.send_modal(modal)
+
+        return PaginationControls(
+            callbacks={
+                "first": first,
+                "previous": previous,
+                "next": following,
+                "last": last,
+                "skip": goto,
+                "quit": self.close_help,
+            },
+            current_index=current_index,
+            total_pages=total_pages,
+            buttons={"quit": quit_button} if quit_button is not None else None,
+        )
+
     def render(self) -> None:
         self.container.clear_items()
         if self.command is not None:
@@ -477,21 +545,16 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
             style=discord.ButtonStyle.primary,
         )
 
-    def header(self, lines: str) -> None:
+    def header(self, lines: str, *, close_as_quit: bool = False) -> discord.ui.Button | None:
         bot_name = self.ctx.bot.user.name if self.ctx.bot.user is not None else "Bot"
         header = discord.ui.TextDisplay(f"## {bot_name} Help\n-# {lines}")
         close_button = discord.ui.Button(style=discord.ButtonStyle.danger, emoji="\N{NEGATIVE SQUARED CROSS MARK}")
-
-        async def close(interaction: discord.Interaction[BotT]) -> None:
-            self.stop()
-            if self.message is not None:
-                with contextlib.suppress(discord.HTTPException):
-                    await self.message.delete(delay=0)
-            elif interaction.response.is_done():
-                with contextlib.suppress(discord.HTTPException):
-                    await interaction.delete_original_response()
-
+        close_button.callback = self.close_help
+        if close_as_quit:
+            self.container.add_item(header)
+            return close_button
         self.container.add_item(discord.ui.Section(header, accessory=close_button))
+        return None
 
     def category_selects(self) -> None:
         for chunk in itertools.batched(self.categories, SELECT_LIMIT, strict=False):
@@ -561,7 +624,10 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         self.page = min(self.page, pages - 1)
         shown = category.commands[self.page * COMMANDS_PER_PAGE : (self.page + 1) * COMMANDS_PER_PAGE]
 
-        self.header(f"`{self.prefix}help <command>` explains a command" + DOT + f"{category.total} commands in this category")
+        close_button = self.header(
+            f"`{self.prefix}help <command>` explains a command" + DOT + f"{category.total} commands in this category",
+            close_as_quit=True,
+        )
         self.category_selects()
         self.container.add_item(discord.ui.Separator())
 
@@ -591,32 +657,11 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         select.callback = pick
         self.container.add_item(discord.ui.ActionRow(select))
 
-        async def previous(interaction: discord.Interaction[BotT]) -> None:
-            await self.show_category(category, page=self.page - 1)
-            await self.edit(interaction)
+        async def change_category_page(index: int) -> None:
+            await self.show_category(category, page=index)
 
-        async def following(interaction: discord.Interaction[BotT]) -> None:
-            await self.show_category(category, page=self.page + 1)
-            await self.edit(interaction)
-
-        self.container.add_item(
-            discord.ui.ActionRow(
-                self.button(
-                    "Previous",
-                    previous,
-                    emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
-                    disabled=self.page == 0,
-                ),
-                self.button(f"Page {self.page + 1} of {pages}", previous, disabled=True),
-                self.button(
-                    "Next",
-                    following,
-                    emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
-                    disabled=self.page >= pages - 1,
-                ),
-                self.home_button(),
-            )
-        )
+        self.page_controls(self.page, pages, change_category_page, quit_button=close_button).add_to(self.container)
+        self.container.add_item(discord.ui.ActionRow(self.home_button()))
 
     def command_text(self, command: commands.Command) -> str:
         sections: list[str] = []
@@ -682,38 +727,11 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
 
             if pages > 1:
 
-                async def turn(interaction: discord.Interaction[BotT], step: int) -> None:
-                    self.sub_page += step
+                async def change_subcommand_page(index: int) -> None:
+                    self.sub_page = index
                     await asyncio.to_thread(self.render)
-                    await self.edit(interaction)
 
-                async def previous(interaction: discord.Interaction[BotT]) -> None:
-                    await turn(interaction, -1)
-
-                async def following(interaction: discord.Interaction[BotT]) -> None:
-                    await turn(interaction, 1)
-
-                self.container.add_item(
-                    discord.ui.ActionRow(
-                        self.button(
-                            "Previous",
-                            previous,
-                            emoji="\N{BLACK LEFT-POINTING TRIANGLE}",
-                            disabled=self.sub_page == 0,
-                        ),
-                        self.button(
-                            f"Page {self.sub_page + 1} of {pages}",
-                            previous,
-                            disabled=True,
-                        ),
-                        self.button(
-                            "Next",
-                            following,
-                            emoji="\N{BLACK RIGHT-POINTING TRIANGLE}",
-                            disabled=self.sub_page >= pages - 1,
-                        ),
-                    )
-                )
+                self.page_controls(self.sub_page, pages, change_subcommand_page).add_to(self.container)
 
         async def back(interaction: discord.Interaction[BotT]) -> None:
             if command.parent is not None:

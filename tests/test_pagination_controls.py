@@ -59,6 +59,11 @@ class PaginationControlsTests(unittest.TestCase):
         self.assertEqual(len(layout.children), 2)
         self.assertTrue(all(isinstance(row, discord.ui.ActionRow) for row in layout.children))
 
+        container = discord.ui.Container()
+        self.controls(current_index=0, total_pages=1).add_to(container)
+        self.assertEqual(len(container.children), 2)
+        self.assertTrue(all(isinstance(row, discord.ui.ActionRow) for row in container.children))
+
     def test_cheat_view_reuses_delete_as_quit_and_moves_extra_actions(self) -> None:
         request = SimpleNamespace(allow_alt=True, quiet=False)
         view = CheatView(None, 1, request, "one page")

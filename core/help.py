@@ -23,7 +23,6 @@ from rapidfuzz import fuzz, process
 from yarl import URL
 
 from .utils import BaseLayoutView, NoticeLayout, PaginationControls, human_join, truncate
-from .utils.paginator import GotoPageModal
 
 if TYPE_CHECKING:
 
@@ -458,8 +457,6 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         current_index: int,
         total_pages: int,
         change_page: Callable[[int], Awaitable[None]],
-        *,
-        quit_button: discord.ui.Button | None = None,
     ) -> PaginationControls:
         async def change(interaction: discord.Interaction[BotT], index: int) -> None:
             await change_page(index)
@@ -477,38 +474,17 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         async def last(interaction: discord.Interaction[BotT]) -> None:
             await change(interaction, total_pages - 1)
 
-        async def goto(interaction: discord.Interaction[BotT]) -> None:
-            modal = GotoPageModal(max_page=total_pages, current_page=current_index + 1)
-
-            async def on_submit(interaction: discord.Interaction[BotT]) -> None:
-                value = modal.page_input.value
-                if value is None:
-                    return
-                try:
-                    page_number = int(value.strip())
-                except ValueError:
-                    await interaction.response.send_message("Invalid page number. Please enter a valid integer.", ephemeral=True)
-                    return
-                if not 1 <= page_number <= total_pages:
-                    await interaction.response.send_message(f"Page number must be between 1 and {total_pages}.", ephemeral=True)
-                    return
-                await change(interaction, page_number - 1)
-
-            modal.on_submit = on_submit
-            await interaction.response.send_modal(modal)
-
         return PaginationControls(
             callbacks={
                 "first": first,
                 "previous": previous,
                 "next": following,
                 "last": last,
-                "skip": goto,
-                "quit": self.close_help,
             },
             current_index=current_index,
             total_pages=total_pages,
-            buttons={"quit": quit_button} if quit_button is not None else None,
+            hide_skip_button=True,
+            hide_quit_button=True,
         )
 
     def render(self) -> None:
@@ -545,16 +521,15 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
             style=discord.ButtonStyle.primary,
         )
 
-    def header(self, lines: str, *, close_as_quit: bool = False) -> discord.ui.Button | None:
+    def close_button(self) -> discord.ui.Button:
+        button = discord.ui.Button(style=discord.ButtonStyle.danger, emoji="\N{NEGATIVE SQUARED CROSS MARK}")
+        button.callback = self.close_help
+        return button
+
+    def header(self, lines: str) -> None:
         bot_name = self.ctx.bot.user.name if self.ctx.bot.user is not None else "Bot"
         header = discord.ui.TextDisplay(f"## {bot_name} Help\n-# {lines}")
-        close_button = discord.ui.Button(style=discord.ButtonStyle.danger, emoji="\N{NEGATIVE SQUARED CROSS MARK}")
-        close_button.callback = self.close_help
-        if close_as_quit:
-            self.container.add_item(header)
-            return close_button
-        self.container.add_item(discord.ui.Section(header, accessory=close_button))
-        return None
+        self.container.add_item(discord.ui.Section(header, accessory=self.close_button()))
 
     def category_selects(self) -> None:
         for chunk in itertools.batched(self.categories, SELECT_LIMIT, strict=False):
@@ -624,10 +599,7 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         self.page = min(self.page, pages - 1)
         shown = category.commands[self.page * COMMANDS_PER_PAGE : (self.page + 1) * COMMANDS_PER_PAGE]
 
-        close_button = self.header(
-            f"`{self.prefix}help <command>` explains a command" + DOT + f"{category.total} commands in this category",
-            close_as_quit=True,
-        )
+        self.header(f"`{self.prefix}help <command>` explains a command" + DOT + f"{category.total} commands in this category")
         self.category_selects()
         self.container.add_item(discord.ui.Separator())
 
@@ -660,7 +632,7 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         async def change_category_page(index: int) -> None:
             await self.show_category(category, page=index)
 
-        self.page_controls(self.page, pages, change_category_page, quit_button=close_button).add_to(self.container)
+        self.page_controls(self.page, pages, change_category_page).add_to(self.container)
         self.container.add_item(discord.ui.ActionRow(self.home_button()))
 
     def command_text(self, command: commands.Command) -> str:
@@ -703,7 +675,7 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         return "\n".join(sections)
 
     def render_command(self, command: commands.Command) -> None:
-        self.container.add_item(discord.ui.TextDisplay(self.command_text(command)))
+        self.container.add_item(discord.ui.Section(discord.ui.TextDisplay(self.command_text(command)), accessory=self.close_button()))
         self.container.add_item(discord.ui.Separator())
 
         shown, _, pages = self.subcommand_page(command)

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import discord
 
+from core.help import HelpView
 from core.utils.paginator import PaginationControls
 from extensions.rtfm.cheat_sh import CheatView
 
@@ -31,6 +32,34 @@ class PaginationControlsTests(unittest.TestCase):
         self.assertEqual(controls.next_button.label, "…")
         self.assertTrue(controls.next_button.disabled)
         self.assertTrue(controls.last_button.disabled)
+
+    def test_can_omit_goto_and_quit_controls(self) -> None:
+        callbacks = dict.fromkeys(("first", "previous", "next", "last"), noop)
+        controls = PaginationControls(
+            callbacks=callbacks,
+            current_index=0,
+            total_pages=1,
+            hide_skip_button=True,
+            hide_quit_button=True,
+        )
+        view = discord.ui.View()
+        controls.add_to(view)
+
+        self.assertIsNone(controls.skip_button)
+        self.assertIsNone(controls.quit_button)
+        self.assertEqual(len(view.children), 5)
+        self.assertTrue(all(item.row == 0 for item in view.children))
+
+    def test_help_page_controls_hide_goto_and_quit(self) -> None:
+        help_view = object.__new__(HelpView)
+
+        async def change_page(_index: int) -> None:
+            pass
+
+        controls = help_view.page_controls(0, 2, change_page)
+
+        self.assertIsNone(controls.skip_button)
+        self.assertIsNone(controls.quit_button)
 
     def test_reuses_existing_buttons_without_changing_custom_ids(self) -> None:
         previous = discord.ui.Button(label="Previous", custom_id="legacy-previous")

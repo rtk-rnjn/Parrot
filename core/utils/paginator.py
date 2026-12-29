@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import discord
@@ -11,7 +11,10 @@ from discord.ext import commands
 from .views import BaseLayoutView, BaseView
 
 if TYPE_CHECKING:
-    from core import Bot
+    from typing import Protocol
+
+    class ButtonCallback[Bot: commands.Bot | commands.AutoShardedBot](Protocol):
+        async def __call__(self, interaction: discord.Interaction[Bot]) -> None: ...
 
 
 class GotoPageModal(discord.ui.Modal, title="Go to Page"):
@@ -29,11 +32,11 @@ class GotoPageModal(discord.ui.Modal, title="Go to Page"):
         self.add_item(self.page_input)
 
 
-class PaginationControls:
+class PaginationControls[Bot: commands.Bot | commands.AutoShardedBot]:
     def __init__(
         self,
         *,
-        callbacks: dict[str, Callable[[discord.Interaction], Awaitable[None]]],
+        callbacks: dict[str, ButtonCallback[Bot]],
         current_index: int,
         total_pages: int,
         hide_skip_button: bool = False,
@@ -63,7 +66,7 @@ class PaginationControls:
         name: str,
         *,
         style: discord.ButtonStyle,
-        callbacks: dict[str, Callable[[discord.Interaction], Awaitable[None]]],
+        callbacks: dict[str, ButtonCallback[Bot]],
         label: str | None = None,
         emoji: str | None = None,
     ) -> discord.ui.Button:
@@ -110,7 +113,7 @@ class PaginationControls:
                 view.add_item(button)
 
 
-class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
+class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item], Bot: commands.Bot | commands.AutoShardedBot]:
     """Shared pagination behaviour for pagination views."""
 
     message: discord.Message | None = None
@@ -235,7 +238,8 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
         raise NotImplementedError
 
     async def append_page(self, item: PageT) -> None:
-        assert isinstance(self, discord.ui.View | discord.ui.LayoutView), "PaginationMixin must be used with a View or LayoutView."
+        if TYPE_CHECKING:
+            assert isinstance(self, discord.ui.View | discord.ui.LayoutView), "PaginationMixin must be used with a View or LayoutView."
 
         self.items.append(item)
         self._update_pagination_buttons()
@@ -244,7 +248,8 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
             await self.message.edit(view=self)
 
     async def pop_page(self, index: int | None) -> None:
-        assert isinstance(self, discord.ui.View | discord.ui.LayoutView), "PaginationMixin must be used with a View or LayoutView."
+        if TYPE_CHECKING:
+            assert isinstance(self, discord.ui.View | discord.ui.LayoutView), "PaginationMixin must be used with a View or LayoutView."
 
         if index is None:
             index = self.current_index
@@ -279,7 +284,7 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
         return self.message
 
 
-class PaginationView(PaginationMixin[discord.Embed], BaseView):
+class PaginationView[Bot: commands.Bot | commands.AutoShardedBot](PaginationMixin[discord.Embed, Bot], BaseView):
     def __init__(
         self,
         *,
@@ -336,7 +341,7 @@ class PaginationView(PaginationMixin[discord.Embed], BaseView):
         return cls(author=author, items=embeds, **kwargs)
 
 
-class PaginationLayout(PaginationMixin[list[discord.ui.Item]], BaseLayoutView):
+class PaginationLayout[Bot: commands.Bot | commands.AutoShardedBot](PaginationMixin[list[discord.ui.Item], Bot], BaseLayoutView):
     def __init__(
         self,
         author: discord.User | discord.Member,

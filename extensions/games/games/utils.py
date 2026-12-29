@@ -13,12 +13,13 @@ from discord.ext import commands
 if TYPE_CHECKING:
     from core import Bot
 
+    from .solo_game import Outcome, SoloGame
+
 __all__: tuple[str, ...] = (
     "DEFAULT_COLOR",
     "BaseView",
     "DiscordColor",
     "Player",
-    "chunk",
     "double_wait",
     "end_guess_game",
     "wait_for_delete",
@@ -31,7 +32,7 @@ Player = discord.User | discord.Member
 DEFAULT_COLOR: Final[discord.Color] = discord.Color(0xFFFFFF)
 
 
-async def watch_idle(game: Any, timeout_outcome: Any) -> None:
+async def watch_idle(game: SoloGame, timeout_outcome: Outcome) -> None:
     loop = asyncio.get_running_loop()
     remaining = game._last_active + game._idle_timeout - loop.time()  # noqa: SLF001
     while remaining > 0:
@@ -44,7 +45,7 @@ async def watch_idle(game: Any, timeout_outcome: Any) -> None:
 
 async def end_guess_game(
     game: Any,
-    outcome: Any,
+    outcome: Outcome,
     interaction: discord.Interaction | None = None,
     *,
     rerender: bool,
@@ -54,10 +55,6 @@ async def end_guess_game(
             return
         game.outcome = outcome
         await game._push(interaction, rerender=rerender)  # noqa: SLF001
-
-
-def chunk[T](iterable: list[T], *, count: int) -> list[list[T]]:
-    return [iterable[i : i + count] for i in range(0, len(iterable), count)]
 
 
 async def wait_for_delete(

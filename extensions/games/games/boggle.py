@@ -9,7 +9,7 @@ import discord
 from discord.ext import commands
 from english_words import get_english_words_set
 
-from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player, chunk
+from .utils import DEFAULT_COLOR, BaseView, DiscordColor, Player
 
 if TYPE_CHECKING:
     from core import Bot
@@ -61,13 +61,13 @@ class BoggleView(BaseView):
 
         self.game = game
 
-        for i, row in enumerate(self.game.board):
-            for j, letter in enumerate(row):
-                button = BoggleButton(label=letter, style=self.game.button_style, row=i, col=j)
-                self.add_item(button)
+        buttons = [
+            BoggleButton(label=letter, style=game.button_style, row=i, col=j) for i, row in enumerate(game.board) for j, letter in enumerate(row)
+        ]
+        for button in buttons:
+            self.add_item(button)
 
-        clean_children = [item for item in self.children if item.row != ENTER_BUTTON_ROW]
-        self.nested_children: list[list[BoggleButton]] = chunk(clean_children, count=BOARD_SIZE)  # type: ignore[arg-type]
+        self.nested_children = list(discord.utils.as_chunks(buttons, max_size=BOARD_SIZE))
 
     async def on_timeout(self) -> None:
         embed = self.game.win()

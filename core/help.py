@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import inspect
 import itertools
 import os
@@ -478,7 +479,19 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
 
     def header(self, lines: str) -> None:
         bot_name = self.ctx.bot.user.name if self.ctx.bot.user is not None else "Bot"
-        self.container.add_item(discord.ui.TextDisplay(f"## {bot_name} Help\n-# {lines}"))
+        header = discord.ui.TextDisplay(f"## {bot_name} Help\n-# {lines}")
+        close_button = discord.ui.Button(style=discord.ButtonStyle.danger, emoji="\N{NEGATIVE SQUARED CROSS MARK}")
+
+        async def close(interaction: discord.Interaction[BotT]) -> None:
+            self.stop()
+            if self.message is not None:
+                with contextlib.suppress(discord.HTTPException):
+                    await self.message.delete(delay=0)
+            elif interaction.response.is_done():
+                with contextlib.suppress(discord.HTTPException):
+                    await interaction.delete_original_response()
+
+        self.container.add_item(discord.ui.Section(header, accessory=close_button))
 
     def category_selects(self) -> None:
         for chunk in itertools.batched(self.categories, SELECT_LIMIT, strict=False):

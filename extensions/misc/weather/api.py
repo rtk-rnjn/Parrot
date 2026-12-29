@@ -154,7 +154,7 @@ MAP_LAYERS: dict[str, tuple[str, str, tuple[tuple[int, int, int], ...]]] = {
 }
 
 
-class WeatherError(commands.CommandError):
+class WeatherError(commands.BadArgument):
     """A failure whose message is safe to show to the user."""
 
 

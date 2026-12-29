@@ -477,7 +477,7 @@ class WeatherDashboard(ui.LayoutView):
     async def interaction_check(self, interaction: discord.Interaction[Bot]) -> bool:
         if interaction.user.id != self.author_id:
             await interaction.response.send_message(
-                "Only the user who opened this weather dashboard can control it. Run `/weather` to open your own!",
+                "Only the user who opened this weather dashboard can control it. Run `weather` to open your own!",
                 ephemeral=True,
             )
             return False
@@ -1179,7 +1179,7 @@ class SettingsView(ui.LayoutView):
         container.add_item(
             ui.TextDisplay(
                 "### \N{GEAR} Weather Preferences\n"
-                "Your defaults are used automatically whenever you run `/weather` without specifying a location.\n\n"
+                "Your defaults are used automatically whenever you run `weather` without specifying a location.\n\n"
                 f"\N{ROUND PUSHPIN} **Default Location:** {loc_text}\n"
                 f"\N{THERMOMETER} **Units:** {units.label}\n"
                 f"\N{GLOBE WITH MERIDIANS} **Language:** {LANGUAGES.get(lang, lang)} (`{lang}`)"
@@ -1273,7 +1273,7 @@ class Weather(commands.Cog, command_attrs={"hidden": True}):
             place = Place.from_dict(saved)
             return place, [place], units, lang
 
-        msg = "You haven't set a default location yet. Provide a `<location>` or run `/weather settings` to save one."
+        msg = "You haven't set a default location yet. Provide a `<location>` or run `weather settings` to save one."
         raise LocationNotFound(msg)
 
     async def _launch_dashboard(

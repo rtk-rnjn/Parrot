@@ -158,10 +158,10 @@ GUIDE = (
             (
                 "Commands",
                 (
-                    "`/automod add <name>` - start a new rule\n"
-                    "`/automod edit <name>` - reopen a rule in the builder (name autocompletes)\n"
-                    "`/automod delete <name>` - delete after a confirmation\n"
-                    "`/automod list` - browse all rules\n\n"
+                    "`automod add <name>` - start a new rule\n"
+                    "`automod edit <name>` - reopen a rule in the builder (name autocompletes)\n"
+                    "`automod delete <name>` - delete after a confirmation\n"
+                    "`automod list` - browse all rules\n\n"
                     "By default these need **Manage Server**. Server admins can change who may use them under "
                     "*Server Settings \N{RIGHTWARDS ARROW} Integrations*."
                 ),

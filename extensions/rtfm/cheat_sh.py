@@ -13,6 +13,8 @@ import aiohttp
 import discord
 from discord.ext import commands
 
+from core.utils.paginator import GotoPageModal, PaginationControls
+
 if TYPE_CHECKING:
     from core import Bot
 
@@ -300,6 +302,22 @@ class CheatView(discord.ui.View):
         self.pages = paginate(text)
         self.index = 0
         self.message: discord.Message | None = None
+        self.another.row = 2
+        self.comments.row = 2
+        self.pagination_controls = PaginationControls(
+            callbacks={"skip": self.goto_page_callback},
+            current_index=self.index,
+            total_pages=len(self.pages),
+            buttons={
+                "first": self.first,
+                "previous": self.prev,
+                "current": self.counter,
+                "next": self.next,
+                "last": self.last,
+                "quit": self.delete,
+            },
+        )
+        self.pagination_controls.add_to(self)
         self._sync()
 
     def build_embed(self) -> discord.Embed:
@@ -322,13 +340,35 @@ class CheatView(discord.ui.View):
         return embed
 
     def _sync(self) -> None:
-        last = len(self.pages) - 1
-        self.first.disabled = self.prev.disabled = self.index == 0
-        self.next.disabled = self.last.disabled = self.index == last
-        self.counter.label = f"{self.index + 1}/{len(self.pages)}"
+        self.pagination_controls.update(self.index, len(self.pages))
         self.another.disabled = not self.req.allow_alt
         self.comments.disabled = not self.req.allow_alt
         self.comments.label = "Show comments" if self.req.quiet else "Hide comments"
+
+    async def goto_page_callback(self, interaction: discord.Interaction) -> None:
+        modal = GotoPageModal(max_page=len(self.pages), current_page=self.index + 1)
+
+        async def on_submit(interaction: discord.Interaction) -> None:
+            value = modal.page_input.value
+            if value is None:
+                return
+
+            try:
+                page_number = int(value.strip())
+            except ValueError:
+                await interaction.response.send_message("Invalid page number. Please enter a valid integer.", ephemeral=True)
+                return
+
+            if not 1 <= page_number <= len(self.pages):
+                await interaction.response.send_message(f"Page number must be between 1 and {len(self.pages)}.", ephemeral=True)
+                return
+
+            self.index = page_number - 1
+            self._sync()
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+        modal.on_submit = on_submit
+        await interaction.response.send_modal(modal)
 
     async def _show(self, interaction: discord.Interaction) -> None:
         self._sync()

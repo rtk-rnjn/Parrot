@@ -102,10 +102,12 @@ class PaginationControls:
 
         for button in buttons:
             button.row = 0
-            view.add_item(button)
+            if not isinstance(view, discord.ui.View) or not any(item is button for item in view.children):
+                view.add_item(button)
         for button in additional:
             button.row = 1
-            view.add_item(button)
+            if not isinstance(view, discord.ui.View) or not any(item is button for item in view.children):
+                view.add_item(button)
 
 
 class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:

@@ -1,8 +1,10 @@
 import unittest
+from types import SimpleNamespace
 
 import discord
 
 from core.utils.paginator import PaginationControls
+from extensions.rtfm.cheat_sh import CheatView
 
 
 async def noop(_interaction: discord.Interaction) -> None:
@@ -30,6 +32,23 @@ class PaginationControlsTests(unittest.TestCase):
         self.assertTrue(controls.next_button.disabled)
         self.assertTrue(controls.last_button.disabled)
 
+    def test_reuses_existing_buttons_without_changing_custom_ids(self) -> None:
+        previous = discord.ui.Button(label="Previous", custom_id="legacy-previous")
+        view = discord.ui.View()
+        view.add_item(previous)
+        controls = PaginationControls(
+            callbacks=dict.fromkeys(("first", "next", "last", "skip", "quit"), noop),
+            current_index=1,
+            total_pages=3,
+            buttons={"previous": previous},
+        )
+
+        controls.add_to(view)
+
+        self.assertEqual(previous.custom_id, "legacy-previous")
+        self.assertEqual(sum(item is previous for item in view.children), 1)
+        self.assertEqual(previous.label, "1")
+
     def test_adds_controls_to_view_and_layout_rows(self) -> None:
         view = discord.ui.View()
         self.controls(current_index=0, total_pages=1).add_to(view)
@@ -39,3 +58,14 @@ class PaginationControlsTests(unittest.TestCase):
         self.controls(current_index=0, total_pages=1).add_to(layout)
         self.assertEqual(len(layout.children), 2)
         self.assertTrue(all(isinstance(row, discord.ui.ActionRow) for row in layout.children))
+
+    def test_cheat_view_reuses_delete_as_quit_and_moves_extra_actions(self) -> None:
+        request = SimpleNamespace(allow_alt=True, quiet=False)
+        view = CheatView(None, 1, request, "one page")
+
+        self.assertEqual(view.delete.label, "Quit Pagination")
+        self.assertIs(view.pagination_controls.quit_button, view.delete)
+        self.assertEqual(
+            (view.first.row, view.last.row, view.pagination_controls.skip_button.row, view.another.row, view.comments.row),
+            (0, 0, 1, 2, 2),
+        )

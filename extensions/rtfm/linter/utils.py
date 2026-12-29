@@ -45,6 +45,13 @@ from .ruff import validate_flag as ruff_validate_flag
 DISCORD_MESSAGE_LIMIT = 2000
 
 
+def _stderr_paginator(stderr: str) -> commands.Paginator:
+    pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
+    for line in stderr.splitlines():
+        pages.add_line(f"{Fore.RED}{line}\n")
+    return pages
+
+
 def delete_file(filename: str) -> None:
     """Delete a file if it exists."""
     if Path(filename).exists():
@@ -155,6 +162,10 @@ class LintCode:
             interface = PaginatorInterface(ctx.bot, pages, owner=ctx.author)
             await interface.send_to(ctx)
 
+    async def _send_stderr(self, ctx: commands.Context, stderr: str) -> None:
+        interface = PaginatorInterface(ctx.bot, _stderr_paginator(stderr), owner=ctx.author)
+        await interface.send_to(ctx)
+
     async def lint(self, ctx: commands.Context) -> None:
         if self.lint_type not in {"flake8", "bandit", "pylint", "mypy"}:
             await ctx.reply("Invalid lint type.")
@@ -212,12 +223,7 @@ class LintCode:
                     await interface.add_line(f"{file}:{line} - {severity} - {message} {rule}")
 
         if data.get("stderr"):
-            pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
-            for line in data["stderr"].splitlines():
-                pages.add_line(f"{Fore.RED}{line}\n")
-
-            interface = PaginatorInterface(ctx.bot, pages, owner=ctx.author)
-            await interface.send_to(ctx)
+            await self._send_stderr(ctx, data["stderr"])
 
     async def lint_with_flake8(self, ctx: commands.Context) -> None:
         filename = await code_to_file(self.source)
@@ -242,12 +248,7 @@ class LintCode:
                     await interface.add_line(f"{Fore.WHITE}{filename}:{line:>2}:{column:<2} - {code} - {message}\n>>> {physical_line}")
 
         if data.get("stderr"):
-            pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
-            for line in data["stderr"].splitlines():
-                pages.add_line(f"{Fore.RED}{line}\n")
-
-            interface = PaginatorInterface(ctx.bot, pages, owner=ctx.author)
-            await interface.send_to(ctx)
+            await self._send_stderr(ctx, data["stderr"])
 
     async def lint_with_ruff(self, ctx: commands.Context) -> None:
         filename = await code_to_file(self.source)
@@ -292,12 +293,7 @@ class LintCode:
                 await interface.add_line(f"{Fore.WHITE}{'-' * 50}\n")
 
         if data.get("stderr"):
-            pages = commands.Paginator(prefix="```ansi", suffix="```", max_size=1980)
-            for line in data["stderr"].splitlines():
-                pages.add_line(f"{Fore.RED}{line}\n")
-
-            interface = PaginatorInterface(ctx.bot, pages, owner=ctx.author)
-            await interface.send_to(ctx)
+            await self._send_stderr(ctx, data["stderr"])
 
     async def lint_with_pylint(self, ctx: commands.Context) -> None:
         filename = await code_to_file(self.source)

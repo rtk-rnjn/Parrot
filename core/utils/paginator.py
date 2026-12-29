@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 import discord
@@ -29,6 +29,85 @@ class GotoPageModal(discord.ui.Modal, title="Go to Page"):
         self.add_item(self.page_input)
 
 
+class PaginationControls:
+    def __init__(
+        self,
+        *,
+        callbacks: dict[str, Callable[[discord.Interaction], Awaitable[None]]],
+        current_index: int,
+        total_pages: int,
+        hide_skip_button: bool = False,
+        hide_quit_button: bool = False,
+        buttons: dict[str, discord.ui.Button] | None = None,
+    ) -> None:
+        self.buttons = buttons or {}
+        self.first_button = self._button(
+            "first", emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE}", style=discord.ButtonStyle.secondary, callbacks=callbacks
+        )
+        self.previous_button = self._button("previous", label="…", style=discord.ButtonStyle.primary, callbacks=callbacks)
+        self.current_button = self._button("current", label="1 / 1", style=discord.ButtonStyle.secondary, callbacks=callbacks)
+        self.next_button = self._button("next", label="…", style=discord.ButtonStyle.primary, callbacks=callbacks)
+        self.last_button = self._button(
+            "last", emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}", style=discord.ButtonStyle.secondary, callbacks=callbacks
+        )
+        self.skip_button = (
+            self._button("skip", label="Go to Page", style=discord.ButtonStyle.primary, callbacks=callbacks) if not hide_skip_button else None
+        )
+        self.quit_button = (
+            self._button("quit", label="Quit Pagination", style=discord.ButtonStyle.danger, callbacks=callbacks) if not hide_quit_button else None
+        )
+        self.update(current_index, total_pages)
+
+    def _button(
+        self,
+        name: str,
+        *,
+        style: discord.ButtonStyle,
+        callbacks: dict[str, Callable[[discord.Interaction], Awaitable[None]]],
+        label: str | None = None,
+        emoji: str | None = None,
+    ) -> discord.ui.Button:
+        button = self.buttons.get(name)
+        if button is None:
+            button = discord.ui.Button(label=label, emoji=emoji, style=style)
+            if name in callbacks:
+                button.callback = callbacks[name]
+        else:
+            button.label = label
+            button.emoji = emoji
+            button.style = style
+        return button
+
+    def update(self, current_index: int, total_pages: int) -> None:
+        self.first_button.disabled = current_index == 0
+        self.previous_button.label = str(current_index) if current_index > 0 else "…"
+        self.previous_button.disabled = current_index == 0
+        self.current_button.label = f"{current_index + 1} / {total_pages}"
+        self.current_button.disabled = True
+        self.next_button.label = str(current_index + 2) if current_index < total_pages - 1 else "…"
+        self.next_button.disabled = current_index >= total_pages - 1
+        self.last_button.disabled = current_index >= total_pages - 1
+        if self.skip_button is not None:
+            self.skip_button.disabled = total_pages <= 1
+
+    def add_to(self, view: discord.ui.View | discord.ui.LayoutView) -> None:
+        buttons = (self.first_button, self.previous_button, self.current_button, self.next_button, self.last_button)
+        additional = [button for button in (self.skip_button, self.quit_button) if button is not None]
+
+        if isinstance(view, discord.ui.LayoutView):
+            view.add_item(discord.ui.ActionRow(*buttons))
+            if additional:
+                view.add_item(discord.ui.ActionRow(*additional))
+            return
+
+        for button in buttons:
+            button.row = 0
+            view.add_item(button)
+        for button in additional:
+            button.row = 1
+            view.add_item(button)
+
+
 class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
     """Shared pagination behaviour for pagination views."""
 
@@ -41,44 +120,27 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
     items: list[PageT]
 
     def _setup_pagination_buttons(self) -> None:
-        muted = discord.ButtonStyle.secondary
-        clickable = discord.ButtonStyle.primary
-        disabled = len(self.items) <= 1
-
-        self.first_button = discord.ui.Button(
-            emoji="\N{BLACK LEFT-POINTING DOUBLE TRIANGLE}",
-            style=muted,
-            disabled=True,
+        self.pagination_controls = PaginationControls(
+            callbacks={
+                "first": self.first_page_callback,
+                "previous": self.previous_page_callback,
+                "next": self.next_page_callback,
+                "last": self.last_page_callback,
+                "skip": self.goto_page_callback,
+                "quit": self.quit_pagination_callback,
+            },
+            current_index=self.current_index,
+            total_pages=len(self.items),
+            hide_skip_button=self.hide_skip_button,
+            hide_quit_button=self.hide_quit_button,
         )
-        self.previous_button = discord.ui.Button(label="\N{HORIZONTAL ELLIPSIS}", style=clickable, disabled=True)
-        self.current_button = discord.ui.Button(label=self.current_page_label, style=muted, disabled=True)
-        self.next_button = discord.ui.Button(
-            label="\N{HORIZONTAL ELLIPSIS}" if disabled else str(self.current_index + 2),
-            style=clickable,
-            disabled=disabled,
-        )
-        self.last_button = discord.ui.Button(
-            emoji="\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE}",
-            style=muted,
-            disabled=disabled,
-        )
-
-        self.previous_button.callback = self.previous_page_callback
-        self.next_button.callback = self.next_page_callback
-        self.first_button.callback = self.first_page_callback
-        self.last_button.callback = self.last_page_callback
-
-        if not self.hide_skip_button:
-            self.skip_button = discord.ui.Button(label="Go to Page", style=clickable, disabled=disabled)
-            self.skip_button.callback = self.goto_page_callback
-        else:
-            self.skip_button = None
-
-        if not self.hide_quit_button:
-            self.quit_pagination_button = discord.ui.Button(label="Quit Pagination", style=discord.ButtonStyle.danger)
-            self.quit_pagination_button.callback = self.quit_pagination_callback
-        else:
-            self.quit_pagination_button = None
+        self.first_button = self.pagination_controls.first_button
+        self.previous_button = self.pagination_controls.previous_button
+        self.current_button = self.pagination_controls.current_button
+        self.next_button = self.pagination_controls.next_button
+        self.last_button = self.pagination_controls.last_button
+        self.skip_button = self.pagination_controls.skip_button
+        self.quit_pagination_button = self.pagination_controls.quit_button
 
     @property
     def current_page_label(self) -> str:
@@ -101,14 +163,7 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item]]:
         return self.current_index == len(self.items) - 1
 
     def _update_pagination_buttons(self) -> None:
-        self.current_button.label = self.current_page_label
-        self.previous_button.label = self.previous_page_label
-        self.next_button.label = self.next_page_label
-
-        self.first_button.disabled = self._is_first_page
-        self.previous_button.disabled = self._is_first_page
-        self.next_button.disabled = self._is_last_page
-        self.last_button.disabled = self._is_last_page
+        self.pagination_controls.update(self.current_index, len(self.items))
 
     async def _change_page(self, interaction: discord.Interaction[Bot], index: int) -> None:
         if index == self.current_index:
@@ -243,20 +298,7 @@ class PaginationView(PaginationMixin[discord.Embed], BaseView):
 
         self._setup_pagination_buttons()
 
-        for button in (
-            self.first_button,
-            self.previous_button,
-            self.current_button,
-            self.next_button,
-            self.last_button,
-        ):
-            self.add_item(button)
-
-        if not self.hide_skip_button and self.skip_button is not None:
-            self.add_item(self.skip_button)
-
-        if not self.hide_quit_button and self.quit_pagination_button is not None:
-            self.add_item(self.quit_pagination_button)
+        self.pagination_controls.add_to(self)
 
     async def update_page(self, interaction: discord.Interaction[Bot]) -> None:
         self._update_pagination_buttons()
@@ -321,27 +363,11 @@ class PaginationLayout(PaginationMixin[list[discord.ui.Item]], BaseLayoutView):
 
         self._setup_pagination_buttons()
 
-        self._pagination_buttons = discord.ui.ActionRow(
-            self.first_button,
-            self.previous_button,
-            self.current_button,
-            self.next_button,
-            self.last_button,
-        )
-
         self.container = discord.ui.Container()
         self._update_container()
 
         self.add_item(self.container)
-        self.add_item(self._pagination_buttons)
-
-        additional_buttons = []
-        if not self.hide_skip_button and self.skip_button is not None:
-            additional_buttons.append(self.skip_button)
-        if not self.hide_quit_button and self.quit_pagination_button is not None:
-            additional_buttons.append(self.quit_pagination_button)
-        if additional_buttons:
-            self.add_item(discord.ui.ActionRow(*additional_buttons))
+        self.pagination_controls.add_to(self)
 
     def _update_container(self) -> None:
         self.container.clear_items()

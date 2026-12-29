@@ -49,7 +49,7 @@ from .formats import (
 )
 from .image_store import ImageStore
 from .limited_memory import is_limited_memory
-from .paginator import PaginationLayout, PaginationView
+from .paginator import PaginationControls, PaginationLayout, PaginationView
 from .pastebin_client import PastebinClient
 from .scheduling import DUE_PRESETS, WhenModal, as_utc, clip, format_due, get_user_tz, local_text, make_button, make_select, parse_future, preset_due
 from .time import (
@@ -95,6 +95,7 @@ __all__ = (
     "ImageStore",
     "InvalidPeriod",
     "NoticeLayout",
+    "PaginationControls",
     "PaginationLayout",
     "PaginationView",
     "PastebinClient",

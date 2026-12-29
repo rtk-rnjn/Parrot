@@ -14,7 +14,7 @@ from core.utils.formats import human_join, safe_text
 
 from . import render
 from .api import CLASH_ROYALE, NotFound, Tag, enc, parse_time
-from .base import Page
+from .base import Page, _num
 from .base import Supercell as SupercellCog
 
 MIN_CLASHROYALE_BATTLES_INDEX_LIMIT = 10
@@ -47,10 +47,6 @@ RARITY_COLOURS = {
     "legendary": discord.Colour.teal(),
     "champion": discord.Colour.gold(),
 }
-
-
-def _num(data: dict, key: str) -> str:
-    return f"{data.get(key) or 0:,}"
 
 
 def _card_icon(card: dict, *, evolved: bool = False) -> str | None:

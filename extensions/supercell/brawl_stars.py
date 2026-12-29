@@ -15,7 +15,7 @@ from core.utils.views import NoticeLayout
 
 from . import render
 from .api import BRAWL_STARS, NotFound, SupercellError, Tag, enc, parse_time
-from .base import Page
+from .base import Page, _num
 from .base import Supercell as SupercellCog
 
 MIN_BRAWLSTARS_OVERVIEW_RANK_0_LIMIT = 30
@@ -43,10 +43,6 @@ RESULTS = {
     "draw": "\N{MEDIUM WHITE CIRCLE}",
 }
 COUNTRY_RE = re.compile(r"global|[a-z]{2}")
-
-
-def _num(data: dict, key: str) -> str:
-    return f"{data.get(key) or 0:,}"
 
 
 def _title(value: str) -> str:

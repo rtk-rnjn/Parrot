@@ -27,6 +27,10 @@ __all__ = ("Loader", "Page", "Supercell", "TabbedLayout")
 NO_MENTIONS = discord.AllowedMentions.none()
 
 
+def _num(data: dict, key: str) -> str:
+    return f"{data.get(key) or 0:,}"
+
+
 @dataclass(slots=True)
 class Page:
     text: str | None = None

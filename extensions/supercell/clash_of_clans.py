@@ -13,7 +13,7 @@ from core.utils.views import NoticeLayout
 
 from . import render
 from .api import CLASH_OF_CLANS, Forbidden, NotFound, SupercellError, Tag, enc, parse_time
-from .base import Page
+from .base import Page, _num
 from .base import Supercell as SupercellCog
 
 if TYPE_CHECKING:
@@ -41,10 +41,6 @@ BOARDS = {
     "builder-players": ("players-builder-base", "builderBaseTrophies"),
     "builder-clans": ("clans-builder-base", "clanBuilderBasePoints"),
 }
-
-
-def _num(data: dict, key: str) -> str:
-    return f"{data.get(key) or 0:,}"
 
 
 def _home(entries: list[dict]) -> list[render.Bar]:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import abc
 import asyncio
-import contextlib
 import enum
 import time
 from collections.abc import Awaitable, Callable
@@ -14,7 +13,7 @@ import discord
 from discord.ext import commands
 
 from .board_game import NEUTRAL_COLOR, WIN_COLOR
-from .utils import DiscordColor, Player
+from .utils import DiscordColor, Player, watch_idle
 
 if TYPE_CHECKING:
     from core import Bot
@@ -168,14 +167,7 @@ class SoloGame(abc.ABC):
         self._last_active = asyncio.get_running_loop().time()
 
     async def _watch_idle(self) -> None:
-        loop = asyncio.get_running_loop()
-        remaining = self._last_active + self._idle_timeout - loop.time()
-        while remaining > 0:
-            await asyncio.sleep(remaining)
-            remaining = self._last_active + self._idle_timeout - loop.time()
-
-        with contextlib.suppress(discord.HTTPException):
-            await self.end(Outcome.TIMEOUT)
+        await watch_idle(self, Outcome.TIMEOUT)
 
     async def end(self, outcome: Outcome, interaction: discord.Interaction | None = None) -> None:
         async with self._lock:

@@ -20,13 +20,40 @@ __all__: tuple[str, ...] = (
     "Player",
     "chunk",
     "double_wait",
+    "end_guess_game",
     "wait_for_delete",
+    "watch_idle",
 )
 
 DiscordColor = discord.Colour | int
 Player = discord.User | discord.Member
 
 DEFAULT_COLOR: Final[discord.Color] = discord.Color(0xFFFFFF)
+
+
+async def watch_idle(game: Any, timeout_outcome: Any) -> None:
+    loop = asyncio.get_running_loop()
+    remaining = game._last_active + game._idle_timeout - loop.time()  # noqa: SLF001
+    while remaining > 0:
+        await asyncio.sleep(remaining)
+        remaining = game._last_active + game._idle_timeout - loop.time()  # noqa: SLF001
+
+    with contextlib.suppress(discord.HTTPException):
+        await game.end(timeout_outcome)
+
+
+async def end_guess_game(
+    game: Any,
+    outcome: Any,
+    interaction: discord.Interaction | None = None,
+    *,
+    rerender: bool,
+) -> None:
+    async with game._lock:  # noqa: SLF001
+        if game.outcome is not None:
+            return
+        game.outcome = outcome
+        await game._push(interaction, rerender=rerender)  # noqa: SLF001
 
 
 def chunk[T](iterable: list[T], *, count: int) -> list[list[T]]:

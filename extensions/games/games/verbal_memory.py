@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import enum
 import random
 from functools import cache
@@ -13,7 +12,7 @@ import discord
 from discord.ext import commands
 from english_words import get_english_words_set
 
-from .utils import DiscordColor, Player
+from .utils import DiscordColor, Player, watch_idle
 
 if TYPE_CHECKING:
     from core import Bot
@@ -233,14 +232,7 @@ class VerbalMemory:
         self._last_active = asyncio.get_running_loop().time()
 
     async def _watch_idle(self) -> None:
-        loop = asyncio.get_running_loop()
-        remaining = self._last_active + self._idle_timeout - loop.time()
-        while remaining > 0:
-            await asyncio.sleep(remaining)
-            remaining = self._last_active + self._idle_timeout - loop.time()
-
-        with contextlib.suppress(discord.HTTPException):
-            await self.end(Outcome.TIMEOUT)
+        await watch_idle(self, Outcome.TIMEOUT)
 
     async def answer(self, *, claimed_seen: bool, interaction: discord.Interaction) -> None:
         async with self._lock:

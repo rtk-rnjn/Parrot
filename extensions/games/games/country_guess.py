@@ -20,7 +20,7 @@ __lazy_modules__ = {"jishaku.functools", "PIL"}
 from jishaku.functools import executor_function as executor
 from PIL import Image, ImageFilter, ImageOps
 
-from .utils import DiscordColor, Player
+from .utils import DiscordColor, Player, end_guess_game
 
 if TYPE_CHECKING:
     from core import Bot
@@ -399,11 +399,7 @@ class BetaCountryGuesser(CountryGuesser):
         *,
         rerender: bool = False,
     ) -> None:
-        async with self._lock:
-            if self.outcome is not None:
-                return
-            self.outcome = outcome
-            await self._push(interaction, rerender=rerender)
+        await end_guess_game(self, outcome, interaction, rerender=rerender)
 
     async def handle_message(self, message: discord.Message) -> None:
         """Called by the cog for every message in this game's channel."""

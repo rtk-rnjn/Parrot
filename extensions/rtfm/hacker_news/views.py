@@ -1,17 +1,7 @@
-# extensions/rtfm/hacker_news.py
-
 from __future__ import annotations
 
-import asyncio
-import contextlib
 import datetime as dt
-import html
-import logging
-import re
-import time
-from collections.abc import AsyncGenerator
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple
-from urllib.parse import urlparse
+from typing import TYPE_CHECKING
 
 import aiohttp
 import discord
@@ -21,265 +11,36 @@ from core.utils import BaseLayoutView, NoticeLayout, format_count, truncate
 from core.utils.date import HumanDate
 from core.utils.paginator import PaginationLayout
 
+from .client import HackerNewsClient
+from .utils import (
+    COMMENT_PREVIEW,
+    FEEDS,
+    HN_COLOUR,
+    MAX_BUTTON_URL,
+    NO_MENTIONS,
+    PAGE_SIZE,
+    USERNAME_RE,
+    VIEW_TIMEOUT,
+    CommentItem,
+    NewsItem,
+    StoryItem,
+    _clean,
+    _escape,
+    _is_http,
+    _meta,
+    _network_error,
+    _safe_url,
+    _timestamp,
+    _user_tzinfo,
+    html_to_markdown,
+    item_url,
+    parse_item_id,
+    story_text,
+    user_url,
+)
+
 if TYPE_CHECKING:
     from core import Bot
-
-_log = logging.getLogger(__name__)
-
-type Item = dict[str, Any]
-
-API_URL = "https://hacker-news.firebaseio.com/v0"
-ALGOLIA_URL = "https://hn.algolia.com/api/v1"
-SITE_URL = "https://news.ycombinator.com"
-
-HN_COLOUR = discord.Colour(0xFF6600)
-NO_MENTIONS = discord.AllowedMentions.none()
-
-
-class Feed(NamedTuple):
-    endpoint: str
-    title: str
-    emoji: str
-    description: str
-
-
-FEEDS: dict[str, Feed] = {
-    "top": Feed(
-        "topstories",
-        "Top stories",
-        "\N{FIRE}",
-        "What's on the front page right now",
-    ),
-    "new": Feed("newstories", "New", "\N{SQUARED NEW}", "The newest submissions"),
-    "best": Feed("beststories", "Best", "\N{TROPHY}", "Highest-voted recent stories"),
-    "ask": Feed(
-        "askstories",
-        "Ask HN",
-        "\N{BLACK QUESTION MARK ORNAMENT}",
-        "Questions for the community",
-    ),
-    "show": Feed("showstories", "Show HN", "\N{EYES}", "Projects people have made"),
-    "jobs": Feed("jobstories", "Jobs", "\N{BRIEFCASE}", "Jobs from YC companies"),
-}
-
-PAGE_SIZE = 5
-MAX_STORIES = 30
-COMMENT_PREVIEW = 3
-VIEW_TIMEOUT = 300
-FEED_TTL = 300
-ITEM_TTL = 300
-USER_TTL = 600
-MAX_CACHE_ENTRIES = 2000
-MAX_BUTTON_URL = 512
-
-USERNAME_RE = re.compile(r"[A-Za-z0-9_-]{2,15}")
-ITEM_ID_RE = re.compile(r"[?&]id=(\d+)")
-
-
-def item_url(item_id: int) -> str:
-    return f"{SITE_URL}/item?id={item_id}"
-
-
-def user_url(username: str) -> str:
-    return f"{SITE_URL}/user?id={username}"
-
-
-def parse_item_id(argument: str) -> int:
-    """Accept a bare item ID or a news.ycombinator.com item link."""
-    argument = argument.strip().strip("<>")
-    if argument.isdecimal():
-        return int(argument)
-    parsed = urlparse(argument)
-    if parsed.hostname == "news.ycombinator.com" and parsed.path == "/item":
-        item_id_match = ITEM_ID_RE.search(argument)
-        if item_id_match:
-            return int(item_id_match[1])
-    msg = "Give me an item ID or a `news.ycombinator.com/item?id=...` link."
-    raise commands.BadArgument(msg)
-
-
-def _escape(text: str) -> str:
-    """Escape markdown and mentions in text that comes from Hacker News."""
-    text = re.sub(r"([\\*_~|`\[\]])", r"\\\1", text)
-    return discord.utils.escape_mentions(text)
-
-
-def _clean(text: str, limit: int) -> str:
-    return _escape(truncate(html.unescape(text), limit))
-
-
-def _safe_url(url: str) -> str:
-    """Make a URL safe to put inside ``[label](url)``."""
-    return url.replace(" ", "%20").replace("(", "%28").replace(")", "%29")
-
-
-def _is_http(url: str) -> bool:
-    return url.startswith(("http://", "https://"))
-
-
-def _timestamp(
-    item: Item,
-    style: Literal["f", "F", "d", "D", "t", "T", "s", "S", "R"] = "R",
-) -> str:
-    moment = dt.datetime.fromtimestamp(item["time"], dt.UTC)
-    return discord.utils.format_dt(moment, style=style)
-
-
-_PRE_RE = re.compile(r"<pre>\s*<code>(.*?)</code>\s*</pre>", re.DOTALL | re.IGNORECASE)
-_ANCHOR_RE = re.compile(r"<a\s+[^>]*?href=\"([^\"]+)\"[^>]*>(.*?)</a>", re.DOTALL | re.IGNORECASE)
-_ITALIC_RE = re.compile(r"<i>(.*?)</i>", re.DOTALL | re.IGNORECASE)
-_TAG_RE = re.compile(r"<[^>]+>")
-
-
-def html_to_markdown(text: str) -> str:
-    """Convert the small HTML subset Hacker News uses into Discord markdown."""
-
-    def anchor(match: re.Match[str]) -> str:
-        href = html.unescape(match[1])
-        label = html.unescape(_TAG_RE.sub("", match[2]))
-        if label.startswith(("http://", "https://")) or not label.strip():
-            return href
-        return f"[{label}]({_safe_url(href)})"
-
-    text = _PRE_RE.sub(lambda m: f"\n```\n{html.unescape(m[1]).strip()}\n```\n", text)
-    text = _ANCHOR_RE.sub(anchor, text)
-    text = _ITALIC_RE.sub(r"*\1*", text)
-    text = re.sub(r"<p>", "\n\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
-    text = html.unescape(_TAG_RE.sub("", text))
-    text = re.sub(r"\n{3,}", "\n\n", text).strip()
-    return discord.utils.escape_mentions(text)
-
-
-def _meta(item: Item) -> str:
-    """The small grey line under an item: score, comments, author and age."""
-    parts: list[str] = []
-    if "score" in item:
-        parts.append(f"\N{BLACK UP-POINTING SMALL TRIANGLE} {format_count(item['score'])}")
-    if "descendants" in item:
-        parts.append(f"\N{SPEECH BALLOON} {format_count(item['descendants'])}")
-    if item.get("by"):
-        parts.append(f"by {_escape(item['by'])}")
-    parts.append(_timestamp(item))
-    return " \N{MIDDLE DOT} ".join(parts)
-
-
-def story_text(rank: int, item: Item) -> str:
-    title = _clean(item.get("title", "(untitled)"), 200)
-    url = item.get("url")
-    link = url if url and _is_http(url) else item_url(item["id"])
-
-    heading = f"**{rank}. [{title}]({_safe_url(link)})**"
-    if url:
-        host = urlparse(url).hostname
-        if host:
-            heading += f" ({_escape(host.removeprefix('www.'))})"
-    return f"{heading}\n-# {_meta(item)}"
-
-
-async def _user_tzinfo(
-    interaction: discord.Interaction[Bot],
-) -> dt.tzinfo:
-    reminder = getattr(interaction.client, "reminder", None)
-    if reminder is None:
-        return dt.UTC
-    return await reminder.get_tzinfo(interaction.user.id)
-
-
-async def _network_error(interaction: discord.Interaction[Bot]) -> None:
-    """Tell the user the API is unreachable. Only call this after the interaction was deferred."""
-    _log.warning("Hacker News API request failed", exc_info=True)
-    await interaction.followup.send(
-        view=NoticeLayout.error("Couldn't reach Hacker News right now. Try again in a moment."),
-        ephemeral=True,
-    )
-
-
-class HackerNewsClient:
-    """A small cached client for the Hacker News Firebase API and the Algolia search API."""
-
-    def __init__(self, session: aiohttp.ClientSession) -> None:
-        self.session = session
-        self._cache: dict[str, tuple[float, Any]] = {}
-        self._semaphore = asyncio.Semaphore(10)
-
-    async def _cached(
-        self,
-        key: str,
-        ttl: float,
-        url: str,
-        params: dict[str, str] | None = None,
-    ) -> Any:
-        now = time.monotonic()
-        hit = self._cache.get(key)
-        if hit is not None and hit[0] > now:
-            return hit[1]
-
-        async with self.session.get(url, params=params) as response:
-            response.raise_for_status()
-            data = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
-
-        if len(self._cache) >= MAX_CACHE_ENTRIES:
-            self._cache = {k: v for k, v in self._cache.items() if v[0] > now}
-            if len(self._cache) >= MAX_CACHE_ENTRIES:
-                self._cache.clear()
-        self._cache[key] = (now + ttl, data)
-        return data
-
-    async def feed(self, name: str) -> list[int]:
-        url = f"{API_URL}/{FEEDS[name].endpoint}.json"
-        return await self._cached(f"feed:{name}", FEED_TTL, url) or []
-
-    async def item(self, item_id: int) -> Item | None:
-        return await self._cached(f"item:{item_id}", ITEM_TTL, f"{API_URL}/item/{item_id}.json")
-
-    async def user(self, username: str) -> Item | None:
-        return await self._cached(f"user:{username}", USER_TTL, f"{API_URL}/user/{username}.json")
-
-    async def items(self, ids: list[int]) -> list[Item]:
-        """Fetch several items concurrently, in order, dropping missing, deleted and dead ones."""
-
-        async def fetch(item_id: int) -> Item | None:
-            async with self._semaphore:
-                return await self.item(item_id)
-
-        results = await asyncio.gather(*(fetch(item_id) for item_id in ids))
-        return [item for item in results if item and not item.get("deleted") and not item.get("dead")]
-
-    async def stories(self, feed: str) -> list[Item]:
-        return await self.items((await self.feed(feed))[:MAX_STORIES])
-
-    async def search(self, query: str, *, since: dt.datetime | None = None) -> list[Item]:
-        """Search stories through Algolia, returning items shaped like the Firebase ones."""
-        params = {
-            "query": query,
-            "tags": "story",
-            "hitsPerPage": str(MAX_STORIES),
-        }
-        if since is not None:
-            params["numericFilters"] = f"created_at_i>{int(since.timestamp())}"
-
-        key = f"search:{query.casefold()}:{params.get('numericFilters', '')}"
-        data = await self._cached(key, ITEM_TTL, f"{ALGOLIA_URL}/search", params)
-
-        results: list[Item] = []
-        for hit in data.get("hits", []):
-            if not hit.get("title") or not hit.get("objectID"):
-                continue
-            item: Item = {
-                "id": int(hit["objectID"]),
-                "type": "story",
-                "title": hit["title"],
-                "score": hit.get("points") or 0,
-                "descendants": hit.get("num_comments") or 0,
-                "time": hit["created_at_i"],
-            }
-            if hit.get("url"):
-                item["url"] = hit["url"]
-            if hit.get("author"):
-                item["by"] = hit["author"]
-            results.append(item)
-        return results
 
 
 class SearchModal(discord.ui.Modal, title="Search Hacker News"):
@@ -346,7 +107,7 @@ class UserModal(discord.ui.Modal, title="Look up a user"):
         await self.hub.lookup_user(interaction, name)
 
 
-class ItemView(BaseLayoutView):
+class ItemView[Item: NewsItem | StoryItem | CommentItem](BaseLayoutView):
     """A single story, job, poll or comment."""
 
     def __init__(
@@ -370,7 +131,7 @@ class ItemView(BaseLayoutView):
             link = url if url and _is_http(url) else discussion
             heading = f"### [{title}]({_safe_url(link)})"
 
-        container = discord.ui.Container(
+        container = discord.ui.Container[ItemView](
             discord.ui.TextDisplay(f"{heading}\n-# {_meta(item)}"),
             accent_colour=HN_COLOUR,
         )
@@ -390,7 +151,7 @@ class ItemView(BaseLayoutView):
             )
         )
         if kind == "comment" and item.get("parent"):
-            buttons.append(discord.ui.Button(label="Parent", url=item_url(item["parent"])))
+            buttons.append(discord.ui.Button(label="Parent", url=item_url(item["parent"])))  # pyright: ignore[reportGeneralTypeIssues]
         if item.get("kids"):
             replies = discord.ui.Button(
                 label="Replies" if kind == "comment" else "Top comments",
@@ -498,7 +259,7 @@ class HackerNewsHub(PaginationLayout):
         button.callback = callback
         return button
 
-    def _build_pages(self, stories: list[Item], empty: str) -> list[list[discord.ui.Item]]:
+    def _build_pages(self, stories: list[NewsItem], empty: str) -> list[list[discord.ui.Item]]:
         if not stories:
             return [[discord.ui.TextDisplay(empty)]]
 
@@ -520,7 +281,7 @@ class HackerNewsHub(PaginationLayout):
     def set_stories(
         self,
         header: str,
-        stories: list[Item],
+        stories: list[NewsItem],
         feed: str | None,
         *,
         empty: str = "Nothing to show.",
@@ -661,51 +422,3 @@ class HackerNewsHub(PaginationLayout):
             ephemeral=True,
             allowed_mentions=NO_MENTIONS,
         )
-
-
-class HackerNews(commands.Cog):
-    """Browse Hacker News with buttons, selects and modals."""
-
-    help_emoji = "\N{NEWSPAPER}"
-
-    def __init__(self, bot: Bot) -> None:
-        self.bot = bot
-        self.__client: HackerNewsClient
-        _log.debug("Cog loaded: %s", self.__class__.__name__)
-
-    async def cog_load(self) -> None:
-        self.__client = HackerNewsClient(self.bot.http_session)
-
-    @contextlib.asynccontextmanager
-    async def __guard(self, ctx: commands.Context[Bot]) -> AsyncGenerator[None]:
-        """Turn network failures into a friendly reply; every other error still propagates."""
-        try:
-            yield
-        except aiohttp.ClientError, TimeoutError:
-            _log.warning("Hacker News API request failed", exc_info=True)
-            await ctx.reply(
-                view=NoticeLayout.error("Couldn't reach Hacker News right now. Try again in a moment."),
-                allowed_mentions=NO_MENTIONS,
-            )
-
-    @commands.command(name="hackernews", aliases=["hn"], extras={"examples": ["hackernews"]})
-    async def hackernews(self, ctx: commands.Context[Bot]) -> None:
-        """Browse Hacker News.
-
-        Opens the top stories. Use the menu to switch feeds, and the buttons to search,
-        open an item by ID or link, or look up a user.
-        """
-        async with ctx.typing(), self.__guard(ctx):
-            stories = await self.__client.stories("top")
-
-            hub = HackerNewsHub(ctx.author, self.__client)
-            hub.set_stories(
-                f"### Hacker News \N{MIDDLE DOT} {FEEDS['top'].title}",
-                stories,
-                "top",
-            )
-            await hub.start(ctx, allowed_mentions=NO_MENTIONS)
-
-
-async def setup(bot: Bot) -> None:
-    await bot.add_cog(HackerNews(bot))

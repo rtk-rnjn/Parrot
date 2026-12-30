@@ -1,9 +1,8 @@
-# core/utils/paginator.py
-
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from types import CoroutineType
+from typing import TYPE_CHECKING, Any, Self, cast
 
 import discord
 from discord.ext import commands
@@ -16,12 +15,14 @@ if TYPE_CHECKING:
     class ButtonCallback[Bot: commands.Bot | commands.AutoShardedBot](Protocol):
         async def __call__(self, interaction: discord.Interaction[Bot]) -> None: ...
 
+type LayoutItem = discord.ui.Item[discord.ui.LayoutView]
+
 
 class GotoPageModal(discord.ui.Modal, title="Go to Page"):
     def __init__(self, *, max_page: int, current_page: int) -> None:
         super().__init__()
 
-        self.page_input = discord.ui.TextInput(
+        self.page_input = discord.ui.TextInput[Self](
             label="Page Number",
             placeholder=f"Enter a page number between 1 and {max_page} (inclusive)",
             required=True,
@@ -32,7 +33,7 @@ class GotoPageModal(discord.ui.Modal, title="Go to Page"):
         self.add_item(self.page_input)
 
 
-class PaginationControls[Bot: commands.Bot | commands.AutoShardedBot]:
+class PaginationControls[Bot: commands.Bot | commands.AutoShardedBot, ViewT: discord.ui.View | discord.ui.LayoutView]:
     def __init__(
         self,
         *,
@@ -41,7 +42,7 @@ class PaginationControls[Bot: commands.Bot | commands.AutoShardedBot]:
         total_pages: int,
         hide_skip_button: bool = False,
         hide_quit_button: bool = False,
-        buttons: dict[str, discord.ui.Button] | None = None,
+        buttons: dict[str, discord.ui.Button[ViewT]] | None = None,
     ) -> None:
         self.buttons = buttons or {}
         self.first_button = self._button(
@@ -69,10 +70,10 @@ class PaginationControls[Bot: commands.Bot | commands.AutoShardedBot]:
         callbacks: dict[str, ButtonCallback[Bot]],
         label: str | None = None,
         emoji: str | None = None,
-    ) -> discord.ui.Button:
+    ) -> discord.ui.Button[ViewT]:
         button = self.buttons.get(name)
         if button is None:
-            button = discord.ui.Button(label=label, emoji=emoji, style=style)
+            button = discord.ui.Button[ViewT](label=label, emoji=emoji, style=style)
             if name in callbacks:
                 button.callback = callbacks[name]
         else:
@@ -93,27 +94,32 @@ class PaginationControls[Bot: commands.Bot | commands.AutoShardedBot]:
         if self.skip_button is not None:
             self.skip_button.disabled = total_pages <= 1
 
-    def add_to(self, view: discord.ui.View | discord.ui.LayoutView | discord.ui.Container) -> None:
+    def add_to(self, view: discord.ui.View | discord.ui.LayoutView | discord.ui.Container[discord.ui.LayoutView]) -> None:
         buttons = (self.first_button, self.previous_button, self.current_button, self.next_button, self.last_button)
         additional = [button for button in (self.skip_button, self.quit_button) if button is not None]
 
         if isinstance(view, discord.ui.LayoutView | discord.ui.Container):
-            view.add_item(discord.ui.ActionRow(*buttons))
+            # In this branch the buttons belong to a LayoutView, which ViewT can't express.
+            view.add_item(discord.ui.ActionRow(*cast("tuple[discord.ui.Button[discord.ui.LayoutView], ...]", buttons)))
             if additional:
-                view.add_item(discord.ui.ActionRow(*additional))
+                view.add_item(discord.ui.ActionRow(*cast("list[discord.ui.Button[discord.ui.LayoutView]]", additional)))
             return
 
         for button in buttons:
             button.row = 0
-            if not isinstance(view, discord.ui.View) or not any(item is button for item in view.children):
+            if not any(item is button for item in view.children):
                 view.add_item(button)
         for button in additional:
             button.row = 1
-            if not isinstance(view, discord.ui.View) or not any(item is button for item in view.children):
+            if not any(item is button for item in view.children):
                 view.add_item(button)
 
 
-class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item], Bot: commands.Bot | commands.AutoShardedBot]:
+class PaginationMixin[
+    PageT: discord.Embed | list[LayoutItem],
+    Bot: commands.Bot | commands.AutoShardedBot,
+    ViewT: discord.ui.View | discord.ui.LayoutView,
+]:
     """Shared pagination behaviour for pagination views."""
 
     message: discord.Message | None = None
@@ -125,7 +131,7 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item], Bot: command
     items: list[PageT]
 
     def _setup_pagination_buttons(self) -> None:
-        self.pagination_controls = PaginationControls(
+        self.pagination_controls = PaginationControls[Bot, ViewT](
             callbacks={
                 "first": self.first_page_callback,
                 "previous": self.previous_page_callback,
@@ -199,12 +205,11 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item], Bot: command
 
         await interaction.response.send_modal(modal)
 
-    def goto_page_modal_callback(self, modal: GotoPageModal):
+    def goto_page_modal_callback(
+        self, modal: GotoPageModal
+    ) -> Callable[[discord.Interaction[Bot]], CoroutineType[Any, Any, None]]:
         async def callback(interaction: discord.Interaction[Bot]) -> None:
             value = modal.page_input.value
-
-            if value is None:
-                return
 
             try:
                 page_number = int(value.strip())
@@ -268,7 +273,7 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item], Bot: command
         if hasattr(self, "message") and self.message is not None:
             await self.message.edit(view=self)
 
-    async def start(self, ctx: commands.Context[Bot], **kwargs) -> discord.Message:
+    async def start(self, ctx: commands.Context[Bot], **kwargs: Any) -> discord.Message:
         current_page = self.items[self.current_index]
 
         if isinstance(current_page, discord.Embed) and isinstance(self, discord.ui.View):
@@ -284,7 +289,7 @@ class PaginationMixin[PageT: discord.Embed | list[discord.ui.Item], Bot: command
         return self.message
 
 
-class PaginationView[Bot: commands.Bot | commands.AutoShardedBot](PaginationMixin[discord.Embed, Bot], BaseView):
+class PaginationView[Bot: commands.Bot | commands.AutoShardedBot](PaginationMixin[discord.Embed, Bot, discord.ui.View], BaseView):
     def __init__(
         self,
         *,
@@ -320,8 +325,8 @@ class PaginationView[Bot: commands.Bot | commands.AutoShardedBot](PaginationMixi
         items: list[str],
         chunk_size: int = 10,
         embed_callback: Callable[[discord.Embed], discord.Embed] | None = None,
-        **kwargs,
-    ) -> PaginationView:
+        **kwargs: Any,
+    ) -> Self:
         if not items:
             msg = "Items list cannot be empty."
             raise ValueError(msg)
@@ -341,14 +346,14 @@ class PaginationView[Bot: commands.Bot | commands.AutoShardedBot](PaginationMixi
         return cls(author=author, items=embeds, **kwargs)
 
 
-class PaginationLayout[Bot: commands.Bot | commands.AutoShardedBot](PaginationMixin[list[discord.ui.Item], Bot], BaseLayoutView):
+class PaginationLayout[Bot: commands.Bot | commands.AutoShardedBot](PaginationMixin[list[LayoutItem], Bot, discord.ui.LayoutView], BaseLayoutView):
     def __init__(
         self,
         author: discord.User | discord.Member,
         *,
-        header: discord.ui.Item,
-        footer: discord.ui.Item,
-        items: list[list[discord.ui.Item]],
+        header: LayoutItem,
+        footer: LayoutItem,
+        items: list[list[LayoutItem]],
         hide_skip_button: bool = False,
         hide_quit_button: bool = False,
         timeout: float | None = None,
@@ -370,7 +375,7 @@ class PaginationLayout[Bot: commands.Bot | commands.AutoShardedBot](PaginationMi
 
         self._setup_pagination_buttons()
 
-        self.container = discord.ui.Container()
+        self.container = discord.ui.Container[discord.ui.LayoutView]()
         self._update_container()
 
         self.add_item(self.container)

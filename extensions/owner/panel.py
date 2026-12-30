@@ -1111,6 +1111,16 @@ class BotTab(Tab):
             ),
         ]
 
+    def _batch_lodable_cogs(self):
+        iterator = iter(LOADABLE_COGS)
+        batch = tuple(itertools.islice(iterator, SELECT_LIMIT))
+        while batch:
+            if len(batch) != SELECT_LIMIT:
+                error_message = f"Expected batch size of {SELECT_LIMIT}, but got {len(batch)}"
+                raise ValueError(error_message)
+            yield batch
+            batch = tuple(itertools.islice(iterator, SELECT_LIMIT))
+
     def controls(self) -> list[discord.ui.ActionRow]:
         rows = [
             discord.ui.ActionRow(
@@ -1121,7 +1131,7 @@ class BotTab(Tab):
                 )
             )
         ]
-        for chunk in itertools.batched(LOADABLE_COGS, SELECT_LIMIT, strict=False):
+        for chunk in self._batch_lodable_cogs():
             options = [
                 discord.SelectOption(
                     label=name.removeprefix("extensions."),

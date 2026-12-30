@@ -531,8 +531,19 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         header = discord.ui.TextDisplay(f"## {bot_name} Help\n-# {lines}")
         self.container.add_item(discord.ui.Section(header, accessory=self.close_button()))
 
+    def _batched_categories(self):
+        iterator = iter(self.categories)
+        batch = tuple(itertools.islice(iterator, SELECT_LIMIT))
+        while batch:
+            if len(batch) != SELECT_LIMIT:
+                error_message = f"Expected batch size of {SELECT_LIMIT}, but got {len(batch)}"
+                raise ValueError(error_message)
+
+            yield batch
+            batch = tuple(itertools.islice(iterator, SELECT_LIMIT))
+
     def category_selects(self) -> None:
-        for chunk in itertools.batched(self.categories, SELECT_LIMIT, strict=False):
+        for chunk in self._batched_categories():
             options = [
                 discord.SelectOption(
                     label=category.name[:100],

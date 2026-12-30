@@ -14,6 +14,7 @@ import random
 import re
 import secrets
 import string
+import sys
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable
@@ -617,15 +618,20 @@ class Fun(commands.Cog, ColorHandler):
     async def random_uuid(self, ctx: commands.Context[Bot]) -> None:
         """Generate a random UUID.
 
-        It sends a UUID v1, v4, v6, v7, and v8.
+        It sends a UUID v1, v4. If you are lucky you can see a UUID v6, v7, and v8.
         """
         contents = [
             "`UUID v1:` " + str(uuid.uuid1()),
             "`UUID v4:` " + str(uuid.uuid4()),
-            "`UUID v6:` " + str(uuid.uuid6()),
-            "`UUID v7:` " + str(uuid.uuid7()),
-            "`UUID v8:` " + str(uuid.uuid8()),
         ]
+        if sys.version_info <= (3, 12):
+            contents.append("`UUID v6:` _Not available_")
+            contents.append("`UUID v7:` _Not available_")
+            contents.append("`UUID v8:` _Not available_")
+        else:
+            contents.append("`UUID v6:` " + str(uuid.uuid6()))
+            contents.append("`UUID v7:` " + str(uuid.uuid7()))
+            contents.append("`UUID v8:` " + str(uuid.uuid8()))
         await ctx.reply("\n".join(contents))
 
     @random_command.command(

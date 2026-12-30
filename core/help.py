@@ -261,7 +261,7 @@ def permission_requirement(check: Any) -> tuple[str, list[str]] | None:
 
     try:
         closure = inspect.getclosurevars(check).nonlocals
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return None
 
     perms = closure.get("perms") or {}
@@ -276,7 +276,7 @@ def describe_check(check: Any) -> str | None:
 
     try:
         closure = inspect.getclosurevars(check).nonlocals
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return None
 
     if kind == "has_role":

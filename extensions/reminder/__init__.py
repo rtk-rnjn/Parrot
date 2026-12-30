@@ -558,7 +558,7 @@ class Reminder(commands.Cog):
             return dt.UTC
         try:
             return ZoneInfo(key)
-        except ZoneInfoNotFoundError, ValueError:
+        except (ZoneInfoNotFoundError, ValueError):
             return dt.UTC
 
     async def parse_bcp47_timezones(self) -> None:

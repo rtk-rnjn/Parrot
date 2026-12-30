@@ -170,7 +170,7 @@ class ItemView[Item: NewsItem | StoryItem | CommentItem](BaseLayoutView):
 
         try:
             comments = await self.client.items(self.item.get("kids", [])[:COMMENT_PREVIEW])
-        except aiohttp.ClientError, TimeoutError:
+        except (aiohttp.ClientError, TimeoutError):
             await _network_error(interaction)
             return
 
@@ -307,7 +307,7 @@ class HackerNewsHub(PaginationLayout):
 
         try:
             stories = await self.client.stories(feed)
-        except aiohttp.ClientError, TimeoutError:
+        except (aiohttp.ClientError, TimeoutError):
             await _network_error(interaction)
             return
 
@@ -337,7 +337,7 @@ class HackerNewsHub(PaginationLayout):
         await interaction.response.defer()
         try:
             stories = await self.client.search(query, since=since)
-        except aiohttp.ClientError, TimeoutError:
+        except (aiohttp.ClientError, TimeoutError):
             await _network_error(interaction)
             return
 
@@ -376,7 +376,7 @@ class HackerNewsHub(PaginationLayout):
 
         try:
             item = await self.client.item(item_id)
-        except aiohttp.ClientError, TimeoutError:
+        except (aiohttp.ClientError, TimeoutError):
             await _network_error(interaction)
             return
 
@@ -395,7 +395,7 @@ class HackerNewsHub(PaginationLayout):
 
         try:
             user = await self.client.user(username)
-        except aiohttp.ClientError, TimeoutError:
+        except (aiohttp.ClientError, TimeoutError):
             await _network_error(interaction)
             return
 

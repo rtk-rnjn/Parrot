@@ -137,7 +137,7 @@ def parse_time(iso: str | None) -> dt.datetime | None:
         return None
     try:
         return arrow.get(iso).datetime
-    except ValueError, TypeError:
+    except (ValueError, TypeError):
         return None
 
 

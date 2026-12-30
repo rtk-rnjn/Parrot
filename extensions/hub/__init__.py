@@ -767,7 +767,7 @@ class Hub(commands.Cog, command_attrs={"hidden": True}):
                     overwrites=overwrites,
                     reason=f"Join-to-create channel for {member} ({member.id})",
                 )
-            except discord.Forbidden, discord.HTTPException:
+            except (discord.Forbidden, discord.HTTPException):
                 _log.exception(
                     "Failed to create personal channel for %s in guild %s",
                     member,

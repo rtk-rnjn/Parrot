@@ -562,7 +562,7 @@ class BetaChess(Chess):
 
         try:
             move, eval_text = await self.fetch_bot_move(self._session, fen=fen)
-        except TimeoutError, aiohttp.ClientError, RuntimeError, ValueError:
+        except (TimeoutError, aiohttp.ClientError, RuntimeError, ValueError):
             async with self._lock:
                 self.ai_thinking = False
                 if self.outcome is not None:

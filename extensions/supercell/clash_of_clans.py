@@ -347,7 +347,7 @@ class ClashOfClans(SupercellCog, command_attrs={"hidden": True}):
     async def _league_group(self, tag: str) -> Page:
         try:
             group = await self.api.get(f"/clans/{enc(tag)}/currentwar/leaguegroup", ttl=300)
-        except NotFound, Forbidden:
+        except (NotFound, Forbidden):
             return Page(text="This clan isn't in a war right now.")
 
         names = ", ".join(safe_text(c["name"], 20) for c in group.get("clans", []))

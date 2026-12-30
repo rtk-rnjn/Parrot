@@ -1921,7 +1921,7 @@ def map_card(
                         target.alpha_composite(tile_img, (position[0], position[1]))
                     else:
                         target.paste(tile_img, position, tile_img)
-                except OSError, ValueError:
+                except (OSError, ValueError):
                     continue
 
     soft = cv2.GaussianBlur(np.array(weather), (0, 0), 1.2)

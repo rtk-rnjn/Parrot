@@ -226,7 +226,7 @@ def _parse_duration(text: Any) -> int:
 def _humanize_duration(seconds: Any) -> str:
     try:
         total = min(abs(int(seconds)), MAX_DURATION_SECONDS)
-    except TypeError, ValueError, OverflowError:
+    except (TypeError, ValueError, OverflowError):
         return "0s"
     parts = []
     for label, size in _DURATION_UNITS:
@@ -244,7 +244,7 @@ def _discord_time(value: Any, style: str = "R") -> str:
         return "unknown"
     try:
         seconds = int(value)
-    except TypeError, ValueError, OverflowError:
+    except (TypeError, ValueError, OverflowError):
         return "unknown"
     return f"<t:{seconds}:{style}>"
 

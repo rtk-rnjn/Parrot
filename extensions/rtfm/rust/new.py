@@ -1729,7 +1729,7 @@ class Rust(commands.Cog):
         try:
             async with self.bot.http_session.head(url, timeout=REQUEST_TIMEOUT, allow_redirects=True) as response:
                 return response.status < HTTP_BAD_REQUEST_STATUS
-        except TimeoutError, aiohttp.ClientError:
+        except (TimeoutError, aiohttp.ClientError):
             return False
 
     async def __get_doc_source(self, key: str) -> DocSource:

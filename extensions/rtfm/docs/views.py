@@ -433,7 +433,7 @@ def make_signature(qualname: str, obj: object) -> str | None:
     target = underlying(obj)
     try:
         sig: inspect.Signature | None = inspect.signature(target)  # type: ignore[arg-type]
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         sig = None
 
     if isinstance(obj, (property, functools.cached_property)):
@@ -459,7 +459,7 @@ def get_source(obj: object) -> str | None:
         target = inspect.unwrap(target)  # type: ignore[arg-type]
     try:
         return textwrap.dedent(inspect.getsource(target))  # type: ignore[arg-type]
-    except OSError, TypeError:
+    except (OSError, TypeError):
         return None  # C extension / builtin / dynamically created
 
 

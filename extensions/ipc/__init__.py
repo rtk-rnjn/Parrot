@@ -94,7 +94,7 @@ class IPCRequest:
         """Return a valid request, or None if the message is malformed."""
         try:
             data = json.loads(raw_data)
-        except json.JSONDecodeError, UnicodeDecodeError:
+        except (json.JSONDecodeError, UnicodeDecodeError):
             return None
 
         if not isinstance(data, dict):
@@ -120,7 +120,7 @@ def parse_int(value: str | int | None) -> int | None:
 
     try:
         return int(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return None
 
 

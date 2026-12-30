@@ -196,7 +196,7 @@ class RunView(discord.ui.View):
                 async with asyncio.timeout(10):
                     if interaction.client.pastebin_client is not None and self.paste is not None:
                         await interaction.client.pastebin_client.delete_paste(self.paste)
-            except PastebinError, TimeoutError:
+            except (PastebinError, TimeoutError):
                 _log.warning("Could not delete paste", exc_info=True)
                 await interaction.followup.send("Couldn't delete the paste, try again.", ephemeral=True)
                 return
@@ -528,7 +528,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
             )
             response.raise_for_status()
             data = await response.json(loads=discord.utils._from_json)  # noqa: SLF001
-        except aiohttp.ClientError, TimeoutError:
+        except (aiohttp.ClientError, TimeoutError):
             return await ctx.reply(
                 embed=discord.Embed(
                     title="Error while searching Real Python",
@@ -806,7 +806,7 @@ class Developer(*DEPENDENCIES, commands.Cog):
                         title="Command output",
                         syntax="text",
                     )
-            except PastebinError, TimeoutError:
+            except (PastebinError, TimeoutError):
                 _log.warning("Could not upload output to Pastebin", exc_info=True)
                 footer = "\n-# Couldn't upload the full output."
             else:

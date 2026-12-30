@@ -498,7 +498,7 @@ async def detail_mdn(session: aiohttp.ClientSession, entry: Entry) -> DetailInfo
         return None
     try:
         doc = json.loads(data)["doc"]
-    except ValueError, KeyError, TypeError:
+    except (ValueError, KeyError, TypeError):
         return None
 
     base = "https://developer.mozilla.org"
@@ -1146,7 +1146,7 @@ async def load_go(session: aiohttp.ClientSession, base: str) -> Entries | None:
     try:
         parsed = json.loads(listing) if listing else []
         names = [item["name"] for item in parsed if isinstance(item, dict) and "name" in item] if isinstance(parsed, list) else []
-    except ValueError, KeyError, TypeError:
+    except (ValueError, KeyError, TypeError):
         names = []
     files = [name for name in names if GO_API_FILE.fullmatch(name)]
     if not files:

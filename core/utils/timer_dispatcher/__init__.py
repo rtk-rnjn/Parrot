@@ -201,7 +201,7 @@ class AsyncTimerDispatcher:
                 # can run before we check for the next timer. This prevents a tight loop that could starve other tasks.
                 await asyncio.sleep(0)
 
-        except OSError, discord.ConnectionClosed, ConnectionFailure:
+        except (OSError, discord.ConnectionClosed, ConnectionFailure):
             _log.exception("Timer dispatcher lost its connection; restarting")
             await self.restart()
 

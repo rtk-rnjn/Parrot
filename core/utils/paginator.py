@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     class ButtonCallback[Bot: commands.Bot | commands.AutoShardedBot](Protocol):
         async def __call__(self, interaction: discord.Interaction[Bot]) -> None: ...
 
+
 type LayoutItem = discord.ui.Item[discord.ui.LayoutView]
 
 
@@ -205,9 +206,7 @@ class PaginationMixin[
 
         await interaction.response.send_modal(modal)
 
-    def goto_page_modal_callback(
-        self, modal: GotoPageModal
-    ) -> Callable[[discord.Interaction[Bot]], CoroutineType[Any, Any, None]]:
+    def goto_page_modal_callback(self, modal: GotoPageModal) -> Callable[[discord.Interaction[Bot]], CoroutineType[Any, Any, None]]:
         async def callback(interaction: discord.Interaction[Bot]) -> None:
             value = modal.page_input.value
 

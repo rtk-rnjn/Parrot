@@ -38,7 +38,7 @@ class HackerNews(commands.Cog):
         """Turn network failures into a friendly reply; every other error still propagates."""
         try:
             yield
-        except aiohttp.ClientError, TimeoutError:
+        except (aiohttp.ClientError, TimeoutError):
             _log.warning("Hacker News API request failed", exc_info=True)
             await ctx.reply(
                 view=NoticeLayout.error("Couldn't reach Hacker News right now. Try again in a moment."),

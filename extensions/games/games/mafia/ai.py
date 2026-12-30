@@ -412,7 +412,7 @@ class MafiaAI:
 
         try:
             parts = data["candidates"][0]["content"]["parts"]
-        except KeyError, IndexError, TypeError:
+        except (KeyError, IndexError, TypeError):
             self.error_calls += 1
             self._record_call(
                 AICallRecord(

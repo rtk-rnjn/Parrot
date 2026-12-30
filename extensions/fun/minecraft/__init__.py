@@ -1349,7 +1349,7 @@ class Minecraft(commands.Cog, command_attrs={"hidden": True}):
             if prop.get("name") == "textures":
                 try:
                     tex = json.loads(base64.b64decode(prop["value"]))
-                except ValueError, KeyError:
+                except (ValueError, KeyError):
                     break
                 skin = tex.get("textures", {}).get("SKIN") or {}
                 cape = tex.get("textures", {}).get("CAPE") or {}

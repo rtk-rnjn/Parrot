@@ -411,7 +411,7 @@ class Welcomer(commands.Cog):
             resp = await self.bot.http_session.get(url, timeout=timeout)
             resp.raise_for_status()
             data = await resp.content.read(MAX_BACKGROUND_BYTES + 1)
-        except TimeoutError, aiohttp.ClientError:
+        except (TimeoutError, aiohttp.ClientError):
             _log.warning("Could not download welcome background %s.", url, exc_info=True)
             return None
 
@@ -452,7 +452,7 @@ class Welcomer(commands.Cog):
                 member_id=member.id,
                 server_id=member.guild.id,
             )
-        except KeyError, ValueError:
+        except (KeyError, ValueError):
             _log.warning(
                 "Invalid welcome message format in guild %s",
                 member.guild.id,

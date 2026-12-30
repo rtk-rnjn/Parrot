@@ -833,7 +833,7 @@ class GitHub(commands.Cog):
             reset = response.headers.get("X-RateLimit-Reset")
             try:
                 body = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ContentTypeError, ValueError:
+            except (aiohttp.ContentTypeError, ValueError):
                 body = None
         except (TimeoutError, aiohttp.ClientError) as error:
             msg = "Could not reach GitHub right now. Try again in a moment."

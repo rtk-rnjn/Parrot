@@ -31,7 +31,7 @@ def _cgroup_memory_limit() -> int | None:
             if 0 < limit < (1 << 60):
                 return limit
 
-        except OSError, ValueError:
+        except (OSError, ValueError):
             continue
 
     return None
@@ -48,7 +48,7 @@ def _cgroup_cpu_limit() -> float | None:
         if quota != "max":
             return int(quota) / int(period)
 
-    except OSError, ValueError, ZeroDivisionError:
+    except (OSError, ValueError, ZeroDivisionError):
         pass
 
     return None
@@ -66,14 +66,14 @@ def get_system_resources() -> dict[str, float]:
         try:
             affinity = psutil.Process().cpu_affinity()
             cpus = len(affinity)
-        except AttributeError, OSError, psutil.Error:
+        except (AttributeError, OSError, psutil.Error):
             pass
 
     elif os.name == "posix":
         # Linux / macOS
         try:
             cpus = len(os.sched_getaffinity(0))
-        except AttributeError, OSError:
+        except (AttributeError, OSError):
             cpus = psutil.cpu_count(logical=True) or 1
 
     else:

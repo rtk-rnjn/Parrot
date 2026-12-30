@@ -296,7 +296,7 @@ class Candidate:
 def _float(value: Any) -> float | None:
     try:
         return float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return None
 
 
@@ -484,7 +484,7 @@ class PubChemClient:
         """Best effort: a missing description must not fail the whole lookup."""
         try:
             data = await self._get_json(f"{self.BASE}/pug/compound/cid/{compound.cid}/description/JSON")
-        except PubChemError, aiohttp.ClientError, TimeoutError:
+        except (PubChemError, aiohttp.ClientError, TimeoutError):
             return
         for info in data.get("InformationList", {}).get("Information", []):
             text = (info.get("Description") or "").strip()
@@ -502,7 +502,7 @@ class PubChemClient:
             return cached
         try:
             data = await self._get_json(f"{self.BASE}/autocomplete/compound/{quote(query, safe='')}/json?limit={limit}")
-        except PubChemError, aiohttp.ClientError, TimeoutError:
+        except (PubChemError, aiohttp.ClientError, TimeoutError):
             return []
         names = list(data.get("dictionary_terms", {}).get("compound", []))[:limit]
         self._remember(key, names)
@@ -725,7 +725,7 @@ class CompoundView(BaseLayoutView):
                 f"### {tab}\nPubChem is busy right now, click the tab again in a moment.",
                 False,
             )
-        except PubChemError, aiohttp.ClientError, TimeoutError:
+        except (PubChemError, aiohttp.ClientError, TimeoutError):
             _log.exception("Failed loading %s tab for CID %s", tab, self.compound.cid)
             return (
                 f"### {tab}\nCouldn't load this from PubChem, try again later.",
@@ -804,7 +804,7 @@ class Chemistry(commands.Cog, command_attrs={"hidden": True}):
             raise
         except PubChemBusy:
             await ctx.reply(view=NoticeLayout.warning("PubChem is busy or rate limiting right now, try again in a minute."))
-        except PubChemError, aiohttp.ClientError, TimeoutError:
+        except (PubChemError, aiohttp.ClientError, TimeoutError):
             _log.exception("PubChem lookup failed for %s=%r", namespace, value)
             await ctx.reply(view=NoticeLayout.error("Something went wrong talking to PubChem, try again later."))
         return None

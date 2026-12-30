@@ -2144,7 +2144,7 @@ class JavaScript(commands.Cog):
         try:
             response = await self.bot.http_session.head(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
             return response.status < HTTP_BAD_REQUEST_STATUS
-        except TimeoutError, aiohttp.ClientError:
+        except (TimeoutError, aiohttp.ClientError):
             return False
 
     async def __fetch_nvd(self, params: dict[str, Any]) -> dict[str, Any]:

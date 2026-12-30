@@ -1,6 +1,6 @@
 # core/utils/database/schema_type.py
 
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, Self, TypedDict
 
 type BsonType = Literal[
     "double",
@@ -35,20 +35,20 @@ class Schema(TypedDict, total=False):
     title: str
     description: str
 
-    allOf: list[Schema]
-    anyOf: list[Schema]
-    oneOf: list[Schema]
+    allOf: list[Self]
+    anyOf: list[Self]
+    oneOf: list[Self]
 
-    properties: dict[str, Schema]
-    patternProperties: dict[str, Schema]
-    additionalProperties: bool | Schema
+    properties: dict[str, Self]
+    patternProperties: dict[str, Self]
+    additionalProperties: bool | Self
     required: list[str]
     minProperties: int
     maxProperties: int
-    dependencies: dict[str, list[str] | Schema]
+    dependencies: dict[str, list[str] | Self]
 
-    items: Schema | list[Schema]
-    additionalItems: bool | Schema
+    items: Self | list[Self]
+    additionalItems: bool | Self
     minItems: int
     maxItems: int
     uniqueItems: bool

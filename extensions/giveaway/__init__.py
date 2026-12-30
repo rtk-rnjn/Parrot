@@ -61,7 +61,7 @@ class GiveawayError(Exception):
 def parse_object_id(value: str) -> ObjectId | None:
     try:
         return ObjectId(value)
-    except InvalidId, TypeError:
+    except (InvalidId, TypeError):
         return None
 
 
@@ -1072,7 +1072,7 @@ class Giveaway(commands.Cog):
     async def _fetch_message(channel: Any, message_id: int) -> discord.Message | None:
         try:
             return await channel.fetch_message(message_id)
-        except discord.NotFound, discord.Forbidden:
+        except (discord.NotFound, discord.Forbidden):
             return None
 
     async def _sync_reaction_entrants(self, giveaway: GiveawayModel, message: discord.Message) -> None:

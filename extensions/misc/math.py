@@ -522,7 +522,7 @@ def _render(value: Integer) -> tuple[str | None, str | None]:
     if not value.free_symbols and not value.is_Integer and value.is_real:
         try:
             approximation = _number(value)
-        except ArithmeticError, TypeError, ValueError:
+        except (ArithmeticError, TypeError, ValueError):
             approximation = None
 
     return exact, approximation
@@ -682,7 +682,7 @@ class Math(commands.Cog):
 
         try:
             await message.add_reaction(MATH_REACTION)
-        except discord.Forbidden, discord.HTTPException:
+        except (discord.Forbidden, discord.HTTPException):
             return
 
     @commands.Cog.listener()

@@ -80,7 +80,7 @@ def parse_each[T](items: Iterable[T], parse: Callable[[T], Contest | None], plat
     for item in items:
         try:
             contest = parse(item)
-        except KeyError, TypeError, ValueError, AttributeError:
+        except (KeyError, TypeError, ValueError, AttributeError):
             log.warning(
                 "%s: skipping a contest the parser did not understand",
                 platform,

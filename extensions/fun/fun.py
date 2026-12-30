@@ -446,7 +446,7 @@ class ColorHandler:
             if maybe_none is None:
                 raise TypeError
             match, _, _ = maybe_none
-        except ValueError, TypeError:
+        except (ValueError, TypeError):
             return None
         return f"#{color_names[match]}"
 

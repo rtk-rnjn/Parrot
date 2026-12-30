@@ -72,7 +72,7 @@ def find_branch(root: Path) -> str:
     try:
         repo = pygit2.Repository(str(root))
         return str(repo.head.target) if repo.head_is_detached else repo.head.shorthand
-    except pygit2.GitError, KeyError:
+    except (pygit2.GitError, KeyError):
         return "main"
 
 
@@ -88,7 +88,7 @@ def _recent_commits() -> tuple[str | None, str | None]:
             summary = truncate(commit.message.partition("\n")[0], COMMIT_SUMMARY_LIMIT)
             lines.append(f"[`{str(commit.id)[:7]}`]({REPO_URL}/commit/{commit.id}) {summary} ({discord.utils.format_dt(when, 'R')})")
         return repo.head.shorthand, "\n".join(lines) or None
-    except pygit2.GitError, KeyError:
+    except (pygit2.GitError, KeyError):
         return None, None
 
 
@@ -914,7 +914,7 @@ class Meta(commands.Cog):
         try:
             lines, first = inspect.getsourcelines(obj)
             filename = inspect.getsourcefile(obj)
-        except OSError, TypeError:
+        except (OSError, TypeError):
             return None
         if filename is None:
             return None
@@ -1000,7 +1000,7 @@ class Meta(commands.Cog):
         try:
             async with ctx.typing():
                 messages = await self._recent_messages(int(ANNOUNCEMENT_CHANNEL_ID), limit=10)
-        except discord.Forbidden, discord.NotFound, TypeError:
+        except (discord.Forbidden, discord.NotFound, TypeError):
             _log.exception("Cannot read announcement channel %s", ANNOUNCEMENT_CHANNEL_ID)
             await ctx.reply("Can't read the announcement channel right now.")
             return
@@ -1030,7 +1030,7 @@ class Meta(commands.Cog):
         try:
             async with ctx.typing():
                 messages = await self._recent_messages(int(CHANGELOG_CHANNEL_ID), limit=CHANGELOG_LIMIT)
-        except discord.Forbidden, discord.NotFound, TypeError:
+        except (discord.Forbidden, discord.NotFound, TypeError):
             _log.exception("Cannot read changelog channel %s", CHANGELOG_CHANNEL_ID)
             await ctx.reply("Can't read the change log channel right now.")
             return

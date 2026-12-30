@@ -150,7 +150,7 @@ class NSFW(commands.Cog, command_attrs={"hidden": True}):
 
         try:
             result = await fetch(search)
-        except aiohttp.ClientError, TimeoutError:
+        except (aiohttp.ClientError, TimeoutError):
             _log.exception("API request failed")
             await ctx.reply(error_message)
             return

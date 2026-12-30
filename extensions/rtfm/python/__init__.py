@@ -963,7 +963,7 @@ def inspect_source(target: str) -> SourceInfo:  # noqa: PLR0912, PLR0915
 
     try:
         signature = f"{getattr(obj, '__name__', parts[-1])}{inspect.signature(obj)}"  # pyright: ignore[reportArgumentType]
-    except ValueError, TypeError:
+    except (ValueError, TypeError):
         signature = None
 
     doc = (inspect.getdoc(obj) or "").split("\n\n", 1)[0].strip()
@@ -1895,7 +1895,7 @@ class Python(commands.Cog):
 
         try:
             spec = importlib.util.find_spec(name)
-        except ImportError, ValueError:
+        except (ImportError, ValueError):
             spec = None
         if spec is None or not spec.origin or spec.origin in {"built-in", "frozen"} or not spec.origin.endswith(".py"):
             return None, [], True
@@ -1911,7 +1911,7 @@ class Python(commands.Cog):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not node.name.startswith("_")
             ][:25]
             return first_para, exports, False
-        except OSError, SyntaxError:
+        except (OSError, SyntaxError):
             return None, [], is_builtin_c
 
     @commands.command(
@@ -2163,7 +2163,7 @@ class Python(commands.Cog):
         kind = "Built-in Type / Class" if isinstance(obj, type) else ("Built-in Function" if callable(obj) else "Built-in Constant")
         try:
             sig = f"{canonical}{inspect.signature(obj)}"
-        except ValueError, TypeError:
+        except (ValueError, TypeError):
             sig = None
 
         raw_doc = inspect.getdoc(obj) or f"Python built-in `{canonical}`."
@@ -2342,7 +2342,7 @@ class Python(commands.Cog):
         try:
             response = await self.bot.http_session.head(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
             return response.status < HTTP_BAD_REQUEST_STATUS
-        except TimeoutError, aiohttp.ClientError:
+        except (TimeoutError, aiohttp.ClientError):
             return False
 
     async def __retrieve_glossary_data(self) -> dict[str, GlossaryTerm]:

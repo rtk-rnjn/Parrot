@@ -207,7 +207,7 @@ class Music(commands.Cog):
 
             try:
                 local = await channel.connect(cls=LocalPlayer)
-            except discord.ClientException, TimeoutError:
+            except (discord.ClientException, TimeoutError):
                 _log.exception(
                     "Could not start the local fallback in guild %s.",
                     channel.guild.id,

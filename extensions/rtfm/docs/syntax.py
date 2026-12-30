@@ -494,7 +494,7 @@ async def search_web(session: aiohttp.ClientSession, query: str, domains: tuple[
             if resp.status != HTTP_OK:
                 return []
             data = await resp.read()
-    except TimeoutError, aiohttp.ClientError:
+    except (TimeoutError, aiohttp.ClientError):
         return []
 
     found: list[tuple[str, str, str]] = []

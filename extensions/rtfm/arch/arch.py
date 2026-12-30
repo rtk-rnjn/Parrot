@@ -104,7 +104,7 @@ def _dt_ts(value: Any) -> dt.datetime | None:
         return None
     try:
         return dt.datetime.fromtimestamp(int(value), tz=_UTC)
-    except TypeError, ValueError, OverflowError, OSError:
+    except (TypeError, ValueError, OverflowError, OSError):
         return None
 
 
@@ -115,7 +115,7 @@ def _strip_html(text: str) -> str:
     try:
         node = lxml_html.fragment_fromstring(text, create_parent="div")
         return " ".join(node.text_content().split())
-    except etree.ParserError, ValueError:
+    except (etree.ParserError, ValueError):
         return text.strip()
 
 
@@ -551,7 +551,7 @@ class ArchScraper:
             if raw_date:
                 try:
                     published = parsedate_to_datetime(raw_date)
-                except TypeError, ValueError:
+                except (TypeError, ValueError):
                     published = None
 
             items.append(

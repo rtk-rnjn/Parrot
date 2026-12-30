@@ -766,7 +766,7 @@ class WeatherClient:
                 if response.status != HTTP_OK_STATUS:
                     return None
                 raw = await response.read()
-        except TimeoutError, aiohttp.ClientError:
+        except (TimeoutError, aiohttp.ClientError):
             return None
 
         return raw

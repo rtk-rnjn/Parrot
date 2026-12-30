@@ -361,7 +361,7 @@ async def is_public_host(hostname: str) -> bool:
     """Check that every resolved address for a hostname is globally routable."""
     try:
         await resolve_public_host(hostname, PUBLIC_HTTPS_PORT)
-    except OSError, ValueError:
+    except (OSError, ValueError):
         return False
     return True
 
@@ -1360,7 +1360,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         avatar = None
         try:
             avatar = Image.open(io.BytesIO(await member.display_avatar.read()))
-        except discord.HTTPException, OSError:
+        except (discord.HTTPException, OSError):
             _log.debug("Could not download avatar for %s", member.id, exc_info=True)
 
         try:
@@ -1617,7 +1617,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply("Failed to fetch rhymes right now.")
                     return
                 data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to connect to the rhyme service.")
                 return
 
@@ -1661,7 +1661,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                 )
                 syns = await syn_resp.json(loads=discord.utils._from_json) if syn_resp.status == HTTP_OK_STATUS else []  # noqa: SLF001
                 ants = await ant_resp.json(loads=discord.utils._from_json) if ant_resp.status == HTTP_OK_STATUS else []  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to connect to the thesaurus service.")
                 return
 
@@ -1773,7 +1773,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply("Grammar check service is currently unavailable.")
                     return
                 data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to reach the grammar checking service.")
                 return
 
@@ -1851,7 +1851,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     timeout=aiohttp.ClientTimeout(total=10),
                 )
                 data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to query IP information service.")
                 return
 
@@ -1938,7 +1938,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                             value="\n".join(values)[:1024],
                             inline=False,
                         )
-                except aiohttp.ClientError, TimeoutError:
+                except (aiohttp.ClientError, TimeoutError):
                     continue
 
         if not embed.fields:
@@ -2161,7 +2161,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply(f"Failed to capture screenshot (HTTP {resp.status}).")
                     return
                 img_bytes = await resp.read()
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Timed out while capturing the website screenshot.")
                 return
 
@@ -2191,7 +2191,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
         """Calculate the current moon phase, illumination, and lunar age."""
         try:
             target_dt = arrow.get(date).datetime if date else datetime.now(UTC)
-        except arrow.parser.ParserError, TypeError, ValueError:
+        except (arrow.parser.ParserError, TypeError, ValueError):
             await ctx.reply("Invalid date format. Try `YYYY-MM-DD`.")
             return
 
@@ -2250,7 +2250,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     timeout=aiohttp.ClientTimeout(total=10),
                 )
                 sun_data = await sun_resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to retrieve solar data right now.")
                 return
 
@@ -2317,7 +2317,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply("Could not fetch ISS telemetry at the moment.")
                     return
                 data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to reach the ISS tracking service.")
                 return
 
@@ -2363,7 +2363,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply("Rocket launch schedule service is currently busy or unavailable.")
                     return
                 data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to fetch upcoming rocket launches.")
                 return
 
@@ -2397,7 +2397,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                         value=f"{discord.utils.format_dt(net_dt, 'F')} ({discord.utils.format_dt(net_dt, 'R')})",
                         inline=False,
                     )
-                except arrow.parser.ParserError, TypeError, ValueError:
+                except (arrow.parser.ParserError, TypeError, ValueError):
                     emb.add_field(name="Window (NET)", value=net_str, inline=False)
             emb.add_field(name="Launch Pad", value=f"{pad} — {loc}", inline=False)
             if item.get("image"):
@@ -2528,7 +2528,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply("Failed to fetch historical events for that date.")
                     return
                 data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to connect to the Wikipedia history feed.")
                 return
 
@@ -2575,7 +2575,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply("Could not fetch a fun fact right now.")
                     return
                 data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to connect to the fun facts service.")
                 return
 
@@ -2677,7 +2677,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                         timeout=aiohttp.ClientTimeout(total=10),
                     )
                     data = await resp.json(loads=discord.utils._from_json) if resp.status == HTTP_OK_STATUS else {}  # noqa: SLF001
-                except aiohttp.ClientError, TimeoutError:
+                except (aiohttp.ClientError, TimeoutError):
                     await ctx.reply("Failed to reach TMDB.")
                     return
 
@@ -2727,7 +2727,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     )
                     return
                 show = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to reach the media lookup service.")
                 return
 
@@ -2781,7 +2781,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply(f"No {media_type.lower()} found on AniList for **{discord.utils.escape_markdown(query)}**.")
                     return
                 payload = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to connect to AniList.")
                 return
 
@@ -2874,7 +2874,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply("Failed to query Open Library.")
                     return
                 data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to connect to Open Library.")
                 return
 
@@ -2960,7 +2960,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                             )
                             await ctx.reply(embed=embed)
                             return
-                except aiohttp.ClientError, TimeoutError, ValueError:
+                except (aiohttp.ClientError, TimeoutError, ValueError):
                     pass
 
             try:
@@ -2974,7 +2974,7 @@ class Misc(commands.Cog, name="Miscellaneous"):
                     await ctx.reply("Failed to query MusicBrainz.")
                     return
                 mb_data = await resp.json(loads=discord.utils._from_json)  # noqa: SLF001
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 await ctx.reply("Failed to connect to MusicBrainz.")
                 return
 

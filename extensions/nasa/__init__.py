@@ -217,7 +217,7 @@ def is_image_url(url: str | None) -> bool:
 def number(value: object) -> float:
     try:
         return float(value)  # type: ignore[arg-type]
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return 0.0
 
 
@@ -291,7 +291,7 @@ class NasaClient:
             return "NASA rejected the API key."
         try:
             data = await response.json(content_type=None, loads=discord.utils._from_json)  # noqa: SLF001
-        except aiohttp.ClientError, ValueError:
+        except (aiohttp.ClientError, ValueError):
             data = None
         if isinstance(data, dict):
             error = data.get("error")
@@ -351,7 +351,7 @@ class NasaClient:
                     if status < HTTP_INTERNAL_SERVER_ERROR_STATUS:
                         raise NasaError(await self.explain(response), status=status)
                     failure = f"NASA is having problems right now (HTTP {status})."
-            except aiohttp.ClientError, TimeoutError:
+            except (aiohttp.ClientError, TimeoutError):
                 failure = "Bot couldn't reach NASA right now."
             if attempt < RETRIES - 1:
                 await asyncio.sleep(0.4 * (2**attempt))

@@ -65,5 +65,5 @@ class ImageStore:
             if response.status != HTTP_OK:
                 return None
             return await response.read()
-        except TimeoutError, aiohttp.ClientError:
+        except (TimeoutError, aiohttp.ClientError):
             return None

@@ -535,9 +535,9 @@ class HelpView[BotT: commands.Bot | commands.AutoShardedBot](BaseLayoutView):
         iterator = iter(self.categories)
         batch = tuple(itertools.islice(iterator, SELECT_LIMIT))
         while batch:
-            if len(batch) != SELECT_LIMIT:
-                error_message = f"Expected batch size of {SELECT_LIMIT}, but got {len(batch)}"
-                raise ValueError(error_message)
+            # if len(batch) != SELECT_LIMIT:
+            #     error_message = f"Expected batch size of {SELECT_LIMIT}, but got {len(batch)}"
+            #     raise ValueError(error_message)
 
             yield batch
             batch = tuple(itertools.islice(iterator, SELECT_LIMIT))
